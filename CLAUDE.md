@@ -11,6 +11,28 @@ loads, and `ExampleSystem` shows the layout a system follows.
 The `roblox-dev` plugin's skills hold this project's conventions: Luau style, comments,
 architecture, Rojo, testing, performance, and UI. Load the matching skill before the first edit.
 
+## The game: Cold Start
+
+Cold Start is a co-op winter survival game about rebuilding an old car by hand. A crew of one to
+four players moves into a free farm in Frostvik, a snowed-in northern village in 1995, with a 1978
+Nordia Kettu in pieces in the barn. They keep warm, earn money from winter jobs, bolt the Kettu
+together until it runs, and aim to win the Frostvik Ice Cup, a race on the frozen lake. The setup
+pull request of Phase 0 fills in the rest of this part, so it is short on purpose until then.
+
+One developer builds this game alone and is new to Roblox development. They test by playing in
+Studio, not by reading code. Explain plans and results in short, plain English, and say exactly
+what to click or type. Most Roblox players are on phones, so every mechanic has to work with touch
+as well as mouse and keyboard.
+
+The design is in `docs/game-design/`. Read `00_game_design_plan.md` first, then the file for the
+area you work on: 01 the car, 02 survival, 03 the world and economy, 04 the technical plan.
+`05_ai_team_workflow.md` is how a mechanic gets built, with Phase 0 piece by piece in section 8.
+Until `GLOSSARY.md` exists, the names table in section 18 of the main plan is the glossary.
+
+Never use names from My Summer Car or My Winter Car (main plan, section 12). The wash bay
+(`DirtSystem`, `SpraySystem` and `Workspace/WashBay`) came with the template and is not part of
+Cold Start. The setup pull request asks the developer whether to keep any of it.
+
 ## Commands
 
 Run everything from the repo root.
