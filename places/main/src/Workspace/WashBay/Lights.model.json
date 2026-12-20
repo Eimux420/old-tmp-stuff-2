@@ -1,0 +1,113 @@
+{
+  "className": "Model",
+  "children": [
+    {
+      "name": "LightBar",
+      "className": "Part",
+      "properties": {
+        "Anchored": true,
+        "CanCollide": false,
+        "CastShadow": false,
+        "Size": { "Vector3": [34, 0.4, 0.8] },
+        "CFrame": {
+          "CFrame": {
+            "position": [0, 13.6, -47],
+            "orientation": [
+              [1, 0, 0],
+              [0, 1, 0],
+              [0, 0, 1]
+            ]
+          }
+        },
+        "Color": { "Color3uint8": [240, 244, 255] },
+        "Material": { "Enum": 288 },
+        "TopSurface": { "Enum": 0 },
+        "BottomSurface": { "Enum": 0 }
+      },
+      "children": [
+        {
+          "name": "SurfaceLight",
+          "className": "SurfaceLight",
+          "properties": {
+            "Face": { "Enum": 4 },
+            "Brightness": 2,
+            "Range": 16,
+            "Angle": 100
+          }
+        }
+      ]
+    },
+    {
+      "name": "LightBar",
+      "className": "Part",
+      "properties": {
+        "Anchored": true,
+        "CanCollide": false,
+        "CastShadow": false,
+        "Size": { "Vector3": [34, 0.4, 0.8] },
+        "CFrame": {
+          "CFrame": {
+            "position": [0, 13.6, -40],
+            "orientation": [
+              [1, 0, 0],
+              [0, 1, 0],
+              [0, 0, 1]
+            ]
+          }
+        },
+        "Color": { "Color3uint8": [240, 244, 255] },
+        "Material": { "Enum": 288 },
+        "TopSurface": { "Enum": 0 },
+        "BottomSurface": { "Enum": 0 }
+      },
+      "children": [
+        {
+          "name": "SurfaceLight",
+          "className": "SurfaceLight",
+          "properties": {
+            "Face": { "Enum": 4 },
+            "Brightness": 2,
+            "Range": 16,
+            "Angle": 100
+          }
+        }
+      ]
+    },
+    {
+      "name": "LightBar",
+      "className": "Part",
+      "properties": {
+        "Anchored": true,
+        "CanCollide": false,
+        "CastShadow": false,
+        "Size": { "Vector3": [34, 0.4, 0.8] },
+        "CFrame": {
+          "CFrame": {
+            "position": [0, 13.6, -33],
+            "orientation": [
+              [1, 0, 0],
+              [0, 1, 0],
+              [0, 0, 1]
+            ]
+          }
+        },
+        "Color": { "Color3uint8": [240, 244, 255] },
+        "Material": { "Enum": 288 },
+        "TopSurface": { "Enum": 0 },
+        "BottomSurface": { "Enum": 0 }
+      },
+      "children": [
+        {
+          "name": "SurfaceLight",
+          "className": "SurfaceLight",
+          "properties": {
+            "Face": { "Enum": 4 },
+            "Brightness": 2,
+            "Range": 16,
+            "Angle": 100
+          }
+        }
+      ]
+    }
+  ]
+}
