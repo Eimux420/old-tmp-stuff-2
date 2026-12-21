@@ -1,6 +1,6 @@
 ---
 status: everything in the main plan is decided; the season details wait for the summer design chat
-updated: 2026-12-21
+updated: 2026-12-22
 ---
 # Questions to decide
 
@@ -19,7 +19,7 @@ answer here differs from a plan file, this file wins.
 | 6 | 8 players per server? | yes |
 | 7 | Do you want to change one of the big decisions (main plan, section 1)? | only the camera, number 6. The answer is the next row |
 | 8 | Which camera? | first person by default, with third person one tap away. In cars, the driver's-seat view by default. Work mode keeps its close camera |
-| 9 | What happens to the template's wash bay demo (dirt and spray)? | take it out, so the project starts empty (changed on 22 December 2026; before that, keep it for now). It came from an older game of yours, Night Shift Car Wash, and `roblox-game-template` still has it. The summer plan says how dirt and washing come back as a small feature |
+| 9 | What happens to the template's wash bay demo (dirt and spray)? | take it out, so the project starts empty (changed on 22 December 2026; before that, keep it for now). It came from an older game of yours, Night Shift Car Wash, and `roblox-game-template` still has it. The summer design chat is planning how dirt and washing come back as a small feature |
 | 10 | Should Studio print a line that the game's data loaded? | yes, in Studio only, never on live servers |
 | 11 | A test of the season change in Phase 0? | yes, in week 2: a test map changes season with 8 players on the cheap phone. The summer design chat writes what counts as a pass |
 | 12 | Which data goes into the setup pull request? | the winter parts, prices and jobs from files 01 to 03. Summer ones come later in a small pull request. Numbers only one Phase 0 test uses (grip, the engine, the cold start, tool speeds) stay with that test |

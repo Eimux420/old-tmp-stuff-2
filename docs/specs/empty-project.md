@@ -24,7 +24,7 @@ put them into every place it synced.
 - `ExampleSystem` shows the layout a system follows.
 - Washer fluid, oil dirt and their extra values belong to the Kettu (file 01).
 - Dirt and washing are still planned. In the summer design chat the developer chose to have them as
-  a small feature, built a cheaper way than the demo, and the summer plan describes it.
+  a small feature, built a cheaper way than the demo. That chat puts it in the summer plan.
 - `roblox-game-template` still has the whole demo, and so does this repository's history up to
   8c5dcae.
 

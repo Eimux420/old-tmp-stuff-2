@@ -79,7 +79,8 @@ Run everything from the repo root.
   the packages CI installed for this branch or `main`.
 - `rojo serve places/main/default.project.json` syncs a place into Studio. Connect from the Rojo
   plugin in your own dev place for it.
-- Specs run in Studio against the dev place, once Rojo has synced the files.
+- Specs run in Studio against the dev place, once Rojo has synced the files. Run them in Edit mode:
+  they don't load during Play.
 
 A change is done when these all pass, for each place it touches (shown for `main`; use the place's
 folder name instead):
