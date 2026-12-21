@@ -2,6 +2,8 @@
 
 Version 1, 20 December 2026. This file gives the full detail behind sections 7.1 and 7.2 of the main plan (00_game_design_plan.md). Every number is a starting value for playtests. Section 14 collects them.
 
+This file gives the winter rules. Summer's light, weather and storms are in file 06, section 3, and what summer does to the body is in section 5 there.
+
 Words used here: a bar is one of the four needs (warmth, hunger, thirst, energy), from 0% (empty) to 100% (full). KO means knocked out: a bar reached 0% and you fell down. A buff is a short status effect that helps you. A stud is the Roblox unit of length, about 28 cm. The survival loop runs on the server once per second.
 
 ## 1. Goals
@@ -38,7 +40,7 @@ Lessons from the research: My Summer Car's bars are slow (thirst reaches the red
 - Each server has one clock, owned by the server. It sends the time and speed only when they change and when a player joins, and clients work out the time in between. The fast night runs for everyone on the server at once.
 - Bars drain by real time, so the fast night only makes the coldest hours pass sooner. Temperature, light, shop hours and people's timetables follow in-game time.
 - Sleep never skips time, because 8 players share the clock. It restores energy instead (4.5).
-- A new server starts at 07:30 on day 1, a Monday, with Snowfall. In the first-hour script (main plan, section 6) the falling snow is a local effect for the new player, and the radio reads out the real server temperature.
+- A new server starts at 07:30 on day 1, a Monday of winter, with Snowfall. A private server goes on where it stopped (file 06, section 2.7). In the first-hour script (main plan, section 6) the falling snow is a local effect for the new player, and the radio reads out the real server temperature.
 
 ### 2.2 Light through the day
 
@@ -94,7 +96,7 @@ The server picks the weather for four slots a day: morning 06:00 to 11:00 (6 min
 | Blizzard | 10 | 20 | 70 | 0 | 0 |
 | Mild | 5 | 35 | 25 | 0 | 35 |
 
-- At most one blizzard per in-game day, and at least 30 real minutes between blizzards. A blizzard that breaks a limit becomes Snowfall. That gives about one blizzard every 4 in-game days (about 1.5 real hours), so an hour of play meets one about half the time.
+- At most one blizzard per in-game day, at least 30 real minutes between blizzards, and none on the last day of winter. A blizzard that breaks a limit becomes Snowfall. That gives about one blizzard every 4 in-game days (about 1.5 real hours), so an hour of play meets one about half the time.
 - The server always knows the next slot's weather, so that part of the forecast is always right.
 
 ### 3.3 Weather events
@@ -109,7 +111,7 @@ The server picks the weather for four slots a day: morning 06:00 to 11:00 (6 min
 
 | Cold snap step | What happens |
 |---|---|
-| Roll | 15% chance at 12:00, at most once per in-game week |
+| Roll | 15% chance at 12:00, at most once per in-game week, and never on the last day of winter |
 | Warning | In the 12:00 report, then a banner 2 real minutes before 18:00: "Cold snap tonight. Fill the stove. Plug in the car." |
 | Event | 18:00 to 10:00 (15 real minutes). Unheated houses cool 1.5 times faster, porch food freezes in 10 s, lake ice gets stronger |
 | Reward | Badge "Cold snap survivor": stay through a whole cold snap without a KO |
@@ -217,7 +219,7 @@ An empty warmth, hunger or thirst bar knocks you out for 90 seconds (section 8).
 Once per second, for each player:
 
 1. Exposure temperature (Tx) is what the body meets (file 01 uses Te for engine temperature). Outdoors, Tx = zone air - wind chill, where wind chill = 0.8 × wind (m/s) × the zone's wind multiplier, at most 16 °C. Shelters and heat sources set Tx by 5.3.
-2. Wetness runs from 0 (dry) to 1 (soaked). Cold gap = 10 - Tx, or 0 when Tx is 10 °C or more. Feels-like gap = cold gap × (1 + 2 × wetness), and feels like = 10 - feels-like gap. The warmth panel shows this number.
+2. Wetness runs from 0 (dry) to 1 (soaked). Cold gap = 10 - Tx, or 0 when Tx is 10 °C or more. Feels-like gap = cold gap × (1 + 2 × wetness), and feels like = 10 - feels-like gap. When Tx is 10 °C or more, feels like is Tx itself. The warmth panel shows this number.
 3. Feels like below 10 °C: warmth falls by 4 × feels-like gap / CW percent a minute. From 10 to 15 °C: no change. Above 15 °C: warmth rises by 3 × (feels like - 15) percent a minute, at most 80.
 4. Buffs cut the loss: Warm drink 50%, Sauna glow 40%, Well fed 15%, Huddle 15% per crewmate (at most 30%), together at most 60%. Then multiply: Hungry ×1.1, sitting still outdoors ×1.2 (ice fishing, riding in the kick-sled's chair), rookie warmth ×0.7 (section 10). Then add body heat: hard work +5% a minute, sprinting +2%.
 

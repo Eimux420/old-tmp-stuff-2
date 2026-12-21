@@ -28,8 +28,10 @@ touch as well as mouse and keyboard.
 ### Where things are
 
 - `docs/game-design/Start here.md` lists the plan files in reading order: 00 the main plan, 01 the
-  car, 02 survival, 03 the world and economy, 04 the technical plan, and 05 how a mechanic gets
-  built (the nine steps in section 3, Phase 0 piece by piece in section 8).
+  car, 02 survival, 03 the world and economy, 04 the technical plan, 05 how a mechanic gets built
+  (the nine steps in section 3, Phase 0 piece by piece in section 8), and 06 summer.
+- Files 00 to 05 give the winter rules. Read 06 beside them for every mechanic: it says what differs
+  in summer, and how code asks which season it is (section 12.1).
 - `docs/game-design/Questions to decide.md` holds the developer's decisions. They are settled, and
   they win over the plan files.
 - `GLOSSARY.md` holds the game's words. Code, specs and pull requests use them, and a new word goes
@@ -67,7 +69,8 @@ and Rojo port (05, section 4). Use only your own Studio window.
   (`tyre`, `neighbour`, `carburettor`). This wins over the code-comments skill's American
   spelling.
 - The wash bay (`DirtSystem`, `SpraySystem` and `Workspace/WashBay`) came with the template and is
-  not part of Cold Start. The developer chose to keep it for now.
+  not part of Cold Start. The developer keeps it until our own dirt and washing replace it (06,
+  section 6.8).
 
 ## Commands
 

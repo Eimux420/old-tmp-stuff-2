@@ -1,6 +1,6 @@
 ---
-status: Phase 0, setup done
-updated: 2026-12-21
+status: Phase 0, setup done and summer planned
+updated: 2026-12-22
 ---
 # Cold Start: start here
 
@@ -13,8 +13,10 @@ barn. They keep warm, earn money from jobs, bolt the Kettu together until it run
 the Ice Cup, a race on the frozen lake.
 
 Your decisions are in [Questions to decide](Questions%20to%20decide.md). Where they differ from a
-plan file, they win. Summer comes into the game from the start, and a summer design chat is
-writing that part of the plan.
+plan file, they win.
+
+Winter and summer take turns on every server. Files 00 to 05 describe the game in winter, and
+file 06 says what is different in summer.
 
 ## Read in this order
 
@@ -30,6 +32,8 @@ writing that part of the plan.
    saving, streaming, input, security, performance and testing
 6. [05 How we build it](05_ai_team_workflow.md): you as the boss and tester, the Claude chats,
    GitHub, and Phase 0 piece by piece
+7. [06 Summer](06_summer.md): how the year turns, and what summer changes: light and weather, the
+   open lake, mud, tyres, jobs, races, Halvor's winter list, and the season test
 
 ## Other files
 

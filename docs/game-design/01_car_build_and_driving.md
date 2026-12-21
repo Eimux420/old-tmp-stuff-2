@@ -8,6 +8,8 @@ Units used in this file:
 - Weights are in kg and money is in daler (D).
 - An in-game hour is 75 real seconds in the daytime (main plan 7.1). Rates that must feel the same by day and by night are given in real seconds.
 
+This file gives the winter rules. What differs in summer (tyres, grip, mud, starting, engine heat, the Road Check, dirt and washing, the other vehicles) is in file 06, sections 6 and 7.
+
 ## 1. Goals and time targets
 
 ### What the car system must do
@@ -618,7 +620,7 @@ The first start of the game, in the van, is scripted to succeed within three tri
 | 2 | The choke is above 20% |
 | 3 | Always, after 1 s of cranking |
 
-During these tries the battery cannot drop below 50% and flooding is off. After that, the normal rules apply.
+During these tries the battery cannot drop below 50% and flooding is off. After that, the normal rules apply. In summer the engine needs almost no choke, so the first two tries accept less of it (file 06, section 6.3).
 
 ### 7.5 Block heater
 
@@ -893,7 +895,7 @@ Each check is a simple rule on part state, so the server can run it. Slot names 
 | 7 | Steering | `rack` c 40 or more; `wheel_steer` fitted |
 | 8 | Front struts | `corner_fl` and `corner_fr` c 30 or more; `rack` has `al` = 0 |
 | 9 | Rear shock absorbers | `shocks_r` fitted, c 30 or more |
-| 10 | Tyre type | All 4 wheels have `tyre` 1 (winter) or 2 (studded), and `chain` = 0. Summer tyres and race studs fail |
+| 10 | Tyre type | All 4 wheels have `tyre` 1 (winter) or 2 (studded), and `chain` = 0. Summer tyres and race studs fail. In summer: file 06, section 6.7 |
 | 11 | Tread | All 4 wheels have `tread` 20 or more |
 | 12 | Tyre pressure | All 4 wheels have `bar` from 1.8 to 2.4 |
 | 13 | Exhaust | `exmani` (manifold or header) and `exhaust` fitted, c 20 or more each, and the exhaust is a silencer, not the straight-through pipe |
@@ -985,6 +987,8 @@ Race events, prizes and schedules are in file 03. These are the technical rules.
 | Harness | No | Yes | Yes | Yes |
 | Roll cage and fire extinguisher | No | No | Yes | No |
 
+On the gravel track in summer, Stock and Modified race on summer or winter tyres (file 06, section 9.2).
+
 Assists are allowed in every class, so phone players are not punished. Results show a small icon for each assist used.
 
 ## 12. Winter driving
@@ -995,7 +999,7 @@ File 04's raycast chassis never lets the wheels touch the ground physically, so 
 
 grip = surface and tyre value × tyre condition × pressure factor × temperature factor × other factors
 
-The wheel's largest force is grip × the load on that wheel. File 04 reads the surface from the terrain under each wheel ray: Asphalt is dry asphalt, Glacier is packed snow, Snow is fresh snow, Mud is slush and Ice is ice. A road segment at snow level 1 to 3 (section 12.2) counts as fresh snow, or as slush in mild weather, whatever the terrain under it.
+The wheel's largest force is grip × the load on that wheel. File 04 reads the surface from the terrain under each wheel ray: Asphalt is dry asphalt, Glacier is packed snow, Snow is fresh snow, Mud is slush and Ice is ice. A road segment at snow level 1 to 3 (section 12.2) counts as fresh snow, or as slush in mild weather, whatever the terrain under it. Summer adds its own rows for gravel, grass, mud and wet asphalt (file 06, section 6.2).
 
 | Surface | Summer tyres | Winter tyres | Studded tyres | Snow chains | Race studs (Open class) |
 |---|---|---|---|---|---|
@@ -1021,7 +1025,7 @@ For every tyre, dry asphalt grips best and ice least (or level with the least). 
 
 ### 12.2 Snow on the roads and getting stuck
 
-File 04 stores the snow on each road segment as 0 to 30 cm. File 02 adds it: 1 level every 8 real minutes in snowfall and every 2 minutes in a blizzard, and in a blizzard open stretches drift to level 3. Tuisku's blade, the plow trucks and the snow blower (file 03) reset a road to level 0.
+File 04 stores the snow on each road segment as 0 to 30 cm. File 02 adds it: 1 level every 8 real minutes in snowfall and every 2 minutes in a blizzard, and in a blizzard open stretches drift to level 3. Tuisku's blade, the plow trucks and the snow blower (file 03) reset a road to level 0. Mud in summer uses the same levels (file 06, section 4.2).
 
 | Level | Depth | Surface | Drag, as a share of the vehicle's weight | Summer tyres | Winter or studded tyres | Snow chains |
 |---|---|---|---|---|---|---|
@@ -1147,7 +1151,7 @@ capacity in kg = 2 × (thickness in cm)² × ice strength
 | River mouth | Open water: any vehicle goes in at once | | | | |
 
 - Thickness is file 03's "normal" column. Weather changes the capacity only through the ice strength, so file 03's cold snap and mild thicknesses are not added on top.
-- Lane cells (file 04's Lane attribute) never break, so the lanes are safe for every vehicle in every weather, even the 8-tonne plow truck.
+- Lane cells (file 04's Lane attribute) never break, so the lanes are safe for every vehicle in every weather, even the 8-tonne plow truck. The one exception is the last evening of winter, from 18:00 (file 06, section 2.3).
 - Load = the vehicle's weight with fluids + 75 kg per person + cargo, on the cell under the vehicle's centre, checked 4 times a second (file 04). A trailer counts on its own cell.
 
 | Load on the cell | What happens |

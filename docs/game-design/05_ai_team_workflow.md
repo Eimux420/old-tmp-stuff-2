@@ -19,7 +19,7 @@ Every chat that finishes a piece sends a short report to the Main Tester: what i
 
 - The private GitHub repository `cold-start`, copied from your `roblox-game-template` with a fresh history on 21 December 2026. The template is not marked as a GitHub template, so it was copied, not made with GitHub's template button. The copy still has the template's wash bay demo (dirt and spray).
 - `CLAUDE.md` is the template's file plus a part called "The game: Cold Start", the way your construction sim has one for Wolf Proof. A short version is there from the start, and the setup pull request fills it in.
-- `docs/game-design/` holds the six plan files (00 to 05). A `Start here.md` lists them, and `Questions to decide.md` holds your decisions, which every chat treats as settled.
+- `docs/game-design/` holds the seven plan files (00 to 06). A `Start here.md` lists them, and `Questions to decide.md` holds your decisions, which every chat treats as settled.
 - `GLOSSARY.md` starts with the names table in section 18 of the main plan: Kettu, Tuisku, daler, Know-how, Work mode, Road Check and the rest. Code, specs and pull requests use those words.
 - `assets/models/` holds the Blender scripts, the checks and the pictures.
 - The research report and notes can go in `docs/research/`, so every chat can read why a decision was made.
@@ -112,7 +112,7 @@ A Blender MCP, a plugin that lets Claude move things in an open Blender window, 
 | 3 | `save-test` | Coder C, after the cold start | Does a farm with 55 part records save and load back exactly, with schema versions and test saves? |
 | 4, week 2 | `authority-test` | Coder A | Server Authority or driver-owned cars, with the pass table in file 04, section 4.4 |
 | 4, week 2 | Phone memory test | You, with the Main Tester | Where the cheap phone runs out of memory, so the budget can be set at 70% of that |
-| 4, week 2 | `season-test` | One coder | Can a test map change from winter to summer on a server with 8 players, on the cheap phone? The summer design chat writes what counts as a pass |
+| 4, week 2 | `season-test` | One coder | Can a server with 8 players turn from winter to summer and back, on the cheap phone? The pass table, the test map and the steps are in file 06, section 13 |
 
 The pieces in order 2 run at the same time. Phase 0 ends when you tag `phase-0`. Phase 1 gets the same kind of table, made from the roadmap in the main plan.
 

@@ -1,0 +1,895 @@
+# Cold Start: summer
+
+File 06 of the design plan. Version 1, 22 December 2026. On every server the year turns: a week of winter, a week of summer, and round again. Files 00 to 05 describe the game in winter. This file says what is different in summer and how the change happens. **Where this file says nothing about a rule, the winter rule holds all year.**
+
+The developer's answers behind it are rows 14 to 35 of `Questions to decide.md`, and they are settled. The other numbers here are starting values for playtests. Section 16 lists the ones to tune, and section 17 says where two answers clashed and what this file does about it.
+
+Words used here: the turn is the moment the season changes. Clock times are in-game times. Minutes and seconds are real time unless the text says in-game. An in-game hour lasts 75 s from 06:00 to 22:00 and 37.5 s from 22:00 to 06:00 (file 02, section 2.1). D is dalers. A storm is a blizzard in winter and a thunderstorm in summer.
+
+## 1. Summer in short
+
+| | Winter | Summer |
+|---|---|---|
+| Length | 7 in-game days, about 3 real hours | The same |
+| What it is for | The hard season: staying warm, driving on the ice, the Ice Cup | The easy, busy season: earning, building and getting ready for winter |
+| Air on the farms | Days -20 to -5 °C, nights -30 to -15 °C | Days 15 to 24 °C, nights 7 to 12 °C |
+| Light | Dark for half of every day | Never dark |
+| Storm | Blizzard | Thunderstorm |
+| Rare weather | Cold snap | Heatwave |
+| What wears you down | Cold | Being wet and chilly, or hot and thirsty |
+| Loose ground | Snow | Mud |
+| Lake Valkea | Ice: driving, walking, ice fishing | Open water: swimming, rowing, fishing from the shore |
+| Way to Northpoint | The Ice Road (3,800 studs from the village) or the Radar Road (9,050) | The Radar Road, or 4 minutes in a rowboat |
+| Races | The ice track and the Ice Cup | The gravel track and the Gravel Cup |
+| Tyres allowed on the road | Winter and studded | Summer and winter |
+| Jobs that change | Snow clearing, ice fishing, Mrs Aho's roof | Grass cutting, lake fishing, Mrs Aho's garden |
+| Jobs that stay | Firewood, mail, towing, scrap | The same, at the same pay |
+| Parked cars | Water freezes, weak batteries crack | Nothing freezes |
+
+Goals:
+
+1. Summer is a rest from the cold, and it always points at the next winter. The radio counts the days, winter gear is cheaper, and Halvor has a list (section 10).
+2. Both seasons run on the same systems. Mud uses the levels of road snow, a thunderstorm the steps of a blizzard, grass cutting the checks of the snow job. Players learn one set of rules, and we build one.
+3. The turn takes nothing away. It knocks nobody out, and no car, part or item is lost to it.
+4. Everyone on a server sees the turn at the same moment.
+5. The story goes on in both seasons, up to the final, which needs the ice.
+6. The cheap phone decides. Section 13 is the test that has to pass before the rest of summer is built.
+
+## 2. The calendar and the turn
+
+### 2.1 The year
+
+- A season is one in-game week, from Monday 00:00 to Sunday 24:00: 2 h 55 min. Winter and summer take turns, so a year is 5 h 50 min.
+- It is always 1995. Nobody counts the years and nobody gets older.
+- Each server has its own calendar. A new public server starts on winter's Monday at 07:30 (file 02, section 2.1).
+- A public server forgets its season when it closes. When few people play, few servers live long enough to reach summer, and most of them show winter.
+
+| Turn | Real time after a new public server starts |
+|---|---|
+| 1, to summer | 2 h 49 min |
+| 2, to winter | 5 h 44 min |
+| 3, to summer | 8 h 39 min |
+| 4, to winter | 11 h 34 min |
+
+The last day of a season has no storm, no cold snap and no heatwave, so the cup finals always run on time. A storm that would start then becomes Snowfall or Rain.
+
+### 2.2 How players see it coming
+
+| When | What they see or hear |
+|---|---|
+| Always | The loading screen, the paper map and Halvor's notebook show the season and the days left: "Summer, day 3 of 7. The lake freezes on Monday." or "Winter, day 5 of 7. The ice melts on Monday." |
+| From Saturday 07:00 | Every radio report says the turn is coming, and the forecast card shows a snowflake or a sun on Monday |
+| The last day, 05:00 | Halvor's note. In winter: "Last day of ice. Be off the lake before six." In summer: "Winter tonight. Water out, antifreeze in. Summer oil out too." |
+| The last winter day, 16:24 | A banner with a 2-minute countdown: "Soft ice at 18:00. Drive off the lake." |
+| The last day, 21:24 | A banner with a 2-minute countdown to the turn |
+| Midnight | The screen fades for 3 seconds and shows a card: "Summer comes to Frostvik" or "Winter comes to Frostvik" |
+
+### 2.3 Soft ice on the last winter evening
+
+From 18:00 to midnight (6 min 15 s) the lake no longer carries cars.
+
+| Rule | Value |
+|---|---|
+| Ice strength | 0.15, whatever the weather, and the lane mark stops protecting (file 03, section 12.2). A lane then holds 750 kg and open ice 188 kg |
+| Who breaks through | Every car, tractor and truck with somebody in the driver's seat, after the usual 2 s and 3 s (file 04, section 5.9). The lightest is the Kettu, 915 kg with its driver |
+| Who does not | Kick-sleds, even with two people (162 kg). People on foot are as safe as on a mild day: only the thin zones break under them (file 02, section 9.1). An empty parked car stands until midnight and then goes home free |
+| Greta's track | The ice track and the shore strip to her hut are the thickest ice on the lake. They hold until 2 minutes after the last race has ended, because the Open final starts at 15:30 and ends at about 18:18 |
+| Pekka | Skips his lake run that day |
+| A car that sinks | Costs the usual 350 D (Tuisku 450) and comes home at 07:00 on Monday (file 03, section 8.1) |
+
+This happens on the last evening of every winter, also when a private server's owner ends the winter early (2.7).
+
+### 2.4 Midnight
+
+The turn runs on the server behind the 3-second fade, in this order:
+
+1. Every screen fades out. The server stops every vehicle, and a running race gets Greta's red flag: places count as they stand, as in a storm.
+2. People, cars and things go where the table below says.
+3. The land changes: ground, ice, snow, trees, sky and light. Every road goes to level 0, and the fallen tree is gone from the Radar Road.
+4. The new season's first weather is there at once, without the usual 60-second blend: Rain in summer, Snowfall in winter, until 11:00.
+5. The screens fade in. Vehicles start again from standing still, so nobody meets fresh snow at 100 km/h. Race, job and knock-out timers stood still during the fade.
+
+| At the turn | What happens |
+|---|---|
+| Everybody on the server | Dry, with a full warmth bar |
+| People on the lake, in the water, in a boat or on Hauki Island (at the turn to summer) | They stand on the nearest shore of the mainland with everything they carried |
+| Cars, tractors and sleds standing on the lake or on Hauki Island | They go to their own farm's yard, free, with their load |
+| Job trucks on the lake | Back in their bay at the depot, free |
+| Cars that sank before midnight | Bengt brings them at 07:00 for the usual price |
+| Loose things on the ice | To the Lost and Found crate of the farm that owns them |
+| A person or a car where a hut or the grandstand appears | The person stands beside it. The car goes home free |
+| A downed player | Keeps the time on their ring, on the shore if they were on the lake |
+| A tow rope | Comes off when one of the two vehicles was moved |
+| An open snow or grass route | Ends and pays for the share that was done |
+| Firewood, mail, towing and scrap | Go on |
+
+The lake freezes to its full thickness at once: 50 cm on the lanes and 25 cm on open ice, from the first minute of winter.
+
+### 2.5 The first five minutes
+
+For 5 minutes after the turn, until 07:00, nobody loses warmth, and nothing in a car or a house can freeze.
+
+- A farm that loads into winter gets the same 5 minutes for its cars and its house. A sunk car gets them when Bengt delivers it.
+- Freeze timers (file 01, section 6.2) start only when the 5 minutes are over.
+- Halvor's freeze note shows at once when a car has coolant that would freeze above -35 °C, or a battery below 20%. It does not wait for dusk.
+- Every loaded vehicle's engine temperature is worked out and saved at the turn, so an engine that was warm in summer cools down from there.
+
+### 2.6 Farms, joining and leaving
+
+- A farm takes the season of the server it loads on. Its save never decides the season. It only remembers which season it saw last, so Halvor knows when to leave his first-day note.
+- Someone who joins during the fade stays on the loading screen until it is over. Someone who joins later gets the season the server is in.
+- Mud, snow and the fallen tree belong to the server, not to a farm.
+
+### 2.7 Private servers
+
+A private server remembers its season, its day and its time, and goes on where it stopped.
+
+| Rule | Value |
+|---|---|
+| Saved | The season, the day (1 to 7) and the time, under the private server's own id, with nothing about any player |
+| When | At 06:00 every in-game day, after each turn, and when the server closes |
+| Not saved | The weather. The server picks new weather when it starts |
+| The record cannot be read | The server starts in winter and does not write over the record |
+
+The owner of a private server gets a button in the server menu: "Turn the year tonight".
+
+- Pressed before 12:00, it means tonight. Pressed later, it means tomorrow night. The button says which night it is and that the rest of the week is skipped.
+- The 12:00 radio report announces it. Until then the owner can take it back.
+- That day counts as the last day of the season: no storm, cold snap or heatwave starts after the announcement, and a winter evening gets soft ice (2.3).
+- The next day is Monday, day 1 of 7.
+- Public servers never show the button.
+
+### 2.8 New players and the season
+
+New players are sent to winter servers a little more often, because the frozen first start is the heart of the game and the picture on the game page shows it. It is a small push. A friend's server or a better connection wins over it, so the first hour has to be good in summer too (section 11). After a player's first hour the push stops.
+
+## 3. Light and weather
+
+### 3.1 Light
+
+| Phase | In-game time | Real length | Light level | Look |
+|---|---|---|---|---|
+| Early morning | 03:00 to 05:00 | 1 min 15 s | 60% rising to 80% | Pink sky, mist on the lake |
+| Day | 05:00 to 21:00 | 19 min 23 s | 80 to 100%, highest at 12:00 | High sun, short shadows at noon |
+| Evening | 21:00 to 23:00 | 1 min 53 s | 80% falling to 60% | Low gold sun, long shadows |
+| White night | 23:00 to 03:00 | 2 min 30 s | 60% | Pale blue and pink, no stars |
+
+- Weather dims the light: sunny and heatwave 100%, cloudy 75%, fog 70%, rain 65%, thunderstorm 45%. At night it never falls below 60% (55% under cloud or rain, 50% in a thunderstorm), twice as bright as a winter night.
+- There are no northern lights in summer.
+- The night clock still runs at double speed. Shops keep their hours, and people still sleep.
+- Headlights help only in fog, in a thunderstorm and in dark buildings.
+
+### 3.2 Weather types
+
+| Weather | Coldest (05:00) | Warmest (13:00) | Wind | Visibility | In short |
+|---|---|---|---|---|---|
+| Sunny | 9 °C | 22 °C | 0 to 2 m/s | 2,000 studs | Dries mud and people |
+| Cloudy | 10 °C | 19 °C | 3 to 6 m/s | 1,200 studs | Dries them slowly |
+| Rain | 9 °C | 17 °C | 4 to 7 m/s | 500 studs | Wets people, makes mud and slippery asphalt |
+| Morning fog, 06:00 to 11:00 only | 9 °C | 19 °C | 0 to 2 m/s | 300 studs | Hides the road and wets nobody |
+| Thunderstorm (event) | 10 °C | 17 °C | 14 to 20 m/s, gusts to 24 | 300 studs | Section 3.4 |
+| Heatwave (event) | 18 °C | 27 °C, 29 in the village | 0 to 1 m/s | 2,500 studs | Section 3.5 |
+
+- The table gives the air on farms and roads. The temperature through the day follows file 02's curve (section 3.1 there), and the zone offsets and wind multipliers are the same as in winter (file 02, section 3.4).
+- Each day gets a random offset of -2 to +2 °C, except in a heatwave. That keeps the farms at 15 to 24 °C by day and 7 to 12 °C at night.
+
+### 3.3 How often it changes
+
+The four weather slots a day stay as they are (file 02, section 3.2). Chance of the next slot's weather, in percent:
+
+| Now, then next | Sunny | Cloudy | Rain | Thunderstorm |
+|---|---|---|---|---|
+| Sunny | 50 | 30 | 12 | 8 |
+| Cloudy | 30 | 30 | 25 | 15 |
+| Rain | 25 | 35 | 27 | 13 |
+| Thunderstorm | 30 | 40 | 30 | 0 |
+
+- At most one thunderstorm per in-game day, at least 30 minutes between two of them, none during a heatwave and none on the last day of summer. One that breaks a limit becomes Rain.
+- One sunny or cloudy morning in four is foggy.
+- A simulation of 12,000 summers with these rules gives 1.7 thunderstorms a summer, or one per 4.1 in-game days. 9 summers in 100 have none, and 76 in 100 have a heatwave. Of all the time, 31% is sunny, 28% cloudy, 26% rain and 9% heatwave, and 6% falls in slots with a thunderstorm.
+
+### 3.4 Thunderstorms
+
+| Step | When | What happens |
+|---|---|---|
+| Hint | The radio report before | DJ Frosty: "Thunder likely this evening. Bring the washing in." |
+| Warning | 2 minutes before | Radio chime and a storm banner with a countdown on every screen |
+| Build-up | The last 30 s | The wind rises, the sky darkens, the first thunder rolls far away |
+| Storm | 3 to 5 minutes | Hard rain, gale and lightning. No races and no police checks. A 30% chance of a power cut on the farms. A tree falls across the Radar Road |
+| After | The rest of the slot | "Storm over" banner, then Rain and extra grass work (8.6) |
+
+- Lightning is light and sound. It never hits a person, a car or a house. The camera shake switch in the settings also turns the flashes into a soft glow.
+- A power cut stops the lamps, the barn's battery charger and the compressor until the storm ends (file 01, section 7.5). The stove still cooks.
+- The fallen tree lies at one of 3 fixed places on the Radar Road. Cars cannot pass it; people and kick-sleds can. Anyone can chop it up with an axe, like a woodlot tree, and it gives the same 3 rounds. If nobody does, Pekka's storm run clears it about 4 minutes after the storm. The map and the radio show where it lies.
+
+### 3.5 The heatwave
+
+| Step | What happens |
+|---|---|
+| Roll | 25% chance at 12:00, Monday to Friday, at most once a summer |
+| Warning | In the 12:00 report, for the next day: "Heatwave tomorrow. Fill the water bottles, and grille covers off." |
+| Event | The next day from 04:00 to 20:00 (18 min 45 s). It is 25 °C or more on the farms from about 11:00 to 15:30 |
+| People and cars | People get Hot (5.2) and engines run hot (6.4) |
+| Worth it for | Big Mauno bites from 04:00 to 07:00 near the North reeds (8.4), and rare finds at Northpoint are 1.5 times as likely, as in a cold snap |
+
+### 3.6 What the weather does
+
+| Weather | Roads | People |
+|---|---|---|
+| Sunny | Mud dries 1 level every 4 minutes | Dry 0.01 a second outdoors |
+| Cloudy, fog, and any dry night | Mud dries 1 level every 8 minutes | Dry 0.005 a second outdoors |
+| Rain | Mud grows 1 level every 8 minutes, up to level 1. Asphalt grips 0.8 times as well | Get damp: 0.01 wetness every 10 s, up to 0.4 |
+| Thunderstorm | Mud grows 1 level every 2 minutes, up to level 2 or 3 (4.2). Asphalt × 0.8 | As in rain |
+| Heatwave | Mud dries 1 level every 2 minutes | Dry 0.01 a second, and get Hot |
+
+Jobs are in 8.6 and engines in 6.3 and 6.4.
+
+### 3.7 Reports
+
+The radio reports, the forecast card and the 2-minute warnings work as in winter. At 12:00 Halvor's ice report becomes his lake report: the water, the wind, which fish bite, and from Saturday the days until the ice. The board at the harbour shows the same.
+
+## 4. The map and the lake
+
+### 4.1 The ground
+
+The map is the same land in both seasons. Only the ground, the ice and a few places change.
+
+| Road segments (file 03, section 2.3) | Winter | Summer | Mud |
+|---|---|---|---|
+| V1 to V3: village streets, car park, harbour road | Gritted asphalt | Asphalt | Never |
+| W1 to W10 and E1 to E10: the loop road | Packed snow | Asphalt | Never |
+| X1: factory road | Old concrete under snow | Old concrete. It grips like asphalt | Never |
+| S1 to S5: side lanes | Packed snow | Gravel | Up to level 2 |
+| RR1 to RR3: the Radar Road | Packed snow over gravel | Gravel | Up to level 2; RR2, over Radar Hill, up to 3 |
+| F1 to F8: farm lanes and yards | Packed snow | Gravel | Up to level 2 |
+| D1, D2: lanes to the derelict farms | Fresh snow | Overgrown earth | Up to level 3 |
+| BT: the Bog Track | Packed path over the frozen bog | Peat path with old planks | Up to level 2; the 3 soft spots up to 3 |
+| IR, FL, SS and T1: the lanes and the track on the lake | Ice | Open water | |
+
+Fields, lawns and yards are snow in winter and grass in summer. The forest floor turns to moss and needles, and the shore to sand and stones.
+
+### 4.2 Mud
+
+Mud is road snow with another look. It uses the same number per segment, the same levels, the same drag and the same ways to get free (file 01, section 12.2).
+
+| Level | Depth | What it is | Drag | Stuck below 5 km/h (Kettu and van) |
+|---|---|---|---|---|
+| 0 | 0 to 4 cm | The road's own ground | 0 | Nobody |
+| 1 | 5 to 14 cm | A soft top | 0.03 | Nobody |
+| 2 | 15 to 24 cm | Deep ruts | 0.08 | Nobody |
+| 3 | 25 to 30 cm | A mud hole | 0.15 | Every tyre without chains |
+
+- In mud, summer tyres count as winter tyres in file 01's table, so they drive through level 2.
+- Rain stops at level 1. A thunderstorm stops at level 2, except on the segments the table above lets go to 3.
+- Pushing, digging, chains, grit and a tow help exactly as in snow. Tuisku and the trucks never get stuck, and traffic keeps off levels 2 and 3.
+- Pekka's storm run clears the Radar Road about 4 minutes after a thunderstorm, and then the side lanes. Everything else dries by itself.
+- The van pulls a full firewood trailer only on level 0, as in winter (file 01, section 12.3).
+- In the simulation from 3.3, farm lanes are at level 0 for 64% of the time, at level 1 for 26% and at level 2 for 10%.
+
+### 4.3 The open lake
+
+| Rule | Value |
+|---|---|
+| Swimming | Roblox's own swimming: 0.875 of walking speed, so 10.5 studs a second. You keep what you carry |
+| Cold | Warmth falls 5% a minute in the water, so a full bar lasts 20 minutes (5.1) |
+| Getting out | At any shore, jetty, ramp or boat, first time. Ice claws are not needed |
+| Drinking | Hold 2 s for a handful of lake water: +8 thirst. It costs no warmth |
+| Electrical parts in your hands or backpack | Lose 15% condition in the water, as in winter (file 01) |
+| Cars | They sink (6.6) |
+
+### 4.4 The rowboat
+
+| Rule | Value |
+|---|---|
+| Where | One at the jetty of each lakeside farm (1, 4, 5 and 8), also when the plot is unused, and one at Eino's beach by the harbour |
+| Who | Anyone. A boat belongs to nobody and is never saved |
+| Seats | One rows. Beside them sits a passenger or 30 kg of cargo, as on the kick-sled |
+| Speed | 12 studs a second, as fast as walking, and no harder |
+| Safety | It never tips and never sinks |
+| Going home | When it is left for 5 minutes, it returns to its jetty, and things left in it go to Lost and Found. The 5 minutes count only while nobody who came in it is within 700 studs of it, on Hauki Island or at Northpoint |
+| At the turn to winter | It lies upside down on the shore until summer |
+
+| Trip | Studs | Time |
+|---|---|---|
+| Harbour to Northpoint | 2,870 | 4 min |
+| Farm 5 to Northpoint | 1,090 | 1 min 31 s |
+| Farm 8 to Northpoint | 1,560 | 2 min 10 s |
+| Harbour to Hauki Island | 850 | 1 min 11 s |
+
+Motorboats are an idea for a later update.
+
+### 4.5 What moves, goes or changes
+
+| Place or thing | In summer |
+|---|---|
+| Ice Road, Fish Lane, shore strip, spruce markers | Gone |
+| Pressure ridge, the Gap, all thin ice | Gone |
+| Ice ramps at the harbour, Northpoint and farms 1, 4, 5 and 8 | Slipways into the water, with a white line where the road ends. A jetty stands beside each of them all year |
+| Eino's camp | His huts stand in a row on the beach just west of the harbour, beside a small jetty, and tape 11 comes along. The other fishing huts (Spring, Pike, Ridge and Reed) stand there too |
+| Grandstand | At the gravel track, with tape 13 and the helmet cache in it. It moves overnight at the turn |
+| Fires on the ice | Gone. The huts and fires on land stay lit and dry wet swimmers: the harbour hut, the Northpoint hut, Greta's hut, the creek fire and the river fire |
+| Hauki Island | A real island. Tape 12 and studded tyre 2 are there for anyone who rows or swims |
+| Northpoint | Everything is where it was. The catwalk of the radar dome is not slippery |
+| Old factory, Sandvik ruin, Burnt Barn | No icy floors and no snow from the roof. The dark halls, the floor hole and the rotten hayloft stay |
+| Unused farms | Tall grass, boarded windows, a cold chimney, a dust sheet over the Kettu and a full mailbox. When someone moves in, the grass drops in the same 5 seconds as the snow |
+| Farm yards | A hose on the barn wall. It is frozen in winter |
+
+### 4.6 Looks and sounds
+
+- Outdoors is green and pale gold. Orange still belongs to houses, headlights and the Kettu (file 00, section 10).
+- The villagers wear the same clothes without fur collars, mittens and winter boots. Constable Nyberg's fur hat and Mrs Aho's knitted hat stay on, as a joke.
+- Birds by day, insects in the grass, and mosquitoes near the bog and the lake in the evening. Mosquitoes are only a sound.
+- The two moose cross at the same places and hours as in winter.
+
+## 5. The body
+
+### 5.1 Wet and chilly
+
+In summer warmth falls only while you are wet. A dry player never gets cold, not even at 7 °C at night.
+
+| Where you are | What warmth does |
+|---|---|
+| Dry, anywhere | It never falls. Above 15 °C it rises as in file 02 |
+| Wet, out of the water | File 02's formula (section 5.1), and never faster than 5% a minute |
+| In the lake | 5% a minute, whatever you wear. Swimming gives no body heat |
+
+- There is no cold shock, and falling in costs no energy.
+- Rain wets you a little, up to 0.4. A soaked player is dry again after 100 s in the sun. Roofs, cars, stoves, fires, the sauna and the wardrobe work as in winter.
+- The words change with the season. The low stages read "Chilly", "Shivering" and "Numb", and an empty bar "Chilled to the bone".
+- The hidden help for new players (Rookie warmth, their first 45 minutes) counts only winter minutes.
+
+### 5.2 Hot
+
+Hot is a status like Wet. It has no bar of its own.
+
+| Question | Rule |
+|---|---|
+| When are you Hot? | Between 05:00 and 21:00, outdoors and dry, when the air where you stand is 25 °C or more, or when it is above 15 °C and your clothes have warmth 12 or more. The starter clothes have 8 |
+| What does it do? | Thirst drains 1.5 times as fast. Heat alone never knocks you out and never slows bolting |
+| What ends it? | Any roof, a car, the shade of the forest or getting wet. A cold drink or an ice cream stops it for 3 minutes. Every drink is cold except coffee, tea and cocoa |
+| How do you notice? | A sun icon, a pale shimmer at the edges of the screen, panting, a wiped brow, and the crew card. Quick chat gets "I'm too hot!" |
+
+The wardrobe writes "Too warm for summer" on an outfit of warmth 12 or more. The Starter Pack's jacket goes into the wardrobe and is not put on in summer. The Farm Dog also barks when its owner is Hot.
+
+### 5.3 House, barn and sauna
+
+| Place | In summer |
+|---|---|
+| House | Always 20 °C, with or without a fire. The stove is for cooking. The tap never freezes, and nothing on the porch shelf does |
+| Barn and shed | The same air as outside. They count as shade, so nobody gets Hot while bolting |
+| Heaters | They never cool anything. The garage heater has nothing to do, and a car's heater never aims below the air outside |
+| Sauna | As in winter. With the glow on, jump into the lake or tip a bucket of cold water over yourself: +2 minutes and the badge "Hot and cold", as for rolling in the snow |
+
+### 5.4 Food, drink and clothes
+
+| New | Price | From | What it does |
+|---|---|---|---|
+| Ice cream | 4 D | Mirja's shop and café | +5 hunger, +5 thirst, and it stops Hot for 3 minutes. It never melts |
+| Raincoat | 60 D | Mirja's shop | Goes in the coat slot, warmth 3. Rain adds no wetness while you wear it |
+
+Food never spoils, in any season. Hot drinks and hot meals keep their buffs.
+
+### 5.5 Knock-outs
+
+The rules, the 90 seconds, the help and the bill are the same.
+
+- Someone who is knocked out or dozes off in the water or in a boat is moved to the nearest shore, with their bag beside them.
+- A handful of lake water helps someone who fainted from thirst, as a handful of snow does.
+- The newspaper gets summer headlines, such as "Farmer found asleep in a rowboat: 'The fish were winning.'"
+- Hardcore (an update after launch): its board counts winter days only, or players would collect days on summer servers.
+
+### 5.6 Badges
+
+| Badges | Season |
+|---|---|
+| Under the lights, Cold snap survivor, Frozen solid, Through the ice, Ice Cup champion | Winter only |
+| Ready for winter (section 10) | Summer only. New |
+| All others, such as Hot and cold, Big Mauno, Moose magnet and Open winner | Both |
+
+## 6. The car
+
+### 6.1 Tyres through the year
+
+| Tyre | Price | Summer | Winter |
+|---|---|---|---|
+| Summer tyre (new in the shops) | 60 D, used 30 to 40 | Allowed, and the best | Not allowed |
+| Winter tyre | 75 D, used 35 to 50 | Allowed. A little less grip, and it wears 1.5 times as fast | Allowed |
+| Studded tyre | 150 D | Not allowed | Allowed, and the best on ice |
+| Race studs | 160 D | Only in Open races | Only in Open races |
+| Snow chains | 60 D a pair | For deep mud | For deep snow |
+
+- The four old tyres on the Kettu's barn wheels are summer tyres. They start with 60% tread.
+- A tyre swap trades places. The tyre that comes off becomes a loose tyre with its own type and tread, so a farm can keep a summer set and a winter set in the barn.
+- Swap at the workbench (5 s a wheel, file 01), or let Oskari swap all four for 40 D.
+- Oskari's garage is shut from Saturday 19:00 to Monday 07:00, which is just when a season ends. So on Sundays from 10:00 to 15:00 he also swaps tyres in the paddock beside the track, next to the Road Check.
+
+### 6.2 Grip
+
+These rows go under file 01's grip table (section 12.1). The winter rows do not change.
+
+| Surface | Summer tyres | Winter tyres | Studded tyres | Snow chains | Race studs |
+|---|---|---|---|---|---|
+| Gravel road | 0.60 | 0.54 | 0.50 | 0.50 | 0.50 |
+| Loose gravel, on the gravel track | 0.40 | 0.36 | Not allowed | Not allowed | 0.55 |
+| Grass, forest floor, peat, earth and sand | 0.45 | 0.41 | 0.38 | 0.45 | 0.50 |
+| Mud | 0.35 | 0.32 | 0.30 | 0.50 | 0.45 |
+
+- Asphalt and concrete grip 0.8 times as well in rain and in a thunderstorm. This uses the place of the temperature factor in file 01.
+- Low tyre pressure and the limited-slip differential help on gravel, grass and mud by the same numbers as on snow.
+- At level 1 or higher a segment counts as mud, whatever its ground is.
+
+### 6.3 Starting
+
+- The rules are file 01's (section 7.3). A summer engine needs little choke: about 26% at 7 °C, 10% at 15 °C and none from 20 °C. Too much choke still floods it.
+- Every summer weather multiplies the catch chance by 1.2, as mild weather does. A thunderstorm makes it 0.8.
+- The first start of the game follows one rule in both seasons, measured from the choke the engine needs: try 1 catches within 30 of it, try 2 within 60, and try 3 always. At -20 °C that gives file 01's own numbers, 50 to 100% and above 20%.
+
+### 6.4 Engine heat
+
+| Air outside | A good radiator holds the engine at |
+|---|---|
+| Below 20 °C | 85 °C, as in winter |
+| 20 to 24 °C | 90 °C |
+| 25 °C or more | 95 °C |
+
+- A radiator below 30% or low coolant adds 0.3 °C a second (file 01, section 8.3). From 95 °C the gauge is in the red after 50 s.
+- A grille cover left on adds 0.2 °C a second above 85 °C while the air is 20 °C or more, on every drive. The gauge is in the red after 125 s, steam comes after 150 s, and the engine seizes after 225 s.
+- Halvor's note on the first day of summer says: "Grille cover off, or she boils." The car checklist shows it as well.
+
+### 6.5 Fluids and freezing
+
+- Nothing in a car freezes in summer. Plain water is fine in the radiator and in the washer.
+- Summer oil and winter oil are equally good above 0 °C, so summer oil is simply cheaper (30 D against 45).
+- Water and summer oil have to come out again before winter. Halvor says so on the last day (2.2), and his list asks for antifreeze (section 10).
+
+### 6.6 Into the lake
+
+- A car whose middle goes under water sinks. Everyone inside gets the 5-second "Get out!" prompt and is then in the water beside it.
+- Bengt brings the car home at 07:00 with the usual water damage: 350 D for the Kettu or the van, 450 for Tuisku, 20 for a kick-sled. A job truck costs nothing, but the job fails.
+- An empty car within 30 studs of the water is anchored at once, and only its own crew can push it. Nobody can roll another crew's car into the lake.
+
+### 6.7 Road Check
+
+- Check 10, tyre type: in summer all four wheels need `tyre` 0 (summer) or 1 (winter), in winter 1 or 2 as before. `chain` is 0 in both.
+- A sticker stays good through the turn. Wrong tyres afterwards cost a fine (8.7), never the sticker.
+- A Kettu can become road legal in summer on its barn tyres. That puts off the winter tyres (180 to 300 D), and Halvor's list reminds the crew of them.
+
+### 6.8 Dirt and washing
+
+A small feature that makes a summer car look used. It is the last thing we build (section 14).
+
+| Level | Look | Effect |
+|---|---|---|
+| Clean | Paint | None |
+| Dusty | A thin grey-brown film | None |
+| Muddy | Brown splashes | Headlights shine 30% less |
+
+- The Kettu's bonnet, doors, bumpers, headlights and rear lights each have their own level. Every vehicle has one more for the rest of its body; for the van and Tuisku that one also counts for the lights.
+- 3 km on dry gravel makes a clean car dusty. 500 studs in mud, or in slush on a mild winter day, makes it muddy, the low parts first. Snow adds no dirt.
+- Wash a panel with the hose on the barn wall: 2 s a level, free, only in summer. Or pay Oskari 10 D for the whole car, in any season.
+- Dirt stays on through the turn, so a muddy car starts the dark season with 30% less light.
+- The glossary and the code call it grime, because `dirt` already means dirty engine oil.
+- Nyberg does not fine dirt, and the Road Check does not look at it.
+- The template's wash demo (`DirtSystem`, `SpraySystem` and `Workspace/WashBay`) comes out of the game with this pull request. If washing moves to an update, the demo comes out at the end of Phase 3 anyway, because its car is a bought-in model and the release may only contain our own (main plan, section 12).
+
+## 7. Other vehicles
+
+| Vehicle | In summer |
+|---|---|
+| Valko van | Drives as in winter, on its winter tyres. Its battery is still weak |
+| Tuisku | A mower takes the place of the snow blade: 25 km/h, 15 while it mows. The chains stay on. It never gets stuck |
+| Snow blower (farm upgrade, 800 D) | A mower: it cuts a lawn in 30 s and rides in the van |
+| Kick-sled | Four little wheels under the runners: 14 km/h on asphalt and gravel, 6 on grass and 3 in mud. The chair, the load and the wax (+10%) stay. A hard hit bends a wheel instead of a runner |
+| Pekka's job trucks | A mower arm on the side in place of the plow, at the same speeds |
+| Police car, plow truck, bus, logging truck, Bengt's truck | Summer tyres. They drive as in winter |
+| Village cars and AI race cars | Summer tyres (race studs in Open races) |
+| Rowboat | Section 4.4 |
+| Snowmobile (an update after launch) | Can be repaired. It drives 20 km/h on any summer ground, and in the lake it sinks like a car |
+
+The blades, runners and tyres of the village and of the tools change by themselves at the turn. Only the tyres on your own cars are your work.
+
+## 8. People, jobs, police and prices
+
+### 8.1 People
+
+| Person | In summer |
+|---|---|
+| Halvor | From 10:00 to 11:30 on the harbour jetty with a thermometer on a string, then the lake report at 12:00. His bench stands at the gravel track from 12:30 to 15:00 |
+| Eino | At his beach camp, 07:00 to 17:00. Friday is zander night, 22:00 to 02:00 |
+| Pekka | Mows the roadsides on his usual morning run, for looks. "MOWING TIME! The grass never wins. Not on my watch." He names the tallest weeds |
+| Greta | Her hut is open from 08:00 (weekends 07:30) to 20:00 |
+| Mrs Aho | Rides her kick-sled on four wheels: "Still the fastest vehicle in Frostvik." She has a garden (8.5). "Better late than never, dear." |
+| Constable Nyberg | On Sundays he fishes with Eino from the beach jetty |
+| DJ Frosty | "Radio Frostvik. Bad news for snowmen: plus 22 today." |
+
+Eino's lost auger and Nyberg's lost thermos are winter quests, because both lie on the ice. In summer Eino and Nyberg say they will look when the lake freezes.
+
+### 8.2 Jobs in short
+
+Every job keeps its id, its pay and its limit, and both versions share one limit. Changing servers to change the season gives no extra jobs.
+
+| Job | In summer |
+|---|---|
+| Snow clearing (`snow`) | Grass cutting (8.3) |
+| Ice fishing (`fishing`) | Lake fishing (8.4) |
+| Mrs Aho's errands (`errands`) | The garden replaces the roof (8.5) |
+| Firewood | The same orders and pay: Frostvik cooks on wood and stacks for winter. No cold bonus, and no limit of 1 in mild weather. The Northpoint order goes by the Radar Road, and its clock stops while the fallen tree blocks the way |
+| Morning mail | The same. The storm bonus counts for thunderstorms |
+| Towing, scrap, neighbours' cars | The same |
+
+There is no extra summer job at launch.
+
+### 8.3 Grass cutting
+
+| Route | Pay | Needs |
+|---|---|---|
+| 4 lawns | 100 D | From the end of Act 1. Tuisku's mower, the mower from the snow blower upgrade, or the free hand mower that stands on every lawn |
+| 6 lawns | 150 D | The same |
+| Short roadside: W1 to W3 or E1 to E3 | 150 D | From Act 2. One of Pekka's 2 job trucks |
+| Long roadside: W6 to W9 or E7 to E10 | 200 D | The same |
+
+- The lawns belong to the same houses as the driveways, and the grass is personal like the snow. The hand mower works like the shovel: the same reach, speed and checks.
+- The shares, the 10 D for a hit fence or mailbox, the 10 minutes for a truck and the co-op rule are file 03's (section 6.4).
+
+### 8.4 Lake fishing
+
+| Step | In summer |
+|---|---|
+| Gear | A rod (40 D) and bait (5 D for 10). No auger |
+| Where | From a jetty, the shore or a rowboat, 6 studs from the next line |
+| Bite, line and sale | As in winter (file 03, section 6.7) |
+
+| Fish | Price | When and where in summer |
+|---|---|---|
+| Perch | 8 D | Any time |
+| Whitefish | 15 D | 07:00 to 10:00 and 14:00 to 17:00 |
+| Zander, in burbot's place | 20 D | 20:00 to 06:00. Twice the bites on Friday's zander night |
+| Pike | 25 D | Near the North reeds |
+| Big Mauno | 300 D, or let him go | Once per player over both seasons. In summer from 04:00 to 07:00 in a heatwave, near the North reeds. Until the heatwave is built, only in a winter cold snap |
+
+In summer the North reeds reach 300 studs round the Reed hut's winter place (3,450, 4,600). The north shore and farm 4's jetty lie inside that circle, so nobody needs a boat for a pike.
+
+### 8.5 Mrs Aho's garden
+
+- On any dry day the garden takes the place of the roof errand: mow her small lawn, water the beds and pick the berries, about 2 minutes, for the same 100 D and 2 buns. After rain she offers another errand.
+- The weekly spring clean is garden, woodbox and shopping, for the same 120 D and 3 buns.
+- Kaneli the cat hides in the sunniest place nearby.
+- The side quest "The roof" has a garden version, so the attic and tape 7 can be reached in summer.
+
+### 8.6 Weather and jobs
+
+| Weather | Effect |
+|---|---|
+| Dry | Pekka offers 1 grass route |
+| Rain | 2 grass routes, and twice as many cars in the ditch |
+| Thunderstorm | No races and no police checks. Mail storm bonus. Three times as many cars in the ditch. Afterwards 3 grass routes at +50% for the rest of the slot |
+| Heatwave | Rare finds at Northpoint × 1.5 |
+
+### 8.7 Police
+
+| Offence | In summer |
+|---|---|
+| Wrong tyres, 30 D | Studded tyres and race studs. In winter it stays summer tyres. The first time in an in-game week is a warning, so nobody pays for driving to Oskari on the first morning |
+| Lights off or broken, 20 D | Only in rain, fog or a thunderstorm, because it never gets dark |
+| Frosted windscreen | Cannot happen. Rain blurs the glass as snow does, and the wipers clear it |
+
+Everything else is file 03's section 7.
+
+### 8.8 Prices
+
+Clothes and tyres for the other season cost 25% less, rounded down to a full 5 D. Nothing else has a season price. The price tag shows the old and the new price.
+
+| In summer | Price | Off-season price |
+|---|---|---|
+| Winter tyre; studded tyre | 75; 150 | 55; 110 |
+| Winter jacket; down parka; insulated coverall | 150; 280; 170 | 110; 210; 125 |
+| Trapper hat; knit hat; wool scarf | 70; 25; 30 | 50; 15; 20 |
+| Wool sweater; snow trousers; felt-lined boots | 60; 110; 120 | 45; 80; 90 |
+| Lined work gloves; wool mittens | 50; 25 | 35; 15 |
+
+| In winter | Price | Off-season price |
+|---|---|---|
+| Summer tyre; raincoat | 60; 60 | 45; 45 |
+
+- The old work jacket, work gloves, rubber boots, race studs and chains fit both seasons and always cost the full price.
+- Bengt's used tyres get the same 25% off. His stock does not look at the season.
+- The Starter Pack's text names no shop price for the jacket, because the price changes.
+
+## 9. Races and the story
+
+### 9.1 The gravel track
+
+The Valkea Gravel Ring lies on land near Greta's hut, between her lane, the loop road and the shore, centred at about (5,800, 1,440). It has the shape, the length and the gates of the ice track: 900 x 560 studs, a lap of about 2,600, a chicane, a hairpin and a joker loop. About 50 studs stay free on every side. The map chat sets the exact line and lets the creek run under it in a pipe.
+
+- Straw bales make the chicane, and low earth banks line the outside. They act like the snow walls: half crash damage, and 2 to 4 s for an AI mistake.
+- The gravel is loose, and it grips summer tyres exactly as ice grips studs: 0.40, and 0.55 for race studs. So the target laps, the fastest laps the server believes, the AI laps and the race lengths stay as they are.
+- The track never gets muddy, so laps stay comparable. Greta has nothing to clear.
+- The floodlights come on at 21:00.
+
+### 9.2 Rules for racing in summer
+
+- Race types, classes, entry fees, prizes and the 3 paid races per work day are file 03's (section 9). Both tracks share the limit of 3.
+- Tyres: summer or winter in Stock and Modified. Open also allows race studs. The 150 D studded tyre is not allowed.
+- Races start from 08:30 to 19:30. On the last day of summer the last start is 18:00, so the longest race is over before the turn.
+- A thunderstorm stops races as a blizzard does.
+
+### 9.3 The cup weekend
+
+A cup weekend comes round every in-game week: the Ice Cup in winter, the Gravel Cup in summer. The Gravel Cup has the Ice Cup's points, fees and prizes.
+
+| Day and time | Gravel Cup |
+|---|---|
+| Friday and Saturday, 08:30 to 19:30 | Every Sprint and Elimination race counts as a heat |
+| Sunday 07:00 to 08:15 | Late entry, starting from the back |
+| Sunday 08:30, 12:00 and 15:30 | Stock, Modified and Open finals |
+
+When a private server's owner turns the year in the middle of a cup weekend, the finals that did not run are paid by the heat points.
+
+### 9.4 The story
+
+Everything up to the final counts in either season: podiums on gravel stamp Greta's licence card, and the Viggo race can be run on gravel. The final itself is run only on the ice, on any winter day from 08:30 to 15:30. In winter it never waits for a schedule. In summer it waits for the ice, at most 3 h 11 min, and the notebook counts the days. A crew in a hurry can join a server where it is winter.
+
+| Halvor's note | Its summer text | Its summer goal |
+|---|---|---|
+| 8 | "Winter always comes back. Fill the woodshed." | The same: 40 logs on the rack |
+| 23 | "Bonnet, door, bumpers, seats. Keep the rain out." | The same |
+| 24 | "Good rubber on all four. Summer tyres will do until the snow." | 4 summer or winter tyres with 20% tread or more |
+| 28 | "Harness now. Studded tyres in the barn. They go on with the ice." | The harness fitted and 4 studded tyres owned |
+| 31 | "The final needs ice. Be patient. I waited sixteen years." | Waits for winter |
+
+### 9.5 Lap boards
+
+Ice laps and gravel laps never share a board. Roblox's built-in board stays Stock laps on the ice. In summer the wall of Greta's hut shows three gravel boards (Stock, Modified and Open) in place of the ice boards, and the server reads those instead. It still reads 7 boards a minute, which is all that a server with one player may read (file 04, section 9.2).
+
+## 10. Halvor's winter list
+
+A page in Halvor's notebook with four ticks. It appears on the first morning of summer, and nobody has to do it.
+
+| Tick | Done when |
+|---|---|
+| Antifreeze | The coolant of every car with a working radiator holds to -35 °C or colder. Ready mix does (-38 °C) |
+| Winter tyres | The farm has four winter or studded tyres, fitted or stored, for each car that can start |
+| Firewood | 40 logs on the rack |
+| A warm coat | The farm's owner has a coat of warmth 5 or more: winter jacket, down parka or insulated coverall |
+
+- The fourth tick pays 100 D at once, split evenly between the crew members on the server. Each of them gets the badge "Ready for winter" the first time.
+- The same farm gets it again after it has been loaded for 7 more in-game days, counted like the factory bins. Hopping from one summer server to the next earns nothing.
+- When the list is done, Halvor writes: "Good. Now let it snow."
+
+## 11. The first hour in summer
+
+The first hour (main plan, section 6) runs on the same steps. This is what differs:
+
+| Time | In summer |
+|---|---|
+| 0:05 | Low evening sun over the farm gate. The radio reads out the server's real temperature: "Plus 16 this evening in Frostvik." The van's battery is weak after the long winter |
+| 0:10 | PULL CHOKE A LITTLE, then HOLD TO START. It works within three tries (6.3) |
+| 0:20 | The gravel crunches, and the back of the van steps out a little |
+| 0:45 | The note says the same: "Light the stove. The Kettu is in the barn." |
+| 1:00 | The prompt at the stove is "Light the stove and put the kettle on". A packet of tea stands beside it. The lesson is the stove and the kettle, and warmth comes later |
+| 5:00 | The moose crosses here too |
+| 20:00 | It is light outside, but the barn is dim with its doors shut, so the dashboard lights still glow |
+| 25:00 | Sauna, and then the lake or a bucket of cold water |
+
+- All 8 players share one clock, so the evening light at the gate is drawn only for the new player, like the falling snow in winter. After 45 s it blends into the server's real light.
+- A new player who arrives at night gets the white night in place of the northern lights.
+
+## 12. How it is built in Roblox
+
+### 12.1 One answer to "which season is it?"
+
+- The server owns the season, the day and the time of the next turn, beside the clock (file 04, section 8.4). Clients read them. No system guesses the season from the weather or the date.
+- Values that differ by season stand in `Shared/Data` with a winter and a summer value (section 15). A value with only one number is the same all year.
+- Phase 1 has no summer, but its code already asks this one place. It is always told "winter".
+- No new remote is needed: the season goes out with the clock, the card uses the banner, and the owner's button is a server setting.
+
+### 12.2 The turn on the server
+
+- In the two minutes before the turn, clients load the other season's textures.
+- Ten seconds before midnight the server picks a spot for everyone on the lake, from a short list of places on the mainland shore, and calls `Player:RequestStreamAroundAsync` for it. The middle of the lake is further from the shore than the streaming radius. If the shore has not arrived when the fade ends, that one player's screen stays dark a little longer.
+- During the fade the server takes every vehicle, stops it and hands it back at rest, as it does after a fling (file 04, section 5.6).
+- The Quality controller measures the frame time again for 5 s after each turn, and only ever steps down.
+
+### 12.3 The ground
+
+Terrain is painted once and never repainted. Every kind of ground gets its own custom terrain slot, and at the turn each client calls `Terrain:SetMaterialSlot` once per slot to give it the other season's material and look.
+
+| Slot | Winter | Summer |
+|---|---|---|
+| Loop road | Glacier: packed snow | Asphalt |
+| Lanes, yards and the Radar Road | Glacier: packed snow | Ground: gravel |
+| Derelict lanes | Snow | Ground: earth and weeds |
+| Bog Track | Glacier: packed path | Ground: peat |
+| Bog | Snow | Mud |
+| Fields and lawns | Snow | Grass |
+| Forest floor | Snow | LeafyGrass: moss and needles |
+| Shore | Snow | Sand |
+| Gravel track | Snow | Ground: loose gravel |
+| Village streets; factory road | Asphalt; Concrete | The same |
+
+- **The loop road and the lanes need different slots from the first map on, although both are packed snow in winter.** One slot cannot become two kinds of ground.
+- Grip comes from the road segment first (its season's surface and its level), and off the road from the slot and the season. So "Mud means slush" (file 04, section 5.8) holds in winter only.
+- Roblox's docs say slots work without Expanded Terrain. They do not say whether a client may restyle a slot by itself, or what a wheel ray reads on one. The season test answers both.
+- `Terrain.Decoration` draws the grass blades. It is off on the low tier.
+
+### 12.4 Ice, trees, snow and far houses
+
+- The LakeIce parts leave the world in summer and come back as they were in winter. The terrain water under them is always there.
+- Things that belong to one season (snowbanks, snow caps, leaves, straw bales) carry a tag for it.
+- Far models use SLIM, which bakes them in Roblox's cloud and does not allow changes while the game runs. So houses are built without snow, their snow caps are models of their own, and each forest has a winter copy and a summer copy. At the turn the server moves the copy that is not needed far outside the map with `PivotTo`, which the docs allow.
+- The jetties stand all year, so fewer things have to change.
+
+### 12.5 What is saved
+
+| Save | New |
+|---|---|
+| Farm | Loose tyres with type and tread, the dirt levels, the farm day the winter list last paid, the season the farm saw last |
+| Private server | Its own record (2.7), by `PrivateServerId`, in its own data store |
+| Nothing | The season, mud, rowboats, the fallen tree |
+
+A vehicle's engine temperature is worked out from the air of the server it loads on, as today.
+
+### 12.6 Live settings, test commands and what we measure
+
+- ConfigService gets the season's length in days, a switch that keeps every server in winter, and the chances of thunderstorms, heatwaves and fog.
+- The debug panel gets: turn the year now; set the season, day and time; start or stop a thunderstorm, heatwave, fog or soft ice; set the mud level.
+- Every analytics event with a free custom field carries the season, from the first playtest on, so we see how many players ever reach summer. The KO event has no free field, so its cause carries it (`warmth_summer`).
+- Experiments with warmth and with the cold start count winter sessions only. In summer both are easy and would hide the difference.
+
+### 12.7 Matchmaking
+
+- The server sets the attribute `Season` with `MatchmakingService:SetServerAttribute`.
+- A player attribute says "winter" by default. After the first hour of play the game writes "any" for that player, which matches no server.
+- One custom signal compares the two with a small weight. The developer adds it on the Creator Dashboard when Phase 2 needs it, and the coder chat gives the exact clicks.
+
+## 13. The season test
+
+This is `season-test` in file 05, section 8. It runs in week 2 of Phase 0, after the chassis test.
+
+### 13.1 The question
+
+Can a server with 8 players turn the year, on the cheap phone, without anyone losing the picture, a car or a warm body?
+
+### 13.2 What counts as a pass
+
+The test map has a button that turns the year. The test passes when all eight lines are true after 6 turns in a row.
+
+| # | Passes when | How it is measured |
+|---|---|---|
+| 1 | All 8 players see the new season when the fade ends | Each device reports when its ground, ice, trees and sky have changed. 8 of 8 at every turn |
+| 2 | On the cheap phone the picture never hangs for more than 1 second, and it is back at 30 fps within 10 seconds | The longest time between two frames from the start of the fade until 10 s after it, and the moment the average of the last 3 seconds is 30 fps again |
+| 3 | After turn 6 the phone uses at most 5% more memory than after turn 2 | `Stats:GetTotalMemoryUsageMb()`, 50 s after both turns, standing in the same place. Both turns end in winter |
+| 4 | Everyone who was on the lake is safe on the shore: no knock-out, no bill and no lost car | Before each turn some robots stand on the ice, sit in a car on it, swim or row. After it, the panel checks people, warmth, cash and cars |
+| 5 | Someone who joins during or after the change sees the right season | One player joins during the third fade. After the fourth turn one leaves and another joins |
+| 6 | The wheels feel the right ground: asphalt, gravel and mud in summer, snow and ice in winter | After every turn a car drives over each ground, and the panel compares what each wheel reads with the table in 12.3 |
+| 7 | No snow is left in summer, and there are no red errors | A count of things from the other season that are still in the world, and of errors on the server and every device. Both are 0 |
+| 8 | You look at both and say "that is summer" and "that is winter" | You, on foot and in the car |
+
+### 13.3 The test map
+
+- 2,400 x 2,400 studs with the real streaming settings (file 04, section 8.1), so a whole streaming circle of 1,024 studs fits round the middle.
+- A piece of lake of 1,200 x 2,400 studs: terrain water with 1,800 LakeIce parts over it, a ramp, a jetty and a rowboat.
+- 1,500 studs of loop road, 600 of farm lane and 300 of Bog Track, each with its own terrain slot. Some of the lane can be set to every mud level.
+- One farm from the farm template, 12 houses with snow caps of their own, forests in both copies as far models, snowbanks, and a grandstand that moves.
+- Two cars from `chassis-test`, and both seasons' light and weather.
+- Filled with simple models until the cheap phone has about 48,000 instances streamed in, 80% of its budget (file 04, section 13.1), with textures of 512 and 256. An empty map would pass and prove nothing.
+- No jobs, money, needs or saving. The panel only watches a warmth number and a cash number that must not change.
+
+### 13.4 How to run it
+
+You can do both parts alone. One run takes about 7 minutes: 6 turns with a minute between them.
+
+Part 1, on your PC, with 8 players in Studio (lines 1, 4, 5, 6 and 7):
+
+1. Close other programs. Eight players need a lot of memory.
+2. Open the test place in Studio and connect Rojo, as the pull request says.
+3. Choose "Server & Clients" as the test mode and 7 players, and start it. The test adds the eighth player itself.
+4. Press "Start season test" in the server window. All the players walk, swim and drive by themselves.
+5. Read the panel at the end. Each line is green or red.
+
+Part 2, on the cheap phone, in the online test place (lines 1, 2, 3, 7 and 8):
+
+1. Open the place on the phone. 7 robot players are already there. They walk and drive.
+2. Press "Start season test" and put the phone down. Do not touch it until the panel shows the result.
+3. Then press "Turn the year" yourself. Walk and drive in both seasons, and decide line 8.
+
+A full server with 8 real people comes later: the Team Test at the end of each phase (file 04, section 15) includes one turn.
+
+### 13.5 If it fails
+
+| What fails | What we do |
+|---|---|
+| Lines 1, 4, 5, 6 or 7 | It is a bug. Fix it and run the test again |
+| Line 2: the picture hangs or stays slow | Spread the change over more frames, load textures earlier, and use fewer trees on the low tier. If that is not enough, a loading screen of up to 10 seconds takes the place of the 3-second fade |
+| Line 3: memory grows | Find what stays behind after a turn |
+| Line 2 or 3 still fails with the loading screen | Each server keeps one season and never turns. **The chat asks the developer before it does this.** New public servers would then start half in winter and half in summer, or nobody would ever see summer, and that is part of the question |
+| Line 8 | Change the look together with the developer |
+
+### 13.6 What the coder also finds out
+
+- Does `SetMaterialSlot` called on one client change only that client, and does a player who joins later need it again?
+- What does `RaycastResult.Material` return on a custom slot, before and after it is restyled?
+- Do grass blades show on a custom slot that is made from Grass?
+- Do SLIM models keep their light version after `PivotTo` moves them away and back? And when they leave the world?
+- How long does the server need to take out and put back 1,800 LakeIce parts? The real lake has about 8,700.
+- How much memory do both seasons' textures need for the two minutes before the turn?
+
+## 14. Build order
+
+| Phase | Summer work |
+|---|---|
+| 0 | The season test (section 13) |
+| 1 | Winter only. Every system asks the one season answer (12.1), the loop road and the lanes get different terrain slots, and analytics record the season |
+| 2 | 1. The calendar, the turn and the private server record. 2. How summer looks: ground, trees, light. 3. Weather, the thunderstorm and the heatwave. 4. The body, new clothes and food. 5. Tyres, grip and mud. 6. Swimming, jetties and the rowboat. 7. Grass cutting, lake fishing and Mrs Aho's garden. 8. Prices, the winter list and matchmaking |
+| 3 | The gravel track and the Gravel Cup. Then dirt and washing, last |
+
+- Ice fishing moves from Phase 3 to Phase 2, so ice and lake fishing are built once, as one job.
+- Phases 2 and 3 get longer because of summer. By how much we know after the season test.
+- If time is short, dirt and washing move to an update first, then the heatwave, then the winter list.
+- From Phase 2 on, the test server is turned to summer before some of the new testers join, so the summer first hour gets tried too.
+- Later ideas: motorboats, a midsummer bonfire, and a swim in Warm Spring Bay that costs no warmth.
+
+## 15. What the summer data pull request adds
+
+The setup pull request holds the winter data. A small pull request before Phase 2 adds the summer values to `Shared/`. Saved ids never change.
+
+| File | Adds |
+|---|---|
+| `Data/Prices.luau` | `tyre_summer` 60 D (Oskari; used at Bengt's), `raincoat` 60 D (Mirja), `ice_cream` 4 D (Mirja and the café). A season on the clothes and tyres of 8.8, and the 25%. `SERVICES`: a car wash, 10 D. `FINES.SummerTyres` becomes `WrongTyres`, 30 D |
+| `Data/Jobs.luau` | A summer name for `snow`, `fishing` and `errands`. The fish `zander`, 20 D. The garden errand. The winter list's 100 D |
+| `Data/Parts.luau` | A loose tyre that keeps its type and tread |
+| `Data/PartValues.luau` | A key for dirt, `grime`: 0 clean, 1 dusty, 2 muddy, on the Kettu's bonnet, doors, bumpers, headlights and rear lights, and one for each vehicle. (`dirt` already means oil dirt.) The highest cabin temperature `cab` goes from 30 to 40 °C, because a heatwave gives more than 30 |
+| `Types.luau` | The private server record, the day the winter list last paid, the last season a farm saw |
+
+The grip rows of 6.2, the weather of section 3 and the body numbers of section 5 stay with the systems that use them.
+
+## 16. Numbers to tune
+
+| Area | Number | Start value |
+|---|---|---|
+| Calendar | Length of a season | 7 in-game days (decided) |
+| Calendar | Soft ice strength; hours | 0.15; 18:00 to midnight |
+| Calendar | Safe time after the turn | 5 minutes (decided) |
+| Light | Light level of a summer night | 60% |
+| Weather | Next-weather table | Section 3.3: about one thunderstorm per 4 in-game days |
+| Weather | Heatwave roll; hours | 25% a day, Monday to Friday; 04:00 to 20:00 |
+| Weather | Foggy mornings | 25% of sunny and cloudy ones |
+| Mud | Growing | 1 level per 8 minutes in rain (to 1), per 2 in a thunderstorm (to 2 or 3) |
+| Mud | Drying | 1 level per 4 minutes in sun, 8 under cloud or at night, 2 in a heatwave |
+| Body | Warmth lost in the lake; most while wet | 5% a minute; 5% a minute |
+| Body | Hot from; clothes; thirst | 25 °C; warmth 12 above 15 °C; × 1.5 |
+| Body | Cold drink or ice cream | 3 minutes |
+| Boat | Speed; time until it goes home | 12 studs a second; 5 minutes |
+| Car | Grip on gravel, grass, mud, wet asphalt | Section 6.2 |
+| Car | Wear of winter tyres in summer | × 1.5 |
+| Car | Engine at 20 and 25 °C; grille cover | 90 and 95 °C; +0.2 °C a second |
+| Car | Dusty after; muddy after | 3 km of gravel; 500 studs of mud |
+| Money | Off-season discount | 25% (decided) |
+| Money | Winter list | 100 D (decided), again after 7 farm days |
+| Races | Loose gravel, summer tyres and race studs | 0.40 and 0.55, so ice lap times hold |
+| Races | Last start | 19:30; on the last day of summer 18:00 |
+| Matchmaking | Weight of the winter push | Small. Set it after looking at the share of players who reach summer |
+
+## 17. Where answers clashed
+
+Some of the 22 answers did not fit together, or did not fit a winter rule, when they were worked out in numbers. This is what the plan does. The developer can change any of these.
+
+| What clashed | What this file does |
+|---|---|
+| The ice goes soft at 18:00, after the finals. The last final ends at about 18:18 | Greta's track and the way ashore hold until 2 minutes after the last race (2.3) |
+| Cars break through soft ice, and cars on the lake go home free at midnight. Every parked car would have sunk by then | Only a car with a driver breaks through. A parked car stands until midnight (2.3) |
+| Lanes hold 5,000 kg, so no car would ever break through | Soft ice has a strength of 0.15 (2.3) |
+| A storm moves a final to the next free hour, and winter's Sunday has none | No storm on the last day of a season (2.1) |
+| Warmth falls only when wet, but the winter formula also chills dry people below 10 °C, and summer nights are colder than that | In summer the formula runs only while you are wet (5.1) |
+| Mud works like road snow, but road snow stops summer tyres first, and they should be the best in summer | In mud they count as winter tyres for getting stuck, and they grip best (4.2 and 6.2) |
+| Studded tyres are not allowed in summer, but the way to the final asks for them | Owning four is enough until winter (9.4) |
+| Race studs in the Open class | They stay allowed on the gravel track, because Open means anything goes. The ban is for the 150 D studded tyre and for the road (6.1) |
+| The rowboat goes home after 5 minutes, but searching Northpoint takes longer | The 5 minutes count only when nobody who came in it is near (4.4) |
+| The heatwave is one day, and Big Mauno bites at dawn | The heatwave starts at 04:00, so it has a dawn (3.5) |
+| The winter list pays every summer, and a farm can hop to another summer server | It pays again after 7 farm days (section 10) |
+| "Turn the year tonight" can be pressed too late for the ice warning | Before 12:00 it means tonight, later it means tomorrow night (2.7) |
+| Dirt only dims headlights, and summer needs no headlights | Dirt stays on through the turn, and winter slush makes cars dirty too (6.8) |
+| The wash demo comes out when our own washing is built, and washing may move to an update | The demo comes out at the end of Phase 3 at the latest, because the release may only contain our own models (6.8) |
+| Nothing in a car freezes for 5 minutes, but people could | People keep their warmth for the same 5 minutes (2.5) |
+| Lake fishing is Phase 2, and ice fishing was Phase 3 | Both are built in Phase 2, as one job (section 14) |
+| If servers never turn, every server would be winter | Half of them would start in summer. The chat asks first (13.5) |
