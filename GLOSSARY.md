@@ -245,6 +245,36 @@ _Avoid_: licence (Greta's card), registration
 Having a sticker that is still good.
 _Avoid_: street legal
 
+### Driving
+
+**Chassis**:
+The driving physics that every vehicle shares: springs, tyres, brakes and weight, as numbers in and
+numbers out. A vehicle's own numbers make it a Kettu or a lorry.
+_Avoid_: car controller, vehicle physics, suspension (for the whole)
+
+**Surface**:
+What a wheel stands on, which sets how well it grips: dry asphalt, packed snow, fresh snow, slush
+or ice.
+_Avoid_: ground type, terrain (for the grip)
+
+**Grip**:
+How hard a tyre can hold on a surface, as a part of the weight on the wheel. 0.45 means a wheel with
+200 kg on it holds with 90 kg.
+_Avoid_: friction, traction
+
+**Load**:
+The weight on one wheel at this moment. It moves forwards when the car brakes and outwards in a bend.
+_Avoid_: pressure, weight (for one wheel)
+
+**Slide**:
+When a tyre is asked for more than its grip and slips over the surface.
+_Avoid_: drift, skid
+
+**Assist**:
+Help with driving that a player can switch on and off: the steering assist, the automatic gearbox,
+the grip helper and the brake helper.
+_Avoid_: driving aid, cheat
+
 ### Money and work
 
 **Daler**:

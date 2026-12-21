@@ -1,0 +1,127 @@
+--!strict
+
+const JestGlobals = require("@game/ServerScriptService/Tests/Packages/JestGlobals")
+const describe = JestGlobals.describe
+const expect = JestGlobals.expect
+const it = JestGlobals.it
+
+const GripCatalog = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/VehicleSystem/SystemPackage/GripCatalog"
+)
+const TestCar = require("./TestCar")
+
+const SURFACES = GripCatalog.Surfaces
+
+describe("Chassis", function()
+	it.each({
+		{ surface = "DryAsphalt", slope = 0, fps = 60 },
+		{ surface = "DryAsphalt", slope = 0, fps = 30 },
+		{ surface = "DryAsphalt", slope = 0.1, fps = 60 },
+		{ surface = "PackedSnow", slope = 0.1, fps = 30 },
+	})(
+		"keeps a parked car within 2 cm for 20 s on $surface, slope $slope, at $fps fps",
+		function(row: { surface: string, slope: number, fps: number })
+			local car = TestCar.new({
+				Surface = SURFACES[row.surface],
+				Tyre = "Winter",
+				Slope = row.slope,
+			})
+			car.Controls.IsHandbrakeOn = true
+			local start = car.Position
+
+			car:Drive(20, row.fps)
+
+			expect((car.Position - start).Magnitude).toBeLessThan(0.02)
+		end
+	)
+
+	-- About 25 m on ice with studs is from file 01, section 12.1, and about 45 m
+	-- on asphalt from its section 14.3. The metres on packed snow are those of a
+	-- car that brakes with all of its grip: speed² / (2 × 9.81 × 0.45).
+	it.each({
+		{ surface = "Ice", tyre = "Studded", speed = 50, fps = 60, metres = 25 },
+		{ surface = "Ice", tyre = "Studded", speed = 50, fps = 30, metres = 25 },
+		{ surface = "PackedSnow", tyre = "Winter", speed = 50, fps = 60, metres = 22 },
+		{ surface = "DryAsphalt", tyre = "Summer", speed = 100, fps = 60, metres = 45 },
+	})(
+		"stops from $speed km/h on $surface with $tyre tyres in about $metres m at $fps fps",
+		function(row: {
+			surface: string,
+			tyre: GripCatalog.Tyre,
+			speed: number,
+			fps: number,
+			metres: number,
+		})
+			local car = TestCar.new({
+				Surface = SURFACES[row.surface],
+				Tyre = row.tyre,
+				Speed = row.speed,
+			})
+			car.Controls.Brake = 1
+			local start = car.Position
+
+			car:Drive(12, row.fps)
+
+			local distance = (car.Position - start).Magnitude
+			expect(math.abs(car:GetSpeed())).toBeLessThan(0.1)
+			expect(math.abs(distance - row.metres)).toBeLessThan(row.metres * 0.1)
+		end
+	)
+
+	it("keeps its nose ahead when it brakes hard in a slight turn on ice", function()
+		local car = TestCar.new({ Surface = SURFACES.Ice, Tyre = "Studded", Speed = 60 })
+		car.Controls.Steer = 1
+		car:Drive(0.3, 60)
+		car.Controls.Steer = 0
+		car.Controls.Brake = 1
+
+		local mostSlide = 0
+		car:Drive(2.5, 60, function()
+			mostSlide = math.max(mostSlide, math.abs(car:GetSlide()))
+		end)
+
+		expect(mostSlide).toBeLessThan(15)
+	end)
+
+	it.each({ { fps = 60 }, { fps = 30 }, { fps = 15 } })(
+		"stays down after it lands from 3 m at $fps fps",
+		function(row: { fps: number })
+			local car = TestCar.new({
+				Surface = SURFACES.PackedSnow,
+				Tyre = "Winter",
+				Speed = 60,
+				Drop = 3,
+			})
+
+			local hasLanded = false
+			local bounce = 0
+			car:Drive(4, row.fps, function()
+				hasLanded = hasLanded or car:GetHeight() < 0
+				if hasLanded then
+					bounce = math.max(bounce, car:GetHeight())
+				end
+			end)
+
+			expect(hasLanded).toBe(true)
+			expect(bounce).toBeLessThan(0.1)
+		end
+	)
+
+	it("falls as fast as everything else in the world", function()
+		local car = TestCar.new({ Surface = SURFACES.Ice, Tyre = "Winter", Drop = 50 })
+
+		car:Drive(1, 60)
+
+		-- 54.9 m/s without any air to slow it down
+		expect(car.Velocity.Y).toBeLessThan(-53)
+	end)
+
+	it("turns the way it is steered", function()
+		local car = TestCar.new({ Surface = SURFACES.DryAsphalt, Tyre = "Winter", Speed = 30 })
+		car.Controls.Steer = 1
+
+		car:Drive(1, 60)
+
+		expect(car.Rotation.LookVector.X).toBeGreaterThan(0.2)
+	end)
+end)

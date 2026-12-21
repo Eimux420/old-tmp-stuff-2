@@ -1,0 +1,257 @@
+--!strict
+
+const Chassis = require("@game/ServerScriptService/Modules/Shared/Sim/Chassis")
+const DrivingAssists = require("./DrivingAssists")
+const EngineSim = require("@game/ServerScriptService/Modules/Shared/Sim/EngineSim")
+const GripCatalog = require("./GripCatalog")
+const VehicleTypes = require("./VehicleTypes")
+
+-- The chassis works in metres, kilograms and newtons. These are one stud, one
+-- unit of Roblox mass, and one Roblox unit of force and of torque in them.
+const METRES = 0.28
+const KILOGRAMS = 21.952
+const NEWTONS = KILOGRAMS * METRES
+const NEWTON_METRES = NEWTONS * METRES
+const REAL_GRAVITY = 9.81
+
+-- m. A ray starts this far above the wheel's middle, so a kerb that comes up
+-- through the wheel is still under it.
+const RAY_ABOVE = 0.6
+-- m/s. Where the car is going means little below this speed.
+const SLOWEST_TRAVEL = 0.5
+
+--[[
+	Drives one car model: casts its wheel rays, runs the engine and the chassis,
+	and puts the forces on the model's MassBlock. Whoever owns the car's physics
+	runs it, the driver's device or the server.
+]]
+local Module = {}
+Module.__index = Module
+
+export type ChassisRunner = typeof(setmetatable(
+	{} :: {
+		-- What the chassis worked out last, for the wheels that players see
+		Contacts: { Chassis.Contact },
+		Wheels: { Chassis.WheelReading },
+		Spins: { number },
+		_Vehicle: VehicleTypes.Vehicle,
+		_Block: BasePart,
+		_Force: VectorForce,
+		_Torque: Torque,
+		_RayParams: RaycastParams,
+		-- What each wheel's ray hit: a material's name, or "Air"
+		_Materials: { string },
+		_Surfaces: { GripCatalog.Surface? },
+		_Speed: number,
+		_Assists: DrivingAssists.State,
+		_Engine: EngineSim.State,
+		_Chassis: Chassis.State,
+	},
+	Module
+))
+
+--[[
+	The model holds a MassBlock with the VectorForce and the Torque that the
+	chassis drives.
+]]
+function Module.new(model: Model, vehicle: VehicleTypes.Vehicle): ChassisRunner
+	local block = model:FindFirstChild("MassBlock")
+	assert(block and block:IsA("BasePart"), "A car needs a MassBlock")
+	local force = block:FindFirstChildOfClass("VectorForce")
+	local torque = block:FindFirstChildOfClass("Torque")
+	assert(force and torque, "A MassBlock needs a VectorForce and a Torque")
+
+	local rayParams = RaycastParams.new()
+	rayParams.FilterType = Enum.RaycastFilterType.Exclude
+	rayParams.FilterDescendantsInstances = { model }
+	rayParams.IgnoreWater = true
+	-- A wheel rolls through whatever the car itself can drive through.
+	rayParams.RespectCanCollide = true
+
+	local contacts: { Chassis.Contact } = table.create(4)
+	local wheels: { Chassis.WheelReading } = table.create(4)
+	for index = 1, 4 do
+		contacts[index] = {
+			IsTouching = false,
+			Compression = 0,
+			Point = Vector3.zero,
+			Normal = Vector3.yAxis,
+			Grip = 0,
+			PeakSlip = 1,
+			SlideGrip = 1,
+			Drag = 0,
+		}
+		wheels[index] = { Load = 0, SpinSpeed = 0, Slip = 0, SideSpeed = 0, Steer = 0 }
+	end
+
+	return setmetatable({
+		Contacts = contacts,
+		Wheels = wheels,
+		Spins = table.create(4, 0),
+		_Vehicle = vehicle,
+		_Block = block,
+		_Force = force,
+		_Torque = torque,
+		_RayParams = rayParams,
+		_Materials = table.create(4, "Air"),
+		_Surfaces = {},
+		_Speed = 0,
+		_Assists = DrivingAssists.newState(),
+		_Engine = EngineSim.newState(vehicle.Engine),
+		_Chassis = Chassis.newState(),
+	}, Module)
+end
+
+local function castWheel(self: ChassisRunner, index: number, tyre: GripCatalog.Tyre)
+	local definition = self._Vehicle.Definition
+	local frame = self._Block.CFrame
+	local down = -frame.UpVector
+	local droop = Chassis.getDroop(definition, index)
+	local atRest = RAY_ABOVE + definition.WheelRadius
+	local mount = Chassis.getWheelOffset(definition, index) + Vector3.new(0, RAY_ABOVE, 0)
+	local origin = frame * (mount / METRES)
+
+	local contact = self.Contacts[index]
+	local result = workspace:Raycast(origin, down * ((atRest + droop) / METRES), self._RayParams)
+	contact.IsTouching = result ~= nil
+	if not result then
+		contact.Compression = -droop
+		contact.Point = (origin - frame.Position) * METRES + down * (atRest + droop)
+		self._Materials[index] = "Air"
+		self._Surfaces[index] = nil
+		return
+	end
+
+	local surface = GripCatalog.getSurface(result.Material, result.Instance:GetAttribute("Surface"))
+	contact.Compression = atRest - result.Distance * METRES
+	contact.Point = (result.Position - frame.Position) * METRES
+	contact.Normal = result.Normal
+	contact.Grip = surface.Grip[tyre]
+	contact.PeakSlip = surface.PeakSlip
+	contact.SlideGrip = surface.SlideGrip
+	contact.Drag = surface.Drag
+	self._Materials[index] = result.Material.Name
+	self._Surfaces[index] = surface
+end
+
+-- Radians to the right of the car's nose.
+local function getTravel(velocity: Vector3, frame: CFrame): number
+	local ahead = math.max(velocity:Dot(frame.LookVector), SLOWEST_TRAVEL)
+	return math.atan2(velocity:Dot(frame.RightVector), ahead)
+end
+
+local function getRoadTurn(frame: CFrame, road: Vector3?): number?
+	if not road then
+		return nil
+	end
+	-- A road goes both ways, and the car follows the way its nose points.
+	local ahead, right = road:Dot(frame.LookVector), road:Dot(frame.RightVector)
+	return if ahead < 0 then math.atan2(-right, -ahead) else math.atan2(right, ahead)
+end
+
+--[[
+	Drives the car for a frame of dt seconds. Road is the way the road goes at
+	the car, for the steering assist, or nil away from any road.
+]]
+function Module.Step(
+	self: ChassisRunner,
+	controls: DrivingAssists.Controls,
+	settings: DrivingAssists.Settings,
+	tyre: GripCatalog.Tyre,
+	road: Vector3?,
+	dt: number
+)
+	for index = 1, 4 do
+		castWheel(self, index, tyre)
+	end
+
+	local vehicle = self._Vehicle
+	local definition = vehicle.Definition
+	local frame = self._Block.CFrame
+	local velocity = self._Block.AssemblyLinearVelocity * METRES
+	local angularVelocity = self._Block.AssemblyAngularVelocity
+	local speed = velocity:Dot(frame.LookVector)
+	local axleSpin = (self.Spins[3] + self.Spins[4]) / 2
+	local toFrontAxle = frame.LookVector * definition.WheelBase * (1 - definition.FrontWeight)
+
+	local assists = DrivingAssists.step(self._Assists, controls, settings, {
+		Speed = speed,
+		AxleSpin = axleSpin,
+		FrontTravel = getTravel(velocity + angularVelocity:Cross(toFrontAxle), frame),
+		Travel = getTravel(velocity, frame),
+		FrontPeakSlip = (self.Contacts[1].PeakSlip + self.Contacts[2].PeakSlip) / 2,
+		RoadTurn = getRoadTurn(frame, road),
+		Wheels = self.Wheels,
+	}, vehicle.Engine, definition, dt)
+
+	local engine, drive = EngineSim.step(self._Engine, {
+		Throttle = assists.Throttle * (1 - assists.GripRelease),
+		Gear = assists.Gear,
+		IsClutchDown = controls.IsHandbrakeOn,
+		AxleSpin = axleSpin,
+	}, vehicle.Engine, dt)
+
+	local chassis, output = Chassis.step(
+		self._Chassis,
+		{
+			Steer = assists.Steer,
+			Brake = assists.Brake,
+			Handbrake = if controls.IsHandbrakeOn then 1 else 0,
+			BrakeRelease = assists.BrakeRelease,
+			DriveTorque = drive.Torque,
+			DriveInertia = drive.Inertia,
+		},
+		definition,
+		{
+			Rotation = frame.Rotation,
+			Velocity = velocity,
+			AngularVelocity = angularVelocity,
+			Gravity = workspace.Gravity * METRES,
+		},
+		self.Contacts,
+		dt
+	)
+
+	self._Force.Force = output.Force / NEWTONS
+	self._Torque.Torque = output.Torque / NEWTON_METRES
+
+	self._Speed = speed
+	self._Assists = assists
+	self._Engine = engine
+	self._Chassis = chassis
+	self.Spins = chassis.Spins
+	self.Wheels = output.Wheels
+end
+
+-- What the driving screen shows, as it is now.
+function Module.GetReadings(self: ChassisRunner): VehicleTypes.Readings
+	local wheels: { VehicleTypes.WheelReading } = table.create(4)
+	for index, wheel in self.Wheels do
+		local contact = self.Contacts[index]
+		local surface = self._Surfaces[index]
+		local slip = math.sqrt(wheel.SpinSpeed ^ 2 + wheel.SideSpeed ^ 2)
+		wheels[index] = {
+			Material = self._Materials[index],
+			Surface = if surface then surface.Name else "Air",
+			Grip = if surface then contact.Grip else 0,
+			Load = wheel.Load / REAL_GRAVITY,
+			Slide = slip / (contact.PeakSlip * math.max(math.abs(self._Speed), 1)),
+		}
+	end
+	return {
+		Speed = self._Speed * 3.6,
+		Rpm = self._Engine.Rpm,
+		Gear = self._Engine.Gear,
+		Wheels = wheels,
+	}
+end
+
+--[[
+	Stops holding the car up, when someone else takes over its physics.
+]]
+function Module.Stop(self: ChassisRunner)
+	self._Force.Force = Vector3.zero
+	self._Torque.Torque = Vector3.zero
+end
+
+return Module

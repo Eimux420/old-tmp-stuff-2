@@ -1,0 +1,224 @@
+--!strict
+
+const Vide = require("@game/ReplicatedStorage/Packages/vide")
+
+const DrivingControls = require("../DrivingControls")
+const Theme = require("./Theme")
+const touchPad = require("./touchPad")
+
+const create = Vide.create
+const source = Vide.source
+
+-- The part of a pedal's height at which it is all the way down.
+const FULL_PEDAL_HEIGHT = 0.8
+const LEAST_PEDAL = 0.12
+-- The controls grow with the screen up to this height, so they stay under the
+-- thumbs on a tablet.
+const MOST_HEIGHT = 460
+
+type Props = {
+	Controls: DrivingControls.DrivingControls,
+	HasGearButtons: () -> boolean,
+}
+
+local function rounded(): Instance
+	return create("UICorner")({ CornerRadius = UDim.new(0.12, 0) })
+end
+
+local function outline(): Instance
+	return create("UIStroke")({
+		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+		Color = Theme.Text,
+		Transparency = 0.6,
+		Thickness = 2,
+	})
+end
+
+local function pedal(name: string, text: string, color: Color3, x: number, amount: () -> number)
+	return create("Frame")({
+		Name = name,
+		Position = UDim2.fromScale(x, 0),
+		Size = UDim2.fromScale(0.48, 1),
+		BackgroundColor3 = Theme.Button,
+		BackgroundTransparency = 0.25,
+
+		rounded(),
+		outline(),
+		create("Frame")({
+			Name = "Pressed",
+			AnchorPoint = Vector2.new(0, 1),
+			Position = UDim2.fromScale(0, 1),
+			Size = function()
+				return UDim2.fromScale(1, amount())
+			end,
+			BackgroundColor3 = color,
+			BackgroundTransparency = 0.15,
+
+			rounded(),
+		}),
+		create("TextLabel")({
+			Name = "Label",
+			Size = UDim2.fromScale(1, 1),
+			BackgroundTransparency = 1,
+			Font = Theme.BoldFont,
+			Text = text,
+			TextColor3 = Theme.Text,
+			TextSize = 20,
+			ZIndex = 2,
+		}),
+	})
+end
+
+local function pedals(controls: DrivingControls.DrivingControls): Frame
+	local throttle, brake = source(0), source(0)
+	return touchPad({
+		Name = "Pedals",
+		AnchorPoint = Vector2.new(1, 1),
+		Position = UDim2.new(1, -16, 1, -12),
+		Size = Vector2.new(0.66, 0.62),
+		OnThumbs = function(thumbs: { Vector2 })
+			local onThrottle, onBrake = 0, 0
+			for _, thumb in thumbs do
+				local amount = math.clamp(thumb.Y / FULL_PEDAL_HEIGHT, LEAST_PEDAL, 1)
+				if thumb.X > 0.5 then
+					onThrottle = math.max(onThrottle, amount)
+				else
+					onBrake = math.max(onBrake, amount)
+				end
+			end
+			throttle(onThrottle)
+			brake(onBrake)
+			controls:PressPedals(onThrottle, onBrake)
+		end,
+		Children = {
+			pedal("Brake", "BRAKE", Theme.Brake, 0, brake),
+			pedal("Gas", "GAS", Theme.Gas, 0.52, throttle),
+		},
+	})
+end
+
+local function steering(controls: DrivingControls.DrivingControls): Frame
+	local steer = source(0)
+	local function arrow(name: string, text: string, side: number, x: number): TextLabel
+		return create("TextLabel")({
+			Name = name,
+			Position = UDim2.fromScale(x, 0),
+			Size = UDim2.fromScale(0.48, 1),
+			BackgroundColor3 = function()
+				return if steer() == side then Theme.Chosen else Theme.Button
+			end,
+			BackgroundTransparency = 0.25,
+			Font = Theme.BoldFont,
+			Text = text,
+			TextColor3 = Theme.Text,
+			TextSize = 44,
+
+			rounded(),
+			outline(),
+		})
+	end
+
+	return touchPad({
+		Name = "Steering",
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.new(0, 16, 1, -12),
+		Size = Vector2.new(0.76, 0.36),
+		OnThumbs = function(thumbs: { Vector2 })
+			local sides = 0
+			for _, thumb in thumbs do
+				sides += if thumb.X < 0.5 then -1 else 1
+			end
+			steer(math.sign(sides))
+			controls:PressSteer(math.sign(sides))
+		end,
+		Children = {
+			arrow("Left", "◀", -1, 0),
+			arrow("Right", "▶", 1, 0.52),
+		},
+	})
+end
+
+local function holdButton(props: {
+	Name: string,
+	Text: string,
+	Position: UDim2,
+	Size: UDim2,
+	IsShown: (() -> boolean)?,
+}): TextButton
+	local isPressed = source(false)
+	return create("TextButton")({
+		Name = props.Name,
+		AnchorPoint = Vector2.new(0, 1),
+		Position = props.Position,
+		Size = props.Size,
+		SizeConstraint = Enum.SizeConstraint.RelativeYY,
+		Visible = props.IsShown or true,
+		BackgroundColor3 = function()
+			return if isPressed() then Theme.Chosen else Theme.Button
+		end,
+		BackgroundTransparency = 0.25,
+		Font = Theme.BoldFont,
+		Text = props.Text,
+		TextColor3 = Theme.Text,
+		TextSize = 16,
+		MouseButton1Down = function()
+			isPressed(true)
+		end,
+		MouseButton1Up = function()
+			isPressed(false)
+		end,
+		MouseLeave = function()
+			isPressed(false)
+		end,
+
+		rounded(),
+		outline(),
+	})
+end
+
+--[[
+	The driver's pedals, steering buttons and handbrake on a touch screen. A
+	pedal goes down as far as the thumb is up on it.
+]]
+local function touchControls(props: Props): Frame
+	local handbrake = holdButton({
+		Name = "Handbrake",
+		Text = "HANDBRAKE",
+		Position = UDim2.new(0, 16, 0.64, -20),
+		Size = UDim2.fromScale(0.36, 0.23),
+	})
+	props.Controls:BindButton("Handbrake", handbrake)
+	local gearDown = holdButton({
+		Name = "GearDown",
+		Text = "GEAR -",
+		Position = UDim2.new(0.5, -200, 1, -12),
+		Size = UDim2.fromScale(0.24, 0.24),
+		IsShown = props.HasGearButtons,
+	})
+	props.Controls:BindButton("ShiftDown", gearDown)
+	local gearUp = holdButton({
+		Name = "GearUp",
+		Text = "GEAR +",
+		Position = UDim2.new(0.5, 116, 1, -12),
+		Size = UDim2.fromScale(0.24, 0.24),
+		IsShown = props.HasGearButtons,
+	})
+	props.Controls:BindButton("ShiftUp", gearUp)
+
+	return create("Frame")({
+		Name = "TouchControls",
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.fromScale(0, 1),
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+
+		create("UISizeConstraint")({ MaxSize = Vector2.new(math.huge, MOST_HEIGHT) }),
+		steering(props.Controls),
+		handbrake,
+		gearDown,
+		gearUp,
+		pedals(props.Controls),
+	})
+end
+
+return touchControls

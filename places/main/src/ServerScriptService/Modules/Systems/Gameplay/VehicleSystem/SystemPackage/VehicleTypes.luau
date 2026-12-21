@@ -1,0 +1,38 @@
+--!strict
+
+const Chassis = require("@game/ServerScriptService/Modules/Shared/Sim/Chassis")
+const EngineSim = require("@game/ServerScriptService/Modules/Shared/Sim/EngineSim")
+
+--[[
+	One kind of vehicle: what its chassis and its engine are made of, and the
+	places in its model, in studs from the ground under the model's middle.
+]]
+export type Vehicle = {
+	Definition: Chassis.Definition,
+	Engine: EngineSim.Stats,
+	CentreOfMass: Vector3,
+	-- Where the driver's eyes are
+	EyePoint: Vector3,
+}
+
+-- What the driving screen shows about one wheel.
+export type WheelReading = {
+	-- What the wheel's ray hit: a material's name, or "Air"
+	Material: string,
+	Surface: string,
+	Grip: number,
+	-- Kilograms on the wheel, at real gravity
+	Load: number,
+	-- How much of its grip the tyre uses. Above 1 it slides.
+	Slide: number,
+}
+
+export type Readings = {
+	-- km/h, above 0 forwards
+	Speed: number,
+	Rpm: number,
+	Gear: number,
+	Wheels: { WheelReading },
+}
+
+return {}
