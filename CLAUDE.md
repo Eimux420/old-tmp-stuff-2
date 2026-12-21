@@ -13,25 +13,61 @@ architecture, Rojo, testing, performance, and UI. Load the matching skill before
 
 ## The game: Cold Start
 
-Cold Start is a co-op winter survival game about rebuilding an old car by hand. A crew of one to
-four players moves into a free farm in Frostvik, a snowed-in northern village in 1995, with a 1978
-Nordia Kettu in pieces in the barn. They keep warm, earn money from winter jobs, bolt the Kettu
-together until it runs, and aim to win the Frostvik Ice Cup, a race on the frozen lake. The setup
-pull request of Phase 0 fills in the rest of this part, so it is short on purpose until then.
+Cold Start is a co-op survival game about rebuilding an old car by hand. A crew of one to four
+players moves into a free farm in Frostvik, a snowed-in northern village in 1995, with a 1978
+Nordia Kettu in pieces in the barn. They keep warm, earn money from jobs, bolt the Kettu together
+until it runs, and aim to win the Ice Cup, a race on the frozen lake. Winter and summer are both in
+the game from the start: the year turns on every server.
 
 One developer builds this game alone and is new to Roblox development. They test by playing in
 Studio, not by reading code. Explain plans and results in short, plain English, and say exactly
-what to click or type. Most Roblox players are on phones, so every mechanic has to work with touch
-as well as mouse and keyboard.
+what to click or type. When they say a step in Studio or on a dashboard is done, look at it
+yourself before going on. Most Roblox players are on phones, so every mechanic has to work with
+touch as well as mouse and keyboard.
 
-The design is in `docs/game-design/`. Read `00_game_design_plan.md` first, then the file for the
-area you work on: 01 the car, 02 survival, 03 the world and economy, 04 the technical plan.
-`05_ai_team_workflow.md` is how a mechanic gets built, with Phase 0 piece by piece in section 8.
-Until `GLOSSARY.md` exists, the names table in section 18 of the main plan is the glossary.
+### Where things are
 
-Never use names from My Summer Car or My Winter Car (main plan, section 12). The wash bay
-(`DirtSystem`, `SpraySystem` and `Workspace/WashBay`) came with the template and is not part of
-Cold Start. The setup pull request asks the developer whether to keep any of it.
+- `docs/game-design/Start here.md` lists the plan files in reading order: 00 the main plan, 01 the
+  car, 02 survival, 03 the world and economy, 04 the technical plan, and 05 how a mechanic gets
+  built (the nine steps in section 3, Phase 0 piece by piece in section 8).
+- `docs/game-design/Questions to decide.md` holds the developer's decisions. They are settled, and
+  they win over the plan files.
+- `GLOSSARY.md` holds the game's words. Code, specs and pull requests use them, and a new word goes
+  in with the pull request that brings it.
+- `docs/specs/<branch>.md` is what each pull request agreed to build. `docs/specs/setup.md`
+  describes the shared code.
+
+### Shared code
+
+The files every system builds on are in `places/main/src/ServerScriptService/Modules`:
+
+- `Shared/Types.luau` holds the save types, `Shared/Remotes.luau` every remote with its arguments
+  and limit, and `Shared/Data/` the parts, extra values, prices and jobs from files 01 to 03.
+  Numbers only one system uses stay with that system.
+- A remote is one line in `Shared/Remotes.luau`. Handle it with `NetServerService:On` and send with
+  `NetClientService:Fire`: Net runs the rate limit and the argument checks before any handler.
+  `NetClientService:Listen` hears a server remote and returns a function that stops it.
+- A repeating loop runs through `SchedulerSharedService:Every(name, hz, step)`, which keeps one
+  Heartbeat for the whole game on each side. A step never waits: one that needs to wait puts the
+  wait in `task.spawn`, or the scheduler skips its loop until it finishes.
+- A change to a shared file goes in its own small pull request first (05, section 4).
+- Part type ids, slot ids and extra value keys are stored in saved farms, so they stay as they are
+  once a farm has saved them. A new part gets a new id.
+
+### Working beside other chats
+
+Up to 3 coder chats work at once, each on its own branch, with its own Studio window, dev place
+and Rojo port (05, section 4). Use only your own Studio window.
+
+### Rules
+
+- Every name in the game is our own, and never one from My Summer Car or My Winter Car (main plan,
+  section 12). The content rating stays Mild: no alcohol, smoking or gambling.
+- Comments, docs and names use British spelling, as the design files and the glossary do
+  (`tyre`, `neighbour`, `carburettor`). This wins over the code-comments skill's American
+  spelling.
+- The wash bay (`DirtSystem`, `SpraySystem` and `Workspace/WashBay`) came with the template and is
+  not part of Cold Start. The developer chose to keep it for now.
 
 ## Commands
 
