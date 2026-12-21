@@ -16,10 +16,6 @@ const LEAST_POWER = 10
 -- A crank of 0.4 can just fire. The allowance covers what many small time
 -- steps lose in rounding.
 const SLOWEST_FIRING = 0.4 - 1e-6
--- At or above GREEN_POWER an engine on winter oil nearly always starts, and
--- below RED_POWER it turns too slowly to fire at -20 °C.
-const GREEN_POWER = 30
-const RED_POWER = 18
 
 -- Battery charge, in % a second.
 const CRANK_DRAIN = 2
@@ -67,10 +63,6 @@ const HELPER_SPEED = 10
 const FIRST_LEAST_CHARGE = 50
 const LAST_FIRST_TRY = 3
 
-const IDLE_RPM = 850
-const CHOKED_IDLE_RPM = 1200
-const REV_LIMIT = 6200
-
 export type Oil = "Winter" | "Summer"
 
 --[[
@@ -79,6 +71,10 @@ export type Oil = "Winter" | "Summer"
 ]]
 export type Phase = "Off" | "Clicking" | "Cranking" | "Running" | "Stalled"
 
+--[[
+	Green: the battery turns the engine at full speed. Yellow: slower, but it
+	can still fire. Red: too slow to fire, or it only clicks.
+]]
 export type BatteryLight = "Green" | "Yellow" | "Red"
 export type ChokeHint = "More" | "Less" | "OK"
 export type FuelLight = "Dry" | "Wet" | "Flooded"
@@ -91,12 +87,18 @@ export type Setup = {
 	Weather: number,
 	-- The driving assist that pushes the choke in as the engine warms.
 	HasChokeHelper: boolean,
+	-- Seconds of cranking before the engine may catch. A lucky roll before
+	-- that waits for it, so the odds stay the same and the driver always hears
+	-- the engine turn over.
+	SoonestCatch: number,
 }
 
 export type Input = {
 	IsStartHeld: boolean,
 	-- 0 to 1.
 	Throttle: number,
+	-- How fast a running engine turns, which decides how fast it charges.
+	Rpm: number,
 }
 
 -- Says whether something with this chance, from 0 to 1, happens.
@@ -131,6 +133,11 @@ export type State = {
 	RollTime: number,
 	RollSpeed: number,
 	Rolls: number,
+	-- A roll has come up, and the engine waits for SoonestCatch to catch.
+	IsCatching: boolean,
+	-- How often the engine has fired without catching. It only does so with the
+	-- choke close to right, so a cough tells the driver to keep going.
+	Coughs: number,
 	-- Seconds since the last crank, and the charge taken since the last rest.
 	RestTime: number,
 	Drained: number,
@@ -239,6 +246,11 @@ local function catches(state: State, setup: Setup, roll: Roll): boolean
 	return roll(ROLL_SECONDS * catchChance(state, setup.Weather, state.RollSpeed))
 end
 
+local function coughs(state: State, setup: Setup): boolean
+	return catchChance(state, setup.Weather, state.RollSpeed) > 0
+		and math.abs(chokeError(state)) <= CHOKE_MARGIN
+end
+
 local function drain(state: State, amount: number)
 	local least = if state.FirstTry > 0 then FIRST_LEAST_CHARGE else 0
 	local charge = math.max(state.Charge - amount, least)
@@ -259,6 +271,7 @@ local function crank(state: State, input: Input, setup: Setup, dt: number, roll:
 	if state.Phase ~= "Cranking" then
 		state.Phase = "Cranking"
 		state.Rolls = 0
+		state.IsCatching = false
 		state.RollSpeed = crankSpeed(state, setup.Oil)
 	end
 
@@ -276,15 +289,19 @@ local function crank(state: State, input: Input, setup: Setup, dt: number, roll:
 	end
 	state.RollTime = 0
 	state.Rolls += 1
-	if catches(state, setup, roll) then
+	state.IsCatching = state.IsCatching or catches(state, setup, roll)
+	if state.IsCatching and state.Rolls * ROLL_SECONDS >= setup.SoonestCatch - ROUNDING then
 		state.Phase = "Running"
 		state.IsStartSpent = true
 		state.RunTime = 0
 		state.LeanTime = 0
 		state.RichTime = 0
-	else
-		state.RollSpeed = crankSpeed(state, setup.Oil)
+		return
 	end
+	if coughs(state, setup) then
+		state.Coughs += 1
+	end
+	state.RollSpeed = crankSpeed(state, setup.Oil)
 end
 
 local function rest(state: State, setup: Setup, dt: number)
@@ -317,8 +334,7 @@ local function run(state: State, input: Input, setup: Setup, dt: number)
 	state.RunTime += dt
 	state.Temperature = math.min(state.Temperature + WARM_UP * dt, WARMEST)
 	setWetness(state, state.Wetness - DRYING * dt)
-	local isFast = Module.steadyRpm(state.Choke, input.Throttle) > FAST_RPM
-	local charging = if isFast then FAST_CHARGING else IDLE_CHARGING
+	local charging = if input.Rpm > FAST_RPM then FAST_CHARGING else IDLE_CHARGING
 	state.Charge = math.min(state.Charge + charging * dt, 100)
 
 	local tooFarOut = chokeError(state)
@@ -336,10 +352,10 @@ local function run(state: State, input: Input, setup: Setup, dt: number)
 	end
 end
 
-local function batteryLight(power: number): BatteryLight
-	if power >= GREEN_POWER then
+local function batteryLight(power: number, speed: number): BatteryLight
+	if power >= FULL_SPEED_POWER then
 		return "Green"
-	elseif power >= RED_POWER then
+	elseif power >= LEAST_POWER and speed >= SLOWEST_FIRING then
 		return "Yellow"
 	else
 		return "Red"
@@ -388,6 +404,8 @@ function Module.new(
 		RollTime = 0,
 		RollSpeed = 0,
 		Rolls = 0,
+		IsCatching = false,
+		Coughs = 0,
 		RestTime = 0,
 		Drained = 0,
 		RunTime = 0,
@@ -441,7 +459,7 @@ function Module.read(state: Vitals, oil: Oil, weather: number): Readings
 		CanTurn = power >= LEAST_POWER,
 		CrankSpeed = speed,
 		CatchChance = catchChance(state, weather, speed),
-		BatteryLight = batteryLight(power),
+		BatteryLight = batteryLight(power, speed),
 		ChokeHint = chokeHint(chokeError(state)),
 		FuelLight = fuelLight(state),
 	}
@@ -457,15 +475,6 @@ function Module.smoke(state: State, air: number): Smoke
 	else
 		return "None"
 	end
-end
-
---[[
-	The speed a running engine settles at with the car standing still. The
-	choke, 0 to 100, raises the idle, and throttle runs from 0 to 1.
-]]
-function Module.steadyRpm(choke: number, throttle: number): number
-	local idle = IDLE_RPM + (CHOKED_IDLE_RPM - IDLE_RPM) * choke / 100
-	return idle + (REV_LIMIT - idle) * throttle
 end
 
 return Module

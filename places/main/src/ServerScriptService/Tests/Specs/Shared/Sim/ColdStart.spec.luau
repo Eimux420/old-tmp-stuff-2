@@ -9,12 +9,19 @@ const ColdStart = require("@game/ServerScriptService/Modules/Shared/Sim/ColdStar
 
 type State = ColdStart.State
 
-const HOLD: ColdStart.Input = { IsStartHeld = true, Throttle = 0 }
-const HOLD_FULL_THROTTLE: ColdStart.Input = { IsStartHeld = true, Throttle = 1 }
-const LET_GO: ColdStart.Input = { IsStartHeld = false, Throttle = 0 }
+const HOLD: ColdStart.Input = { IsStartHeld = true, Throttle = 0, Rpm = 0 }
+const HOLD_FULL_THROTTLE: ColdStart.Input = { IsStartHeld = true, Throttle = 1, Rpm = 0 }
+const LET_GO: ColdStart.Input = { IsStartHeld = false, Throttle = 0, Rpm = 850 }
+const REVVING: ColdStart.Input = { IsStartHeld = false, Throttle = 1, Rpm = 2100 }
 
 local function setupAt(air: number, oil: ColdStart.Oil?, weather: number?): ColdStart.Setup
-	return { Air = air, Oil = oil or "Winter", Weather = weather or 1, HasChokeHelper = false }
+	return {
+		Air = air,
+		Oil = oil or "Winter",
+		Weather = weather or 1,
+		HasChokeHelper = false,
+		SoonestCatch = 0,
+	}
 end
 
 local function never(_chance: number): boolean
@@ -154,6 +161,55 @@ describe("ColdStart", function()
 		expect(chances).toEqual({ 100, 60, 60, 20, 20, 5, 5 })
 	end)
 
+	describe("with a second to turn over first", function()
+		local function patientSetup(): ColdStart.Setup
+			local setup = setupAt(-20)
+			setup.SoonestCatch = 1
+			return setup
+		end
+
+		it("holds an early catch back until then, and rolls no more dice", function()
+			local rolls = 0
+			local function first(_chance: number): boolean
+				rolls += 1
+				return true
+			end
+			local setup = patientSetup()
+			local early = ColdStart.step(engineAt(-20, 100, 80), HOLD, setup, 0.9, first)
+			local caught = ColdStart.step(early, HOLD, setup, 0.1, first)
+			expect(early.Phase).toBe("Cranking")
+			expect(caught.Phase).toBe("Running")
+			expect(rolls).toBe(1)
+		end)
+
+		it("forgets a catch the driver did not wait for", function()
+			local setup = patientSetup()
+			local early = ColdStart.step(engineAt(-20, 100, 80), HOLD, setup, 0.6, lucky)
+			local letGo = ColdStart.step(early, LET_GO, setup, 0.1, never)
+			expect(ColdStart.step(letGo, HOLD, setup, 5, never).Phase).toBe("Cranking")
+		end)
+	end)
+
+	describe("a cough", function()
+		local function coughsIn(state: State, seconds: number): number
+			return ColdStart.step(state, HOLD, setupAt(state.Temperature), seconds, never).Coughs
+		end
+
+		it("comes with every roll that misses while the choke is close to right", function()
+			expect(coughsIn(engineAt(-20, 100, 65), 3)).toBe(6)
+			expect(coughsIn(engineAt(-20, 100, 64), 3)).toBe(0)
+			expect(coughsIn(engineAt(-20, 100, 96), 3)).toBe(0)
+		end)
+
+		it("never comes from a flooded engine, or from one that turns too slowly", function()
+			local flooded = engineAt(0, 100, 40)
+			flooded.Wetness = 100
+			flooded.IsFlooded = true
+			expect(coughsIn(flooded, 3)).toBe(0)
+			expect(coughsIn(engineAt(-20, 30, 80), 3)).toBe(0)
+		end)
+	end)
+
 	describe("the battery", function()
 		it("only clicks, and loses nothing, when it is too weak to turn the engine", function()
 			local state = ColdStart.step(engineAt(-20, 19, 80), HOLD, setupAt(-20), 5, lucky)
@@ -184,8 +240,7 @@ describe("ColdStart", function()
 			local caught = runningAt(-20, setup)
 			caught.Charge = 50
 			local idled = ColdStart.step(caught, LET_GO, setup, 60, never)
-			local revved =
-				ColdStart.step(caught, { IsStartHeld = false, Throttle = 1 }, setup, 60, never)
+			local revved = ColdStart.step(caught, REVVING, setup, 60, never)
 			expect(idled.Charge).toBeCloseTo(52)
 			expect(revved.Charge).toBeCloseTo(55)
 		end)
@@ -300,12 +355,6 @@ describe("ColdStart", function()
 			expect(ColdStart.smoke(later, 0)).toBe("Black")
 			expect(ColdStart.smoke(ColdStart.switchOff(later), 0)).toBe("None")
 		end)
-
-		it("idles at 850 rpm warm and 1,200 with the choke out, and revs to 6,200", function()
-			expect(ColdStart.steadyRpm(0, 0)).toBe(850)
-			expect(ColdStart.steadyRpm(100, 0)).toBe(1200)
-			expect(ColdStart.steadyRpm(0, 1)).toBe(6200)
-		end)
 	end)
 
 	describe("the first start of the game", function()
@@ -355,13 +404,21 @@ describe("ColdStart", function()
 	end)
 
 	describe("the helper lights", function()
-		it("colour the battery by its start power", function()
+		it("colour the battery by what it can still do", function()
+			-- At -20 the battery gives half its charge as start power. 40 turns
+			-- the engine at full speed, and 18 is just enough to fire.
 			local lights = {}
-			for _, charge in { 60, 59, 36, 35 } do
+			for _, charge in { 80, 79, 36, 35 } do
 				local readings = ColdStart.read(engineAt(-20, charge, 80), "Winter", 1)
 				table.insert(lights, readings.BatteryLight)
 			end
 			expect(lights).toEqual({ "Green", "Yellow", "Yellow", "Red" })
+		end)
+
+		it("never show yellow for a battery that only clicks", function()
+			local readings = ColdStart.read(engineAt(20, 9, 0), "Winter", 1)
+			expect(readings.CanTurn).toBe(false)
+			expect(readings.BatteryLight).toBe("Red")
 		end)
 
 		it("say whether the engine wants more choke or less", function()

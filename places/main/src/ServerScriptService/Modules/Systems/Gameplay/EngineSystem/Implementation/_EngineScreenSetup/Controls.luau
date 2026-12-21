@@ -1,0 +1,505 @@
+--!strict
+
+const ColdStart = require("@game/ServerScriptService/Modules/Shared/Sim/ColdStart")
+const Drag = require("./Drag")
+const Screen = require("./Screen")
+const Theme = require("./Theme")
+const Vide = require("@game/ReplicatedStorage/Packages/vide")
+const Widgets = require("./Widgets")
+const exhaustiveMatch = require("@game/ServerScriptService/Modules/Utilities/exhaustiveMatch")
+
+const create, source, spring = Vide.create, Vide.source, Vide.spring
+const corner, outline, words = Widgets.corner, Widgets.outline, Widgets.words
+
+const EDGE = 16
+-- Room above and below the choke's slot, for its number and its name.
+const SLOT_END = 40
+const KNOB_HEIGHT = 40
+-- A thumb can't rest on the very end of a slider, so the last bit snaps to it.
+const SNAP = 0.04
+
+export type Actions = {
+	-- Where the choke slider was dragged to, from 0 to 1.
+	DragChoke: (share: number) -> (),
+	HoldStart: (isHeld: boolean) -> (),
+	HoldGas: (isHeld: boolean) -> (),
+	GetOut: () -> (),
+	SwitchView: () -> (),
+}
+
+--[[
+	The controls of the driver's seat: the choke on the left, Start and the gas
+	on the right, and the start helper's lights at the top.
+]]
+local Module = {}
+
+-- What the controls show. The screen's setup writes these every frame.
+Module.Choke = source(0)
+Module.Throttle = source(0)
+Module.IsStartHeld = source(false)
+Module.CanStop = source(false)
+Module.HasHelper = source(true)
+Module.BatteryLight = source("Green" :: ColdStart.BatteryLight)
+Module.ChokeHint = source("OK" :: ColdStart.ChokeHint)
+Module.FuelLight = source("Dry" :: ColdStart.FuelLight)
+Module.Caption = source("")
+
+type Light = { Shape: string, Word: string, Color: Color3 }
+
+local function batteryLook(light: ColdStart.BatteryLight): Light
+	if light == "Green" then
+		return { Shape = "●", Word = "Strong", Color = Theme.Green }
+	elseif light == "Yellow" then
+		return { Shape = "▲", Word = "Weak", Color = Theme.Yellow }
+	elseif light == "Red" then
+		return { Shape = "■", Word = "Too weak", Color = Theme.Red }
+	else
+		return exhaustiveMatch(light)
+	end
+end
+
+local function chokeLook(hint: ColdStart.ChokeHint): Light
+	if hint == "OK" then
+		return { Shape = "●", Word = "Right", Color = Theme.Green }
+	elseif hint == "More" then
+		return { Shape = "▲", Word = "More", Color = Theme.Yellow }
+	elseif hint == "Less" then
+		return { Shape = "▼", Word = "Less", Color = Theme.Yellow }
+	else
+		return exhaustiveMatch(hint)
+	end
+end
+
+local function fuelLook(light: ColdStart.FuelLight): Light
+	if light == "Dry" then
+		return { Shape = "●", Word = "Good", Color = Theme.Green }
+	elseif light == "Wet" then
+		return { Shape = "▲", Word = "Wet", Color = Theme.Yellow }
+	elseif light == "Flooded" then
+		return { Shape = "■", Word = "Flooded", Color = Theme.Red }
+	else
+		return exhaustiveMatch(light)
+	end
+end
+
+local function chokeSlider(actions: Actions): Instance
+	local isHeld = source(false)
+	local slot: Frame
+
+	local function height(): number
+		return if Screen.isPhone() then 212 else 280
+	end
+	local function range(): number
+		return height() - 2 * SLOT_END - KNOB_HEIGHT
+	end
+
+	local function drag(position: Vector2)
+		local bottom = slot.AbsolutePosition.Y + slot.AbsoluteSize.Y
+		local travel = range() * Screen.scale()
+		local share = (bottom - KNOB_HEIGHT / 2 * Screen.scale() - position.Y) / travel
+		share = math.clamp(share, 0, 1)
+		if share < SNAP then
+			share = 0
+		elseif share > 1 - SNAP then
+			share = 1
+		end
+		actions.DragChoke(share)
+	end
+
+	return create("TextButton")({
+		Name = "Choke",
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.new(0, EDGE, 1, -EDGE),
+		Size = function()
+			return UDim2.fromOffset(96, height())
+		end,
+		AutoButtonColor = false,
+		Text = "",
+		BackgroundColor3 = Theme.Panel,
+		BackgroundTransparency = 0.2,
+		InputBegan = function(input: InputObject)
+			Drag.follow(input, function(position)
+				isHeld(true)
+				drag(position)
+			end, function()
+				isHeld(false)
+			end)
+		end,
+		corner(20),
+		outline(),
+		words({
+			Name = "Share",
+			Position = UDim2.fromOffset(0, 8),
+			Size = UDim2.new(1, 0, 0, 26),
+			TextSize = 22,
+			Text = function()
+				return `{math.round(Module.Choke())}%`
+			end,
+		}),
+		words({
+			Name = "Title",
+			AnchorPoint = Vector2.new(0, 1),
+			Position = UDim2.new(0, 0, 1, -8),
+			Size = UDim2.new(1, 0, 0, 24),
+			Text = function()
+				local key = Screen.keyHint("C", "D-pad")
+				return if key == "" then "CHOKE" else `CHOKE [{key}]`
+			end,
+		}),
+		create("Frame")({
+			Name = "Slot",
+			AnchorPoint = Vector2.new(0.5, 0),
+			Position = UDim2.new(0.5, 0, 0, SLOT_END),
+			Size = UDim2.new(0, 12, 1, -2 * SLOT_END),
+			BackgroundColor3 = Color3.new(0, 0, 0),
+			BackgroundTransparency = 0.4,
+			Vide.action(function(instance: Instance)
+				slot = instance :: Frame
+			end),
+			corner(6),
+			create("Frame")({
+				Name = "Out",
+				AnchorPoint = Vector2.new(0, 1),
+				Position = UDim2.fromScale(0, 1),
+				Size = function()
+					return UDim2.new(1, 0, 0, KNOB_HEIGHT / 2 + range() * Module.Choke() / 100)
+				end,
+				BackgroundColor3 = Theme.Amber,
+				corner(6),
+			} :: any),
+			create("Frame")({
+				Name = "Knob",
+				AnchorPoint = Vector2.new(0.5, 1),
+				Position = function()
+					return UDim2.new(0.5, 0, 1, -range() * Module.Choke() / 100)
+				end,
+				Size = function()
+					return UDim2.fromOffset(if isHeld() then 84 else 74, KNOB_HEIGHT)
+				end,
+				BackgroundColor3 = function()
+					return if isHeld() then Theme.Amber else Theme.Words
+				end,
+				corner(12),
+				create("Frame")({
+					AnchorPoint = Vector2.new(0.5, 0.5),
+					Position = UDim2.fromScale(0.5, 0.5),
+					Size = UDim2.fromOffset(34, 4),
+					BackgroundColor3 = Theme.Panel,
+					BackgroundTransparency = 0.35,
+					corner(2),
+				} :: any),
+			} :: any),
+		} :: any),
+	} :: any)
+end
+
+local function startButton(actions: Actions): Instance
+	local size = spring(function()
+		return if Module.IsStartHeld() then 122 else 132
+	end, 0.14, 0.7)
+	return create("TextButton")({
+		Name = "Start",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		-- Its middle stays put when it shrinks under the thumb.
+		Position = UDim2.new(1, -EDGE - 104 - 14 - 66, 1, -EDGE - 66),
+		Size = function()
+			return UDim2.fromOffset(size(), size())
+		end,
+		AutoButtonColor = false,
+		Text = "",
+		BackgroundColor3 = function()
+			if Module.CanStop() then
+				return Theme.Red
+			end
+			return if Module.IsStartHeld() then Theme.Amber else Theme.Panel
+		end,
+		BackgroundTransparency = function()
+			return if Module.CanStop() or Module.IsStartHeld() then 0 else 0.1
+		end,
+		InputBegan = function(input: InputObject)
+			Drag.follow(input, function()
+				actions.HoldStart(true)
+			end, function()
+				actions.HoldStart(false)
+			end)
+		end,
+		create("UICorner")({ CornerRadius = UDim.new(0.5, 0) }),
+		create("UIStroke")({
+			Color = Theme.Amber,
+			Thickness = 4,
+			Transparency = function()
+				return if Module.CanStop() then 1 else 0
+			end,
+		} :: any),
+		words({
+			Name = "Title",
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = function()
+				return UDim2.fromScale(0.5, if Screen.keyHint("F", "A") == "" then 0.5 else 0.42)
+			end,
+			Size = UDim2.new(1, 0, 0, 32),
+			TextSize = 27,
+			TextColor3 = function()
+				local isLit = Module.IsStartHeld() or Module.CanStop()
+				return if isLit then Theme.Dark else Theme.Words
+			end,
+			Text = function()
+				return if Module.CanStop() then "STOP" else "START"
+			end,
+		}),
+		words({
+			Name = "Hint",
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.66),
+			Size = UDim2.new(1, 0, 0, 20),
+			TextColor3 = function()
+				local isLit = Module.IsStartHeld() or Module.CanStop()
+				return if isLit then Theme.Dark else Theme.Quiet
+			end,
+			Text = function()
+				local key = Screen.keyHint("F", "A")
+				if key == "" then
+					return ""
+				end
+				return if Module.CanStop() then `press {key}` else `hold {key}`
+			end,
+		}),
+	} :: any)
+end
+
+local function gasPedal(actions: Actions): Instance
+	return create("TextButton")({
+		Name = "Gas",
+		AnchorPoint = Vector2.new(1, 1),
+		Position = UDim2.new(1, -EDGE, 1, -EDGE),
+		Size = UDim2.fromOffset(104, 168),
+		AutoButtonColor = false,
+		Text = "",
+		BackgroundColor3 = function()
+			return if Module.Throttle() > 0.05 then Theme.Pressed else Theme.Panel
+		end,
+		BackgroundTransparency = 0.1,
+		InputBegan = function(input: InputObject)
+			Drag.follow(input, function()
+				actions.HoldGas(true)
+			end, function()
+				actions.HoldGas(false)
+			end)
+		end,
+		corner(20),
+		outline(),
+		create("Frame")({
+			Name = "Pressed",
+			AnchorPoint = Vector2.new(0, 1),
+			Position = UDim2.fromScale(0, 1),
+			Size = function()
+				return UDim2.fromScale(1, Module.Throttle())
+			end,
+			BackgroundColor3 = Theme.Green,
+			BackgroundTransparency = 0.45,
+			corner(20),
+		} :: any),
+		words({
+			Name = "Title",
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+			Size = UDim2.new(1, 0, 0, 30),
+			TextSize = 24,
+			ZIndex = 2,
+			Text = "GAS",
+		}),
+		words({
+			Name = "Hint",
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.new(0.5, 0, 0.5, 24),
+			Size = UDim2.new(1, 0, 0, 20),
+			TextColor3 = Theme.Quiet,
+			ZIndex = 2,
+			Text = function()
+				local key = Screen.keyHint("W", "RT")
+				return if key == "" then "" else `hold {key}`
+			end,
+		}),
+	} :: any)
+end
+
+local function light(name: string, order: number, look: () -> Light): Instance
+	return create("Frame")({
+		Name = name,
+		LayoutOrder = order,
+		Size = function()
+			return UDim2.fromOffset(if Screen.isPhone() then 98 else 136, 48)
+		end,
+		BackgroundColor3 = Theme.Panel,
+		BackgroundTransparency = 0.15,
+		corner(12),
+		create("UIStroke")({
+			Thickness = 2,
+			Color = function()
+				return look().Color
+			end,
+		} :: any),
+		words({
+			Name = "Shape",
+			Position = UDim2.fromOffset(6, 0),
+			Size = UDim2.new(0, 22, 1, 0),
+			TextSize = 20,
+			TextColor3 = function()
+				return look().Color
+			end,
+			Text = function()
+				return look().Shape
+			end,
+		}),
+		words({
+			Name = "Title",
+			Position = UDim2.fromOffset(32, 5),
+			Size = UDim2.new(1, -34, 0, 17),
+			TextXAlignment = Enum.TextXAlignment.Left,
+			TextColor3 = Theme.Quiet,
+			TextSize = 14,
+			Text = name,
+		}),
+		words({
+			Name = "Word",
+			Position = UDim2.fromOffset(32, 22),
+			Size = UDim2.new(1, -34, 0, 20),
+			TextXAlignment = Enum.TextXAlignment.Left,
+			TextSize = function()
+				return if Screen.isPhone() then 14 else 17
+			end,
+			Text = function()
+				return look().Word
+			end,
+		}),
+	} :: any)
+end
+
+local function helper(): Instance
+	return create("Frame")({
+		Name = "Start helper",
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, 6),
+		AutomaticSize = Enum.AutomaticSize.XY,
+		BackgroundTransparency = 1,
+		Visible = Module.HasHelper,
+		create("UIListLayout")({
+			Padding = UDim.new(0, 6),
+			SortOrder = Enum.SortOrder.LayoutOrder,
+			HorizontalAlignment = Enum.HorizontalAlignment.Center,
+		}),
+		create("Frame")({
+			Name = "Lights",
+			LayoutOrder = 1,
+			AutomaticSize = Enum.AutomaticSize.XY,
+			BackgroundTransparency = 1,
+			create("UIListLayout")({
+				Padding = UDim.new(0, 6),
+				FillDirection = Enum.FillDirection.Horizontal,
+				SortOrder = Enum.SortOrder.LayoutOrder,
+			}),
+			light("Battery", 1, function()
+				return batteryLook(Module.BatteryLight())
+			end),
+			light("Choke", 2, function()
+				return chokeLook(Module.ChokeHint())
+			end),
+			light("Fuel", 3, function()
+				return fuelLook(Module.FuelLight())
+			end),
+		} :: any),
+		create("TextLabel")({
+			Name = "Caption",
+			LayoutOrder = 2,
+			AutomaticSize = Enum.AutomaticSize.X,
+			Size = UDim2.fromOffset(0, 30),
+			BackgroundColor3 = Theme.Panel,
+			BackgroundTransparency = 0.25,
+			FontFace = Theme.Bold,
+			TextColor3 = Theme.Words,
+			TextSize = 17,
+			Text = Module.Caption,
+			Visible = function()
+				return Module.Caption() ~= ""
+			end,
+			corner(10),
+			create("UIPadding")({
+				PaddingLeft = UDim.new(0, 12),
+				PaddingRight = UDim.new(0, 12),
+			}),
+		} :: any),
+	} :: any)
+end
+
+type SmallButton = {
+	Name: string,
+	Pc: string,
+	Gamepad: string,
+	AnchorPoint: Vector2,
+	Position: () -> UDim2,
+	Width: number,
+	Tap: () -> (),
+}
+
+local function smallButton(spec: SmallButton): Instance
+	return create("TextButton")({
+		Name = spec.Name,
+		AnchorPoint = spec.AnchorPoint,
+		Position = spec.Position,
+		Size = UDim2.fromOffset(spec.Width, Theme.Finger),
+		BackgroundColor3 = Theme.Panel,
+		BackgroundTransparency = 0.15,
+		FontFace = Theme.Bold,
+		TextColor3 = Theme.Words,
+		TextSize = 17,
+		Text = function()
+			local key = Screen.keyHint(spec.Pc, spec.Gamepad)
+			return if key == "" then spec.Name else `{spec.Name} [{key}]`
+		end,
+		Activated = spec.Tap,
+		-- In first person the mouse is locked, and a visible Modal button frees
+		-- it for the controls.
+		Modal = true,
+		corner(12),
+		outline(),
+	} :: any)
+end
+
+--[[
+	All the controls, for a ScreenGui.
+]]
+function Module.new(actions: Actions): { Instance }
+	return {
+		chokeSlider(actions),
+		startButton(actions),
+		gasPedal(actions),
+		helper(),
+		smallButton({
+			Name = "Get out",
+			Pc = "X",
+			Gamepad = "Y",
+			AnchorPoint = Vector2.new(0, 0),
+			Position = function()
+				return UDim2.fromOffset(EDGE, 6)
+			end,
+			Width = 108,
+			Tap = actions.GetOut,
+		}),
+		smallButton({
+			Name = "View",
+			Pc = "V",
+			Gamepad = "R3",
+			AnchorPoint = Vector2.new(1, 0),
+			-- Beside the test panel's button, or under it on a narrow phone.
+			Position = function()
+				return if Screen.isPhone()
+					then UDim2.new(1, -EDGE, 0, 6 + Theme.Finger + 8)
+					else UDim2.new(1, -EDGE - 104 - 8, 0, 6)
+			end,
+			Width = 92,
+			Tap = actions.SwitchView,
+		}),
+	}
+end
+
+return Module

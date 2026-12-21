@@ -1,0 +1,83 @@
+--!strict
+
+const EngineClientService = require("../../SystemPackage/EngineClientService")
+const exhaustiveMatch = require("@game/ServerScriptService/Modules/Utilities/exhaustiveMatch")
+
+type Engine = EngineClientService.Engine
+
+const FLOODED = "Flooded! Push the choke in, press the gas all the way and hold Start"
+const EMPTY_CHARGE = 5
+
+--[[
+	One line in plain words for each thing the engine does, so nothing is told
+	by sound alone.
+]]
+local Module = {}
+
+Module.Welcome = "Pull the choke out, then hold Start"
+
+local function afterLettingGo(engine: Engine): string
+	const readings = engine.Readings
+	if engine.State.IsFlooded then
+		return FLOODED
+	elseif readings.BatteryLight == "Red" then
+		return "It turns too slowly to fire in this cold"
+	elseif readings.ChokeHint == "More" then
+		return "No luck. Pull the choke out more"
+	elseif readings.ChokeHint == "Less" then
+		return "No luck. Push the choke in a bit"
+	else
+		return "That was close. Try again and hold it longer"
+	end
+end
+
+local function afterStalling(engine: Engine): string
+	if engine.State.Charge < EMPTY_CHARGE then
+		return "It died. The battery is empty"
+	elseif engine.Readings.ChokeHint == "More" then
+		return "It stalled. Pull the choke out more"
+	else
+		return "It stalled. Try again"
+	end
+end
+
+--[[
+	The line for a moment, or nil when the last line still says it best. last is
+	what the engine did before this.
+]]
+function Module.of(
+	moment: EngineClientService.Moment,
+	last: EngineClientService.Moment?,
+	engine: Engine
+): string?
+	if moment == "Click" then
+		return "Click. The battery is too weak to turn the engine"
+	elseif moment == "Crank" then
+		if engine.State.IsFlooded then
+			return FLOODED
+		end
+		return if engine.Readings.BatteryLight == "Red"
+			then "It turns too slowly to fire in this cold"
+			else "The engine turns over"
+	elseif moment == "Cough" then
+		return "It coughs! Keep holding Start"
+	elseif moment == "Flood" then
+		return FLOODED
+	elseif moment == "Clear" then
+		return "The petrol is gone. Set the choke and hold Start"
+	elseif moment == "LetGo" then
+		return if last == "Click" then nil else afterLettingGo(engine)
+	elseif moment == "Catch" then
+		return if engine.Setup.HasChokeHelper
+			then "It runs! The choke goes in by itself as it warms up"
+			else "It runs! Push the choke in as it warms up"
+	elseif moment == "Stall" then
+		return afterStalling(engine)
+	elseif moment == "SwitchOff" then
+		return "Engine off"
+	else
+		return exhaustiveMatch(moment)
+	end
+end
+
+return Module

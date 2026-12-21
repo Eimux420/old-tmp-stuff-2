@@ -1,0 +1,197 @@
+--!strict
+
+const Players = game:GetService("Players")
+const RunService = game:GetService("RunService")
+const UserInputService = game:GetService("UserInputService")
+
+const Captions = require("@self/Captions")
+const Controls = require("@self/Controls")
+const EngineClientService = require("../SystemPackage/EngineClientService")
+const Inputs = require("@self/Inputs")
+const Screen = require("@self/Screen")
+const Seating = require("@self/Seating")
+const TestPanel = require("@self/TestPanel")
+const Vide = require("@game/ReplicatedStorage/Packages/vide")
+
+type Engine = EngineClientService.Engine
+type Follower = EngineClientService.Follower
+type Moment = EngineClientService.Moment
+
+const KEY_CHOKE = 25
+const PAD_CHOKE = 10
+
+--[[
+	The driver's screen: while this player sits in a van's seat they get its
+	choke, Start and gas, on the screen and on keys.
+]]
+local Module = {}
+
+local inputs: Inputs.Inputs
+local isSeated = Vide.source(false)
+local isStartDown = false
+local isChokeDragged = false
+local lastMoment: Moment? = nil
+
+local function setStart(isDown: boolean)
+	isStartDown = isDown
+	if isDown then
+		EngineClientService:PressStart()
+	else
+		EngineClientService:ReleaseStart()
+	end
+end
+
+local function moveChoke(by: number)
+	const engine = EngineClientService:GetDriven()
+	if engine ~= nil then
+		EngineClientService:SetChoke(math.clamp(engine.State.Choke + by, 0, 100))
+	end
+end
+
+local function isShiftDown(): boolean
+	return UserInputService:IsKeyDown(Enum.KeyCode.LeftShift)
+		or UserInputService:IsKeyDown(Enum.KeyCode.RightShift)
+end
+
+local function connectInputs()
+	inputs.Crank.Pressed:Connect(function()
+		setStart(not (TestPanel.IsTapStart() and isStartDown))
+	end)
+	inputs.Crank.Released:Connect(function()
+		if not TestPanel.IsTapStart() then
+			setStart(false)
+		end
+	end)
+	inputs.ChokeKey.Pressed:Connect(function()
+		moveChoke(if isShiftDown() then -KEY_CHOKE else KEY_CHOKE)
+	end)
+	inputs.ChokePad.StateChanged:Connect(function(direction: number)
+		if direction ~= 0 then
+			moveChoke(PAD_CHOKE * math.sign(direction))
+		end
+	end)
+	inputs.Throttle.StateChanged:Connect(function(throttle: number)
+		EngineClientService:SetThrottle(throttle)
+	end)
+	inputs.GetOut.Pressed:Connect(Seating.getOut)
+	inputs.View.Pressed:Connect(Seating.switchView)
+end
+
+local function sitDown(engine: Engine)
+	isStartDown = false
+	lastMoment = nil
+	Controls.Caption(Captions.Welcome)
+	Seating.sit(engine.Seat)
+	inputs.Context.Enabled = true
+	isSeated(true)
+end
+
+local function getUp()
+	isSeated(false)
+	TestPanel.IsOpen(false)
+	-- A held button is not let go of by turning its context off.
+	inputs.Screen.Crank:Fire(false)
+	inputs.Screen.Throttle:Fire(0)
+	inputs.Context.Enabled = false
+	Seating.leave()
+end
+
+local function show(engine: Engine)
+	const state, readings = engine.State, engine.Readings
+	if isChokeDragged then
+		-- Dragging to where the slider was last let go changes no state, so the
+		-- value is read here and not from an event.
+		isChokeDragged = false
+		EngineClientService:SetChoke(math.round(100 * inputs.ChokeSlider:GetState()))
+	end
+	if isStartDown and state.Phase == "Running" and TestPanel.IsTapStart() then
+		setStart(false)
+	end
+
+	Controls.Choke(state.Choke)
+	Controls.Throttle(engine.Throttle)
+	Controls.CanStop(EngineClientService:CanStop())
+	-- Start springs back once the engine catches.
+	Controls.IsStartHeld(isStartDown and state.Phase ~= "Running")
+	Controls.BatteryLight(readings.BatteryLight)
+	Controls.ChokeHint(readings.ChokeHint)
+	Controls.FuelLight(readings.FuelLight)
+	if TestPanel.IsOpen() then
+		TestPanel.show(engine)
+	end
+end
+
+local function followEngine(engine: Engine): Follower
+	local wasDriven = false
+	return {
+		Step = function()
+			if engine.IsDriven ~= wasDriven then
+				wasDriven = engine.IsDriven
+				if wasDriven then
+					sitDown(engine)
+				else
+					getUp()
+				end
+			end
+			if wasDriven then
+				show(engine)
+			end
+		end,
+		Happen = function(moment: Moment)
+			if not wasDriven then
+				return
+			end
+			const caption = Captions.of(moment, lastMoment, engine)
+			lastMoment = moment
+			if caption ~= nil then
+				Controls.Caption(caption)
+			end
+		end,
+		Destroy = function()
+			if wasDriven then
+				getUp()
+			end
+		end,
+	}
+end
+
+local function app(): Instance
+	return Vide.create("ScreenGui")({
+		Name = "ColdStart",
+		Enabled = isSeated,
+		ResetOnSpawn = false,
+		ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets,
+		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
+		Vide.create("UIScale")({ Scale = Screen.scale }),
+		Controls.new({
+			DragChoke = function(share: number)
+				inputs.Screen.Choke:Fire(share)
+				isChokeDragged = true
+			end,
+			HoldStart = function(isHeld: boolean)
+				inputs.Screen.Crank:Fire(isHeld)
+			end,
+			HoldGas = function(isHeld: boolean)
+				inputs.Screen.Throttle:Fire(if isHeld then 1 else 0)
+			end,
+			GetOut = Seating.getOut,
+			SwitchView = Seating.switchView,
+		}),
+		TestPanel.new(),
+	} :: any)
+end
+
+function Module:Init()
+	Vide.strict = RunService:IsStudio()
+	inputs = Inputs.new()
+	connectInputs()
+	EngineClientService:Follow(followEngine)
+end
+
+function Module:Start()
+	task.spawn(function()
+		Vide.mount(app, Players.LocalPlayer:WaitForChild("PlayerGui"))
+	end)
+end
+
+return Module

@@ -1,0 +1,409 @@
+--!strict
+
+const CollectionService = game:GetService("CollectionService")
+const Players = game:GetService("Players")
+
+const ColdStart = require("@game/ServerScriptService/Modules/Shared/Sim/ColdStart")
+const CrankDice = require("./CrankDice")
+const EngineRevs = require("./EngineRevs")
+const EngineSharedService = require("./EngineSharedService")
+const EngineTwin = require("./EngineTwin")
+const NetClientService = require(
+	"@game/ServerScriptService/Modules/Systems/Core/NetSystem/SystemPackage/NetClientService"
+)
+const SchedulerSharedService = require(
+	"@game/ServerScriptService/Modules/Systems/Core/SchedulerSystem/SystemPackage/SchedulerSharedService"
+)
+
+const FRAMES_A_SECOND = 60
+-- A slider or a trigger moves every frame. All controls together may send 20
+-- messages a second, and Start must always get through.
+const SECONDS_BETWEEN_SENDS = 1 / 6
+-- A press of Start this soon after the catch does nothing, or a driver who
+-- hasn't noticed it catch would switch it off again.
+const SECONDS_BEFORE_STOP = 1
+-- How long the server gets to catch as well before it hears that the driver
+-- has let go of Start.
+const RELEASE_PATIENCE = 1
+const SECONDS_BETWEEN_LOOKS = 0.2
+
+export type Engine = {
+	Model: Model,
+	Seat: Seat,
+	-- Whether this player is in the driver's seat.
+	IsDriven: boolean,
+	-- What to show and hear now: the driver's own copy on the driver's device,
+	-- and the server's state on every other.
+	State: ColdStart.State,
+	Setup: ColdStart.Setup,
+	Readings: ColdStart.Readings,
+	Throttle: number,
+	Rpm: number,
+}
+
+export type Moment =
+	"Click"
+	| "Crank"
+	| "LetGo"
+	| "Cough"
+	| "Flood"
+	| "Clear"
+	| "Catch"
+	| "Stall"
+	| "SwitchOff"
+
+--[[
+	Something that follows one engine, such as its sound or its dashboard.
+]]
+export type Follower = {
+	Step: (dt: number) -> (),
+	Happen: ((moment: Moment) -> ())?,
+	Destroy: (() -> ())?,
+}
+
+-- What only the driver's device keeps.
+type Driving = {
+	Engine: Engine,
+	Uid: string,
+	Twin: EngineTwin.Twin,
+	Dice: CrankDice.CrankDice,
+	Version: number,
+	IsStartHeld: boolean,
+	Throttle: number,
+	-- When the server hears at the latest that Start was let go.
+	ReleaseBy: number?,
+	Outbox: { [string]: number },
+	SentAt: number,
+}
+
+local Module = setmetatable({}, EngineSharedService)
+
+const engines: { [Model]: Engine? } = {}
+const followers: { [Model]: { Follower }? } = {}
+const makers: { (engine: Engine) -> Follower } = {}
+local driving: Driving? = nil
+
+local function send(drive: Driving, control: string, value: number)
+	NetClientService:Fire("CarControl", drive.Uid, control, value)
+end
+
+local function flush(drive: Driving)
+	for control, value in drive.Outbox do
+		send(drive, control, value)
+	end
+	table.clear(drive.Outbox)
+	drive.SentAt = os.clock()
+end
+
+local function sendRelease(drive: Driving)
+	if drive.ReleaseBy ~= nil then
+		drive.ReleaseBy = nil
+		send(drive, Module.CRANK, 0)
+	end
+end
+
+local function startDriving(engine: Engine): Driving
+	return {
+		Engine = engine,
+		Uid = Module:GetUid(engine.Model),
+		Twin = EngineTwin.new(engine.State),
+		Dice = CrankDice.new(Module:ReadSeed(engine.Model)),
+		Version = Module:ReadVersion(engine.Model),
+		IsStartHeld = false,
+		Throttle = 0,
+		ReleaseBy = nil,
+		Outbox = {},
+		SentAt = 0,
+	}
+end
+
+local function isDriver(seat: Seat): boolean
+	local character = Players.LocalPlayer.Character
+	local occupant = seat.Occupant
+	return character ~= nil and occupant ~= nil and occupant.Parent == character
+end
+
+local function stepDriving(drive: Driving, server: ColdStart.State, dt: number)
+	local engine = drive.Engine
+	local version = Module:ReadVersion(engine.Model)
+	if version ~= drive.Version then
+		drive.Version = version
+		drive.Twin = EngineTwin.new(server)
+		drive.IsStartHeld = false
+	end
+	drive.Twin = EngineTwin.step(
+		drive.Twin,
+		server,
+		{ IsStartHeld = drive.IsStartHeld, Throttle = drive.Throttle, Rpm = engine.Rpm },
+		engine.Setup,
+		dt,
+		function(chance: number): boolean
+			return drive.Dice:Roll(chance)
+		end
+	)
+	if EngineTwin.isCalm(drive.Twin) then
+		-- A lost message can't leave the two on different dice for long.
+		drive.Dice.Seed = Module:ReadSeed(engine.Model)
+	end
+
+	local releaseBy = drive.ReleaseBy
+	if releaseBy ~= nil then
+		local hasServerCaught = server.Phase == "Running"
+		local hasTwinCaught = drive.Twin.State.Phase == "Running"
+		if hasServerCaught or not hasTwinCaught or os.clock() > releaseBy then
+			sendRelease(drive)
+		end
+	end
+	if next(drive.Outbox) ~= nil and os.clock() - drive.SentAt >= SECONDS_BETWEEN_SENDS then
+		flush(drive)
+	end
+end
+
+local function phaseMoment(old: ColdStart.Phase, new: ColdStart.Phase): Moment?
+	if old == new then
+		return nil
+	elseif new == "Clicking" then
+		return "Click"
+	elseif new == "Cranking" then
+		return "Crank"
+	elseif new == "Running" then
+		return "Catch"
+	elseif new == "Stalled" then
+		return "Stall"
+	elseif old == "Running" then
+		return "SwitchOff"
+	else
+		return "LetGo"
+	end
+end
+
+local function followersOf(model: Model): { Follower }
+	return followers[model] or {}
+end
+
+local function tell(model: Model, moment: Moment)
+	for _, follower in followersOf(model) do
+		if follower.Happen then
+			follower.Happen(moment)
+		end
+	end
+end
+
+local function stepEngine(engine: Engine, dt: number)
+	local model = engine.Model
+	local server = Module:ReadState(model)
+	engine.Setup = Module:ReadSetup(model)
+	engine.IsDriven = isDriver(engine.Seat)
+
+	local drive = driving
+	if engine.IsDriven and drive == nil then
+		drive = startDriving(engine)
+		driving = drive
+	elseif not engine.IsDriven and drive ~= nil and drive.Engine == engine then
+		drive = nil
+		driving = nil
+	end
+
+	local old = engine.State
+	if drive ~= nil and drive.Engine == engine then
+		stepDriving(drive, server, dt)
+		engine.State = drive.Twin.State
+		engine.Throttle = drive.Throttle
+	else
+		engine.State = server
+		engine.Throttle = Module:ReadThrottle(model)
+	end
+
+	local state = engine.State
+	engine.Readings = ColdStart.read(state, engine.Setup.Oil, engine.Setup.Weather)
+	engine.Rpm = EngineRevs.step(
+		engine.Rpm,
+		state,
+		engine.Readings,
+		engine.Throttle,
+		math.clamp(2 * math.noise(os.clock() * 2.3), -1, 1),
+		dt
+	)
+
+	if state.Coughs > old.Coughs and state.Phase == "Cranking" then
+		tell(model, "Cough")
+	end
+	if state.IsFlooded ~= old.IsFlooded then
+		tell(model, if state.IsFlooded then "Flood" else "Clear")
+	end
+	local moment: Moment? = phaseMoment(old.Phase, state.Phase)
+	if moment ~= nil then
+		tell(model, moment)
+	end
+	for _, follower in followersOf(model) do
+		follower.Step(dt)
+	end
+end
+
+local function addFollower(engine: Engine, newFollower: (engine: Engine) -> Follower)
+	local list = followersOf(engine.Model)
+	followers[engine.Model] = list
+	table.insert(list, newFollower(engine))
+end
+
+local function findSeat(model: Model): Seat?
+	local seat = model:FindFirstChild(Module.SEAT_NAME, true)
+	return if seat and seat:IsA("Seat") then seat else nil
+end
+
+-- With streaming, the parts of a model can come after its tag.
+local function waitForSeatAsync(model: Model): Seat?
+	local seat = findSeat(model)
+	while seat == nil and CollectionService:HasTag(model, Module.TAG) do
+		task.wait(SECONDS_BETWEEN_LOOKS)
+		seat = findSeat(model)
+	end
+	return seat
+end
+
+local function addAsync(model: Model)
+	local seat = waitForSeatAsync(model)
+	if seat == nil or engines[model] ~= nil then
+		return
+	end
+	local state = Module:ReadState(model)
+	local setup = Module:ReadSetup(model)
+	local engine: Engine = {
+		Model = model,
+		Seat = seat,
+		IsDriven = false,
+		State = state,
+		Setup = setup,
+		Readings = ColdStart.read(state, setup.Oil, setup.Weather),
+		Throttle = 0,
+		Rpm = Module:ReadRpm(model),
+	}
+	engines[model] = engine
+	for _, newFollower in makers do
+		addFollower(engine, newFollower)
+	end
+end
+
+local function remove(model: Model)
+	local list = followersOf(model)
+	local engine = engines[model]
+	followers[model] = nil
+	engines[model] = nil
+	if driving ~= nil and driving.Engine == engine then
+		driving = nil
+	end
+	for _, follower in list do
+		if follower.Destroy then
+			follower.Destroy()
+		end
+	end
+end
+
+--[[
+	Gives every engine, now and later, a follower of its own. Followers step
+	after their engine, once a frame.
+]]
+function Module:Follow(newFollower: (engine: Engine) -> Follower)
+	table.insert(makers, newFollower)
+	for _, engine in engines :: { [Model]: Engine } do
+		addFollower(engine, newFollower)
+	end
+end
+
+--[[
+	The engine this player is in the driver's seat of.
+]]
+function Module:GetDriven(): Engine?
+	return if driving then driving.Engine else nil
+end
+
+--[[
+	Whether Start reads Stop: the engine runs, and has done for a moment.
+]]
+function Module:CanStop(): boolean
+	local state = if driving then driving.Twin.State else nil
+	return state ~= nil and state.Phase == "Running" and state.RunTime >= SECONDS_BEFORE_STOP
+end
+
+function Module:PressStart()
+	local drive = driving
+	if drive == nil or drive.IsStartHeld then
+		return
+	end
+	if drive.Twin.State.Phase == "Running" then
+		if Module:CanStop() then
+			sendRelease(drive)
+			send(drive, Module.IGNITION, 0)
+			drive.Twin = EngineTwin.switchOff(drive.Twin)
+		end
+		return
+	end
+	sendRelease(drive)
+	flush(drive)
+	send(drive, Module.CRANK, 1)
+	drive.Dice:StartCrank()
+	drive.IsStartHeld = true
+end
+
+function Module:ReleaseStart()
+	local drive = driving
+	if drive == nil or not drive.IsStartHeld then
+		return
+	end
+	drive.IsStartHeld = false
+	drive.ReleaseBy = os.clock() + RELEASE_PATIENCE
+end
+
+--[[
+	Sets how far out the choke is, from 0 to 100.
+]]
+function Module:SetChoke(choke: number)
+	local drive = driving
+	if drive ~= nil and drive.Twin.State.Choke ~= choke then
+		drive.Twin = EngineTwin.setChoke(drive.Twin, choke)
+		drive.Outbox[Module.CHOKE] = choke
+	end
+end
+
+function Module:SetThrottle(throttle: number)
+	local drive = driving
+	if drive ~= nil and drive.Throttle ~= throttle then
+		drive.Throttle = throttle
+		drive.Outbox[Module.THROTTLE] = throttle
+	end
+end
+
+--[[
+	Sends one of the controls the game has added on the server.
+]]
+function Module:SendControl(control: string, value: number)
+	local drive = driving
+	if drive ~= nil then
+		drive.Outbox[control] = value
+	end
+end
+
+function Module:Start()
+	CollectionService:GetInstanceAddedSignal(Module.TAG):Connect(function(instance: Instance)
+		if instance:IsA("Model") then
+			addAsync(instance)
+		end
+	end)
+	CollectionService:GetInstanceRemovedSignal(Module.TAG):Connect(function(instance: Instance)
+		if instance:IsA("Model") then
+			remove(instance)
+		end
+	end)
+	for _, instance in CollectionService:GetTagged(Module.TAG) do
+		if instance:IsA("Model") then
+			task.spawn(addAsync, instance)
+		end
+	end
+	SchedulerSharedService:Every("EngineClient", FRAMES_A_SECOND, function(dt: number)
+		for _, engine in engines :: { [Model]: Engine } do
+			stepEngine(engine, dt)
+		end
+	end)
+end
+
+return Module

@@ -1,0 +1,111 @@
+--!strict
+
+const GuiService = game:GetService("GuiService")
+const Players = game:GetService("Players")
+const StarterPlayer = game:GetService("StarterPlayer")
+
+-- Where the driver first looks: ahead, and down at the dials.
+const LOOK_DOWN = math.rad(-14)
+const THIRD_PERSON_ZOOM = 13
+-- The camera script takes over a new zoom limit within a few frames.
+const ZOOM_SECONDS = 0.2
+-- Beside the driver's door, on the ground.
+const GET_OUT_AT = CFrame.new(-4.2, 1, 0)
+
+type Sitting = {
+	Humanoid: Humanoid,
+	Seat: Seat,
+	-- How far away the camera was before the driver sat down.
+	Zoom: number,
+}
+
+--[[
+	What the driver's seat changes for this player: first person, no jumping out
+	by accident, and no thumbstick under the controls. All of it is set back
+	when they get out.
+]]
+local Module = {}
+
+local sitting: Sitting? = nil
+local isFirstPerson = true
+
+-- The only way to move Roblox's own camera nearer or further is its limit.
+local function zoomTo(distance: number)
+	const player = Players.LocalPlayer
+	player.CameraMinZoomDistance = math.clamp(distance, 0.5, player.CameraMaxZoomDistance)
+	task.delay(ZOOM_SECONDS, function()
+		player.CameraMinZoomDistance = StarterPlayer.CameraMinZoomDistance
+	end)
+end
+
+local function look(seat: Seat)
+	const camera = workspace.CurrentCamera
+	const ahead = (seat.CFrame * CFrame.Angles(LOOK_DOWN, 0, 0)).LookVector
+	camera.CFrame = CFrame.lookAlong(camera.CFrame.Position, ahead)
+end
+
+local function setView(isFirst: boolean)
+	isFirstPerson = isFirst
+	Players.LocalPlayer.CameraMode = if isFirst
+		then Enum.CameraMode.LockFirstPerson
+		else Enum.CameraMode.Classic
+	if not isFirst then
+		zoomTo(THIRD_PERSON_ZOOM)
+	end
+end
+
+--[[
+	Called once this player sits in the seat.
+]]
+function Module.sit(seat: Seat)
+	const humanoid = seat.Occupant
+	if humanoid == nil then
+		return
+	end
+	const camera = workspace.CurrentCamera
+	sitting = {
+		Humanoid = humanoid,
+		Seat = seat,
+		Zoom = (camera.CFrame.Position - camera.Focus.Position).Magnitude,
+	}
+	humanoid:SetStateEnabled(Enum.HumanoidStateType.Jumping, false)
+	GuiService.TouchControlsEnabled = false
+	setView(true)
+	look(seat)
+end
+
+--[[
+	Called once this player is out of the seat, however that happened.
+]]
+function Module.leave()
+	const old = sitting
+	if old == nil then
+		return
+	end
+	sitting = nil
+	GuiService.TouchControlsEnabled = true
+	Players.LocalPlayer.CameraMode = StarterPlayer.CameraMode
+	zoomTo(old.Zoom)
+
+	const humanoid = old.Humanoid
+	const character = humanoid.Parent
+	humanoid:SetStateEnabled(Enum.HumanoidStateType.Jumping, true)
+	if humanoid.Health > 0 and character ~= nil and character:IsA("Model") then
+		-- Roblox leaves the character standing on the seat.
+		character:PivotTo(old.Seat.CFrame * GET_OUT_AT)
+	end
+end
+
+function Module.getOut()
+	if sitting then
+		sitting.Humanoid.Sit = false
+	end
+end
+
+function Module.switchView()
+	if sitting then
+		setView(not isFirstPerson)
+	end
+end
+
+return Module

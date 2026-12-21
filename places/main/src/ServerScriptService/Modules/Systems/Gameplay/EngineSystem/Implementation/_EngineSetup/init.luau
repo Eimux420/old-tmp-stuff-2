@@ -1,0 +1,103 @@
+--!strict
+
+const ColdStart = require("@game/ServerScriptService/Modules/Shared/Sim/ColdStart")
+const ColdStartTest = require("./ColdStartTest")
+const EngineServerService = require("../SystemPackage/EngineServerService")
+const TestVan = require("@self/TestVan")
+
+type Engine = EngineServerService.Engine
+
+-- The middle of the test area, on the ground straight ahead of the spawn.
+const AREA = CFrame.new(0, 0, -60)
+const VAN_UID = "testvan"
+
+--[[
+	Builds the cold start test: half a van with its engine out in front, and the
+	panel's controls that make the morning colder or the battery weaker.
+]]
+local Module = {}
+
+-- What the panel has set last. A fresh engine starts from it.
+local charge = ColdStartTest.StartCharge
+local isFirstStart = false
+
+-- A change of the morning always brings back a cold engine, so every start is
+-- a fair one to compare.
+local function makeCold(engine: Engine, change: ((setup: ColdStart.Setup) -> ())?)
+	local setup = table.clone(engine.Setup)
+	if change then
+		change(setup)
+	end
+	local state = ColdStart.new(setup.Air, charge, {
+		Choke = engine.State.Choke,
+		IsFirstStart = isFirstStart,
+	})
+	EngineServerService:Renew(engine, state, setup)
+end
+
+local function registerPanel()
+	EngineServerService:RegisterControl(ColdStartTest.AIR, function(engine: Engine, value: number)
+		makeCold(engine, function(setup)
+			setup.Air = math.clamp(value, ColdStartTest.ColdestAir, ColdStartTest.WarmestAir)
+		end)
+	end)
+	EngineServerService:RegisterControl(
+		ColdStartTest.CHARGE,
+		function(engine: Engine, value: number)
+			charge = math.clamp(value, 0, 100)
+			makeCold(engine)
+		end
+	)
+	EngineServerService:RegisterControl(
+		ColdStartTest.SUMMER_OIL,
+		function(engine: Engine, value: number)
+			makeCold(engine, function(setup)
+				setup.Oil = if value > 0 then "Summer" else "Winter"
+			end)
+		end
+	)
+	EngineServerService:RegisterControl(
+		ColdStartTest.FIRST_START,
+		function(engine: Engine, value: number)
+			isFirstStart = value > 0
+			engine.Model:SetAttribute(ColdStartTest.FIRST_START, isFirstStart)
+			makeCold(engine)
+		end
+	)
+	EngineServerService:RegisterControl(
+		ColdStartTest.CHOKE_HELPER,
+		function(engine: Engine, value: number)
+			makeCold(engine, function(setup)
+				setup.HasChokeHelper = value > 0
+			end)
+		end
+	)
+	EngineServerService:RegisterControl(
+		ColdStartTest.SOONEST_CATCH,
+		function(engine: Engine, value: number)
+			makeCold(engine, function(setup)
+				setup.SoonestCatch = math.clamp(value, 0, 3)
+			end)
+		end
+	)
+	EngineServerService:RegisterControl(ColdStartTest.MAKE_COLD, function(engine: Engine)
+		makeCold(engine)
+	end)
+end
+
+function Module:Init()
+	registerPanel()
+end
+
+function Module:Start()
+	local van = TestVan.build(AREA)
+	van:SetAttribute("Uid", VAN_UID)
+	van.Parent = workspace
+	EngineServerService:Add(
+		van,
+		ColdStart.new(ColdStartTest.StartAir, ColdStartTest.StartCharge),
+		table.clone(ColdStartTest.StartSetup)
+	)
+end
+
+return Module
