@@ -68,8 +68,9 @@ describe("NetArgs", function()
 	end)
 
 	it("counts a text limit in characters, not bytes", function()
-		expect(matches(NAME, "V\u{E4}in\u{F6}")).toBe(true)
-		expect(matches(NAME, "V\u{E4}in\u{F6}s")).toBe(false)
+		-- "jäätä" (ice) is 5 characters in 8 bytes, "jäätie" 6 characters.
+		expect(matches(NAME, "j\u{E4}\u{E4}t\u{E4}")).toBe(true)
+		expect(matches(NAME, "j\u{E4}\u{E4}tie")).toBe(false)
 	end)
 
 	it("refuses text that is not valid UTF-8", function()
