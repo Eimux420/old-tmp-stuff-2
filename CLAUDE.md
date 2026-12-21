@@ -57,7 +57,9 @@ The files every system builds on are in `places/main/src/ServerScriptService/Mod
 ### Working beside other chats
 
 Up to 3 coder chats work at once, each on its own branch, with its own Studio window, dev place
-and Rojo port (05, section 4). Use only your own Studio window.
+and Rojo port (05, section 4). Use only your own Studio window. Your dev place is a new Baseplate
+you open yourself, so it starts empty. The developer's other games and their own Studio window stay
+as they are.
 
 ### Rules
 
@@ -66,8 +68,6 @@ and Rojo port (05, section 4). Use only your own Studio window.
 - Comments, docs and names use British spelling, as the design files and the glossary do
   (`tyre`, `neighbour`, `carburettor`). This wins over the code-comments skill's American
   spelling.
-- The wash bay (`DirtSystem`, `SpraySystem` and `Workspace/WashBay`) came with the template and is
-  not part of Cold Start. The developer chose to keep it for now.
 
 ## Commands
 
