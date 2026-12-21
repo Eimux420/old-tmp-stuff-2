@@ -13,7 +13,7 @@ answer here differs from a plan file, this file wins.
 |---|---|---|
 | 1 | Is Cold Start a good name? | yes, keep it. No Roblox experience uses it; a small indie game on PC, Switch and Android does |
 | 2 | Winter only, or summer from the start? | summer too, from the start. The year turns on every server: all players on a server share one season |
-| 3 | When is summer planned? | now, beside Phase 0. A summer design chat writes the plan and updates files 00 to 05, and you check it before Phase 1 starts |
+| 3 | When is summer planned? | now, beside Phase 0, because Phase 0 tests the risky parts and they are the same in summer. A separate design chat writes the summer plan, and you check it before Phase 1 starts |
 | 4 | How many hours a week can you play and test? | more than 10, so up to 3 coder chats work at once |
 | 5 | Hardcore mode at launch? | no, two weeks after launch, as the main plan says |
 | 6 | 8 players per server? | yes |

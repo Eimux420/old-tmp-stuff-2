@@ -8,7 +8,8 @@ const it = JestGlobals.it
 const Parts = require("@game/ServerScriptService/Modules/Shared/Data/Parts")
 const Prices = require("@game/ServerScriptService/Modules/Shared/Data/Prices")
 
--- File 01, section 3, the "Used D" column: Bengt's price at 40% and at 85% condition.
+-- File 01, section 3, the "Used D" column: Bengt's price at 40% and at 85%
+-- condition.
 const USED: { [string]: { number } } = {
 	block_1300 = { 440, 585 },
 	pistons_1300 = { 205, 270 },
@@ -58,28 +59,29 @@ const USED: { [string]: { number } } = {
 	wheel_steel = { 70, 90 },
 }
 
+local function itemOf(id: string): Prices.Item
+	local item = Prices.Items[id]
+	assert(item, `no item {id}`)
+	return item
+end
+
 describe("Prices", function()
 	it("gives Bengt's used price range of file 01 for every part he sells used", function()
-		for id, partType in Parts.Types do
-			if partType.Upgrade then
-				continue
+		local ranges: { [string]: { number } } = {}
+		for _, partType in Parts.TypeList do
+			if not partType.IsUpgrade and not partType.IsNewOnly then
+				local price = partType.Price :: number
+				ranges[partType.Id] = { Prices.usedPrice(price, 40), Prices.usedPrice(price, 85) }
 			end
-			local range = USED[id]
-			if partType.NewOnly then
-				expect(range).toBeUndefined()
-				continue
-			end
-			expect(range).toBeDefined()
-			local price = partType.Price :: number
-			expect({ Prices.usedPrice(price, 40), Prices.usedPrice(price, 85) }).toEqual(range)
 		end
+		expect(ranges).toEqual(USED)
 	end)
 
 	it("keeps head gaskets, spark plugs and brake lines new only", function()
 		local newOnly = {}
-		for id, partType in Parts.Types do
-			if partType.NewOnly then
-				table.insert(newOnly, id)
+		for _, partType in Parts.TypeList do
+			if partType.IsNewOnly then
+				table.insert(newOnly, partType.Id)
 			end
 		end
 		table.sort(newOnly)
@@ -87,42 +89,61 @@ describe("Prices", function()
 	end)
 
 	it("sells a used winter tyre for 35 to 50 D", function()
-		local tyre = Prices.Items.tyre_winter.Price
+		local tyre = itemOf("tyre_winter").Price
 		expect({ Prices.usedPrice(tyre, 40), Prices.usedPrice(tyre, 85) }).toEqual({ 35, 50 })
 	end)
 
 	it("gives every item its own id, never a part type's", function()
 		local seen: { [string]: boolean } = {}
+		local clashes = {}
 		for _, item in Prices.List do
-			expect(seen[item.Id]).toBeUndefined()
+			if seen[item.Id] or Prices.Items[item.Id] ~= item or Parts.Types[item.Id] then
+				table.insert(clashes, item.Id)
+			end
 			seen[item.Id] = true
-			expect(Prices.Items[item.Id]).toBe(item)
-			expect(Parts.Types[item.Id]).toBeUndefined()
 		end
+		expect(clashes).toEqual({})
 	end)
 
 	it("prices every item above zero, sold by someone known", function()
+		local known: { [string]: boolean? } = {}
+		for _, seller in Prices.Sellers do
+			known[seller] = true
+		end
+		local wrong = {}
 		for _, item in Prices.List do
-			expect(item.Price > 0).toBe(true)
-			expect(#item.Sellers > 0).toBe(true)
+			if not (item.Price > 0) then
+				table.insert(wrong, `{item.Id} costs {item.Price} D`)
+			end
+			if #item.Sellers == 0 then
+				table.insert(wrong, `{item.Id} has no seller`)
+			end
 			for _, seller in item.Sellers do
-				expect(table.find(Prices.Sellers, seller)).toBeDefined()
+				if not known[seller] then
+					table.insert(wrong, `{item.Id} is sold by {seller}`)
+				end
 			end
 		end
-		for _, partType in Parts.Types do
+		-- A part type may have no seller: a race prize, say.
+		for _, partType in Parts.TypeList do
 			for _, seller in partType.Sellers do
-				expect(table.find(Prices.Sellers, seller)).toBeDefined()
+				if not known[seller] then
+					table.insert(wrong, `{partType.Id} is sold by {seller}`)
+				end
 			end
 		end
+		expect(wrong).toEqual({})
 	end)
 
 	it("sells a rebuild kit for every kit a part type names", function()
-		for _, partType in Parts.Types do
+		local missing = {}
+		for _, partType in Parts.TypeList do
 			local kit = partType.Kit
-			if kit then
-				expect(Prices.Items[`kit_{string.lower(kit)}`]).toBeDefined()
+			if kit and Prices.Items[`kit_{string.lower(kit)}`] == nil then
+				table.insert(missing, partType.Id)
 			end
 		end
+		expect(missing).toEqual({})
 	end)
 
 	it("costs about 6,300 D for every farm upgrade", function()

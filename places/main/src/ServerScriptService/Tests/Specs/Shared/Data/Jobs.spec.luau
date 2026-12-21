@@ -12,8 +12,9 @@ local function span(pays: { number }): { number }
 	return { math.min(table.unpack(pays)), math.max(table.unpack(pays)) }
 end
 
-local function payOf(id: string): { number }
-	return Jobs.ById[id].Pay :: { number }
+local function payOf(id: string): { number }?
+	local job = Jobs.ById[id]
+	return job and job.Pay
 end
 
 describe("Jobs", function()
@@ -31,11 +32,15 @@ describe("Jobs", function()
 
 	it("lists the 9 jobs, each once", function()
 		local ids = {}
+		local unfound = {}
 		for _, job in Jobs.List do
-			expect(Jobs.ById[job.Id]).toBe(job)
 			table.insert(ids, job.Id)
+			if Jobs.ById[job.Id] ~= job then
+				table.insert(unfound, job.Id)
+			end
 		end
 		table.sort(ids)
+		expect(unfound).toEqual({})
 		expect(ids).toEqual({
 			"errands",
 			"firewood",
@@ -53,7 +58,7 @@ describe("Jobs", function()
 		-- Firewood pays 150 to 250, and the Northpoint order 400.
 		local orders, northpoint = {}, {}
 		for _, order in Jobs.Firewood.Orders do
-			table.insert(if order.Northpoint then northpoint else orders, order.Pay)
+			table.insert(if order.IsNorthpoint then northpoint else orders, order.Pay)
 		end
 		expect(span(orders)).toEqual(payOf("firewood"))
 		expect(northpoint).toEqual({ 400 })
@@ -78,7 +83,6 @@ describe("Jobs", function()
 		end
 		expect(span(errands)).toEqual(payOf("errands"))
 
-		expect(payOf("starter")).toEqual({ Jobs.Starter.Pay, Jobs.Starter.Pay })
-		expect(Jobs.ById.scrap.Pay).toBeUndefined()
+		expect(payOf("scrap")).toBeUndefined()
 	end)
 end)

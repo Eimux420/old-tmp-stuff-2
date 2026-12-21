@@ -3,59 +3,52 @@
 const Players = game:GetService("Players")
 const ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-const Remotes = require("@game/ServerScriptService/Modules/Shared/Remotes")
-
 const NetRouter = require("./NetRouter")
+const NetSharedService = require("./NetSharedService")
+const NetTypes = require("./NetTypes")
 
 --[[
-	Makes every remote in Shared/Remotes, and runs each message from a client
-	through NetRouter's checks before the system that owns the remote gets it.
-	It loads before other systems, so they may use it in their Init.
+	Makes every remote in the list a setup gave NetSharedService, and runs each
+	message from a client through NetRouter's checks before the system that
+	owns the remote gets it. Its LoaderPriority, 100, runs its Init before
+	other systems' Init, so they may call On in theirs.
 ]]
-local Module = {}
+local Module = setmetatable({}, NetSharedService)
+Module.__index = Module
 
-const router = NetRouter.new(Remotes.List, function(player: Player, message: string)
-	player:Kick(message)
-end)
--- How to send each remote, to one player or to all.
-const toPlayer: { [string]: (player: Player, ...any) -> () } = {}
-const toEveryone: { [string]: (...any) -> () } = {}
+local router: NetRouter.NetRouter? = nil
+-- Each server remote's event, by name.
+const events: { [string]: RemoteEvent? } = {}
 
-local function checkServerRemote(name: string)
-	local remote = Remotes.ByName[name]
-	if remote == nil or remote.FromClient then
-		error(`[Net] {name} is not a server remote in Shared/Remotes`, 3)
+local function makeEvent(newRouter: NetRouter.NetRouter, remote: NetTypes.Remote, folder: Folder)
+	local name = remote.Name
+	local className = if remote.IsUnreliable then "UnreliableRemoteEvent" else "RemoteEvent"
+	-- Both kinds of remote event have the same OnServerEvent, FireClient and
+	-- FireAllClients, but the type checker knows no type they share, so an
+	-- unreliable one is typed as a RemoteEvent too.
+	local event = Instance.new(className) :: RemoteEvent
+	event.Name = name
+	-- Server remotes are connected too, so the router counts a client that
+	-- fires one, instead of Roblox keeping its messages for a listener.
+	event.OnServerEvent:Connect(function(player: Player, ...: unknown)
+		-- A message can come in after its player has left.
+		if player.Parent ~= nil then
+			newRouter:Receive(player, name, os.clock(), ...)
+		end
+	end)
+	if not remote.IsFromClient then
+		events[name] = event
 	end
+	event.Parent = folder
 end
 
-local function makeEvent(remote: Remotes.Remote, folder: Folder)
-	local name = remote.Name
-	local function receive(player: Player, ...: any)
-		router:Receive(player, name, os.clock(), ...)
+-- A server remote's event. Level 3 is the system that is sending.
+local function eventOf(name: string): RemoteEvent
+	local event = events[name]
+	if event == nil then
+		error(`[Net] {name} is not a server remote, or Net has not made the remotes yet`, 3)
 	end
-	if remote.Unreliable then
-		local event = Instance.new("UnreliableRemoteEvent")
-		event.Name = name
-		event.OnServerEvent:Connect(receive)
-		toPlayer[name] = function(player: Player, ...: any)
-			event:FireClient(player, ...)
-		end
-		toEveryone[name] = function(...: any)
-			event:FireAllClients(...)
-		end
-		event.Parent = folder
-	else
-		local event = Instance.new("RemoteEvent")
-		event.Name = name
-		event.OnServerEvent:Connect(receive)
-		toPlayer[name] = function(player: Player, ...: any)
-			event:FireClient(player, ...)
-		end
-		toEveryone[name] = function(...: any)
-			event:FireAllClients(...)
-		end
-		event.Parent = folder
-	end
+	return event
 end
 
 --[[
@@ -64,38 +57,42 @@ end
 	the handler still checks what only its system knows.
 ]]
 function Module:On(name: string, handler: NetRouter.Handler)
-	router:On(name, handler)
+	local current = router
+	if current == nil then
+		error("[Net] NetServerService:On works from Init on, after Net's own Init", 2)
+	end
+	current:On(name, handler)
 end
 
 --[[
 	Sends a server remote to one player.
 ]]
 function Module:Send(name: string, player: Player, ...: any)
-	checkServerRemote(name)
-	toPlayer[name](player, ...)
+	eventOf(name):FireClient(player, ...)
 end
 
 --[[
 	Sends a server remote to every player.
 ]]
 function Module:SendAll(name: string, ...: any)
-	checkServerRemote(name)
-	toEveryone[name](...)
+	eventOf(name):FireAllClients(...)
 end
 
 function Module:Init()
+	local newRouter = NetRouter.new(self:GetRemotes(), function(player: Player, message: string)
+		player:Kick(message)
+	end)
+	router = newRouter
 	local folder = Instance.new("Folder")
 	folder.Name = "Remotes"
-	-- Server remotes are connected too, so a client that fires one is dropped
-	-- by the router instead of filling Roblox's queue of unheard messages.
-	for _, remote in Remotes.List do
-		makeEvent(remote, folder)
+	for _, remote in self:GetRemotes() do
+		makeEvent(newRouter, remote, folder)
 	end
-	-- Parented last, so clients get the folder with every remote in it.
+	-- Parented last, so the remotes reach clients with their folder.
 	folder.Parent = ReplicatedStorage
 
 	Players.PlayerRemoving:Connect(function(player: Player)
-		router:Forget(player)
+		newRouter:Forget(player)
 	end)
 end
 

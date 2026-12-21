@@ -15,10 +15,11 @@ export type Value = {
 	Min: number,
 	Max: number,
 	-- The step file 01 gives. isValid checks only the range, because the
-	-- mixture's steps miss its own factory setting (docs/specs/setup.md, question 2).
+	-- mixture's steps miss its own factory setting (docs/specs/setup.md,
+	-- question 2).
 	Step: number?,
 	Options: { number }?, -- the only values allowed, when file 01 lists them
-	Whole: boolean, -- switches and counts take whole numbers only
+	IsWhole: boolean, -- switches and counts take whole numbers only
 	Default: number, -- its value in a new part
 }
 
@@ -28,8 +29,8 @@ export type VehicleValue = {
 	Unit: string?,
 	Min: number,
 	Max: number,
-	Whole: boolean,
-	Saved: boolean,
+	IsWhole: boolean,
+	IsSaved: boolean,
 }
 
 type ValueSpec = {
@@ -41,19 +42,20 @@ type ValueSpec = {
 	Max: number,
 	Step: number?,
 	Options: { number }?,
-	Whole: boolean?,
+	IsWhole: boolean?,
 	Default: number,
 }
 
 local Module = {}
 
--- crk belongs to every part type, and pl to every type that plugs into the loom.
+-- crk belongs to every part type, and pl to every type that plugs into the
+-- loom.
 const EVERY_TYPE: { string } = {}
 const PLUGGED: { string } = {}
-for id, partType in Parts.Types do
-	table.insert(EVERY_TYPE, id)
-	if partType.Plug then
-		table.insert(PLUGGED, id)
+for _, partType in Parts.TypeList do
+	table.insert(EVERY_TYPE, partType.Id)
+	if partType.HasPlug then
+		table.insert(PLUGGED, partType.Id)
 	end
 end
 
@@ -67,7 +69,7 @@ local function switch(key: string, types: { string }, meaning: string, default: 
 		Meaning = meaning,
 		Min = 0,
 		Max = 1,
-		Whole = true,
+		IsWhole = true,
 		Default = default or 0,
 	}
 end
@@ -116,7 +118,16 @@ const SPECS: { ValueSpec } = {
 		Default = 14.5,
 	},
 	amount("air", CARBURETTORS, "Air filter element", "%", 0, 100, 100),
-	amount("tim", { "dist_stock", "ign_electronic" }, "Ignition timing", "degrees", 4, 20, 10),
+	{
+		Key = "tim",
+		Types = { "dist_stock", "ign_electronic" },
+		Meaning = "Ignition timing",
+		Unit = "degrees",
+		Min = 4,
+		Max = 20,
+		Step = 1,
+		Default = 10,
+	},
 	amount("belt", { "alternator" }, "Fan belt (0 means no belt)", "%", 0, 100, 100),
 	amount("pads", { "corner_front", "corner_rally" }, "Brake pads", "%", 0, 100, 100),
 	amount("shoe", { "brakes_rear" }, "Brake shoes", "%", 0, 100, 100),
@@ -128,7 +139,7 @@ const SPECS: { ValueSpec } = {
 		Unit = "count",
 		Min = 0,
 		Max = 2,
-		Whole = true,
+		IsWhole = true,
 		Default = 0,
 	},
 	amount("blade", { "wipers" }, "Wiper blades", "%", 0, 100, 100),
@@ -140,7 +151,7 @@ const SPECS: { ValueSpec } = {
 		Meaning = "Tyre: 0 summer, 1 winter, 2 studded, 3 race studs",
 		Min = 0,
 		Max = 3,
-		Whole = true,
+		IsWhole = true,
 		Default = 1,
 	},
 	amount("tread", { "wheel_steel" }, "Tyre tread", "%", 0, 100, 100),
@@ -180,8 +191,8 @@ const VEHICLE: { VehicleValue } = {
 		Unit = "°C",
 		Min = -40,
 		Max = 130,
-		Whole = false,
-		Saved = true,
+		IsWhole = false,
+		IsSaved = true,
 	},
 	{
 		Key = "cab",
@@ -189,8 +200,8 @@ const VEHICLE: { VehicleValue } = {
 		Unit = "°C",
 		Min = -40,
 		Max = 30,
-		Whole = false,
-		Saved = false,
+		IsWhole = false,
+		IsSaved = false,
 	},
 	{
 		Key = "odo",
@@ -198,8 +209,8 @@ const VEHICLE: { VehicleValue } = {
 		Unit = "km",
 		Min = 0,
 		Max = 99999,
-		Whole = false,
-		Saved = true,
+		IsWhole = false,
+		IsSaved = true,
 	},
 	{
 		Key = "stk",
@@ -207,8 +218,8 @@ const VEHICLE: { VehicleValue } = {
 		Unit = "in-game days",
 		Min = 0,
 		Max = 35,
-		Whole = false,
-		Saved = true,
+		IsWhole = false,
+		IsSaved = true,
 	},
 	{
 		Key = "frost",
@@ -216,13 +227,20 @@ const VEHICLE: { VehicleValue } = {
 		Unit = "%",
 		Min = 0,
 		Max = 100,
-		Whole = false,
-		Saved = true,
+		IsWhole = false,
+		IsSaved = true,
 	},
-	{ Key = "sunk", Meaning = "Waiting for Bengt", Min = 0, Max = 1, Whole = true, Saved = true },
+	{
+		Key = "sunk",
+		Meaning = "Waiting for Bengt",
+		Min = 0,
+		Max = 1,
+		IsWhole = true,
+		IsSaved = true,
+	},
 }
 
-const BY_TYPE: { [string]: { [string]: Value } } = {}
+const BY_TYPE: { [string]: { [string]: Value? }? } = {}
 for _, spec in SPECS do
 	local value: Value = {
 		Key = spec.Key,
@@ -232,16 +250,16 @@ for _, spec in SPECS do
 		Max = spec.Max,
 		Step = spec.Step,
 		Options = spec.Options,
-		Whole = spec.Whole == true,
+		IsWhole = spec.IsWhole == true,
 		Default = spec.Default,
 	}
 	for _, typeId in spec.Types do
 		local values = BY_TYPE[typeId]
-		if not values then
-			values = {}
-			BY_TYPE[typeId] = values
+		if values then
+			values[spec.Key] = value
+		else
+			BY_TYPE[typeId] = { [spec.Key] = value }
 		end
-		values[spec.Key] = value
 	end
 end
 
@@ -264,7 +282,7 @@ function Module.isValid(typeId: string, key: string, value: unknown): boolean
 	if not (value >= extra.Min and value <= extra.Max) then
 		return false
 	end
-	if extra.Whole and value % 1 ~= 0 then
+	if extra.IsWhole and value % 1 ~= 0 then
 		return false
 	end
 	local options = extra.Options

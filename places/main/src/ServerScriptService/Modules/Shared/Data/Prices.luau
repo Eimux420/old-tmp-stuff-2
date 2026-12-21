@@ -186,14 +186,15 @@ const LIST: { Item } = {
 	item("FarmUpgrade", "snow_blower", "Snow blower", 800, { "Pekka" }),
 }
 
-const ITEMS: { [string]: Item } = {}
+const ITEMS: { [string]: Item? } = {}
 for _, entry in LIST do
 	ITEMS[entry.Id] = entry
 end
 
 -- Oskari's services (file 01, section 9.4).
 const SERVICES = {
-	RepairNextMorning = 0.4, -- share of the part's new price, to 85% condition, ready the next morning
+	-- Share of the part's new price, to 85% condition, ready the next morning.
+	RepairNextMorning = 0.4,
 	RepairWhileYouWait = 0.6,
 	RepairTo = 85,
 	FitOrRemove = 20, -- per part
@@ -214,7 +215,6 @@ const SERVICES = {
 const FEES = {
 	Petrol = 2.5, -- a litre
 	Diesel = 2.2, -- a litre
-	DrumLitres = 10, -- free Northpoint fuel, per player per in-game day
 	Bus = 10,
 	LandTow = 150,
 	LakeRecoveryLight = 350, -- the Kettu, the van or a snowmobile
@@ -225,7 +225,6 @@ const FEES = {
 	HealthBillLeast = 20,
 	HealthBillMost = 250,
 	HoldShare = 0.1, -- of a part's price, to keep it at Bengt's for 1 real day
-	HoldsMost = 2,
 }
 
 -- What a player owes for tows, lake recovery and fines they could not pay
@@ -263,7 +262,8 @@ const RACES: { Race } = {
 	},
 	{ Id = "weekend_open", Name = "Weekend Open", Entry = 250, Prizes = { 2500, 1400, 700 } },
 	{ Id = "story_final", Name = "Story final", Entry = 0, Prizes = { 2500 } },
-	{ Id = "time_attack", Name = "Time attack", Entry = 10, Prizes = { 50 } }, -- for beating Greta's marker lap
+	-- For beating Greta's marker lap.
+	{ Id = "time_attack", Name = "Time attack", Entry = 10, Prizes = { 50 } },
 }
 
 -- Bengt's buying and selling (file 03, sections 8.5 and 8.6).
@@ -284,12 +284,11 @@ Module.Fines = FINES
 Module.Races = RACES
 Module.Bengt = BENGT
 Module.StartingCash = 300 -- every player's cash on their first join
-Module.PaidRacesPerWorkDay = 3 -- races that pay prize money
 
 --[[
-	Bengt's price for a used part: new × (0.35 + 0.35 × condition), rounded to
-	the nearest 5 D, with condition from 0 to 100. It is worked out in whole
-	numbers, so a price that falls exactly between two steps of 5 always rounds up.
+	Bengt's price for a used part: new × (0.35 + 0.35 × condition / 100),
+	rounded to the nearest 5 D, with condition from 0 to 100. It is worked out
+	in whole numbers, so a price exactly between two steps of 5 rounds up.
 ]]
 function Module.usedPrice(newPrice: number, condition: number): number
 	return math.floor((newPrice * (3500 + 35 * condition) + 25000) / 50000) * 5

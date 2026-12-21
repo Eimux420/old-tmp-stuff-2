@@ -46,8 +46,10 @@ The files every system builds on are in `places/main/src/ServerScriptService/Mod
   Numbers only one system uses stay with that system.
 - A remote is one line in `Shared/Remotes.luau`. Handle it with `NetServerService:On` and send with
   `NetClientService:Fire`: Net runs the rate limit and the argument checks before any handler.
+  `NetClientService:Listen` hears a server remote and returns a function that stops it.
 - A repeating loop runs through `SchedulerSharedService:Every(name, hz, step)`, which keeps one
-  Heartbeat for the whole game on each side.
+  Heartbeat for the whole game on each side. A step never waits: one that needs to wait puts the
+  wait in `task.spawn`, or the scheduler skips its loop until it finishes.
 - A change to a shared file goes in its own small pull request first (05, section 4).
 - Part type ids, slot ids and extra value keys are stored in saved farms, so they stay as they are
   once a farm has saved them. A new part gets a new id.
@@ -61,6 +63,9 @@ and Rojo port (05, section 4). Use only your own Studio window.
 
 - Every name in the game is our own, and never one from My Summer Car or My Winter Car (main plan,
   section 12). The content rating stays Mild: no alcohol, smoking or gambling.
+- Comments, docs and names use British spelling, as the design files and the glossary do
+  (`tyre`, `neighbour`, `carburettor`). This wins over the code-comments skill's American
+  spelling.
 - The wash bay (`DirtSystem`, `SpraySystem` and `Workspace/WashBay`) came with the template and is
   not part of Cold Start. The developer chose to keep it for now.
 

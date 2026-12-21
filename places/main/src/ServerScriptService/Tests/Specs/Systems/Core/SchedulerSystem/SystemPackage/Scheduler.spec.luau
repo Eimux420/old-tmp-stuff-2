@@ -99,6 +99,78 @@ describe("Scheduler", function()
 		expect(steps).toEqual({ 3 })
 	end)
 
+	it("keeps its rate when the frames don't fit its interval", function()
+		local scheduler = Scheduler.new()
+		local runs = 0
+		scheduler:Every("Needs", 4, function()
+			runs += 1
+		end)
+
+		-- 16 frames of 3/16 s are 3 seconds, which hold 12 runs at 4 a second.
+		for frame = 1, 16 do
+			scheduler:Tick(3 / 16, frame * 3 / 16, warn)
+		end
+
+		expect(runs).toBe(12)
+	end)
+
+	it("skips a loop while its step is still running, and reports it", function()
+		local scheduler = Scheduler.new()
+		local runs = 0
+		local reports: { string } = {}
+		local function report(message: string)
+			table.insert(reports, message)
+		end
+		scheduler:Every("Hud", 10, function()
+			runs += 1
+			if runs == 1 then
+				coroutine.yield()
+			end
+		end)
+
+		-- The first step yields, so it has not finished when the next frame comes.
+		local frame = coroutine.create(function()
+			scheduler:Tick(0.1, 0.1, report)
+		end)
+		coroutine.resume(frame)
+		scheduler:Tick(0.1, 0.2, report)
+
+		expect(runs).toBe(1)
+		expect(#reports).toBe(1)
+		expect(reports[1]).toMatch("Hud")
+		expect(reports[1]).toMatch("yield")
+		coroutine.resume(frame)
+	end)
+
+	it("spreads loops of the same rate over different frames", function()
+		local scheduler = Scheduler.new()
+		local firstFrames: { [string]: number } = {}
+		local frame = 0
+		for _, name in { "Needs", "Heat", "Wetness" } do
+			scheduler:Every(name, 1, function()
+				if firstFrames[name] == nil then
+					firstFrames[name] = frame
+				end
+			end)
+		end
+
+		-- Two seconds at 60 frames a second.
+		for _ = 1, 120 do
+			frame += 1
+			scheduler:Tick(1 / 60, frame / 60, warn)
+		end
+
+		local distinct: { [number]: boolean } = {}
+		local count = 0
+		for _, first in firstFrames do
+			if not distinct[first] then
+				distinct[first] = true
+				count += 1
+			end
+		end
+		expect(count).toBe(3)
+	end)
+
 	it("refuses a name that is already used", function()
 		local scheduler = Scheduler.new()
 		scheduler:Every("Needs", 2, function() end)

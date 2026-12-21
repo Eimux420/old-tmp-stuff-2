@@ -38,22 +38,20 @@ const LIMITS: { [string]: number } = {
 }
 
 describe("Remotes", function()
-	it("lists file 04's 26 client remotes with their limits", function()
-		local count = 0
+	it("lists file 04's client remotes with their limits", function()
+		local limits: { [string]: number? } = {}
 		for _, remote in Remotes.List do
-			if remote.FromClient then
-				count += 1
-				expect(LIMITS[remote.Name]).toBeDefined()
-				expect(remote.PerSecond).toBeCloseTo(LIMITS[remote.Name], 6)
+			if remote.IsFromClient then
+				limits[remote.Name] = remote.PerSecond
 			end
 		end
-		expect(count).toBe(26)
+		expect(limits).toEqual(LIMITS)
 	end)
 
 	it("lists the 4 server remotes", function()
 		local names = {}
 		for _, remote in Remotes.List do
-			if not remote.FromClient then
+			if not remote.IsFromClient then
 				table.insert(names, remote.Name)
 			end
 		end
@@ -63,27 +61,36 @@ describe("Remotes", function()
 
 	it("gives every remote a name of its own", function()
 		local seen: { [string]: boolean } = {}
+		local repeated = {}
 		for _, remote in Remotes.List do
-			expect(seen[remote.Name]).toBeUndefined()
+			if seen[remote.Name] then
+				table.insert(repeated, remote.Name)
+			end
 			seen[remote.Name] = true
 		end
+		expect(repeated).toEqual({})
+	end)
+
+	it("gives every text argument a limit", function()
+		local unlimited = {}
+		for _, remote in Remotes.List do
+			for _, arg in remote.Args do
+				if table.find(arg.Kinds, "string") and arg.MaxLength == nil then
+					table.insert(unlimited, `{remote.Name}.{arg.Name}`)
+				end
+			end
+		end
+		expect(unlimited).toEqual({})
 	end)
 
 	it("makes only CarReport and Fx unreliable", function()
 		local unreliable = {}
 		for _, remote in Remotes.List do
-			if remote.Unreliable then
+			if remote.IsUnreliable then
 				table.insert(unreliable, remote.Name)
 			end
 		end
 		table.sort(unreliable)
 		expect(unreliable).toEqual({ "CarReport", "Fx" })
-	end)
-
-	it("finds a remote by its name", function()
-		local fitPart = Remotes.ByName.FitPart
-		expect(fitPart).toBeDefined()
-		expect(fitPart.Name).toBe("FitPart")
-		expect(#fitPart.Args).toBe(2)
 	end)
 end)

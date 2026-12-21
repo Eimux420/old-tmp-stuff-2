@@ -24,7 +24,7 @@ You answered on 21 December 2026. Every later chat treats these answers as settl
 | Wash bay demo | Keep it for now. It is not part of Cold Start; the summer design chat looks at whether its dirt and spray fit summer |
 | Data check line | Yes, in Studio only |
 | Season test | Yes, in Phase 0 week 2: a test map changes season with 8 players on the cheap phone. The summer design chat writes its pass lines |
-| Data in this pull request | The winter parts, prices and jobs from files 01 to 03 go in now. Summer ones come later in a small pull request. Numbers that only one Phase 0 test uses (grip, the engine model, the cold start, tool speeds, vehicle sizes) stay in that test's own folder |
+| Data in this pull request | The winter parts, prices and jobs from files 01 to 03 go in now. Summer ones come later in a small pull request. Numbers that only one Phase 0 test uses (grip, the engine model, the cold start, tool speeds) stay in that test's own folder |
 
 ## New words
 
@@ -68,22 +68,36 @@ Shared/                         every module here is data or a type; clients may
     PartValues.luau             extra values and their ranges (file 01, section 14.2)
     Prices.luau                 what things cost (files 01, 02 and 03)
     Jobs.luau                   what jobs pay, and their limits (file 03, sections 6 and 8.5)
+Utilities/
+  exhaustiveMatch.luau          ends an if chain that covers every member of a type
 Systems/Core/
-  NetSystem/SystemPackage/
-    NetRouter.luau              pure: rate limits, argument checks, handlers, the kick rule
-    NetServerService.luau       makes the remotes, runs every message through the router
-    NetClientService.luau       sends and listens, and checks its own arguments
+  NetSystem/
+    SystemPackage/
+      NetTypes.luau             the types of a remote and its arguments
+      NetArgs.luau              pure: checks a message's arguments, on both sides
+      NetRouter.luau            pure, server only: rate limits, the kick rule, handlers
+      NetSharedService.luau     holds the remote list for both sides
+      NetServerService.luau     makes the remotes, runs every message through the router
+      NetClientService.luau     sends and listens, and keeps the same limits
+    Implementation/
+      _NetSetup.luau            gives Net the game's remote list
   SchedulerSystem/SystemPackage/
-    Scheduler.luau              pure: jobs at their own rates
+    Scheduler.luau              pure: loops at their own rates
     SchedulerSharedService.luau one Heartbeat on each side
-  DevToolsSystem/
-    SystemPackage/DataCheck.luau    pure: checks the data and writes one line about it
-    Implementation/_DataCheck.luau  prints that line in Studio only
+Systems/Tooling/
+  DevToolsSystem/Implementation/
+    _DataCheck/                 server only: prints the data line in Studio
+      DataSummary.luau          pure: checks the data and writes that line
 ```
 
 `Shared` is a new folder beside `Config` and `Utilities`, with the same settings: the Module
 Loader moves it to ReplicatedStorage and never runs it, because it is data, not a system.
 Later pure modules shared by both sides (file 04's `Sim`) go in `Shared/Sim`.
+
+Net's SystemPackage knows nothing about this game: `_NetSetup` hands it `Shared/Remotes` in its
+Init, before `NetServerService` makes the remotes. The router, which holds the kick rule, stays on
+the server, as file 04, section 2 asks of anti-cheat numbers. The data check is in `Tooling`, the
+category for Studio-only tools.
 
 ## The network module (Net)
 
@@ -97,21 +111,27 @@ File 04, sections 3.5 and 12.1.
   ReplicatedStorage with one RemoteEvent or UnreliableRemoteEvent per name. Nothing else makes
   remotes. There are no RemoteFunctions, so the server never waits for a client.
 - **Order of checks** for every message from a client, before any system sees it:
-  1. **Rate limit.** Each player has a token bucket for each remote. It holds twice the limit (at
+  1. **A client remote.** A message on a server remote, or on a name that is not in the list, is
+     dropped and counts as a wrong message (see the kick rule).
+  2. **Rate limit.** Each player has a token bucket for each remote. It holds twice the limit (at
      least 1) and refills at the limit. A call with no token left is dropped and counted.
-  2. **Kick rule.** Calls are counted in windows of 10 seconds, dropped ones included. A player
+  3. **Kick rule.** Calls are counted in windows of 10 seconds, dropped ones included. A player
      who reaches 500 times the limit in one window (at least 50 calls) is kicked with a calm
      message: "Your game sent too many messages, so it was disconnected. Please rejoin." That is
-     "50 times the limit for 10 seconds" from file 04. Nobody is banned.
-  3. **Argument check.** Exactly the listed arguments, in order, each of its listed kind:
-     - string: at most its listed length
+     "50 times the limit for 10 seconds" from file 04. Wrong messages, which the game's own client
+     never sends, have one more window per player, and 50 of them in 10 seconds kick too. Nobody
+     is banned.
+  4. **Argument check.** Exactly the listed arguments, in order, each of its listed kind. A
+     message that fails counts as a wrong message.
+     - string: valid UTF-8, at most its listed length in characters. Every string argument has a
+       length, and a string without one is refused
      - number: finite (no NaN, no infinity), and where listed a whole number, at least a minimum
        and at most a maximum
      - boolean
      - Vector3: all three parts finite
      - an argument may be optional (nil), and one may allow several kinds (Settings' value)
      - never a table, an Instance or anything else
-  4. **The handler**, the one function the owning system registered for that remote. A message
+  5. **The handler**, the one function the owning system registered for that remote. A message
      for a remote with no handler yet is dropped.
 - **Fail silently.** A dropped message gets no answer and no error, as file 04 asks.
 - **Handlers** are registered with `NetServerService:On(name, handler)` and may be registered in
@@ -121,9 +141,16 @@ File 04, sections 3.5 and 12.1.
   server remotes.
 - **On the client**, `NetClientService:Fire(name, ...)` checks the arguments against the same list
   and errors on a mismatch, so a coder's mistake shows in Studio before the server drops it
-  silently. `:Listen(name, handler)` listens to a server remote. The client waits for the
-  `Remotes` folder in the background, up to 30 seconds, so it never holds up the Module Loader.
-- When a player leaves, their buckets and counts are forgotten.
+  silently. It keeps the same limits as the server and drops a send over its limit, with a
+  warning in Studio, so the game's own client never comes near the kick rule.
+  `:Listen(name, handler)` listens to a server remote and returns a function that stops
+  listening.
+- The client finds the `Remotes` folder in the background, so it never holds up the Module Loader.
+  Until a remote arrives, its listeners and sends wait in order: at most 100 sends, and never
+  unreliable ones, which would be out of date. After 30 seconds without the folder it warns, and
+  keeps waiting.
+- When a player leaves, their buckets and counts are forgotten, and a message that comes after is
+  dropped.
 - Net checks only kind and size. Each system still checks range, permission and whether the
   action is possible (file 04, section 12.1, rule 2), because only it knows the slot list, the
   shop or the distance.
@@ -131,7 +158,8 @@ File 04, sections 3.5 and 12.1.
 ### The 26 client remotes
 
 Ids are part, item and vehicle uids (strings of at most 12 characters, file 04's example), slot ids
-(at most 24) and other ids (at most 32). Limits are from file 04, section 3.5.
+(at most 24) and other ids (at most 32). Text is counted in characters, not bytes. Limits are from
+file 04, section 3.5.
 
 | Remote | Arguments | Limit |
 |---|---|---|
@@ -142,8 +170,8 @@ Ids are part, item and vehicle uids (strings of at most 12 characters, file 04's
 | FitPart | partUid, slotId | 2 per s |
 | RemovePart | vehicleUid, slotId | 2 per s |
 | Bolt | vehicleUid, slotId, bolt (whole number 1 to 16), mode | 10 per s |
-| CarControl | vehicleUid, control, value (number) | 20 per s |
-| CarReport (unreliable) | vehicleUid, rpm, throttle, gear (whole number -1 to 8) | 15 per s |
+| CarControl | vehicleUid, control, value (a finite number; the car system checks each control's range) | 20 per s |
+| CarReport (unreliable) | vehicleUid, rpm (0 to 10,000), throttle (0 to 1), gear (whole number -1 to 8) | 15 per s |
 | Unstuck | vehicleUid | 1 per 60 s |
 | Tow | vehicleUid | 1 per 10 s |
 | Buy, Order | shop, item, qty (whole number 1 to 10) | 3 per s |
@@ -155,7 +183,7 @@ Ids are part, item and vehicle uids (strings of at most 12 characters, file 04's
 | Ping | kind, position (Vector3) | 2 per s |
 | QuickChat | lineId, position (Vector3) | 2 per s |
 | SetText | field, text (at most 32 characters) | 1 per 10 s |
-| Settings | key, value (boolean, number or a short string) | 5 per s |
+| Settings | key, value (boolean, finite number, or a string of at most 16 characters) | 5 per s |
 | RoadCheck, Race | vehicleUid, action | 1 per 2 s |
 | Dev | command, args (optional, at most 200 characters) | 5 per s |
 
@@ -170,6 +198,10 @@ File 04, section 3.4.
 - A system adds a loop with `SchedulerSharedService:Every(name, hz, step)`. The scheduler calls
   `step(dt)` about `hz` times a second, where `dt` is the time since that loop last ran.
 - Loops run in the order they were added. Each one is named in the MicroProfiler.
+- A loop keeps its rate when frames don't fit its interval: the time left over carries to its next
+  run. Loops of the same rate start on different frames, so they don't all land in one frame.
+- A step must not yield. If a loop is due while its last step is still running, that run is
+  skipped and reported like an error. A step that has to wait puts the wait in `task.spawn`.
 - A loop that errors does not stop the others. Its error shows in Output at most once every 10
   seconds per loop, with how many times it failed since the last warning.
 - A name used twice, or a rate of 0 or less, is a coder's mistake and errors at once.
@@ -184,7 +216,9 @@ against it, so a copying mistake fails CI.
 - **Part types**: the 49 types of the Kettu's 55 parts and the 21 upgrades of file 01, section
   14.1. Each has its name, the slots it fits, its bolts (count and size), its mass, Oskari's new
   price, whether Oskari orders it, who sells it, its rebuild kit, its crash fragility and
-  break-off speeds, and whether it plugs into the wiring loom.
+  break-off speeds, and whether it plugs into the wiring loom. The loom has how many plugs it
+  takes, parts fitted by holding (the windscreen seal, the grille cover clips) have how long, and
+  big glass is marked, because two players carry it.
   Head gaskets, spark plugs and brake lines are "new only": Bengt never sells them used.
   Upgrades also have their race class and whether they pass the Road Check.
 - **Slots**: the Kettu's 55 slots and the 9 new slots upgrades bring (front anti-roll bar, light
@@ -196,6 +230,8 @@ against it, so a copying mistake fails CI.
   that part when the barn opens: good, broken or missing, and where it lies.
 - **Free finds**: factory fixed finds, factory bins, Northpoint fixed finds and Northpoint crates,
   from the "Also found" column.
+- `Parts.TypeList` and `Parts.SlotList` hold them in order, for going through all of them;
+  `Parts.Types` and `Parts.Slots` find one by id, and give nil for an id that is not there.
 
 Kept out, because one Phase 0 test or a later system owns them: what a missing or loose part does,
 the engine model numbers (section 14.3), the vehicle definitions (section 14.4) and the van's and
@@ -223,9 +259,11 @@ switches and counts. File 04 checks every extra value on load, and the save test
   bill, holding a part at Bengt's), the slate, police fines, race entries and prizes, and the 300 D
   every player starts with.
 - Bengt's used prices: `Prices.usedPrice(newPrice, condition)` gives new × (0.35 + 0.35 ×
-  condition), rounded to the nearest 5 D, with condition from 0 to 100. His buying factors
+  condition / 100), rounded to the nearest 5 D, with condition from 0 to 100. His buying factors
   (20% of new × condition, at least 5 D) are stored as numbers only, because the design does not
   say how they round yet.
+- Rules that are not prices stay with the systems that use them: the free fuel from the Northpoint
+  drum, how many parts Bengt holds at once, and how many races pay prize money in a work day.
 
 ### Jobs (`Shared/Data/Jobs.luau`)
 
@@ -238,6 +276,10 @@ switches and counts. File 04 checks every extra value on load, and the save test
   after 6,000 D in a real day, and an abandoned job going back to the board.
 - `Jobs.crewPay(pay, crewSize)` gives the total and each player's share: each extra helper adds
   50%, split equally.
+- A job's own rules that are not pay stay with the system that builds the job, which copies them
+  from file 03: how long a firewood order waits, the snow truck and route offers, mailbox and
+  parcel counts, rescue distances and times, the fish bucket and bite chances, and the test-drive
+  distance.
 
 ## The data check line
 
@@ -254,14 +296,19 @@ the first problem. The line never shows on live servers.
 
 Specs run with Jest in Studio and in CI.
 
-- **NetRouter**: each kind of argument, too few and too many arguments, NaN and infinity, long
-  strings, tables, optional and mixed kinds; the bucket refilling over time; the kick at 500 times
-  the limit in 10 seconds and not before; separate players and remotes; a forgotten player starting
-  fresh; one handler per remote; unknown names; a message with no handler.
+- **NetArgs**: each kind of argument, too few and too many arguments, NaN and infinity, whole
+  numbers and ranges, tables, optional and mixed kinds; text counted in characters, not bytes;
+  text that is not UTF-8; text without a length.
+- **NetRouter**: wrong arguments never reaching the handler; the bucket refilling over time; the
+  kick at 500 times the limit in 10 seconds and not before; the kick at 50 wrong messages in 10
+  seconds; separate players and remotes; a forgotten player starting fresh; one handler per
+  remote; unknown names; a message with no handler; a client remote without a limit above 0.
 - **Remotes**: 26 client and 4 server remotes, unique names, a positive limit on every client
-  remote, exactly `CarReport` and `Fx` unreliable, and file 04's limits.
+  remote, a length for every text argument, exactly `CarReport` and `Fx` unreliable, and file 04's
+  limits.
 - **Scheduler**: rates, `dt`, the order of loops, an erroring loop not stopping the others, the
-  warning once every 10 seconds, bad names and rates.
+  warning once every 10 seconds, bad names and rates; the rate kept when frames don't fit; a step
+  still running skipped and reported; loops of one rate spread over frames.
 - **Parts**, against file 01, section 3:
   - 55 slots numbered 1 to 55, 49 part types for them, and the 21 upgrades
   - per group: the number of parts, bolts, good, broken and missing parts, and the "New D" and
@@ -274,18 +321,21 @@ Specs run with Jest in Studio and in CI.
   - every fit-first slot, part type and slot id exists, and nothing needs itself
 - **Prices**: Bengt's used price at 40% and at 85% condition gives the "Used D" range of every part
   that has one in file 01's table, and tyres too; unique ids, no id shared with a part type, every
-  price above zero, every seller known; farm upgrades add up to about 6,300 D.
+  price above zero, every item sold by someone and every seller known, a kit for every kit a part
+  names; farm upgrades add up to about 6,300 D.
 - **PartValues**: every value's default passes its own check, and examples outside each kind of
   range fail.
 - **Jobs**: crew pay of 200, 150, 133 and 125 D each for a 200 D job; the job table's pay ranges
   match the detailed tables.
-- **DataCheck**: the line it writes, and that it reports a problem it is given.
+- **DataSummary**: the line it writes for a small made-up catalog, the first problem it finds in
+  one, and that the game's own data has none.
 
 ## Trying it in Studio
 
 1. In the dev place, play (F5). Output shows the `[Cold Start] Data OK` line and no red errors.
 2. In the Explorer, ReplicatedStorage has a `Remotes` folder with 30 remotes inside.
 3. The wash bay still works: walk into the bay, spray the car, and the dirt comes off.
+4. The pull request's checks on GitHub are green: they ran every spec.
 
 ## Questions found in the design files
 
@@ -311,6 +361,46 @@ follows the choice in brackets.
    not marked for Oskari or Mirja (Greta, by section 11.1's rule).
 7. Prices such as 2.5 D a litre of petrol and 1.2 D a kilogram of steel are not whole dalers, and
    no file says whether cash is rounded. (The data keeps the numbers as written.)
+8. File 03 has Mirja selling yarn for Mrs Aho's scarf, but no file gives its price. (Left out of
+   the prices until the chat that builds Mrs Aho's errands sets one.)
+9. File 01 gives the roll cage the class "Needed in Open". (The data lets it into any class, and
+   the race system makes Open cars carry it.)
+
+## For you to decide later
+
+These came up in review. Neither changes this pull request, so they wait for the chat that needs
+the answer.
+
+1. **The kick line on fast remotes.** File 04's rule kicks at 500 times a remote's limit in 10
+   seconds: 5,000 `Bolt` calls or 10,000 `CarControl` calls before a kick, though the rate limit
+   lets only about 100 or 200 of them through. Should there be a lower top line? (Idea: keep file
+   04's rule until the chassis test measures what a flood costs the server.)
+2. **Limits slower than one a second.** `Unstuck` (1 per 60 s), `Tow` and `SetText` (1 per 10 s),
+   and `RoadCheck` and `Race` (1 per 2 s) are written as rate limits, but they work like
+   cooldowns. A second press inside the time is dropped without a word, so the player sees
+   nothing happen. (Idea: each system keeps its own cooldown and shows the time left, and Net's
+   limit stays as the flood guard.)
+
+## Notes for later pull requests
+
+- **Dev:** Net passes `Dev` messages on live servers too. Its handler checks the developer list and
+  Studio on its first line, and the list stays on the server (file 04, sections 3.5 and 12.2).
+- **SetText:** text a player types goes through TextService filtering before anyone else sees it,
+  and filtering waits (file 04, section 12.2).
+- **Handlers that wait:** Net runs a player's messages as they come, not one at a time. A handler
+  that waits between its checks and its change, such as a `Buy` that saves, checks again after
+  the wait.
+- **Fx:** Roblox drops an unreliable message over about 1,000 bytes, and `Send` does not check the
+  size, so each `Fx` message stays small.
+- **Cars:** the scheduler runs on Heartbeat, after physics. File 04, section 3.4 runs the driven
+  car's chassis every physics step, so the chassis test connects to PreSimulation itself or gives
+  the scheduler a physics-step phase.
+- **Saves:** a part's position `p` is "relative to its building", but a part at `world` names no
+  building, so the save pull request says which one. Vehicle values have ranges but no check yet,
+  like `PartValues.isValid` for parts. The whole-farm record with its `schema` (file 04, section
+  9.4) comes with that pull request.
+- **Shared data** can be changed by any server code. Freezing it, so a stray write errors instead
+  of changing a price for the whole server, is a small pull request of its own.
 
 ## Not in this pull request
 

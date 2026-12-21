@@ -1,19 +1,23 @@
 --!strict
 
-const Remotes = require("@game/ServerScriptService/Modules/Shared/Remotes")
 const RateLimiter = require("@game/ServerScriptService/Modules/Utilities/RateLimiter")
 
-type Remote = Remotes.Remote
-type Arg = Remotes.Arg
+const NetArgs = require("./NetArgs")
+const NetTypes = require("./NetTypes")
 
--- File 04's kick rule, "50 times the limit for 10 seconds": calls are counted
--- in windows of 10 seconds, and 500 times the limit in one window, or 50 calls
--- if that is more, disconnects the player. Nobody is banned.
+type Remote = NetTypes.Remote
+type RateLimiter = RateLimiter.RateLimiter
+
+-- File 04's kick rule, "50 times the limit for 10 seconds": calls are
+-- counted in windows of 10 seconds, and 500 times a remote's limit in one
+-- window, or 50 calls if that is more, disconnects the player. Nobody is
+-- banned.
 const KICK_WINDOW = 10
 const KICK_TIMES_LIMIT = 500
 const KICK_LEAST_CALLS = 50
 const KICK_MESSAGE = "Your game sent too many messages, so it was disconnected. Please rejoin."
 
+-- A handler gets only arguments that passed NetArgs, so it may type them.
 export type Handler = (player: Player, ...any) -> ()
 export type Kick = (player: Player, message: string) -> ()
 
@@ -22,94 +26,98 @@ type Window = {
 	Count: number,
 }
 
--- What the router remembers about one player, by remote name.
+-- What the router remembers about one player.
 type PlayerState = {
-	Buckets: { [string]: RateLimiter.RateLimiter },
-	Windows: { [string]: Window },
-	Kicked: boolean,
+	-- By remote name.
+	Buckets: { [string]: RateLimiter? },
+	Windows: { [string]: Window? },
+	-- Messages the game's own client never sends: messages on a server
+	-- remote, and messages with arguments NetArgs refuses.
+	Invalid: Window,
+	IsKicked: boolean,
 }
 
+--[[
+	Checks every message from a client before a system sees it, on the
+	server only, so clients never see the kick rule. Callers pass the time to
+	Receive, so one router works with any clock.
+]]
 local Module = {}
 Module.__index = Module
 
 export type NetRouter = typeof(setmetatable(
 	{} :: {
-		Remotes: { [string]: Remote },
-		Handlers: { [string]: Handler },
-		Players: { [Player]: PlayerState },
+		Remotes: { [string]: Remote? },
+		Handlers: { [string]: Handler? },
+		Players: { [Player]: PlayerState? },
 		Kick: Kick,
 	},
 	Module
 ))
 
-local function isFinite(value: number): boolean
-	return value == value and value ~= math.huge and value ~= -math.huge
+local function stateOf(self: NetRouter, player: Player): PlayerState
+	local state = self.Players[player]
+	if state then
+		return state
+	end
+	local newState = {
+		Buckets = {},
+		Windows = {},
+		Invalid = { Start = -math.huge, Count = 0 },
+		IsKicked = false,
+	}
+	self.Players[player] = newState
+	return newState
 end
 
-local function fitsKind(arg: Arg, kind: string, value: unknown): boolean
-	if kind == "string" then
-		if typeof(value) ~= "string" then
-			return false
-		end
-		local maxLength = arg.MaxLength
-		return maxLength == nil or #value <= maxLength
-	elseif kind == "number" then
-		if typeof(value) ~= "number" or not isFinite(value) then
-			return false
-		end
-		local min, max = arg.Min, arg.Max
-		if arg.Whole and value % 1 ~= 0 then
-			return false
-		end
-		return (min == nil or value >= min) and (max == nil or value <= max)
-	elseif kind == "boolean" then
-		return typeof(value) == "boolean"
-	elseif kind == "Vector3" then
-		if typeof(value) ~= "Vector3" then
-			return false
-		end
-		return isFinite(value.X) and isFinite(value.Y) and isFinite(value.Z)
+-- A bucket that holds twice the limit, and at least 1 call.
+local function bucketOf(state: PlayerState, name: string, perSecond: number): RateLimiter
+	local bucket = state.Buckets[name]
+	if bucket then
+		return bucket
 	end
-	return false
+	local newBucket = RateLimiter.new(perSecond, math.max(2 * perSecond, 1))
+	state.Buckets[name] = newBucket
+	return newBucket
 end
 
-local function fitsArg(arg: Arg, value: unknown): boolean
-	if value == nil then
-		return arg.Optional
+local function windowOf(state: PlayerState, name: string): Window
+	local window = state.Windows[name]
+	if window then
+		return window
 	end
-	for _, kind in arg.Kinds do
-		if fitsKind(arg, kind, value) then
-			return true
-		end
-	end
-	return false
+	local newWindow = { Start = -math.huge, Count = 0 }
+	state.Windows[name] = newWindow
+	return newWindow
 end
 
---[[
-	Says whether the arguments are exactly the remote's: no more of them, each
-	of its listed kind and size, and none missing unless it is optional.
-]]
-function Module.matches(remote: Remote, ...: any): boolean
-	local args = remote.Args
-	if select("#", ...) > #args then
-		return false
+-- Counts one call at time now, and says whether the window's count has
+-- reached limit.
+local function countReaches(window: Window, now: number, limit: number): boolean
+	if now - window.Start >= KICK_WINDOW then
+		window.Start = now
+		window.Count = 0
 	end
-	for index, arg in args do
-		if not fitsArg(arg, (select(index, ...))) then
-			return false
-		end
-	end
-	return true
+	window.Count += 1
+	return window.Count >= limit
+end
+
+local function kickOut(self: NetRouter, player: Player, state: PlayerState)
+	state.IsKicked = true
+	self.Kick(player, KICK_MESSAGE)
 end
 
 --[[
-	Checks every message from a client before a system sees it. kick is how
-	the router disconnects a player; callers pass the time to Receive, so one
-	router works with any clock.
+	Makes a router for the remotes. kick is how it disconnects a player. A
+	client remote without a limit above 0 is a coder's mistake and errors.
 ]]
 function Module.new(remotes: { Remote }, kick: Kick): NetRouter
-	local byName: { [string]: Remote } = {}
+	local byName: { [string]: Remote? } = {}
 	for _, remote in remotes do
+		local perSecond = remote.PerSecond
+		if remote.IsFromClient and (perSecond == nil or not (perSecond > 0)) then
+			error(`[Net] client remote {remote.Name} needs a limit above 0 calls a second`, 2)
+		end
 		byName[remote.Name] = remote
 	end
 	return setmetatable({ Remotes = byName, Handlers = {}, Players = {}, Kick = kick }, Module)
@@ -118,15 +126,15 @@ end
 --[[
 	Sets the one function that gets a client remote's messages. A second
 	handler for one remote, or a name that is not a client remote, is a coder's
-	mistake and errors.
+	mistake. It errors at level 3, the system that called NetServerService:On.
 ]]
 function Module.On(self: NetRouter, name: string, handler: Handler)
 	local remote = self.Remotes[name]
-	if remote == nil or not remote.FromClient then
-		error(`[Net] {name} is not a client remote in Shared/Remotes`, 2)
+	if remote == nil or not remote.IsFromClient then
+		error(`[Net] {name} is not a client remote`, 3)
 	end
 	if self.Handlers[name] ~= nil then
-		error(`[Net] {name} already has a handler`, 2)
+		error(`[Net] {name} already has a handler`, 3)
 	end
 	self.Handlers[name] = handler
 end
@@ -136,56 +144,47 @@ end
 	through the checks, then passes it to the remote's handler. A message that
 	fails a check is dropped without an answer.
 ]]
-function Module.Receive(self: NetRouter, player: Player, name: string, now: number, ...: any)
+function Module.Receive(self: NetRouter, player: Player, name: string, now: number, ...: unknown)
+	local state = stateOf(self, player)
+	if state.IsKicked then
+		return
+	end
 	local remote = self.Remotes[name]
-	local perSecond = remote and remote.PerSecond
-	if remote == nil or not remote.FromClient or perSecond == nil then
+	if remote == nil or not remote.IsFromClient then
+		if countReaches(state.Invalid, now, KICK_LEAST_CALLS) then
+			kickOut(self, player, state)
+		end
 		return
 	end
-	local state = self.Players[player]
-	if state == nil then
-		state = { Buckets = {}, Windows = {}, Kicked = false }
-		self.Players[player] = state
-	end
-	if state.Kicked then
-		return
-	end
+	-- new checked that every client remote has a limit.
+	local perSecond = remote.PerSecond :: number
 
-	-- 1. The rate limit: a bucket that holds twice the limit, at least 1 call.
-	local bucket = state.Buckets[name]
-	if not bucket then
-		bucket = RateLimiter.new(perSecond, math.max(2 * perSecond, 1))
-		state.Buckets[name] = bucket
-	end
-	local allowed = bucket:TryConsume(now)
+	-- 1. The rate limit.
+	local isAllowed = bucketOf(state, name, perSecond):TryConsume(now)
 
 	-- 2. The kick rule, which counts dropped calls too.
-	local window = state.Windows[name]
-	if window == nil or now - window.Start >= KICK_WINDOW then
-		window = { Start = now, Count = 0 }
-		state.Windows[name] = window
-	end
-	window.Count += 1
-	if window.Count >= math.max(KICK_TIMES_LIMIT * perSecond, KICK_LEAST_CALLS) then
-		state.Kicked = true
-		self.Kick(player, KICK_MESSAGE)
+	local kickAt = math.max(KICK_TIMES_LIMIT * perSecond, KICK_LEAST_CALLS)
+	if countReaches(windowOf(state, name), now, kickAt) then
+		kickOut(self, player, state)
 		return
 	end
-	if not allowed then
+	if not isAllowed then
 		return
 	end
 
 	-- 3. The arguments.
-
-	if not Module.matches(remote, ...) then
+	if not NetArgs.matches(remote, ...) then
+		if countReaches(state.Invalid, now, KICK_LEAST_CALLS) then
+			kickOut(self, player, state)
+		end
 		return
 	end
+
 	-- 4. The handler.
 	local handler = self.Handlers[name]
-	if handler == nil then
-		return
+	if handler then
+		handler(player, ...)
 	end
-	handler(player, ...)
 end
 
 --[[

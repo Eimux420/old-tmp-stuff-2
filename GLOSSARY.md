@@ -187,7 +187,8 @@ A number a part holds beyond its condition and bolts, such as its oil level or t
 _Avoid_: stat, property
 
 **Crash zone**:
-One of the areas of a vehicle a crash reaches: front, rear, side, under, roof or cabin.
+Where crashes reach a part: front, rear, side, under or roof. A part in the cabin is never harmed by a
+crash.
 _Avoid_: hitbox, damage area
 
 **Broken**:

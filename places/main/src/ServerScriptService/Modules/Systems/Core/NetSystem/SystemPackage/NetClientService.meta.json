@@ -1,6 +1,5 @@
 {
   "attributes": {
-    "ClientOnly": true,
-    "LoaderPriority": 100
+    "ClientOnly": true
   }
 }

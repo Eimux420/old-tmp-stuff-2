@@ -8,7 +8,8 @@ const it = JestGlobals.it
 const Parts = require("@game/ServerScriptService/Modules/Shared/Data/Parts")
 const PartValues = require("@game/ServerScriptService/Modules/Shared/Data/PartValues")
 
--- The 9 parts file 01, section 3 plugs into the loom, and the 3 upgrades that plug in.
+-- The 9 parts file 01, section 3 plugs into the loom, and the 3 upgrades that
+-- plug in.
 const PLUGGED = {
 	"alternator",
 	"dash",
@@ -24,29 +25,45 @@ const PLUGGED = {
 	"wipers",
 }
 
+-- Whether the value is filed under its own key and its new value is allowed.
+local function startsValid(typeId: string, key: string, value: PartValues.Value?): boolean
+	return value ~= nil and value.Key == key and PartValues.isValid(typeId, key, value.Default)
+end
+
 describe("PartValues", function()
 	it("gives every part type crk, and pl to the types that plug into the loom", function()
+		local withoutCrk = {}
 		local plugged = {}
-		for id in Parts.Types do
-			expect(PartValues.isValid(id, "crk", 1)).toBe(true)
-			if PartValues.isValid(id, "pl", 1) then
-				table.insert(plugged, id)
+		for _, partType in Parts.TypeList do
+			if not PartValues.isValid(partType.Id, "crk", 1) then
+				table.insert(withoutCrk, partType.Id)
+			end
+			if PartValues.isValid(partType.Id, "pl", 1) then
+				table.insert(plugged, partType.Id)
 			end
 		end
 		table.sort(plugged)
+		expect(withoutCrk).toEqual({})
 		expect(plugged).toEqual(PLUGGED)
 	end)
 
 	it("lets every extra value start at its value when new", function()
 		local count = 0
+		local wrong = {}
 		for typeId, values in PartValues.ByType do
-			expect(Parts.Types[typeId]).toBeDefined()
-			for key, value in values do
-				expect(value.Key).toBe(key)
-				expect(PartValues.isValid(typeId, key, value.Default)).toBe(true)
-				count += 1
+			if Parts.Types[typeId] == nil then
+				table.insert(wrong, `{typeId} is not a part type`)
+			end
+			if values then
+				for key, value in values do
+					if not startsValid(typeId, key, value) then
+						table.insert(wrong, `{typeId}.{key}`)
+					end
+					count += 1
+				end
 			end
 		end
+		expect(wrong).toEqual({})
 		expect(count > 0).toBe(true)
 	end)
 
@@ -97,7 +114,7 @@ describe("PartValues", function()
 	it("saves every vehicle value except the cabin air", function()
 		local saved = {}
 		for _, value in PartValues.Vehicle do
-			if value.Saved then
+			if value.IsSaved then
 				table.insert(saved, value.Key)
 			end
 		end

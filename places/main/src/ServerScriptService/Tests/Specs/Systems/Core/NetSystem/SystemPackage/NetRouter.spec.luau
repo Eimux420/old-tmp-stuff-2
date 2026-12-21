@@ -7,47 +7,48 @@ const it = JestGlobals.it
 
 const NetRouter =
 	require("@game/ServerScriptService/Modules/Systems/Core/NetSystem/SystemPackage/NetRouter")
-const Remotes = require("@game/ServerScriptService/Modules/Shared/Remotes")
+const NetTypes =
+	require("@game/ServerScriptService/Modules/Systems/Core/NetSystem/SystemPackage/NetTypes")
 
-type Remote = Remotes.Remote
-type Arg = Remotes.Arg
+type Arg = NetTypes.Arg
+type Remote = NetTypes.Remote
 
 local function remote(name: string, perSecond: number, args: { Arg }): Remote
-	return { Name = name, FromClient = true, Unreliable = false, PerSecond = perSecond, Args = args }
+	return {
+		Name = name,
+		IsFromClient = true,
+		IsUnreliable = false,
+		PerSecond = perSecond,
+		Args = args,
+	}
 end
 
--- Remotes made for these specs, one for each kind of argument.
+-- Remotes made for these specs.
 const FIXTURES: { Remote } = {
 	remote("Fit", 2, {
-		{ Name = "partUid", Kinds = { "string" }, Optional = false, MaxLength = 12 },
-		{ Name = "slotId", Kinds = { "string" }, Optional = false, MaxLength = 24 },
+		{ Name = "partUid", Kinds = { "string" }, IsOptional = false, MaxLength = 12 },
+		{ Name = "slotId", Kinds = { "string" }, IsOptional = false, MaxLength = 24 },
 	}),
 	remote("Bolt", 10, {
-		{ Name = "bolt", Kinds = { "number" }, Optional = false, Whole = true, Min = 1, Max = 16 },
-	}),
-	remote("Steer", 20, { { Name = "value", Kinds = { "number" }, Optional = false } }),
-	remote("Ping", 2, { { Name = "position", Kinds = { "Vector3" }, Optional = false } }),
-	remote("Crew", 2, {
-		{ Name = "action", Kinds = { "string" }, Optional = false, MaxLength = 16 },
-		{ Name = "flag", Kinds = { "boolean" }, Optional = true },
-	}),
-	remote("Setting", 5, {
 		{
-			Name = "value",
-			Kinds = { "boolean", "number", "string" },
-			Optional = false,
-			MaxLength = 16,
+			Name = "bolt",
+			Kinds = { "number" },
+			IsOptional = false,
+			IsWhole = true,
+			Min = 1,
+			Max = 16,
 		},
 	}),
+	remote("Steer", 20, { { Name = "value", Kinds = { "number" }, IsOptional = false } }),
 	remote("Unstuck", 1 / 60, {}),
-	{ Name = "Snapshot", FromClient = false, Unreliable = false, Args = {} },
+	{ Name = "Snapshot", IsFromClient = false, IsUnreliable = false, Args = {} },
 }
 
 -- Players are only keys to the router, so plain tables stand in for them.
 const alice = {} :: any
 const bob = {} :: any
 
-type Call = { player: Player, args: { any } }
+type Call = { Player: Player, Args: { any } }
 
 local function newRouter(): (NetRouter.NetRouter, { Player })
 	local kicked: { Player } = {}
@@ -61,17 +62,9 @@ end
 local function record(router: NetRouter.NetRouter, name: string): { Call }
 	local calls: { Call } = {}
 	router:On(name, function(player: Player, ...: any)
-		table.insert(calls, { player = player, args = { ... } })
+		table.insert(calls, { Player = player, Args = { ... } })
 	end)
 	return calls
-end
-
--- Sends one message and says whether its handler got it.
-local function delivers(name: string, ...: any): boolean
-	local router = newRouter()
-	local calls = record(router, name)
-	router:Receive(alice, name, 0, ...)
-	return #calls == 1
 end
 
 describe("NetRouter arguments", function()
@@ -81,72 +74,16 @@ describe("NetRouter arguments", function()
 
 		router:Receive(alice, "Fit", 0, "k3f", "carb")
 
-		expect(#calls).toBe(1)
-		expect(calls[1].player).toBe(alice)
-		expect(calls[1].args[1]).toBe("k3f")
-		expect(calls[1].args[2]).toBe("carb")
+		expect(calls).toEqual({ { Player = alice, Args = { "k3f", "carb" } } })
 	end)
 
-	it("drops an argument of the wrong kind", function()
-		expect(delivers("Fit", 5, "carb")).toBe(false)
-		expect(delivers("Fit", "k3f", true)).toBe(false)
-	end)
+	it("drops a message with arguments that NetArgs refuses", function()
+		local router = newRouter()
+		local calls = record(router, "Fit")
 
-	it("drops too few or too many arguments", function()
-		expect(delivers("Fit", "k3f")).toBe(false)
-		expect(delivers("Fit", "k3f", "carb", "extra")).toBe(false)
-		expect(delivers("Fit", "k3f", "carb", nil)).toBe(false)
-	end)
+		router:Receive(alice, "Fit", 0, "k3f", 5)
 
-	it("drops a string longer than its limit", function()
-		expect(delivers("Fit", string.rep("a", 12), "carb")).toBe(true)
-		expect(delivers("Fit", string.rep("a", 13), "carb")).toBe(false)
-	end)
-
-	it("drops a number that is NaN or infinite", function()
-		expect(delivers("Steer", 0.5)).toBe(true)
-		expect(delivers("Steer", 0 / 0)).toBe(false)
-		expect(delivers("Steer", math.huge)).toBe(false)
-		expect(delivers("Steer", -math.huge)).toBe(false)
-	end)
-
-	it("drops a whole number that is not whole or out of its range", function()
-		expect(delivers("Bolt", 1)).toBe(true)
-		expect(delivers("Bolt", 16)).toBe(true)
-		expect(delivers("Bolt", 0)).toBe(false)
-		expect(delivers("Bolt", 17)).toBe(false)
-		expect(delivers("Bolt", 1.5)).toBe(false)
-	end)
-
-	it("drops tables and Instances", function()
-		expect(delivers("Fit", {}, "carb")).toBe(false)
-		expect(delivers("Setting", { "high" })).toBe(false)
-		expect(delivers("Fit", "k3f", Instance.new("Folder"))).toBe(false)
-	end)
-
-	it("takes a Vector3 only when all its parts are finite", function()
-		expect(delivers("Ping", Vector3.new(1, 2, 3))).toBe(true)
-		expect(delivers("Ping", Vector3.new(0 / 0, 0, 0))).toBe(false)
-		expect(delivers("Ping", Vector3.new(0, math.huge, 0))).toBe(false)
-	end)
-
-	it("lets a client leave out an optional argument", function()
-		expect(delivers("Crew", "leave")).toBe(true)
-		expect(delivers("Crew", "kick", true)).toBe(true)
-		expect(delivers("Crew", "kick", "yes")).toBe(false)
-	end)
-
-	it("takes any of an argument's kinds", function()
-		expect(delivers("Setting", true)).toBe(true)
-		expect(delivers("Setting", 3)).toBe(true)
-		expect(delivers("Setting", "high")).toBe(true)
-		expect(delivers("Setting", string.rep("a", 17))).toBe(false)
-		expect(delivers("Setting", Vector3.zero)).toBe(false)
-	end)
-
-	it("says whether arguments fit a remote, for the client to check before sending", function()
-		expect(NetRouter.matches(FIXTURES[1], "k3f", "carb")).toBe(true)
-		expect(NetRouter.matches(FIXTURES[1], "k3f")).toBe(false)
+		expect(calls).toEqual({})
 	end)
 end)
 
@@ -202,7 +139,7 @@ describe("NetRouter rate limits", function()
 		router:Receive(alice, "Bolt", 0, 1)
 
 		expect(#fits).toBe(5)
-		expect(fits[5].player).toBe(bob)
+		expect(fits[5].Player).toBe(bob)
 		expect(#bolts).toBe(1)
 	end)
 
@@ -262,6 +199,23 @@ describe("NetRouter kick rule", function()
 		expect(#kicked).toBe(0)
 	end)
 
+	it("kicks a player who sends 50 messages in 10 seconds that the game never sends", function()
+		local router, kicked = newRouter()
+		record(router, "Steer")
+
+		-- Wrong arguments, slow enough for the limit, and messages on a server remote.
+		for call = 1, 25 do
+			router:Receive(alice, "Steer", call / 10, "left")
+		end
+		for _ = 1, 24 do
+			router:Receive(alice, "Snapshot", 3)
+		end
+		expect(#kicked).toBe(0)
+
+		router:Receive(alice, "Snapshot", 3)
+		expect(kicked).toEqual({ alice })
+	end)
+
 	it("tells the kicked player why, calmly", function()
 		local message = nil
 		local router = NetRouter.new(FIXTURES, function(_player: Player, text: string)
@@ -313,6 +267,26 @@ describe("NetRouter handlers", function()
 		expect(function()
 			router:On("Snapshot", function() end)
 		end).toThrow("Snapshot")
+	end)
+
+	it("refuses a client remote without a limit above 0", function()
+		local function routerWith(perSecond: number?)
+			return function()
+				NetRouter.new({
+					{
+						Name = "Fly",
+						IsFromClient = true,
+						IsUnreliable = false,
+						PerSecond = perSecond,
+						Args = {},
+					},
+				}, function() end)
+			end
+		end
+
+		expect(routerWith(nil)).toThrow("Fly")
+		expect(routerWith(0)).toThrow("Fly")
+		expect(routerWith(0 / 0)).toThrow("Fly")
 	end)
 
 	it("drops a message for a remote with no handler yet, without an error", function()

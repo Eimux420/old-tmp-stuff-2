@@ -9,29 +9,46 @@ const Parts = require("@game/ServerScriptService/Modules/Shared/Data/Parts")
 const Prices = require("@game/ServerScriptService/Modules/Shared/Data/Prices")
 
 type Totals = {
-	parts: number,
-	bolts: number,
-	good: number,
-	broken: number,
-	missing: number,
-	new: number,
-	cheap: number,
+	Parts: number,
+	Bolts: number,
+	Good: number,
+	Broken: number,
+	Missing: number,
+	New: number,
+	Cheap: number,
 }
 
--- File 01, section 3, "Totals by group", one row per group like the design table.
+-- File 01, section 3, "Totals by group", one row per group like the design
+-- table.
 -- stylua: ignore
 const TOTALS: { [string]: Totals } = {
-	Engine = { parts = 13, bolts = 56, good = 5, broken = 4, missing = 4, new = 1405, cheap = 820 },
-	Drivetrain = { parts = 4, bolts = 20, good = 1, broken = 1, missing = 2, new = 990, cheap = 295 },
-	Fuel = { parts = 3, bolts = 10, good = 0, broken = 1, missing = 2, new = 370, cheap = 235 },
-	Cooling = { parts = 4, bolts = 16, good = 1, broken = 1, missing = 2, new = 425, cheap = 265 },
-	Electrics = { parts = 7, bolts = 17, good = 1, broken = 2, missing = 4, new = 880, cheap = 460 },
-	Brakes = { parts = 4, bolts = 15, good = 1, broken = 1, missing = 2, new = 360, cheap = 265 },
-	Suspension = { parts = 5, bolts = 19, good = 2, broken = 1, missing = 2, new = 510, cheap = 275 },
-	Body = { parts = 6, bolts = 17, good = 1, broken = 1, missing = 4, new = 880, cheap = 555 },
-	Interior = { parts = 5, bolts = 14, good = 2, broken = 0, missing = 3, new = 370, cheap = 175 },
-	Wheels = { parts = 4, bolts = 16, good = 4, broken = 0, missing = 0, new = 300, cheap = 180 },
+	Engine = { Parts = 13, Bolts = 56, Good = 5, Broken = 4, Missing = 4, New = 1405, Cheap = 820 },
+	Drivetrain = { Parts = 4, Bolts = 20, Good = 1, Broken = 1, Missing = 2, New = 990, Cheap = 295 },
+	Fuel = { Parts = 3, Bolts = 10, Good = 0, Broken = 1, Missing = 2, New = 370, Cheap = 235 },
+	Cooling = { Parts = 4, Bolts = 16, Good = 1, Broken = 1, Missing = 2, New = 425, Cheap = 265 },
+	Electrics = { Parts = 7, Bolts = 17, Good = 1, Broken = 2, Missing = 4, New = 880, Cheap = 460 },
+	Brakes = { Parts = 4, Bolts = 15, Good = 1, Broken = 1, Missing = 2, New = 360, Cheap = 265 },
+	Suspension = { Parts = 5, Bolts = 19, Good = 2, Broken = 1, Missing = 2, New = 510, Cheap = 275 },
+	Body = { Parts = 6, Bolts = 17, Good = 1, Broken = 1, Missing = 4, New = 880, Cheap = 555 },
+	Interior = { Parts = 5, Bolts = 14, Good = 2, Broken = 0, Missing = 3, New = 370, Cheap = 175 },
+	Wheels = { Parts = 4, Bolts = 16, Good = 4, Broken = 0, Missing = 0, New = 300, Cheap = 180 },
 }
+
+-- The same table's total row, for all 55 parts.
+const ALL_PARTS: Totals =
+	{ Parts = 55, Bolts = 200, Good = 18, Broken = 12, Missing = 25, New = 6490, Cheap = 3525 }
+
+local function partTypeOf(id: string): Parts.PartType
+	local partType = Parts.Types[id]
+	assert(partType, `no part type {id}`)
+	return partType
+end
+
+local function itemPrice(id: string): number
+	local item = Prices.Items[id]
+	assert(item, `no item {id}`)
+	return item.Price
+end
 
 local function boltCount(partType: Parts.PartType): number
 	local count = 0
@@ -44,8 +61,7 @@ end
 -- The Kettu's own 55 slots, in file 01's order.
 local function kettuSlots(): { Parts.Slot }
 	local slots = {}
-	for _, id in Parts.SlotOrder do
-		local slot = Parts.Slots[id]
+	for _, slot in Parts.SlotList do
 		if slot.Number then
 			table.insert(slots, slot)
 		end
@@ -54,7 +70,7 @@ local function kettuSlots(): { Parts.Slot }
 end
 
 local function factoryType(slot: Parts.Slot): Parts.PartType
-	return Parts.Types[slot.Factory :: string]
+	return partTypeOf(slot.Factory :: string)
 end
 
 -- The cheap path's rules, under file 01's totals table.
@@ -65,36 +81,70 @@ local function cheapPrice(partType: Parts.PartType): number
 		end
 	end
 	local price = partType.Price :: number
-	if partType.NewOnly or partType.Id == "battery_std" then
+	if partType.IsNewOnly or partType.Id == "battery_std" then
 		return price
 	end
 	return Prices.usedPrice(price, 80)
 end
 
+local function emptyTotals(): Totals
+	return { Parts = 0, Bolts = 0, Good = 0, Broken = 0, Missing = 0, New = 0, Cheap = 0 }
+end
+
+-- Counts one of the Kettu's slots the way file 01's totals table does.
+local function addSlot(totals: Totals, slot: Parts.Slot)
+	local partType = factoryType(slot)
+	local barn = slot.Barn :: Parts.Barn
+	totals.Parts += 1
+	totals.Bolts += boltCount(partType)
+	if barn.State == "Good" then
+		totals.Good += 1
+		return
+	end
+	if barn.State == "Broken" then
+		totals.Broken += 1
+	else
+		totals.Missing += 1
+	end
+	totals.New += partType.Price :: number
+	totals.Cheap += cheapPrice(partType)
+end
+
+-- The wheels are good, but they need 4 winter tyres.
+local function addWinterTyres(totals: Totals)
+	local tyre = itemPrice("tyre_winter")
+	totals.New += 4 * tyre
+	totals.Cheap += 4 * Prices.usedPrice(tyre, 80)
+end
+
 describe("Parts", function()
 	it("has the Kettu's 55 slots, numbered 1 to 55, and 9 slots that upgrades bring", function()
-		local numbers: { [number]: boolean } = {}
+		local numbers = {}
 		local upgradeSlots = 0
-		for _, id in Parts.SlotOrder do
-			local slot = Parts.Slots[id]
+		local upgradeSlotsWithFactoryParts = {}
+		for _, slot in Parts.SlotList do
 			local number = slot.Number
 			if number then
-				expect(numbers[number]).toBeUndefined()
-				numbers[number] = true
+				table.insert(numbers, number)
 			else
 				upgradeSlots += 1
-				expect(slot.Factory).toBeUndefined()
+				if slot.Factory then
+					table.insert(upgradeSlotsWithFactoryParts, slot.Id)
+				end
 			end
 		end
+		table.sort(numbers)
+		local oneTo55 = {}
 		for number = 1, 55 do
-			expect(numbers[number]).toBe(true)
+			table.insert(oneTo55, number)
 		end
-		expect(#kettuSlots()).toBe(55)
+		expect(numbers).toEqual(oneTo55)
 		expect(upgradeSlots).toBe(9)
+		expect(upgradeSlotsWithFactoryParts).toEqual({})
 	end)
 
 	it("has 49 part types for the Kettu's slots and 21 upgrades", function()
-		local factoryTypes: { [string]: boolean } = {}
+		local factoryTypes: { [string]: boolean? } = {}
 		local typeCount = 0
 		for _, slot in kettuSlots() do
 			local id = slot.Factory :: string
@@ -104,57 +154,40 @@ describe("Parts", function()
 			end
 		end
 		local upgrades = 0
-		for _, partType in Parts.Types do
-			if partType.Upgrade then
+		local factoryUpgrades = {}
+		for _, partType in Parts.TypeList do
+			if partType.IsUpgrade then
 				upgrades += 1
-				expect(factoryTypes[partType.Id]).toBeUndefined()
+				if factoryTypes[partType.Id] then
+					table.insert(factoryUpgrades, partType.Id)
+				end
 			end
 		end
 		expect(typeCount).toBe(49)
 		expect(upgrades).toBe(21)
+		expect(factoryUpgrades).toEqual({})
 	end)
 
 	it("matches file 01's totals for every group", function()
-		local found: { [string]: Totals } = {}
+		local found: { [string]: Totals? } = {}
 		for _, slot in kettuSlots() do
-			local totals = found[slot.Group]
-			if totals == nil then
-				totals =
-					{ parts = 0, bolts = 0, good = 0, broken = 0, missing = 0, new = 0, cheap = 0 }
-				found[slot.Group] = totals
-			end
-			local partType = factoryType(slot)
-			local barn = slot.Barn :: Parts.Barn
-			totals.parts += 1
-			totals.bolts += boltCount(partType)
-			if barn.State == "Good" then
-				totals.good += 1
-			else
-				if barn.State == "Broken" then
-					totals.broken += 1
-				else
-					totals.missing += 1
-				end
-				totals.new += partType.Price :: number
-				totals.cheap += cheapPrice(partType)
-			end
+			local totals = found[slot.Group] or emptyTotals()
+			found[slot.Group] = totals
+			addSlot(totals, slot)
 		end
-		-- The wheels are good, but they need 4 winter tyres.
-		local tyre = Prices.Items.tyre_winter.Price
-		found.Wheels.new += 4 * tyre
-		found.Wheels.cheap += 4 * Prices.usedPrice(tyre, 80)
+		addWinterTyres(found.Wheels :: Totals)
 
 		expect(found).toEqual(TOTALS)
 	end)
 
-	it("costs 6,490 D to get every part new and 3,525 D on the cheap path", function()
-		local new, cheap = 0, 0
-		for _, totals in TOTALS do
-			new += totals.new
-			cheap += totals.cheap
+	it("matches file 01's total row for all 55 parts", function()
+		local all = emptyTotals()
+		for _, slot in kettuSlots() do
+			addSlot(all, slot)
 		end
-		expect(new).toBe(6490)
-		expect(cheap).toBe(3525)
+		addWinterTyres(all)
+
+		expect(all).toEqual(ALL_PARTS)
 	end)
 
 	it("weighs 528.8 kg for the 55 parts", function()
@@ -177,41 +210,53 @@ describe("Parts", function()
 	end)
 
 	it("plugs 9 of the Kettu's own parts into the loom, which takes 9 plugs", function()
-		local plugged: { [string]: boolean } = {}
+		local plugged: { [string]: boolean? } = {}
 		local count = 0
 		for _, slot in kettuSlots() do
 			local partType = factoryType(slot)
-			if partType.Plug and not plugged[partType.Id] then
+			if partType.HasPlug and not plugged[partType.Id] then
 				plugged[partType.Id] = true
 				count += 1
 			end
 		end
 		expect(count).toBe(9)
-		expect(Parts.Types.loom.Sockets).toBe(9)
+		expect(partTypeOf("loom").PlugCount).toBe(9)
 	end)
 
 	it("names only slots and part types that exist, in an order a rebuild can follow", function()
-		for id, slot in Parts.Slots do
-			expect(slot.Id).toBe(id)
+		local problems = {}
+		for _, slot in Parts.SlotList do
+			if Parts.Slots[slot.Id] ~= slot then
+				table.insert(problems, `slot {slot.Id} has another slot's id`)
+			end
 			for _, needed in slot.FitFirst do
-				expect(needed).never.toBe(id)
 				local first = Parts.Slots[needed]
-				expect(first).toBeDefined()
-				-- A rebuild fits lower install levels first.
-				expect(first.Level < slot.Level).toBe(true)
+				if first == nil then
+					table.insert(problems, `{slot.Id} needs {needed}, which is not a slot`)
+				elseif not (first.Level < slot.Level) then
+					-- A rebuild fits lower install levels first.
+					table.insert(problems, `{slot.Id} needs {needed}, which is not a lower level`)
+				end
 			end
 			local factory = slot.Factory
-			if factory then
-				expect(table.find(Parts.Types[factory].Slots, id)).toBeDefined()
+			local factoryPart = if factory then Parts.Types[factory] else nil
+			if factory and (factoryPart == nil or not table.find(factoryPart.Slots, slot.Id)) then
+				table.insert(problems, `{slot.Id}'s factory part {factory} does not fit it`)
 			end
 		end
-		for id, partType in Parts.Types do
-			expect(partType.Id).toBe(id)
-			expect(#partType.Slots > 0).toBe(true)
+		for _, partType in Parts.TypeList do
+			if Parts.Types[partType.Id] ~= partType then
+				table.insert(problems, `part type {partType.Id} has another type's id`)
+			end
+			if #partType.Slots == 0 then
+				table.insert(problems, `{partType.Id} fits no slot`)
+			end
 			for _, slotId in partType.Slots do
-				expect(Parts.Slots[slotId]).toBeDefined()
+				if Parts.Slots[slotId] == nil then
+					table.insert(problems, `{partType.Id} fits {slotId}, which is not a slot`)
+				end
 			end
 		end
-		expect(#Parts.SlotOrder).toBe(64)
+		expect(problems).toEqual({})
 	end)
 end)

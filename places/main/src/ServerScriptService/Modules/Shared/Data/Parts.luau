@@ -22,7 +22,8 @@ export type Group =
 	| "Wheels"
 -- The rebuild kits of file 01, section 9.3.
 export type Kit = "Engine" | "Drivetrain" | "Suspension" | "Brake" | "Electrical" | "General"
--- Where crashes reach a part (file 01, section 9.1). Side means the slot's own side.
+-- Where crashes reach a part (file 01, section 9.1). Side means the slot's own
+-- side.
 export type Zone = "Front" | "Rear" | "Side" | "Under" | "Roof" | "Cabin"
 -- Free parts: one fixed copy per farm, or random ones in bins and crates.
 export type Find = "FactoryFixed" | "FactoryBins" | "NorthpointFixed" | "NorthpointCrates"
@@ -41,20 +42,25 @@ export type PartType = {
 	Bolts: { Bolts },
 	Mass: number, -- kg
 	Price: number?, -- new, in dalers; nil when nobody sells it
-	Order: boolean, -- Oskari orders it: paid at once, delivered the next in-game morning
+	-- Oskari orders it: paid at once, delivered the next in-game morning.
+	CanOrder: boolean,
 	Sellers: { string },
 	Kit: Kit?, -- nil when it cannot be rebuilt
-	Fragility: number, -- multiplies the condition a crash takes; 0 means crashes never harm it
-	BreaksOff: { number }?, -- lower and upper km/h of speed change; nil when it stays in place
-	Plug: boolean, -- plugs into the wiring loom
-	NewOnly: boolean, -- Bengt never sells it used
+	-- Multiplies the condition a crash takes; 0 means crashes never harm it.
+	Fragility: number,
+	-- Lower and upper km/h of speed change; nil when it stays in place.
+	BreaksOff: { number }?,
+	HasPlug: boolean, -- plugs into the wiring loom
+	IsNewOnly: boolean, -- Bengt never sells it used
 	Finds: { Find },
-	Upgrade: boolean,
+	IsUpgrade: boolean,
 	Class: Class?, -- upgrades only
-	RoadCheck: boolean?, -- upgrades only: whether it passes the Road Check
-	Sockets: number?, -- the wiring loom: how many plugs it takes
-	HoldSeconds: number?, -- fitted by holding instead of bolting: the windscreen seal, the grille cover clips
-	BigGlass: boolean?, -- carried by two players
+	PassesRoadCheck: boolean?, -- upgrades only
+	PlugCount: number?, -- the wiring loom: how many plugs it takes
+	-- Fitted by holding instead of bolting: the windscreen seal, the grille
+	-- cover clips.
+	HoldSeconds: number?,
+	IsBigGlass: boolean?, -- carried by two players
 }
 
 export type BarnState = "Good" | "Broken" | "Missing"
@@ -68,14 +74,17 @@ export type Barn = {
 
 export type Slot = {
 	Id: string,
-	Number: number?, -- its row in file 01's table of 55 parts; nil for the slots upgrades bring
+	-- Its row in file 01's table of 55 parts; nil for the slots upgrades bring.
+	Number: number?,
 	Group: Group,
-	Level: number, -- the install level: rebuilding a car fits level 1 first
+	-- The install level: rebuilding a car fits level 1 first.
+	Level: number,
 	Zones: { Zone },
 	FitFirst: { string }, -- slots that must be filled first
-	OnEngine: boolean, -- part of the engine, so it may be fitted on the engine stand too
-	StandOnly: boolean, -- fits only while the engine is on the stand
-	EngineInCar: boolean, -- needs the engine lifted into the car first
+	-- Part of the engine, so it may be fitted on the engine stand too.
+	IsOnEngine: boolean,
+	IsStandOnly: boolean, -- fits only while the engine is on the stand
+	NeedsEngineInCar: boolean, -- needs the engine lifted into the car first
 	Factory: string?, -- the part type the factory fitted
 	Barn: Barn?, -- that part when the barn first opens
 }
@@ -87,19 +96,19 @@ type PartSpec = {
 	Bolts: { Bolts },
 	Mass: number,
 	Price: number?,
-	Order: boolean?,
+	CanOrder: boolean?,
 	Sellers: { string }?,
 	Kit: Kit?,
 	Fragility: number,
 	BreaksOff: { number }?,
-	Plug: boolean?,
-	NewOnly: boolean?,
+	HasPlug: boolean?,
+	IsNewOnly: boolean?,
 	Finds: { Find }?,
 	Class: Class?,
-	RoadCheck: boolean?,
-	Sockets: number?,
+	PassesRoadCheck: boolean?,
+	PlugCount: number?,
 	HoldSeconds: number?,
-	BigGlass: boolean?,
+	IsBigGlass: boolean?,
 }
 
 type SlotSpec = {
@@ -109,9 +118,9 @@ type SlotSpec = {
 	Level: number,
 	Zones: { Zone },
 	FitFirst: { string }?,
-	OnEngine: boolean?,
-	StandOnly: boolean?,
-	EngineInCar: boolean?,
+	IsOnEngine: boolean?,
+	IsStandOnly: boolean?,
+	NeedsEngineInCar: boolean?,
 	Factory: string?,
 	Barn: Barn?,
 }
@@ -131,7 +140,7 @@ local function found(...: Find): { Find }
 	return { ... }
 end
 
-local function partType(spec: PartSpec, upgrade: boolean): PartType
+local function partType(spec: PartSpec): PartType
 	return {
 		Id = spec.Id,
 		Name = spec.Name,
@@ -139,21 +148,26 @@ local function partType(spec: PartSpec, upgrade: boolean): PartType
 		Bolts = spec.Bolts,
 		Mass = spec.Mass,
 		Price = spec.Price,
-		Order = spec.Order == true,
+		CanOrder = spec.CanOrder == true,
 		Sellers = spec.Sellers or { "Oskari" },
 		Kit = spec.Kit,
 		Fragility = spec.Fragility,
 		BreaksOff = spec.BreaksOff,
-		Plug = spec.Plug == true,
-		NewOnly = spec.NewOnly == true,
+		HasPlug = spec.HasPlug == true,
+		IsNewOnly = spec.IsNewOnly == true,
 		Finds = spec.Finds or {},
-		Upgrade = upgrade,
+		IsUpgrade = false,
 		Class = spec.Class,
-		RoadCheck = spec.RoadCheck,
-		Sockets = spec.Sockets,
+		PassesRoadCheck = spec.PassesRoadCheck,
+		PlugCount = spec.PlugCount,
 		HoldSeconds = spec.HoldSeconds,
-		BigGlass = spec.BigGlass,
+		IsBigGlass = spec.IsBigGlass,
 	}
+end
+
+local function upgrade(part: PartType): PartType
+	part.IsUpgrade = true
+	return part
 end
 
 local function slot(spec: SlotSpec): Slot
@@ -164,9 +178,9 @@ local function slot(spec: SlotSpec): Slot
 		Level = spec.Level,
 		Zones = spec.Zones,
 		FitFirst = spec.FitFirst or {},
-		OnEngine = spec.OnEngine == true,
-		StandOnly = spec.StandOnly == true,
-		EngineInCar = spec.EngineInCar == true,
+		IsOnEngine = spec.IsOnEngine == true,
+		IsStandOnly = spec.IsStandOnly == true,
+		NeedsEngineInCar = spec.NeedsEngineInCar == true,
 		Factory = spec.Factory,
 		Barn = spec.Barn,
 	}
@@ -183,7 +197,7 @@ end
 const MISSING: Barn = { State = "Missing" }
 
 -- The part types of the Kettu's own 55 parts (file 01, sections 3 and 14.1).
--- Oskari sells each one new, and orders those marked Order.
+-- Oskari sells each one new, and orders those marked CanOrder.
 const KETTU_TYPES: { PartSpec } = {
 	{
 		Id = "block_1300",
@@ -192,7 +206,7 @@ const KETTU_TYPES: { PartSpec } = {
 		Bolts = bolts(3, 14),
 		Mass = 55,
 		Price = 900,
-		Order = true,
+		CanOrder = true,
 		Kit = "Engine",
 		Fragility = 0.25,
 	},
@@ -203,7 +217,7 @@ const KETTU_TYPES: { PartSpec } = {
 		Bolts = bolts(8, 10),
 		Mass = 4,
 		Price = 420,
-		Order = true,
+		CanOrder = true,
 		Kit = "Engine",
 		Fragility = 0,
 	},
@@ -214,7 +228,7 @@ const KETTU_TYPES: { PartSpec } = {
 		Bolts = bolts(3, 8, 1, 12),
 		Mass = 4,
 		Price = 220,
-		Order = true,
+		CanOrder = true,
 		Kit = "Engine",
 		Fragility = 0,
 	},
@@ -248,7 +262,7 @@ const KETTU_TYPES: { PartSpec } = {
 		Mass = 0.3,
 		Price = 45,
 		Fragility = 0,
-		NewOnly = true,
+		IsNewOnly = true,
 	},
 	{
 		Id = "head_1300",
@@ -257,7 +271,7 @@ const KETTU_TYPES: { PartSpec } = {
 		Bolts = bolts(8, 14),
 		Mass = 16,
 		Price = 480,
-		Order = true,
+		CanOrder = true,
 		Kit = "Engine",
 		Fragility = 0.25,
 	},
@@ -279,7 +293,7 @@ const KETTU_TYPES: { PartSpec } = {
 		Bolts = bolts(4, 12),
 		Mass = 4,
 		Price = 260,
-		Order = true,
+		CanOrder = true,
 		Kit = "Engine",
 		Fragility = 0.5,
 		Finds = found("NorthpointCrates"),
@@ -314,7 +328,7 @@ const KETTU_TYPES: { PartSpec } = {
 		Price = 160,
 		Kit = "Electrical",
 		Fragility = 0.5,
-		Plug = true,
+		HasPlug = true,
 		Finds = found("FactoryFixed"),
 	},
 	{
@@ -326,7 +340,7 @@ const KETTU_TYPES: { PartSpec } = {
 		Price = 40,
 		Sellers = { "Oskari", "Mirja" },
 		Fragility = 0,
-		NewOnly = true,
+		IsNewOnly = true,
 	},
 	{
 		Id = "clutch_stock",
@@ -335,7 +349,7 @@ const KETTU_TYPES: { PartSpec } = {
 		Bolts = bolts(6, 10),
 		Mass = 12,
 		Price = 260,
-		Order = true,
+		CanOrder = true,
 		Kit = "Drivetrain",
 		Fragility = 0,
 	},
@@ -346,7 +360,7 @@ const KETTU_TYPES: { PartSpec } = {
 		Bolts = bolts(6, 14),
 		Mass = 28,
 		Price = 520,
-		Order = true,
+		CanOrder = true,
 		Kit = "Drivetrain",
 		Fragility = 0.5,
 		Finds = found("FactoryFixed"),
@@ -358,7 +372,7 @@ const KETTU_TYPES: { PartSpec } = {
 		Bolts = bolts(4, 12),
 		Mass = 9,
 		Price = 210,
-		Order = true,
+		CanOrder = true,
 		Kit = "Drivetrain",
 		Fragility = 0.5,
 	},
@@ -369,7 +383,7 @@ const KETTU_TYPES: { PartSpec } = {
 		Bolts = bolts(4, 17),
 		Mass = 55,
 		Price = 700,
-		Order = true,
+		CanOrder = true,
 		Kit = "Drivetrain",
 		Fragility = 0.25,
 	},
@@ -400,7 +414,7 @@ const KETTU_TYPES: { PartSpec } = {
 		Bolts = bolts(4, 12),
 		Mass = 9,
 		Price = 190,
-		Order = true,
+		CanOrder = true,
 		Kit = "General",
 		Fragility = 1,
 	},
@@ -433,7 +447,7 @@ const KETTU_TYPES: { PartSpec } = {
 		Bolts = bolts(2, 10, 4, 8),
 		Mass = 7,
 		Price = 240,
-		Order = true,
+		CanOrder = true,
 		Kit = "General",
 		Fragility = 2,
 	},
@@ -444,10 +458,10 @@ const KETTU_TYPES: { PartSpec } = {
 		Bolts = bolts(4, 8),
 		Mass = 4,
 		Price = 180,
-		Order = true,
+		CanOrder = true,
 		Kit = "Electrical",
 		Fragility = 0,
-		Plug = true,
+		HasPlug = true,
 	},
 	{
 		Id = "battery_std",
@@ -466,10 +480,10 @@ const KETTU_TYPES: { PartSpec } = {
 		Bolts = {},
 		Mass = 6,
 		Price = 300,
-		Order = true,
+		CanOrder = true,
 		Kit = "Electrical",
 		Fragility = 0,
-		Sockets = 9,
+		PlugCount = 9,
 	},
 	{
 		Id = "starter",
@@ -480,7 +494,7 @@ const KETTU_TYPES: { PartSpec } = {
 		Price = 190,
 		Kit = "Electrical",
 		Fragility = 0.5,
-		Plug = true,
+		HasPlug = true,
 		Finds = found("NorthpointCrates"),
 	},
 	{
@@ -492,7 +506,7 @@ const KETTU_TYPES: { PartSpec } = {
 		Price = 220,
 		Kit = "Electrical",
 		Fragility = 1,
-		Plug = true,
+		HasPlug = true,
 		Finds = found("NorthpointFixed"),
 	},
 	{
@@ -505,7 +519,7 @@ const KETTU_TYPES: { PartSpec } = {
 		Kit = "Electrical",
 		Fragility = 2,
 		BreaksOff = { 15, 40 },
-		Plug = true,
+		HasPlug = true,
 		Finds = found("FactoryBins"),
 	},
 	{
@@ -518,7 +532,7 @@ const KETTU_TYPES: { PartSpec } = {
 		Kit = "Electrical",
 		Fragility = 2,
 		BreaksOff = { 15, 40 },
-		Plug = true,
+		HasPlug = true,
 		Finds = found("FactoryBins"),
 	},
 	{
@@ -531,7 +545,7 @@ const KETTU_TYPES: { PartSpec } = {
 		Kit = "Electrical",
 		Fragility = 1,
 		BreaksOff = { 15, 40 },
-		Plug = true,
+		HasPlug = true,
 		Finds = found("FactoryBins"),
 	},
 	{
@@ -541,7 +555,7 @@ const KETTU_TYPES: { PartSpec } = {
 		Bolts = bolts(2, 12),
 		Mass = 2,
 		Price = 170,
-		Order = true,
+		CanOrder = true,
 		Kit = "Brake",
 		Fragility = 0.5,
 	},
@@ -553,7 +567,7 @@ const KETTU_TYPES: { PartSpec } = {
 		Mass = 1,
 		Price = 110,
 		Fragility = 0.5,
-		NewOnly = true,
+		IsNewOnly = true,
 	},
 	{
 		Id = "brakes_rear",
@@ -562,7 +576,7 @@ const KETTU_TYPES: { PartSpec } = {
 		Bolts = bolts(4, 12),
 		Mass = 14,
 		Price = 180,
-		Order = true,
+		CanOrder = true,
 		Kit = "Brake",
 		Fragility = 0.5,
 	},
@@ -584,7 +598,7 @@ const KETTU_TYPES: { PartSpec } = {
 		Bolts = bolts(3, 12, 2, 14),
 		Mass = 18,
 		Price = 280,
-		Order = true,
+		CanOrder = true,
 		Kit = "Suspension",
 		Fragility = 1,
 	},
@@ -606,7 +620,7 @@ const KETTU_TYPES: { PartSpec } = {
 		Bolts = bolts(2, 14, 2, 17),
 		Mass = 10,
 		Price = 340,
-		Order = true,
+		CanOrder = true,
 		Kit = "Suspension",
 		Fragility = 1,
 	},
@@ -628,7 +642,7 @@ const KETTU_TYPES: { PartSpec } = {
 		Bolts = bolts(4, 10),
 		Mass = 14,
 		Price = 180,
-		Order = true,
+		CanOrder = true,
 		Kit = "General",
 		Fragility = 1.5,
 		BreaksOff = { 15, 60 },
@@ -640,7 +654,7 @@ const KETTU_TYPES: { PartSpec } = {
 		Bolts = bolts(4, 12),
 		Mass = 22,
 		Price = 240,
-		Order = true,
+		CanOrder = true,
 		Kit = "General",
 		Fragility = 1,
 		BreaksOff = { 15, 60 },
@@ -676,10 +690,10 @@ const KETTU_TYPES: { PartSpec } = {
 		Bolts = {},
 		Mass = 14,
 		Price = 200,
-		Order = true,
+		CanOrder = true,
 		Fragility = 2,
 		HoldSeconds = 4,
-		BigGlass = true,
+		IsBigGlass = true,
 	},
 	{
 		Id = "seat_front",
@@ -688,7 +702,7 @@ const KETTU_TYPES: { PartSpec } = {
 		Bolts = bolts(4, 12),
 		Mass = 12,
 		Price = 160,
-		Order = true,
+		CanOrder = true,
 		Kit = "General",
 		Fragility = 0,
 		Finds = found("FactoryBins"),
@@ -700,7 +714,7 @@ const KETTU_TYPES: { PartSpec } = {
 		Bolts = bolts(2, 10),
 		Mass = 15,
 		Price = 120,
-		Order = true,
+		CanOrder = true,
 		Kit = "General",
 		Fragility = 0,
 		Finds = found("FactoryBins"),
@@ -712,10 +726,10 @@ const KETTU_TYPES: { PartSpec } = {
 		Bolts = bolts(2, 10),
 		Mass = 9,
 		Price = 250,
-		Order = true,
+		CanOrder = true,
 		Kit = "Electrical",
 		Fragility = 0,
-		Plug = true,
+		HasPlug = true,
 	},
 	{
 		Id = "radio",
@@ -726,7 +740,7 @@ const KETTU_TYPES: { PartSpec } = {
 		Price = 90,
 		Kit = "Electrical",
 		Fragility = 0,
-		Plug = true,
+		HasPlug = true,
 		Finds = found("NorthpointFixed"),
 	},
 	{
@@ -739,6 +753,8 @@ const KETTU_TYPES: { PartSpec } = {
 		Kit = "General",
 		Fragility = 1,
 		BreaksOff = { 15, 70 },
+		-- File 01's find for wheels, "Northpoint crates (studded tyres)", is
+		-- the shop item tyre_studded, not this part type.
 	},
 }
 
@@ -757,7 +773,7 @@ const UPGRADE_TYPES: { PartSpec } = {
 		Kit = "Engine",
 		Fragility = 0.5,
 		Class = "Modified",
-		RoadCheck = true,
+		PassesRoadCheck = true,
 	},
 	{
 		Id = "carb_racing",
@@ -769,7 +785,7 @@ const UPGRADE_TYPES: { PartSpec } = {
 		Kit = "Engine",
 		Fragility = 0.5,
 		Class = "Open",
-		RoadCheck = false,
+		PassesRoadCheck = false,
 	},
 	{
 		Id = "cam_sport",
@@ -783,7 +799,7 @@ const UPGRADE_TYPES: { PartSpec } = {
 		Fragility = 0,
 		Finds = found("NorthpointCrates"),
 		Class = "Modified",
-		RoadCheck = true,
+		PassesRoadCheck = true,
 	},
 	{
 		Id = "header",
@@ -796,7 +812,7 @@ const UPGRADE_TYPES: { PartSpec } = {
 		Kit = "General",
 		Fragility = 0.5,
 		Class = "Modified",
-		RoadCheck = true,
+		PassesRoadCheck = true,
 	},
 	{
 		Id = "exhaust_straight",
@@ -810,7 +826,7 @@ const UPGRADE_TYPES: { PartSpec } = {
 		Fragility = 1.5,
 		BreaksOff = { 15, 50 },
 		Class = "Open",
-		RoadCheck = false,
+		PassesRoadCheck = false,
 	},
 	{
 		Id = "clutch_light",
@@ -823,7 +839,7 @@ const UPGRADE_TYPES: { PartSpec } = {
 		Kit = "Drivetrain",
 		Fragility = 0,
 		Class = "Modified",
-		RoadCheck = true,
+		PassesRoadCheck = true,
 	},
 	{
 		Id = "ign_electronic",
@@ -834,9 +850,9 @@ const UPGRADE_TYPES: { PartSpec } = {
 		Price = 280,
 		Kit = "Electrical",
 		Fragility = 0.5,
-		Plug = true,
+		HasPlug = true,
 		Class = "Stock",
-		RoadCheck = true,
+		PassesRoadCheck = true,
 	},
 	{
 		Id = "corner_rally",
@@ -849,7 +865,7 @@ const UPGRADE_TYPES: { PartSpec } = {
 		Kit = "Suspension",
 		Fragility = 1,
 		Class = "Modified",
-		RoadCheck = true,
+		PassesRoadCheck = true,
 	},
 	{
 		Id = "shocks_rally",
@@ -862,7 +878,7 @@ const UPGRADE_TYPES: { PartSpec } = {
 		Kit = "Suspension",
 		Fragility = 0.5,
 		Class = "Modified",
-		RoadCheck = true,
+		PassesRoadCheck = true,
 	},
 	{
 		Id = "arb_front",
@@ -875,7 +891,7 @@ const UPGRADE_TYPES: { PartSpec } = {
 		Kit = "Suspension",
 		Fragility = 0.5,
 		Class = "Modified",
-		RoadCheck = true,
+		PassesRoadCheck = true,
 	},
 	{
 		Id = "lightbar",
@@ -888,9 +904,9 @@ const UPGRADE_TYPES: { PartSpec } = {
 		Kit = "Electrical",
 		Fragility = 2,
 		BreaksOff = { 15, 40 },
-		Plug = true,
+		HasPlug = true,
 		Class = "Modified",
-		RoadCheck = true,
+		PassesRoadCheck = true,
 	},
 	{
 		Id = "rollcage",
@@ -901,8 +917,10 @@ const UPGRADE_TYPES: { PartSpec } = {
 		Price = 900,
 		Sellers = { "Greta" },
 		Fragility = 0,
+		-- File 01 has it "Needed in Open": it is allowed in any class, and the
+		-- race system makes Open cars carry it.
 		Class = "Any",
-		RoadCheck = true,
+		PassesRoadCheck = true,
 	},
 	{
 		Id = "seat_race",
@@ -915,7 +933,7 @@ const UPGRADE_TYPES: { PartSpec } = {
 		Kit = "General",
 		Fragility = 0,
 		Class = "Modified",
-		RoadCheck = true,
+		PassesRoadCheck = true,
 	},
 	{
 		Id = "harness",
@@ -927,7 +945,7 @@ const UPGRADE_TYPES: { PartSpec } = {
 		Sellers = { "Greta" },
 		Fragility = 0,
 		Class = "Any",
-		RoadCheck = true,
+		PassesRoadCheck = true,
 	},
 	{
 		Id = "extinguisher",
@@ -939,7 +957,7 @@ const UPGRADE_TYPES: { PartSpec } = {
 		Sellers = { "Greta" },
 		Fragility = 0,
 		Class = "Any",
-		RoadCheck = true,
+		PassesRoadCheck = true,
 	},
 	{
 		Id = "bonnet_glass",
@@ -953,7 +971,7 @@ const UPGRADE_TYPES: { PartSpec } = {
 		Fragility = 2,
 		BreaksOff = { 15, 50 },
 		Class = "Modified",
-		RoadCheck = true,
+		PassesRoadCheck = true,
 	},
 	{
 		Id = "battery_hd",
@@ -964,7 +982,7 @@ const UPGRADE_TYPES: { PartSpec } = {
 		Price = 220,
 		Fragility = 1,
 		Class = "Stock",
-		RoadCheck = true,
+		PassesRoadCheck = true,
 	},
 	{
 		Id = "blockheater",
@@ -976,7 +994,7 @@ const UPGRADE_TYPES: { PartSpec } = {
 		Kit = "Electrical",
 		Fragility = 0,
 		Class = "Stock",
-		RoadCheck = true,
+		PassesRoadCheck = true,
 	},
 	{
 		Id = "grille_cover",
@@ -990,7 +1008,7 @@ const UPGRADE_TYPES: { PartSpec } = {
 		BreaksOff = { 15, 30 },
 		HoldSeconds = 1,
 		Class = "Stock",
-		RoadCheck = true,
+		PassesRoadCheck = true,
 	},
 	{
 		Id = "skidplate",
@@ -1002,7 +1020,7 @@ const UPGRADE_TYPES: { PartSpec } = {
 		Kit = "General",
 		Fragility = 0.25,
 		Class = "Stock",
-		RoadCheck = true,
+		PassesRoadCheck = true,
 	},
 	{
 		Id = "gauges",
@@ -1014,9 +1032,9 @@ const UPGRADE_TYPES: { PartSpec } = {
 		Sellers = { "Greta" },
 		Kit = "Electrical",
 		Fragility = 0,
-		Plug = true,
+		HasPlug = true,
 		Class = "Stock",
-		RoadCheck = true,
+		PassesRoadCheck = true,
 	},
 }
 
@@ -1025,34 +1043,34 @@ const UPGRADE_TYPES: { PartSpec } = {
 -- the factory part and its state when the barn opens.
 -- stylua: ignore start
 const SLOT_LIST: { SlotSpec } = {
-	{ Id = "block", Number = 1, Group = "Engine", Level = 1, Zones = { "Front" }, OnEngine = true, Factory = "block_1300", Barn = good("Stand") },
-	{ Id = "pistons", Number = 2, Group = "Engine", Level = 2, Zones = { "Front" }, FitFirst = { "block" }, OnEngine = true, StandOnly = true, Factory = "pistons_1300", Barn = broken("Box", "one cracked") },
-	{ Id = "cam", Number = 3, Group = "Engine", Level = 2, Zones = { "Front" }, FitFirst = { "block" }, OnEngine = true, Factory = "cam_stock", Barn = good("Box") },
-	{ Id = "oilpump", Number = 4, Group = "Engine", Level = 3, Zones = { "Front" }, FitFirst = { "pistons" }, OnEngine = true, StandOnly = true, Factory = "oilpump", Barn = MISSING },
-	{ Id = "oilpan", Number = 5, Group = "Engine", Level = 4, Zones = { "Under" }, FitFirst = { "oilpump" }, OnEngine = true, Factory = "oilpan", Barn = good("Box") },
-	{ Id = "gasket", Number = 6, Group = "Engine", Level = 3, Zones = { "Front" }, FitFirst = { "pistons", "cam" }, OnEngine = true, Factory = "headgasket", Barn = broken("Box", "blown") },
-	{ Id = "head", Number = 7, Group = "Engine", Level = 4, Zones = { "Front" }, FitFirst = { "gasket" }, OnEngine = true, Factory = "head_1300", Barn = good("Box") },
-	{ Id = "valvecover", Number = 8, Group = "Engine", Level = 5, Zones = { "Front" }, FitFirst = { "head" }, OnEngine = true, Factory = "valvecover", Barn = good("Box") },
-	{ Id = "carb", Number = 9, Group = "Engine", Level = 5, Zones = { "Front" }, FitFirst = { "head" }, OnEngine = true, Factory = "carb_single", Barn = MISSING },
-	{ Id = "exmani", Number = 10, Group = "Engine", Level = 5, Zones = { "Front" }, FitFirst = { "head" }, OnEngine = true, Factory = "exmani_stock", Barn = MISSING },
-	{ Id = "exhaust", Number = 11, Group = "Engine", Level = 6, Zones = { "Under", "Rear" }, FitFirst = { "exmani" }, EngineInCar = true, Factory = "exhaust_stock", Barn = broken("Box", "rusted through") },
-	{ Id = "dist", Number = 12, Group = "Engine", Level = 3, Zones = { "Front" }, FitFirst = { "cam" }, OnEngine = true, Factory = "dist_stock", Barn = MISSING },
-	{ Id = "plugs", Number = 13, Group = "Engine", Level = 5, Zones = { "Front" }, FitFirst = { "head" }, OnEngine = true, Factory = "plugs", Barn = broken("Box", "worn out") },
-	{ Id = "clutch", Number = 14, Group = "Drivetrain", Level = 2, Zones = { "Front" }, FitFirst = { "block" }, OnEngine = true, Factory = "clutch_stock", Barn = broken("Box", "disc worn to the rivets") },
-	{ Id = "gearbox", Number = 15, Group = "Drivetrain", Level = 3, Zones = { "Under" }, FitFirst = { "clutch" }, EngineInCar = true, Factory = "gearbox_4", Barn = MISSING },
+	{ Id = "block", Number = 1, Group = "Engine", Level = 1, Zones = { "Front" }, IsOnEngine = true, Factory = "block_1300", Barn = good("Stand") },
+	{ Id = "pistons", Number = 2, Group = "Engine", Level = 2, Zones = { "Front" }, FitFirst = { "block" }, IsOnEngine = true, IsStandOnly = true, Factory = "pistons_1300", Barn = broken("Box", "one cracked") },
+	{ Id = "cam", Number = 3, Group = "Engine", Level = 2, Zones = { "Front" }, FitFirst = { "block" }, IsOnEngine = true, Factory = "cam_stock", Barn = good("Box") },
+	{ Id = "oilpump", Number = 4, Group = "Engine", Level = 3, Zones = { "Front" }, FitFirst = { "pistons" }, IsOnEngine = true, IsStandOnly = true, Factory = "oilpump", Barn = MISSING },
+	{ Id = "oilpan", Number = 5, Group = "Engine", Level = 4, Zones = { "Under" }, FitFirst = { "oilpump" }, IsOnEngine = true, Factory = "oilpan", Barn = good("Box") },
+	{ Id = "gasket", Number = 6, Group = "Engine", Level = 3, Zones = { "Front" }, FitFirst = { "pistons", "cam" }, IsOnEngine = true, Factory = "headgasket", Barn = broken("Box", "blown") },
+	{ Id = "head", Number = 7, Group = "Engine", Level = 4, Zones = { "Front" }, FitFirst = { "gasket" }, IsOnEngine = true, Factory = "head_1300", Barn = good("Box") },
+	{ Id = "valvecover", Number = 8, Group = "Engine", Level = 5, Zones = { "Front" }, FitFirst = { "head" }, IsOnEngine = true, Factory = "valvecover", Barn = good("Box") },
+	{ Id = "carb", Number = 9, Group = "Engine", Level = 5, Zones = { "Front" }, FitFirst = { "head" }, IsOnEngine = true, Factory = "carb_single", Barn = MISSING },
+	{ Id = "exmani", Number = 10, Group = "Engine", Level = 5, Zones = { "Front" }, FitFirst = { "head" }, IsOnEngine = true, Factory = "exmani_stock", Barn = MISSING },
+	{ Id = "exhaust", Number = 11, Group = "Engine", Level = 6, Zones = { "Under", "Rear" }, FitFirst = { "exmani" }, NeedsEngineInCar = true, Factory = "exhaust_stock", Barn = broken("Box", "rusted through") },
+	{ Id = "dist", Number = 12, Group = "Engine", Level = 3, Zones = { "Front" }, FitFirst = { "cam" }, IsOnEngine = true, Factory = "dist_stock", Barn = MISSING },
+	{ Id = "plugs", Number = 13, Group = "Engine", Level = 5, Zones = { "Front" }, FitFirst = { "head" }, IsOnEngine = true, Factory = "plugs", Barn = broken("Box", "worn out") },
+	{ Id = "clutch", Number = 14, Group = "Drivetrain", Level = 2, Zones = { "Front" }, FitFirst = { "block" }, IsOnEngine = true, Factory = "clutch_stock", Barn = broken("Box", "disc worn to the rivets") },
+	{ Id = "gearbox", Number = 15, Group = "Drivetrain", Level = 3, Zones = { "Under" }, FitFirst = { "clutch" }, NeedsEngineInCar = true, Factory = "gearbox_4", Barn = MISSING },
 	{ Id = "driveshaft", Number = 16, Group = "Drivetrain", Level = 4, Zones = { "Under" }, FitFirst = { "gearbox", "axle" }, Factory = "driveshaft", Barn = MISSING },
 	{ Id = "axle", Number = 17, Group = "Drivetrain", Level = 1, Zones = { "Rear" }, Factory = "axle_rear", Barn = good("Fitted") },
-	{ Id = "fuelpump", Number = 18, Group = "Fuel", Level = 3, Zones = { "Front" }, FitFirst = { "cam" }, OnEngine = true, Factory = "fuelpump", Barn = MISSING },
+	{ Id = "fuelpump", Number = 18, Group = "Fuel", Level = 3, Zones = { "Front" }, FitFirst = { "cam" }, IsOnEngine = true, Factory = "fuelpump", Barn = MISSING },
 	{ Id = "fuellines", Number = 19, Group = "Fuel", Level = 2, Zones = { "Under" }, FitFirst = { "tank" }, Factory = "fuellines", Barn = broken("Fitted", "cracked") },
 	{ Id = "tank", Number = 20, Group = "Fuel", Level = 1, Zones = { "Rear", "Under" }, Factory = "tank_40", Barn = MISSING },
-	{ Id = "waterpump", Number = 21, Group = "Cooling", Level = 2, Zones = { "Front" }, FitFirst = { "block" }, OnEngine = true, Factory = "waterpump", Barn = MISSING },
-	{ Id = "thermostat", Number = 22, Group = "Cooling", Level = 5, Zones = { "Front" }, FitFirst = { "head" }, OnEngine = true, Factory = "thermostat", Barn = MISSING },
-	{ Id = "radiator", Number = 23, Group = "Cooling", Level = 6, Zones = { "Front" }, FitFirst = { "waterpump", "thermostat" }, EngineInCar = true, Factory = "radiator", Barn = broken("Box", "split by frozen water") },
+	{ Id = "waterpump", Number = 21, Group = "Cooling", Level = 2, Zones = { "Front" }, FitFirst = { "block" }, IsOnEngine = true, Factory = "waterpump", Barn = MISSING },
+	{ Id = "thermostat", Number = 22, Group = "Cooling", Level = 5, Zones = { "Front" }, FitFirst = { "head" }, IsOnEngine = true, Factory = "thermostat", Barn = MISSING },
+	{ Id = "radiator", Number = 23, Group = "Cooling", Level = 6, Zones = { "Front" }, FitFirst = { "waterpump", "thermostat" }, NeedsEngineInCar = true, Factory = "radiator", Barn = broken("Box", "split by frozen water") },
 	{ Id = "heater", Number = 24, Group = "Cooling", Level = 1, Zones = { "Front" }, Factory = "heater", Barn = good("Fitted") },
 	{ Id = "battery", Number = 25, Group = "Electrics", Level = 1, Zones = { "Front" }, Factory = "battery_std", Barn = broken("Box", "frozen and cracked") },
 	{ Id = "loom", Number = 26, Group = "Electrics", Level = 1, Zones = { "Front" }, Factory = "loom", Barn = good("Fitted") },
-	{ Id = "starter", Number = 27, Group = "Electrics", Level = 3, Zones = { "Front" }, FitFirst = { "clutch" }, OnEngine = true, Factory = "starter", Barn = broken("Box", "seized") },
-	{ Id = "alternator", Number = 28, Group = "Electrics", Level = 3, Zones = { "Front" }, FitFirst = { "waterpump" }, OnEngine = true, Factory = "alternator", Barn = MISSING },
+	{ Id = "starter", Number = 27, Group = "Electrics", Level = 3, Zones = { "Front" }, FitFirst = { "clutch" }, IsOnEngine = true, Factory = "starter", Barn = broken("Box", "seized") },
+	{ Id = "alternator", Number = 28, Group = "Electrics", Level = 3, Zones = { "Front" }, FitFirst = { "waterpump" }, IsOnEngine = true, Factory = "alternator", Barn = MISSING },
 	{ Id = "headlights", Number = 29, Group = "Electrics", Level = 1, Zones = { "Front" }, Factory = "headlights", Barn = MISSING },
 	{ Id = "rearlights", Number = 30, Group = "Electrics", Level = 1, Zones = { "Rear" }, Factory = "rearlights", Barn = MISSING },
 	{ Id = "wipers", Number = 31, Group = "Electrics", Level = 2, Zones = { "Front", "Roof" }, FitFirst = { "windscreen" }, Factory = "wipers", Barn = MISSING },
@@ -1087,31 +1105,38 @@ const SLOT_LIST: { SlotSpec } = {
 	{ Id = "harness_d", Group = "Interior", Level = 2, Zones = { "Cabin" }, FitFirst = { "seat_d" } },
 	{ Id = "harness_p", Group = "Interior", Level = 2, Zones = { "Cabin" }, FitFirst = { "seat_p" } },
 	{ Id = "extinguisher", Group = "Interior", Level = 1, Zones = { "Cabin" } },
-	{ Id = "blockheater", Group = "Engine", Level = 2, Zones = { "Front" }, FitFirst = { "block" }, OnEngine = true },
+	{ Id = "blockheater", Group = "Engine", Level = 2, Zones = { "Front" }, FitFirst = { "block" }, IsOnEngine = true },
 	{ Id = "grille", Group = "Body", Level = 2, Zones = { "Front" }, FitFirst = { "bumper_f" } },
 	{ Id = "skidplate", Group = "Body", Level = 1, Zones = { "Under" } },
 	{ Id = "gauges", Group = "Interior", Level = 3, Zones = { "Cabin" }, FitFirst = { "dash" } },
 }
 -- stylua: ignore end
 
-const Types: { [string]: PartType } = {}
+const TypeList: { PartType } = {}
 for _, spec in KETTU_TYPES do
-	Types[spec.Id] = partType(spec, false)
+	table.insert(TypeList, partType(spec))
 end
 for _, spec in UPGRADE_TYPES do
-	Types[spec.Id] = partType(spec, true)
+	table.insert(TypeList, upgrade(partType(spec)))
+end
+const Types: { [string]: PartType? } = {}
+for _, part in TypeList do
+	Types[part.Id] = part
 end
 
-const Slots: { [string]: Slot } = {}
-const SlotOrder: { string } = {}
+const SlotList: { Slot } = {}
+const Slots: { [string]: Slot? } = {}
 for _, spec in SLOT_LIST do
-	Slots[spec.Id] = slot(spec)
-	table.insert(SlotOrder, spec.Id)
+	local newSlot = slot(spec)
+	table.insert(SlotList, newSlot)
+	Slots[spec.Id] = newSlot
 end
 
 return {
+	-- Every part type: the Kettu's own, then the upgrades.
+	TypeList = TypeList,
 	Types = Types,
+	-- Every slot in file 01's order, then the slots upgrades bring.
+	SlotList = SlotList,
 	Slots = Slots,
-	-- Slot ids in file 01's order, then the slots upgrades bring.
-	SlotOrder = SlotOrder,
 }

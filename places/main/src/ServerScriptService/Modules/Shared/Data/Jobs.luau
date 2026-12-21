@@ -13,10 +13,17 @@ export type Job = {
 	Name: string,
 	Giver: string,
 	Unlocks: string, -- in words; the system that runs the job checks it
-	Pay: { number }?, -- the job table's pay for one player, lowest and highest; nil when paid by weight
-	Minutes: { number }?, -- the real time it takes, shortest and longest; nil when it takes any time
-	Limit: string, -- the job table's limit per work day, in words; the numbers are in the job's own table
-	MinSeconds: number?, -- a job finished sooner pays nothing (file 03, section 8.5)
+	-- The job table's pay for one player, lowest and highest; nil when paid
+	-- by weight.
+	Pay: { number }?,
+	-- The real time it takes, shortest and longest; nil when it takes any
+	-- time.
+	Minutes: { number }?,
+	-- The job table's limit per work day, in words; the numbers are in the
+	-- job's own table.
+	Limit: string,
+	-- A job finished sooner pays nothing (file 03, section 8.5).
+	MinSeconds: number?,
 }
 
 local Module = {}
@@ -108,14 +115,15 @@ const LIST: { Job } = {
 	},
 }
 
-const BY_ID: { [string]: Job } = {}
+const BY_ID: { [string]: Job? } = {}
 for _, job in LIST do
 	BY_ID[job.Id] = job
 end
 
 -- The rules for all jobs (file 03, sections 6.1 and 8.5).
 const RULES = {
-	HelperShare = 0.5, -- each extra helper adds this share of the pay, split equally
+	-- Each extra helper adds this share of the pay, split equally.
+	HelperShare = 0.5,
 	HelperStuds = 200, -- a helper stays within this distance of the job
 	HelperTimeShare = 0.5, -- for this share of its time,
 	HelperActionShare = 0.2, -- or does this share of its actions
@@ -123,26 +131,25 @@ const RULES = {
 	IdleNoPaySeconds = 120, -- no pay after this long without input
 	IdleFailSeconds = 300, -- and the job fails
 	DailyFavour = 100, -- on the first finished job of each real day
-	HalfPayAfter = 6000, -- D from jobs in one real day; after that, job pay halves
+	-- D from jobs in one real day; after that, job pay halves.
+	HalfPayAfter = 6000,
 }
 
--- The starter job: 6 letters posted, or 1 firewood bundle carried into the
--- Health Centre's woodbox.
-const STARTER = {
-	Pay = 80,
-	Letters = 6,
-	Bundles = 1,
+type Order = {
+	Id: string,
+	Bundles: number,
+	Pay: number,
+	Minutes: number,
+	IsNorthpoint: boolean,
 }
-
-type Order = { Id: string, Bundles: number, Pay: number, Minutes: number, Northpoint: boolean }
 
 const FIREWOOD = {
 	Orders = {
-		{ Id = "small", Bundles = 2, Pay = 150, Minutes = 6, Northpoint = false },
-		{ Id = "medium", Bundles = 3, Pay = 200, Minutes = 8, Northpoint = false },
-		{ Id = "large", Bundles = 5, Pay = 250, Minutes = 10, Northpoint = false },
+		{ Id = "small", Bundles = 2, Pay = 150, Minutes = 6, IsNorthpoint = false },
+		{ Id = "medium", Bundles = 3, Pay = 200, Minutes = 8, IsNorthpoint = false },
+		{ Id = "large", Bundles = 5, Pay = 250, Minutes = 10, IsNorthpoint = false },
 		-- The Northpoint warming hut, over the Ice Road, from Act 2.
-		{ Id = "northpoint", Bundles = 3, Pay = 400, Minutes = 10, Northpoint = true },
+		{ Id = "northpoint", Bundles = 3, Pay = 400, Minutes = 10, IsNorthpoint = true },
 	} :: { Order },
 	PerWorkDay = 3,
 	PerWorkDayMild = 1, -- in mild weather
@@ -151,7 +158,6 @@ const FIREWOOD = {
 	TipMinutes = 6,
 	LateShare = 0.25, -- taken off after LateMinutes
 	LateMinutes = 12,
-	CancelMinutes = 24, -- the order is cancelled, with no other penalty
 	ColdShare = 0.2, -- below ColdBelow °C
 	ColdBelow = -20,
 	ColdSnapShare = 0.5,
@@ -164,7 +170,8 @@ const SNOW = {
 		{ Id = "road_short", Pay = 150 }, -- from Act 2: W1 to W3 or E1 to E3
 		{ Id = "road_long", Pay = 200 }, -- from Act 2: W6 to W9 or E7 to E10
 	},
-	-- The share of the pay by how much was cleared, in %: the first row it reaches.
+	-- The share of the pay by how much was cleared, in %: the first row it
+	-- reaches.
 	Shares = {
 		{ Cleared = 90, Share = 1 },
 		{ Cleared = 70, Share = 0.75 },
@@ -172,37 +179,29 @@ const SNOW = {
 	},
 	HitCost = 10, -- each mailbox or fence hit
 	HitCostMost = 30,
-	TruckMinutes = 10, -- a job truck not back by then ends the job
 	PerWorkDay = 3,
-	-- Routes Pekka offers each crew: on clear days, in snowfall, and after a
-	-- blizzard, when they pay BlizzardShare more.
-	OffersClear = 1,
-	OffersSnowfall = 2,
-	OffersAfterBlizzard = 3,
+	-- Routes Pekka offers after a blizzard pay this share more.
 	BlizzardShare = 0.5,
 }
 
 const MAIL = {
 	OnTime = 150, -- finished by 10:00: 120 plus 30 on time
 	Late = 120, -- finished 10:00 to 12:00
-	PerDelivery = 8, -- not done by 12:00: for each delivery made, and the round ends
+	-- Not done by 12:00: for each delivery made, and the round ends.
+	PerDelivery = 8,
 	StormBonus = 50, -- a blizzard blows while you carry the bag
-	Mailboxes = 12,
-	Parcels = 2,
 }
 
 const TOWING = {
 	Calls = {
 		{ Id = "shallow", Pay = 80 }, -- a shallow ditch: any car and a tow rope
-		{ Id = "deep", Pay = 120 }, -- a deep ditch: the van, Tuisku or a plow truck
+		-- A deep ditch: the van, Tuisku or a plow truck.
+		{ Id = "deep", Pay = 120 },
 		{ Id = "garage", Pay = 150 }, -- a tow to Oskari's
 		{ Id = "rescue", Pay = 80 }, -- another crew's car, paid by the game
 	},
 	PerWorkDay = 6, -- tows
 	RescuesPerWorkDay = 3, -- paid rescues
-	RescueStuckSeconds = 20, -- a rescue counts once the car was stuck this long
-	RescueMovedStuds = 30, -- and moved this far
-	ReturnMinutes = 5, -- a call left this long goes back to the board
 }
 
 const FISHING = {
@@ -215,9 +214,6 @@ const FISHING = {
 	},
 	FullPriceFish = 15, -- per work day; then prices halve
 	AfterShare = 0.5,
-	Bucket = 12,
-	BiteShare = 0.1, -- each crew member fishing within 30 studs
-	BiteShareMost = 0.3,
 }
 
 const SCRAP = {
@@ -233,27 +229,26 @@ const SCRAP = {
 
 const ERRANDS = {
 	List = {
-		{ Id = "shopping", Pay = 60, Buns = 1, Weekly = false },
-		{ Id = "woodbox", Pay = 90, Buns = 2, Weekly = false },
-		{ Id = "roof", Pay = 100, Buns = 2, Weekly = false },
-		{ Id = "ride", Pay = 70, Buns = 1, Weekly = false },
-		{ Id = "kaneli", Pay = 60, Buns = 3, Weekly = false },
-		{ Id = "parcel", Pay = 60, Buns = 1, Weekly = false },
-		{ Id = "spring_clean", Pay = 120, Buns = 3, Weekly = true }, -- once per in-game week
+		{ Id = "shopping", Pay = 60, Buns = 1, IsWeekly = false },
+		{ Id = "woodbox", Pay = 90, Buns = 2, IsWeekly = false },
+		{ Id = "roof", Pay = 100, Buns = 2, IsWeekly = false },
+		{ Id = "ride", Pay = 70, Buns = 1, IsWeekly = false },
+		{ Id = "kaneli", Pay = 60, Buns = 3, IsWeekly = false },
+		{ Id = "parcel", Pay = 60, Buns = 1, IsWeekly = false },
+		-- Once per in-game week.
+		{ Id = "spring_clean", Pay = 120, Buns = 3, IsWeekly = true },
 	},
 	PerWorkDay = 2,
 }
 
 const NEIGHBOURS = {
 	UsedPartBonus = 50, -- for fitting a used part from your shelf
-	TestDriveStuds = 500,
 	PerWorkDay = 2,
 }
 
 Module.List = LIST
 Module.ById = BY_ID
 Module.Rules = RULES
-Module.Starter = STARTER
 Module.Firewood = FIREWOOD
 Module.Snow = SNOW
 Module.Mail = MAIL
