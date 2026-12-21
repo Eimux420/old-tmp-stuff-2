@@ -38,6 +38,9 @@ Cold Start. The setup pull request asks the developer whether to keep any of it.
 Run everything from the repo root.
 
 - `rokit install` after `rokit.toml` changes, and `pesde install` after either `pesde.toml` changes.
+- When `pesde` won't start ("An Application Control policy has blocked this file", from Windows
+  Smart App Control on the developer's PC), run `bash tools/get-packages.sh` instead. It copies in
+  the packages CI installed for this branch or `main`.
 - `rojo serve places/main/default.project.json` syncs a place into Studio. Connect from the Rojo
   plugin in your own dev place for it.
 - Specs run in Studio against the dev place, once Rojo has synced the files.
