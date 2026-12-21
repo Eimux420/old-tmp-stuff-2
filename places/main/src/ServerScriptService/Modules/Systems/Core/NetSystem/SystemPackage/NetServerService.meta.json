@@ -1,0 +1,6 @@
+{
+  "attributes": {
+    "RelocateToServerScriptService": true,
+    "LoaderPriority": 100
+  }
+}
