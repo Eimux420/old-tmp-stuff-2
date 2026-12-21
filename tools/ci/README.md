@@ -2,7 +2,7 @@
 
 | When | Workflow job | Does |
 |---|---|---|
-| Every pull request and push to `main` | `CI / Checks` | Builds every place, then `luau-lsp analyze` on each with Roblox's types and its own sourcemap, then selene and StyLua |
+| Every pull request, push to `main`, and manual run | `CI / Checks` | Builds every place, then `luau-lsp analyze` on each with Roblox's types and its own sourcemap, then selene and StyLua. Saves the installed packages as the `packages` artifact for 7 days, for `tools/get-packages.sh` on machines where pesde can't run |
 | Every pull request and push to `main` | `CI / Specs` | Saves each place's test build to its place in the CI experience and runs its specs there, one Luau Execution task per place, all at once |
 | A push to `main` (a merged pull request) | `CI / Publish to staging` | Publishes every place to the staging experience, after Checks and Specs pass |
 | A published GitHub release | `Release / Publish to production` | Publishes every place at the release's commit to the production experience, if that commit is on `main` |
@@ -10,6 +10,10 @@
 `places.json` at the repo root says where each place goes. Specs and the two publish jobs skip
 themselves while its universe for their experience is `null`, so a new repo starts green. Staging
 publishes only after the specs pass, so it also waits for the CI experience.
+
+A manual run (**Run workflow** on the CI workflow's Actions page, or `gh workflow run CI --ref
+<branch>`) runs Places and Checks only, so it makes a fresh `packages` artifact without saving or
+publishing any place.
 
 | Script | Does |
 |---|---|

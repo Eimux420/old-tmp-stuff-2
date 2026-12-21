@@ -4,14 +4,18 @@ on:
   pull_request:
   push:
     branches: [main]
+  # Runs Places and Checks only, to make a fresh packages artifact for
+  # tools/get-packages.sh.
+  workflow_dispatch:
 
 permissions:
   contents: read
 
-# A newer push to a pull request replaces its older run. Each push to main
-# gets its own group, so every merge is checked and published.
+# A newer push to a pull request replaces its older run. Pushes to main and
+# manual runs are grouped by event and commit, so every merge is checked and
+# published, and a manual run never cancels a push's run.
 concurrency:
-  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || format('{0}-{1}', github.event_name, github.sha) }}
   cancel-in-progress: true
 
 env:
@@ -62,6 +66,19 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - name: Install packages
         run: pesde install --locked || { echo "Retrying in 30 seconds"; sleep 30; pesde install --locked; }
+      # For machines where pesde can't run (tools/get-packages.sh). pesde keeps
+      # the package files in hidden .pesde folders, and a rerun replaces the copy.
+      - name: Save the packages
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: packages
+          path: |
+            roblox_packages
+            test_packages/roblox_packages
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7
+          overwrite: true
       # Also checks places.json against the place folders.
       - name: Build every place
         run: lune run tools/ci/build
@@ -88,8 +105,9 @@ jobs:
   specs:
     name: Specs
     needs: [places, checks]
-    # Skipped until places.json has the CI experience (tools/ci/README.md).
-    if: needs.places.outputs.ci == 'true'
+    # Skipped until places.json has the CI experience (tools/ci/README.md), and
+    # on manual runs, which are for packages only.
+    if: needs.places.outputs.ci == 'true' && github.event_name != 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     # Luau Execution allows 5 task creates per minute per key owner, so a
