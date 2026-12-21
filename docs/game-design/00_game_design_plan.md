@@ -1,6 +1,6 @@
 # Cold Start: game design plan
 
-Working title. Version 1, 20 December 2026. All numbers are starting values to test in playtests and change.
+Version 1, 20 December 2026. All numbers are starting values to test in playtests and change. Your later decisions are in `Questions to decide.md`, in this folder. Where they differ from this plan, they win.
 
 Cold Start is a co-op winter survival game for Roblox about rebuilding an old car by hand. You and up to three friends move into a free farm in a snowed-in northern village in 1995. The farm comes with a work van that barely starts and a 1978 Nordia Kettu in pieces in the barn. You keep warm and fed, earn money with winter jobs, buy and scavenge parts, and bolt the Kettu together until it runs. The long goal is to win the Frostvik Ice Cup, a race on the frozen lake.
 
@@ -26,15 +26,15 @@ These choices shape everything else. Each one comes from the research. If you di
 | # | Decision | My pick | Other options | Why |
 |---|---|---|---|---|
 | 1 | Kind of game | Co-op sandbox: your farm, a village and a frozen lake, with the car as the long goal and dangerous trips across the ice | A road-trip run game like A Dusty Trip; a solo life sim like My Summer Car | Faithful solo My Summer Car copies on Roblox peak under 300 players. Road-trip games are huge but crowded, and Roblox's Discovery system pushes look-alikes down. A sandbox keeps what made MSC special and borrows the trip idea for the lake crossing |
-| 2 | Season | Winter | Summer; both at once | Winter is still free on Roblox (the winter road-trip games peak under 2,000 players). Cold replaces the vices Roblox bans, and it is allowed for every age. Summer can come later as a big update |
+| 2 | Season | Winter and summer from the start. The year turns on every server (your choice, 21 December 2026). A summer design chat plans summer | Winter only, with summer as a big update later | Winter is still free on Roblox (the winter road-trip games peak under 2,000 players). Cold replaces the vices Roblox bans, and it is allowed for every age. You chose to have summer from the start as well |
 | 3 | Players | 1 to 4 per farm (a crew). 8 players and 8 farms per server. Free private servers | Solo only; big servers of 25 to 50 | Discovery rewards playing with friends, and every road-trip hit uses crews of up to 4. Small servers where each player has a plot work on Roblox: Grow a Garden runs 4 players per server |
 | 4 | Death | You get knocked out. Friends, or any other player, can revive you; if nobody does, you wake up at the health centre with a bill. You never lose your farm or your car | Permadeath by default, like MSC | Death and permadeath come up in 30% of MSC's negative reviews. A Hardcore mode with permadeath comes as an opt-in update after launch |
 | 5 | Car depth | About 55 parts and about 200 bolts, with hints, and faster tools as you progress | MSC depth (about 284 fasteners and no hints); arcade (10 parts) | Only 36% of MSC players ever started the car's engine. Readable assembly sells (Car Mechanic Simulator), while bolt-level realism stays niche (Wrench peaked at 387 players) |
-| 6 | Camera | Third person, with first person as an option | First person only | Roblox players expect third person, and it works better on small screens |
+| 6 | Camera | First person, with third person one tap away. In cars, the driver's-seat view (your choice, 21 December 2026) | Third person by default; first person only | You chose first person. Many Roblox players expect third person, and it helps on small screens, so it stays one tap away |
 | 7 | Combat | None. Winter is the enemy | Guns and monsters, like most road-trip games | It sets the game apart from every road-trip hit and keeps the content rating low |
 | 8 | Content rating | Mild | Moderate; Restricted (18+) | Mild keeps every age tier open. Alcohol would need Restricted, which only age-verified adults can play (about 29% of age-checked players) |
 | 9 | Look | Low-poly models with real photo textures, like My Summer Car, kept small for phones (your choice) | Stylised low poly with plain colours; realistic | Simple shapes run on 2 to 4 GB phones, and photo textures make the world feel real. Textures are the biggest memory cost, so they stay small (section 10) |
-| 10 | Name | Cold Start (working title) | Frostvik; Bolts and Blizzards; Snowbound Garage | It names the signature mechanic, starting a frozen engine, and the fresh-start story. Check that the name is free on Roblox before using it |
+| 10 | Name | Cold Start (your choice, 21 December 2026) | Frostvik; Bolts and Blizzards; Snowbound Garage | It names the signature mechanic, starting a frozen engine, and the fresh-start story. On 21 December 2026 no Roblox experience used the name; a small indie game on PC, Switch and Android does |
 
 ## 2. The pitch
 
@@ -407,7 +407,7 @@ All input goes through Roblox's Input Action System, with separate sets of contr
 
 ### Camera
 
-Third person by default, with first person as an option. In cars: chase camera, bonnet camera and inside camera. In Work mode, a close camera orbits the part of the car you tapped.
+First person by default, with third person one tap away. In cars, the driver's-seat view by default, with the chase and bonnet cameras as options. In Work mode, a close camera orbits the part of the car you tapped.
 
 ### What is on screen
 
@@ -534,7 +534,7 @@ That is about 5 to 6 months to launch.
 
 | For launch | Next updates | Only if the numbers are good |
 |---|---|---|
-| The Frostvik map, 8 farms, the Kettu, the van, Tuisku, the kick-sled, 6 jobs plus Mrs Aho's errands, the Ice Road and Northpoint, races and the Ice Cup, crews, KO and revive, free private servers | Hardcore mode, the snowmobile, fixing neighbours' cars, a second project car, seasonal events, more Northpoint | Expedition mode (a long road trip north in its own place, in your own car), a summer update, trading between players |
+| The Frostvik map, 8 farms, the Kettu, the van, Tuisku, the kick-sled, 6 jobs plus Mrs Aho's errands, the Ice Road and Northpoint, races and the Ice Cup, crews, KO and revive, free private servers, and summer, with the year turning on every server (the summer design chat plans it) | Hardcore mode, the snowmobile, fixing neighbours' cars, a second project car, seasonal events, more Northpoint | Expedition mode (a long road trip north in its own place, in your own car), trading between players |
 
 ### The first 12 weeks after launch
 
@@ -568,6 +568,8 @@ A Dusty Trip has stayed popular for almost three years by adding a new tag such 
 
 ## 17. Questions for you
 
+You answered these on 21 December 2026. The answers are in `Questions to decide.md`.
+
 1. Is Cold Start a good name, or do you want another one?
 2. Winter only for now, or do you want summer in the game from the start?
 3. How many hours a week can you play and test? That sets the pace more than anything else (file 05).
@@ -578,7 +580,7 @@ A Dusty Trip has stayed popular for almost three years by adding a new tag such 
 
 | Name | Meaning |
 |---|---|
-| Cold Start | The working title |
+| Cold Start | The game's name |
 | Frostvik | The village and the land around it |
 | Lake Valkea | The big frozen lake (valkea is an old Finnish word for white) |
 | Northpoint | The old radar station and harbour across the lake |

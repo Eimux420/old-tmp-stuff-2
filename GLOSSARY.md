@@ -1,0 +1,297 @@
+# Cold Start
+
+A co-op survival game about rebuilding an old car by hand in a snowed-in northern village. These
+are the words the game, its code, its specs and its pull requests use. They start from the names
+table in section 18 of the main plan (`docs/game-design/00_game_design_plan.md`). Never use a name
+from My Summer Car or My Winter Car (main plan, section 12).
+
+## Language
+
+### The world
+
+**Frostvik**:
+The village and the land around it, in 1995.
+_Avoid_: the town, the map (for the place)
+
+**Lake Valkea**:
+The big frozen lake beside Frostvik.
+_Avoid_: the ice, the lake (when more than one lake could be meant)
+
+**Northpoint**:
+The old radar station and harbour across Lake Valkea.
+_Avoid_: the base, the station
+
+**Ice Road**:
+The marked lane across Lake Valkea, from the harbour to Northpoint.
+_Avoid_: ice path, lake road
+
+**Plot**:
+One of the 8 places on a server where a farm can load.
+_Avoid_: lot, land, base
+
+**Farm**:
+The house, barn, shed, sauna, yard and everything on them, saved with its owner and loaded onto a
+free plot.
+_Avoid_: base, home (for the whole farm)
+
+**Season**:
+The time of year on a server: winter or summer. The year turns on every server.
+_Avoid_: weather (weather changes within a season)
+
+**In-game day**:
+One day of the game's clock, 25 real minutes long.
+_Avoid_: day (when a real day could be meant)
+
+**Real day**:
+A calendar day, from 00:00 UTC.
+_Avoid_: day (when an in-game day could be meant)
+
+**Work day**:
+A rolling window of 25 real minutes per player that job limits count over. It is saved with the
+player.
+_Avoid_: shift, day
+
+**Next delivery**:
+07:00 on the next in-game morning, when orders arrive at the farm's mailbox.
+_Avoid_: shipping, mail time
+
+### People
+
+**Halvor**:
+Halvor Lind, 80, the old Ice Cup winner whose notes guide the crew.
+_Avoid_: the mentor, the old man
+
+**Mirja**:
+She runs the village shop, the café and the job board.
+
+**Oskari**:
+The mechanic. He sells new parts, takes orders, repairs and runs the Road Check.
+
+**Bengt**:
+He runs the scrapyard: used parts, scrap, tows and lake recovery.
+
+**Greta**:
+Greta Holm, who runs the races, the licence and the Ice Cup.
+
+**Eino**:
+The ice fisher. He sells fishing gear and buys fish.
+
+**Pekka**:
+The plow driver. He gives snow jobs and lends job trucks.
+
+**Constable Nyberg**:
+The village policeman. He runs spot checks and gives fines and leaflets.
+_Avoid_: the cop, police (for him alone)
+
+**Mrs Aho**:
+The 85-year-old neighbour whose errands pay in daler and cinnamon buns.
+
+### Players
+
+**Crew**:
+Up to 4 players sharing one farm.
+_Avoid_: team, party, squad, group
+
+**Owner**:
+The player whose save holds the farm. The crew plays on the owner's farm.
+_Avoid_: host, leader
+
+**Crew member**:
+A player in a crew who is not its owner.
+_Avoid_: helper, guest
+
+**Visitor**:
+A player from another crew on your farm.
+_Avoid_: guest, stranger
+
+**Need**:
+One of warmth, hunger, thirst and energy, each shown as a bar.
+_Avoid_: stat, meter
+
+**Warmth**:
+The need for body heat, the bar the cold drains.
+_Avoid_: temperature, heat (for the player)
+
+**KO**:
+Knocked out: a bar ran out and the player is downed for 90 seconds until someone revives them.
+_Avoid_: death, dead, dying
+
+**Know-how**:
+What a player has learned about one part type, at level 0, 1 or 2.
+_Avoid_: skill, XP, experience
+
+### The car
+
+**Kettu**:
+The Nordia Kettu 1300, the 1978 project car in the barn.
+_Avoid_: the car (when another vehicle could be meant)
+
+**Valko**:
+The Valko 1800, the farm's work van.
+_Avoid_: truck, car
+
+**Tuisku**:
+The farm tractor.
+
+**Part type**:
+One kind of part in the catalog, with an id that never changes, such as `carb_single`.
+_Avoid_: part id, model, item type
+
+**Part**:
+One real part on one farm, with its own condition and bolts.
+_Avoid_: item (for a car part), component
+
+**Slot**:
+The place on a vehicle where one part fits, such as the carburettor's place.
+_Avoid_: socket, mount, position
+
+**Fitted**:
+In a slot of a vehicle, with its plugs connected.
+_Avoid_: installed, attached, mounted
+
+**Plug**:
+Where an electric part joins the wiring loom. The Kettu's loom takes 9 plugs.
+_Avoid_: connector, socket
+
+**Fit first**:
+The parts that must already be fitted before a part fits.
+_Avoid_: prerequisite, dependency
+
+**Install level**:
+The order in which a vehicle is rebuilt when its farm loads, level 1 first.
+_Avoid_: order (an order is buying from Oskari)
+
+**Engine stand**:
+Where the engine is built in the barn before the hoist lifts it into the Kettu.
+_Avoid_: workbench (the workbench rebuilds parts)
+
+**Bolt step**:
+One of the 8 steps of a bolt, from loose (0) to tight (8).
+_Avoid_: turn, notch
+
+**Bolt score**:
+A part's tightened steps divided by all its steps. Resting is 0%, loose 1 to 49%, snug 50 to 99%
+and tight 100%.
+_Avoid_: tightness
+
+**Condition**:
+How good a part still is, from 0 to 100.
+_Avoid_: health, durability, HP
+
+**Quality**:
+Whether a part is used, new or racing.
+_Avoid_: rarity, tier
+
+**Extra value**:
+A number a part holds beyond its condition and bolts, such as its oil level or tyre pressure.
+_Avoid_: stat, property
+
+**Crash zone**:
+One of the areas of a vehicle a crash reaches: front, rear, side, under, roof or cabin.
+_Avoid_: hitbox, damage area
+
+**Broken**:
+A part that must be replaced or rebuilt.
+_Avoid_: destroyed, dead
+
+**Barn state**:
+How each of the Kettu's parts is when a farm's barn first opens: good, broken or missing, and where
+it lies.
+_Avoid_: start state, spawn state
+
+**Cracked**:
+A broken part that can never be rebuilt or repaired: cracked, split or frozen.
+_Avoid_: destroyed
+
+**Rebuild kit**:
+A kit that brings a part back to 75% condition at the workbench.
+_Avoid_: repair kit
+
+**Upgrade**:
+A part that replaces a stock part or brings a new slot, sold once the Kettu is road legal.
+_Avoid_: mod, tuning part
+
+**Find**:
+A free part waiting in the world: a fixed find is always in the same spot, once per farm, and a bin
+find is random and refills every 7 in-game days.
+_Avoid_: loot, drop
+
+**Cheap path**:
+The cheapest way to finish the Kettu, with finds and used parts: 3,525 D.
+_Avoid_: budget build
+
+**Work mode**:
+The close-up camera for fitting and bolting parts.
+_Avoid_: build mode, repair mode
+
+**Cold start**:
+Starting a cold engine by hand: choke, crank and catch.
+_Avoid_: ignition, starting
+
+**First spark**:
+The first time the Kettu's engine runs for 10 seconds.
+_Avoid_: first start
+
+**Road Check**:
+The car inspection at Oskari's garage, 20 checks on the car's parts.
+_Avoid_: inspection, MOT, TÜV
+
+**Sticker**:
+The Road Check pass on the plate, good for 30 in-game days.
+_Avoid_: licence (Greta's card), registration
+
+**Road legal**:
+Having a sticker that is still good.
+_Avoid_: street legal
+
+### Money and work
+
+**Daler**:
+The money, written D.
+_Avoid_: dollars, coins, credits
+
+**Cash**:
+The dalers a player has on hand. It never goes below zero.
+_Avoid_: balance, wallet
+
+**Slate**:
+What a player owes for tows, lake recovery and fines when their cash runs out, at most 500 D.
+_Avoid_: debt, loan, tab
+
+**Order**:
+Buying a part from Oskari, or from the post office catalogue, for the next delivery.
+_Avoid_: purchase (for an order), install order
+
+**Used price**:
+Bengt's price for a used part, from its new price and its condition.
+_Avoid_: second-hand price
+
+**New only**:
+A part type Bengt never sells used: head gaskets, spark plugs and brake lines.
+_Avoid_: single-use
+
+**Job**:
+Paid work from the job board, the farm phone, the giver or the radio.
+_Avoid_: quest, mission, task
+
+**Crew pay**:
+The pay rule for jobs done together: each extra helper adds 50% to the total, split equally.
+_Avoid_: bonus
+
+**Daily favour**:
+An extra 100 D for the first job a player finishes each real day.
+_Avoid_: daily bonus, daily reward
+
+### Racing
+
+**Ice Cup**:
+The big race on Lake Valkea, the long goal of the game.
+_Avoid_: the final, the championship
+
+**Class**:
+One of Stock, Modified and Open, the rules a car must meet to race.
+_Avoid_: tier, league
+
+**Licence**:
+Greta's card, stamped for each podium in a Stock race.
+_Avoid_: sticker

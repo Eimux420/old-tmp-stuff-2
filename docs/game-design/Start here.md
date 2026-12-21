@@ -1,0 +1,39 @@
+---
+status: Phase 0, setup done
+updated: 2026-12-21
+---
+# Cold Start: start here
+
+> Rebuild a frozen 1970s car bolt by bolt with your friends while a northern winter tries to stop
+> you.
+
+Cold Start is a co-op survival game for Roblox. A crew of one to four players moves into a free
+farm in Frostvik, a snowed-in northern village in 1995, with a 1978 Nordia Kettu in pieces in the
+barn. They keep warm, earn money from jobs, bolt the Kettu together until it runs, and aim to win
+the Ice Cup, a race on the frozen lake.
+
+Your decisions are in [Questions to decide](Questions%20to%20decide.md). Where they differ from a
+plan file, they win. Summer comes into the game from the start, and a summer design chat is
+writing that part of the plan.
+
+## Read in this order
+
+1. [00 Game design plan](00_game_design_plan.md): the vision, the big decisions, every system in
+   short, multiplayer, controls, art, money, Roblox rules, the roadmap and the risks
+2. [01 Car build and driving](01_car_build_and_driving.md): the Kettu's 55 parts, bolting, tools,
+   fluids, cold starts, damage, the Road Check, tuning and winter driving
+3. [02 Survival, cold and health](02_survival_cold_and_health.md): clock and weather, warmth,
+   hunger, thirst, energy, clothing, heating, knock-outs and revives, falling through ice
+4. [03 World, people, jobs and economy](03_world_npcs_jobs_economy.md): the map, places, people,
+   jobs, prices, races, quests and collectibles
+5. [04 Technical plan](04_technical_plan_roblox.md): how it is built in Roblox: code, car physics,
+   saving, streaming, input, security, performance and testing
+6. [05 How we build it](05_ai_team_workflow.md): you as the boss and tester, the Claude chats,
+   GitHub, and Phase 0 piece by piece
+
+## Other files
+
+- [Questions to decide](Questions%20to%20decide.md): your answers, which every chat treats as
+  settled
+- [The glossary](../../GLOSSARY.md): the words the game, the code and the pull requests use
+- [The specs](../specs/): what each pull request agreed to build, one file per branch
