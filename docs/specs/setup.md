@@ -135,8 +135,8 @@ File 04, sections 3.5 and 12.1.
      for a remote with no handler yet is dropped.
 - **Fail silently.** A dropped message gets no answer and no error, as file 04 asks.
 - **Handlers** are registered with `NetServerService:On(name, handler)` and may be registered in
-  any system's Init or Start. Registering two handlers for one remote, or a name that is not in
-  the list, is a coder's mistake and errors at once.
+  any system's Init or Start. Registering two handlers for one remote, or a handler for a name
+  that is not a client remote, is a coder's mistake and errors at once.
 - **Sending** to clients: `:Send(name, player, ...)` and `:SendAll(name, ...)`, only for the four
   server remotes.
 - **On the client**, `NetClientService:Fire(name, ...)` checks the arguments against the same list
