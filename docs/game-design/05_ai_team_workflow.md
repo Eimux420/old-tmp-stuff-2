@@ -17,7 +17,7 @@ Every chat that finishes a piece sends a short report to the Main Tester: what i
 
 ## 2. The repository
 
-- The private GitHub repository `cold-start`, copied from your `roblox-game-template` with a fresh history on 21 December 2026. The template is not marked as a GitHub template, so it was copied, not made with GitHub's template button. The copy still has the template's wash bay demo (dirt and spray).
+- The private GitHub repository `cold-start`, copied from your `roblox-game-template` with a fresh history on 21 December 2026. The template is not marked as a GitHub template, so it was copied, not made with GitHub's template button. The template's wash bay demo (dirt and spray) was taken out on 22 December 2026.
 - `CLAUDE.md` is the template's file plus a part called "The game: Cold Start", the way your construction sim has one for Wolf Proof. A short version is there from the start, and the setup pull request fills it in.
 - `docs/game-design/` holds the six plan files (00 to 05). A `Start here.md` lists them, and `Questions to decide.md` holds your decisions, which every chat treats as settled.
 - `GLOSSARY.md` starts with the names table in section 18 of the main plan: Kettu, Tuisku, daler, Know-how, Work mode, Road Check and the rest. Code, specs and pull requests use those words.

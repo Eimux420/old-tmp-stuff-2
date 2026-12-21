@@ -1,5 +1,9 @@
 # Setup
 
+> The wash bay demo and the `Config` folder named in this file were taken out on 22 December 2026,
+> after this pull request (`docs/specs/empty-project.md`). Step 3 of "Trying it in Studio" no longer
+> applies.
+
 Phase 0, order 1 (`docs/game-design/05_ai_team_workflow.md`, section 8). Branch `setup`. This pull
 request makes the files every later chat starts from, before the coders of order 2 split up: the
 rest of the Cold Start part of `CLAUDE.md`, `GLOSSARY.md`, `docs/game-design/Start here.md`,
