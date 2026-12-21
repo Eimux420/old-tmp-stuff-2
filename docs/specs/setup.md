@@ -78,7 +78,8 @@ Systems/Core/
       NetRouter.luau            pure, server only: rate limits, the kick rule, handlers
       NetSharedService.luau     holds the remote list for both sides
       NetServerService.luau     makes the remotes, runs every message through the router
-      NetClientService.luau     sends and listens, and keeps the same limits
+      NetClientRouter.luau      pure: the client's limits, and the sends and listeners that wait
+      NetClientService.luau     sends and listens through the client router
     Implementation/
       _NetSetup.luau            gives Net the game's remote list
   SchedulerSystem/SystemPackage/
@@ -105,16 +106,19 @@ File 04, sections 3.5 and 12.1.
 
 - **One list.** `Shared/Remotes.luau` lists all 30 remotes: 26 from a client to the server and 4
   from the server to clients (`Snapshot`, `Delta`, `Notify`, and `Fx`, which is unreliable).
-  `CarReport` is unreliable too. Each client remote lists its arguments and its limit in calls
-  per second.
+  `CarReport` is unreliable too. Each client remote lists its arguments, its limit in calls per
+  second, and its burst: the calls a player may make at once, twice the limit and at least 1 (file
+  04's example gives `FitPart` 2 a second and a burst of 4).
 - **Made in one place.** In its Init, `NetServerService` makes a folder `Remotes` in
   ReplicatedStorage with one RemoteEvent or UnreliableRemoteEvent per name. Nothing else makes
   remotes. There are no RemoteFunctions, so the server never waits for a client.
 - **Order of checks** for every message from a client, before any system sees it:
   1. **A client remote.** A message on a server remote, or on a name that is not in the list, is
      dropped and counts as a wrong message (see the kick rule).
-  2. **Rate limit.** Each player has a token bucket for each remote. It holds twice the limit (at
-     least 1) and refills at the limit. A call with no token left is dropped and counted.
+  2. **Rate limit.** Each player has a token bucket for each remote. It holds the remote's burst
+     and one more second of calls, and refills at the limit. The extra second is for network
+     delay, which can bring calls closer together than the client sent them. A call with no token
+     left is dropped and counted.
   3. **Kick rule.** Calls are counted in windows of 10 seconds, dropped ones included. A player
      who reaches 500 times the limit in one window (at least 50 calls) is kicked with a calm
      message: "Your game sent too many messages, so it was disconnected. Please rejoin." That is
@@ -141,14 +145,20 @@ File 04, sections 3.5 and 12.1.
   server remotes.
 - **On the client**, `NetClientService:Fire(name, ...)` checks the arguments against the same list
   and errors on a mismatch, so a coder's mistake shows in Studio before the server drops it
-  silently. It keeps the same limits as the server and drops a send over its limit, with a
-  warning in Studio, so the game's own client never comes near the kick rule.
-  `:Listen(name, handler)` listens to a server remote and returns a function that stops
+  silently. It keeps the same limits as the server, without the extra second, and drops a send
+  over its limit, with a warning in Studio, so the game's own client never comes near the kick
+  rule. `:Listen(name, handler)` listens to a server remote and returns a function that stops
   listening.
+- **Every listener hears every message.** Roblox keeps the messages that reach a client before
+  anything listens, and gives them to the first connection only. So the client makes one
+  connection per server remote and passes each message to all of that remote's listeners.
 - The client finds the `Remotes` folder in the background, so it never holds up the Module Loader.
-  Until a remote arrives, its listeners and sends wait in order: at most 100 sends, and never
-  unreliable ones, which would be out of date. After 30 seconds without the folder it warns, and
-  keeps waiting.
+  Until a remote arrives, its listeners wait, and so do its reliable sends, in order and at most
+  its burst, because the server takes no more at once. Unreliable sends are dropped, as they would
+  be out of date. After 30 seconds without the folder it warns, and keeps waiting.
+- **The client starts after the server.** The client's `Start` script sets the Module Loader's
+  `WAIT_FOR_SERVER`, so a client loads its systems only once the server's have all loaded. Every
+  handler is then in place before a client's first message.
 - When a player leaves, their buckets and counts are forgotten, and a message that comes after is
   dropped.
 - Net checks only kind and size. Each system still checks range, permission and whether the
@@ -298,14 +308,22 @@ Specs run with Jest in Studio and in CI.
 
 - **NetArgs**: each kind of argument, too few and too many arguments, NaN and infinity, whole
   numbers and ranges, tables, optional and mixed kinds; text counted in characters, not bytes;
-  text that is not UTF-8; text without a length.
-- **NetRouter**: wrong arguments never reaching the handler; the bucket refilling over time; the
-  kick at 500 times the limit in 10 seconds and not before; the kick at 50 wrong messages in 10
-  seconds; separate players and remotes; a forgotten player starting fresh; one handler per
-  remote; unknown names; a message with no handler; a client remote without a limit above 0.
-- **Remotes**: 26 client and 4 server remotes, unique names, a positive limit on every client
-  remote, a length for every text argument, exactly `CarReport` and `Fx` unreliable, and file 04's
-  limits.
+  text that is not UTF-8, also half of a surrogate pair, which no save can hold; text without a
+  length.
+- **NetRouter**: wrong arguments never reaching the handler; the burst and one more second of
+  calls at once, then refilling over time; a call a second early taken, and two seconds early
+  dropped; the kick at 500 times the limit in 10 seconds and not before; the kick at 50 wrong
+  messages in 10 seconds; separate players and remotes; a forgotten player starting fresh; one
+  handler per remote; unknown names; a message with no handler; a client remote without a limit
+  above 0 and a burst of at least 1.
+- **NetClientRouter**, against a stand-in event that keeps early messages for its first
+  connection, as Roblox's does: an early message reaching every listener that waited, and the
+  first listener when nobody waited; later messages reaching old and new listeners; a stopped
+  listener hearing nothing more; sends waiting in order for their remote, at most its burst;
+  unreliable sends before the remote dropped; the limit counting the sends that waited.
+- **Remotes**: 26 client and 4 server remotes, unique names, a length for every text argument,
+  exactly `CarReport` and `Fx` unreliable, file 04's limits, `FitPart`'s burst of 4 from file 04,
+  and a list the router takes whole, so every client remote has a limit and a burst.
 - **Scheduler**: rates, `dt`, the order of loops, an erroring loop not stopping the others, the
   warning once every 10 seconds, bad names and rates; the rate kept when frames don't fit; a step
   still running skipped and reported; loops of one rate spread over frames.

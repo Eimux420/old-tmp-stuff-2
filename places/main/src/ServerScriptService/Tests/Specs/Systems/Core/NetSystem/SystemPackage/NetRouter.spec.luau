@@ -19,6 +19,7 @@ local function remote(name: string, perSecond: number, args: { Arg }): Remote
 		IsFromClient = true,
 		IsUnreliable = false,
 		PerSecond = perSecond,
+		Burst = math.max(2 * perSecond, 1),
 		Args = args,
 	}
 end
@@ -43,6 +44,10 @@ const FIXTURES: { Remote } = {
 	remote("Unstuck", 1 / 60, {}),
 	{ Name = "Snapshot", IsFromClient = false, IsUnreliable = false, Args = {} },
 }
+
+-- Fit takes 6 calls at once: its burst of 4, and one more second of calls
+-- at 2 a second for network delay.
+const FIT_AT_ONCE = 6
 
 -- Players are only keys to the router, so plain tables stand in for them.
 const alice = {} :: any
@@ -88,19 +93,40 @@ describe("NetRouter arguments", function()
 end)
 
 describe("NetRouter rate limits", function()
-	it("lets a player send twice the limit at once, then refills at the limit", function()
+	it("lets a player send the burst and one more second of calls at once", function()
 		local router = newRouter()
-		local calls = record(router, "Fit") -- 2 a second, so 4 at once
+		local calls = record(router, "Fit")
 
-		for _ = 1, 5 do
+		for _ = 1, FIT_AT_ONCE + 1 do
 			router:Receive(alice, "Fit", 0, "k3f", "carb")
 		end
-		expect(#calls).toBe(4)
+		expect(#calls).toBe(FIT_AT_ONCE)
 
 		-- Half a second later, one more call has refilled.
 		router:Receive(alice, "Fit", 0.5, "k3f", "carb")
 		router:Receive(alice, "Fit", 0.5, "k3f", "carb")
-		expect(#calls).toBe(5)
+		expect(#calls).toBe(FIT_AT_ONCE + 1)
+	end)
+
+	it("takes a call that arrives up to a second early, as network delay varies", function()
+		local router = newRouter()
+		local calls = record(router, "Unstuck") -- 1 a minute
+
+		router:Receive(alice, "Unstuck", 0)
+		-- Sent a minute after the first, but faster on the way.
+		router:Receive(alice, "Unstuck", 59.2)
+
+		expect(#calls).toBe(2)
+	end)
+
+	it("drops a call that arrives two seconds early", function()
+		local router = newRouter()
+		local calls = record(router, "Unstuck")
+
+		router:Receive(alice, "Unstuck", 0)
+		router:Receive(alice, "Unstuck", 58)
+
+		expect(#calls).toBe(1)
 	end)
 
 	it("lets a remote slower than one a second send one call at once", function()
@@ -119,7 +145,7 @@ describe("NetRouter rate limits", function()
 		local router = newRouter()
 		local calls = record(router, "Fit")
 
-		for _ = 1, 4 do
+		for _ = 1, FIT_AT_ONCE do
 			router:Receive(alice, "Fit", 0, 5, 5)
 		end
 		router:Receive(alice, "Fit", 0, "k3f", "carb")
@@ -132,28 +158,28 @@ describe("NetRouter rate limits", function()
 		local fits = record(router, "Fit")
 		local bolts = record(router, "Bolt")
 
-		for _ = 1, 5 do
+		for _ = 1, FIT_AT_ONCE + 1 do
 			router:Receive(alice, "Fit", 0, "k3f", "carb")
 		end
 		router:Receive(bob, "Fit", 0, "k3f", "carb")
 		router:Receive(alice, "Bolt", 0, 1)
 
-		expect(#fits).toBe(5)
-		expect(fits[5].Player).toBe(bob)
+		expect(#fits).toBe(FIT_AT_ONCE + 1)
+		expect(fits[FIT_AT_ONCE + 1].Player).toBe(bob)
 		expect(#bolts).toBe(1)
 	end)
 
 	it("starts a player who left and came back with full counts", function()
 		local router = newRouter()
 		local calls = record(router, "Fit")
-		for _ = 1, 5 do
+		for _ = 1, FIT_AT_ONCE + 1 do
 			router:Receive(alice, "Fit", 0, "k3f", "carb")
 		end
 
 		router:Forget(alice)
 		router:Receive(alice, "Fit", 0, "k3f", "carb")
 
-		expect(#calls).toBe(5)
+		expect(#calls).toBe(FIT_AT_ONCE + 1)
 	end)
 end)
 
@@ -269,8 +295,8 @@ describe("NetRouter handlers", function()
 		end).toThrow("Snapshot")
 	end)
 
-	it("refuses a client remote without a limit above 0", function()
-		local function routerWith(perSecond: number?)
+	it("refuses a client remote without a limit above 0 and a burst of 1 or more", function()
+		local function routerWith(perSecond: number?, burst: number?)
 			return function()
 				NetRouter.new({
 					{
@@ -278,15 +304,20 @@ describe("NetRouter handlers", function()
 						IsFromClient = true,
 						IsUnreliable = false,
 						PerSecond = perSecond,
+						Burst = burst,
 						Args = {},
 					},
 				}, function() end)
 			end
 		end
 
-		expect(routerWith(nil)).toThrow("Fly")
-		expect(routerWith(0)).toThrow("Fly")
-		expect(routerWith(0 / 0)).toThrow("Fly")
+		expect(routerWith(nil, 1)).toThrow("Fly")
+		expect(routerWith(0, 1)).toThrow("Fly")
+		expect(routerWith(0 / 0, 1)).toThrow("Fly")
+		expect(routerWith(1, nil)).toThrow("Fly")
+		expect(routerWith(1, 0.5)).toThrow("Fly")
+		expect(routerWith(1, 0 / 0)).toThrow("Fly")
+		expect(routerWith(1, 2)).never.toThrow()
 	end)
 
 	it("drops a message for a remote with no handler yet, without an error", function()

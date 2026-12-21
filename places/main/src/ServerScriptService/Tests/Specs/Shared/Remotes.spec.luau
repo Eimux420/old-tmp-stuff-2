@@ -5,6 +5,8 @@ const describe = JestGlobals.describe
 const expect = JestGlobals.expect
 const it = JestGlobals.it
 
+const NetRouter =
+	require("@game/ServerScriptService/Modules/Systems/Core/NetSystem/SystemPackage/NetRouter")
 const Remotes = require("@game/ServerScriptService/Modules/Shared/Remotes")
 
 -- Calls per second from file 04, section 3.5.
@@ -46,6 +48,22 @@ describe("Remotes", function()
 			end
 		end
 		expect(limits).toEqual(LIMITS)
+	end)
+
+	it("gives FitPart the burst of 4 from file 04's example", function()
+		local burst = nil
+		for _, remote in Remotes.List do
+			if remote.Name == "FitPart" then
+				burst = remote.Burst
+			end
+		end
+		expect(burst).toBe(4)
+	end)
+
+	it("gives every client remote a limit and a burst the router takes", function()
+		expect(function()
+			NetRouter.new(Remotes.List, function() end)
+		end).never.toThrow()
 	end)
 
 	it("lists the 4 server remotes", function()

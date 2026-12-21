@@ -27,6 +27,8 @@ export type Remote = {
 	IsUnreliable: boolean,
 	-- Client remotes: the calls a second each player may make.
 	PerSecond: number?,
+	-- Client remotes: the calls each player may make at once.
+	Burst: number?,
 	-- Client remotes: exactly these arguments, in this order.
 	Args: { Arg },
 }

@@ -16,6 +16,11 @@ const KICK_WINDOW = 10
 const KICK_TIMES_LIMIT = 500
 const KICK_LEAST_CALLS = 50
 const KICK_MESSAGE = "Your game sent too many messages, so it was disconnected. Please rejoin."
+-- A message can reach the server sooner after the one before than it was
+-- sent, because network delay varies. The server's bucket holds this many
+-- seconds of calls more than the client's, so it takes every call the
+-- client's own bucket let through.
+const EARLY_SECONDS = 1
 
 -- A handler gets only arguments that passed NetArgs, so it may type them.
 export type Handler = (player: Player, ...any) -> ()
@@ -70,14 +75,18 @@ local function stateOf(self: NetRouter, player: Player): PlayerState
 	return newState
 end
 
--- A bucket that holds twice the limit, and at least 1 call.
-local function bucketOf(state: PlayerState, name: string, perSecond: number): RateLimiter
-	local bucket = state.Buckets[name]
+-- The player's bucket for a client remote: its burst, and EARLY_SECONDS more
+-- of calls.
+local function bucketOf(state: PlayerState, remote: Remote): RateLimiter
+	local bucket = state.Buckets[remote.Name]
 	if bucket then
 		return bucket
 	end
-	local newBucket = RateLimiter.new(perSecond, math.max(2 * perSecond, 1))
-	state.Buckets[name] = newBucket
+	-- Module.new checked that every client remote has both.
+	local perSecond = remote.PerSecond :: number
+	local burst = remote.Burst :: number
+	local newBucket = RateLimiter.new(perSecond, burst + EARLY_SECONDS * perSecond)
+	state.Buckets[remote.Name] = newBucket
 	return newBucket
 end
 
@@ -107,16 +116,26 @@ local function kickOut(self: NetRouter, player: Player, state: PlayerState)
 	self.Kick(player, KICK_MESSAGE)
 end
 
+-- Whether a remote has a limit above 0 and a burst of at least 1. NaN fails
+-- both comparisons.
+local function hasLimits(remote: Remote): boolean
+	local perSecond, burst = remote.PerSecond, remote.Burst
+	return perSecond ~= nil and perSecond > 0 and burst ~= nil and burst >= 1
+end
+
 --[[
 	Makes a router for the remotes. kick is how it disconnects a player. A
-	client remote without a limit above 0 is a coder's mistake and errors.
+	client remote without a limit above 0 and a burst of at least 1 is a
+	coder's mistake and errors.
 ]]
 function Module.new(remotes: { Remote }, kick: Kick): NetRouter
 	local byName: { [string]: Remote? } = {}
 	for _, remote in remotes do
-		local perSecond = remote.PerSecond
-		if remote.IsFromClient and (perSecond == nil or not (perSecond > 0)) then
-			error(`[Net] client remote {remote.Name} needs a limit above 0 calls a second`, 2)
+		if remote.IsFromClient and not hasLimits(remote) then
+			error(
+				`[Net] client remote {remote.Name} needs a limit above 0 and a burst of at least 1`,
+				2
+			)
 		end
 		byName[remote.Name] = remote
 	end
@@ -160,7 +179,7 @@ function Module.Receive(self: NetRouter, player: Player, name: string, now: numb
 	local perSecond = remote.PerSecond :: number
 
 	-- 1. The rate limit.
-	local isAllowed = bucketOf(state, name, perSecond):TryConsume(now)
+	local isAllowed = bucketOf(state, remote):TryConsume(now)
 
 	-- 2. The kick rule, which counts dropped calls too.
 	local kickAt = math.max(KICK_TIMES_LIMIT * perSecond, KICK_LEAST_CALLS)

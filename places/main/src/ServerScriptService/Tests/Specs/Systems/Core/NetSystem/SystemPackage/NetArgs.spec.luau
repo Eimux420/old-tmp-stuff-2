@@ -75,6 +75,8 @@ describe("NetArgs", function()
 
 	it("refuses text that is not valid UTF-8", function()
 		expect(matches(NAME, "\255")).toBe(false)
+		-- Half of a UTF-16 surrogate pair, which no save can hold.
+		expect(matches(NAME, "\237\160\128")).toBe(false)
 	end)
 
 	it("takes no text for an argument without a limit", function()

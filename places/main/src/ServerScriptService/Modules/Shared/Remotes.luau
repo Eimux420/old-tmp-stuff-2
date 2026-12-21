@@ -69,12 +69,15 @@ local function optional(arg: Arg): Arg
 	return arg
 end
 
+-- A client remote. A player may make twice its limit at once, and at least
+-- one call.
 local function client(name: string, perSecond: number, args: { Arg }): Remote
 	return {
 		Name = name,
 		IsFromClient = true,
 		IsUnreliable = false,
 		PerSecond = perSecond,
+		Burst = math.max(2 * perSecond, 1),
 		Args = args,
 	}
 end
