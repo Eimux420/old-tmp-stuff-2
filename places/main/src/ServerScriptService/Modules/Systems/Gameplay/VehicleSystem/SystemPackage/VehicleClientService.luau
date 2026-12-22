@@ -240,6 +240,12 @@ local function step(dt: number)
 		return
 	end
 	debug.profilebegin("VehicleChassis")
+	if current.Block.Anchored then
+		-- The server holds the car, but the speed on this device is its own.
+		-- The car would drive off with it.
+		current.Block.AssemblyLinearVelocity = Vector3.zero
+		current.Block.AssemblyAngularVelocity = Vector3.zero
+	end
 	local runner = current.Runner
 	local pressed = controls:Read()
 	runner:Step({

@@ -28,6 +28,12 @@ const SeasonSharedService = require(
 const SeasonTestMap = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/SeasonSystem/Implementation/SeasonTestMap"
 )
+const VehicleCatalog = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/VehicleSystem/Implementation/VehicleCatalog"
+)
+const VehicleServerService = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/VehicleSystem/SystemPackage/VehicleServerService"
+)
 
 const Paths = SeasonTestMap.Paths
 -- Terrain can be hit by a ray a moment after it was written.
@@ -65,6 +71,17 @@ local function newRobot(place: Vector2, height: number): Model
 	body:AddTag(SeasonServerService.RobotTag)
 	body.Parent = workspace
 	return body
+end
+
+-- The mass block of a car that drives over the ice
+local function newCar(place: Vector2): BasePart
+	VehicleServerService:RegisterVehicle("Kettu", VehicleCatalog.Kettu)
+	local car = SeasonMap.addCars(1)[1]
+	car:PivotTo(CFrame.new(SeasonTestMap.toWorld(place, SeasonTestMap.Ice + 3)))
+	local block = car.PrimaryPart
+	assert(block, "A car has its mass block as PrimaryPart")
+	block.AssemblyLinearVelocity = Vector3.new(0, 0, 60)
+	return block
 end
 
 local function waitForTurn()
@@ -130,8 +147,9 @@ describe("the season test's map", function()
 		end
 	end)
 
-	it("turns to summer and brings everybody on the ice ashore", function()
+	it("turns to summer, with everybody from the ice ashore and the cars home", function()
 		local robot = newRobot(Vector2.new(-1150, 300), 4)
+		local car = newCar(Vector2.new(-800, -200))
 
 		expect(SeasonServerService:TurnYear(0)).toBe(true)
 		expect(SeasonServerService:TurnYear(0)).toBe(false)
@@ -141,6 +159,8 @@ describe("the season test's map", function()
 		expect(SeasonServerService:GetTurn()).toBe(1)
 		expect(SeasonTestMap.isOnLake(robot:GetPivot().Position)).toBe(false)
 		expect(robot:GetPivot().Position.Y).toBeGreaterThan(SeasonTestMap.Ice)
+		expect(SeasonTestMap.isOnLake(car.Position)).toBe(false)
+		expect(car.AssemblyLinearVelocity.Magnitude).toBeLessThan(1)
 		local hit = cast(Vector2.new(-600, 200), false)
 		expect(hit and hit.Material).toBe(Enum.Material.Water)
 		for name, path in Paths do
@@ -155,6 +175,7 @@ describe("the season test's map", function()
 			game:GetService("HttpService"):JSONEncode(SeasonServerService:GetTimings())
 		)
 		robot:Destroy()
+		car:Destroy()
 	end, SLOW)
 
 	it("feels mud on the lane where the server lets it lie", function()

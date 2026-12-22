@@ -47,6 +47,9 @@ const JOIN_WITH = 3
 const JOIN_AFTER = 4
 -- The turns between which the memory may grow by a twentieth
 const MEMORY_TURNS = { 2, 6 }
+-- Frames a second. A picture that was slower before a fade can't come back to
+-- them after it. Studio draws about 10 while its window is in the background.
+const SMOOTH = 30
 
 -- Seconds
 const SETTLE = 5
@@ -177,14 +180,18 @@ end
 
 -- What lines 7 and 8 ask of a phone, read on whatever this runs on.
 local function noteExtras(run: Run)
-	local longest, smooth = 0, 0
-	local growth: { string } = {}
+	local longest, smooth, slow = 0, 0, 0
+	local more: { string } = {}
 	for _, player in Players:GetPlayers() do
 		for turn = 1, run.Turn do
 			local frames = RunState.getReport(run, player, "Frames", turn)
 			if frames then
 				longest = math.max(longest, frames.First)
-				smooth = math.max(smooth, frames.Second)
+				if (tonumber(frames.Text) or SMOOTH) < SMOOTH then
+					slow += 1
+				else
+					smooth = math.max(smooth, frames.Second)
+				end
 			end
 		end
 		local first = RunState.getReport(run, player, "Memory", MEMORY_TURNS[1])
@@ -192,15 +199,18 @@ local function noteExtras(run: Run)
 		if first and last then
 			local percent = 100 * (last.First / first.First - 1)
 			table.insert(
-				growth,
+				more,
 				`Memory {math.round(first.First)} MB after turn {MEMORY_TURNS[1]},`
 					.. ` {string.format("%+.1f", percent)}% after turn {MEMORY_TURNS[2]}`
 			)
 		end
 	end
+	if slow > 0 then
+		table.insert(more, `Below {SMOOTH} fps before the fade already: {slow} times`)
+	end
 	run.Extras = {
-		`Longest frame {toText(longest)} s, 30 fps again after {toText(smooth)} s`,
-		table.unpack(growth),
+		`Longest frame {toText(longest)} s, {SMOOTH} fps again after {toText(smooth)} s`,
+		table.unpack(more),
 	}
 end
 

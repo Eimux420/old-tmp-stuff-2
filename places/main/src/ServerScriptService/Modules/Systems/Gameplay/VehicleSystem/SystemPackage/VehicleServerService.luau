@@ -165,6 +165,9 @@ function Module:LetGoOfCars()
 	for _, car in cars do
 		if car.IsHeld then
 			car.IsHeld = false
+			-- An anchored car keeps the speed it had, and would roll on with it.
+			car.Block.AssemblyLinearVelocity = Vector3.zero
+			car.Block.AssemblyAngularVelocity = Vector3.zero
 			wake(car)
 		end
 	end
