@@ -34,4 +34,10 @@ function Module.isRoomy(): boolean
 	return size.X >= ROOMY_SIZE.X and size.Y >= ROOMY_SIZE.Y
 end
 
+-- Whether the test panel with the four wheels fits beside the row of buttons. In
+-- a roomy window it stands in the middle, and else at the left.
+function Module.hasRoomForWheels(): boolean
+	return Screen.view().X >= (if Module.isRoomy() then 1300 else 840)
+end
+
 return Module

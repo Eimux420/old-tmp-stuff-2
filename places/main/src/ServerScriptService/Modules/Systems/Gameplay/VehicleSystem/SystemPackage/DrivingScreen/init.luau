@@ -316,13 +316,17 @@ local function drivingScreen(props: Props): ScreenGui
 		create("UIScale")({ Scale = ScreenFacts.uiScale }),
 		show(isMoving, function()
 			return {
-				wheelPanel({ Readings = props.Readings }),
 				speedometer({
 					Readings = props.Readings,
 					LastStop = props.LastStop,
 					HasAutomaticGearbox = hasAutomaticGearbox,
 				}),
 			}
+		end),
+		show(function()
+			return isMoving() and ScreenFacts.hasRoomForWheels()
+		end, function()
+			return wheelPanel({ Readings = props.Readings })
 		end),
 		topButtons({
 			Controls = props.Controls,

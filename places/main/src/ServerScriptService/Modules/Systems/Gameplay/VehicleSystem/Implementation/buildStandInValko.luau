@@ -16,7 +16,7 @@ const LAMP = Color3.fromRGB(255, 246, 214)
 const TAIL_LAMP = Color3.fromRGB(176, 24, 24)
 const FAN = Color3.fromRGB(214, 176, 60)
 -- The dials stand on the dashboard and lean towards the driver.
-const DIALS = CFrame.new(-1.85, 4.1, -4.1) * CFrame.Angles(math.rad(-18), 0, 0)
+const DIALS = CFrame.new(-1.85, 4.25, -4.5) * CFrame.Angles(math.rad(-18), 0, 0)
 
 -- The big parts, which throw the shadow for the whole van
 const SHADOW_PARTS: { [string]: boolean } = {
@@ -53,7 +53,7 @@ const CARGO_SIZE = 2.1
 -- the Body, so it is still there with the finished van.
 local function addEngineThings(van: CarBuilder.CarBuilder)
 	local toBack = CFrame.Angles(0, math.rad(90), 0)
-	local knob = CFrame.new(-0.35, 3.6, -3.82)
+	local knob = CFrame.new(0, 4.25, -4.4)
 	local choke = van:AddMover("choke_knob", Vector3.new(0.2, 0.32, 0.32), knob * toBack, RUBBER)
 	choke.Shape = Enum.PartType.Cylinder
 	van:AddRound(
@@ -63,7 +63,8 @@ local function addEngineThings(van: CarBuilder.CarBuilder)
 		PALE,
 		choke
 	)
-	van:AddMover("key", Vector3.new(0.07, 0.28, 0.24), CFrame.new(-0.85, 3.5, -3.85), PALE)
+	van:Add("SwitchPanel", Vector3.new(0.9, 0.6, 0.3), CFrame.new(-0.18, 4.2, -4.66), DARK)
+	van:AddMover("key", Vector3.new(0.07, 0.28, 0.24), CFrame.new(-0.4, 4.25, -4.4), PALE)
 	van:AddMover(
 		"gas_pedal",
 		Vector3.new(0.4, 0.7, 0.1),

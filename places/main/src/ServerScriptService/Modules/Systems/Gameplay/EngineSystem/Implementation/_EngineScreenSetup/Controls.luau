@@ -17,6 +17,8 @@ const corner, outline, words = Widgets.corner, Widgets.outline, Widgets.words
 const glass, textSize = Widgets.glass, Widgets.textSize
 
 const EDGE = 16
+const PHONE_CHOKE_WIDTH = 96
+const PHONE_CAPTION = 215
 -- Room above and below the choke's slot, for its number and its name.
 const SLOT_END = 40
 const KNOB_HEIGHT = 40
@@ -129,7 +131,7 @@ local function chokeSlider(actions: Actions): Instance
 		AnchorPoint = Vector2.new(0, 1),
 		Position = UDim2.new(0, EDGE, 1, -EDGE),
 		Size = function()
-			return UDim2.fromOffset(if Screen.isPhone() then 96 else 124, height())
+			return UDim2.fromOffset(if Screen.isPhone() then PHONE_CHOKE_WIDTH else 124, height())
 		end,
 		AutoButtonColor = false,
 		Text = "",
@@ -425,25 +427,44 @@ local function helper(): Instance
 				end,
 			}),
 		} :: any),
-		create("TextLabel")({
-			Name = "Caption",
+		create("Frame")({
+			Name = "Below",
 			LayoutOrder = 2,
-			AutomaticSize = Enum.AutomaticSize.X,
-			Size = UDim2.fromOffset(0, 30),
-			BackgroundColor3 = Theme.Panel,
-			BackgroundTransparency = glass(0.25),
-			Font = Theme.Bold,
-			TextColor3 = Theme.Words,
-			TextSize = textSize(17),
-			Text = Module.Caption,
-			Visible = function()
-				return Module.Caption() ~= ""
-			end,
-			corner(10),
+			AutomaticSize = Enum.AutomaticSize.XY,
+			BackgroundTransparency = 1,
+			-- On a phone the choke reaches up to the lights, so the line stands
+			-- beside it, in the room that the row of buttons leaves.
 			create("UIPadding")({
-				PaddingLeft = UDim.new(0, 12),
-				PaddingRight = UDim.new(0, 12),
+				PaddingLeft = function()
+					return UDim.new(0, if Screen.isPhone() then PHONE_CHOKE_WIDTH + 8 else 0)
+				end,
 			}),
+			create("TextLabel")({
+				Name = "Caption",
+				AutomaticSize = Enum.AutomaticSize.XY,
+				BackgroundColor3 = Theme.Panel,
+				BackgroundTransparency = glass(0.25),
+				Font = Theme.Bold,
+				TextColor3 = Theme.Words,
+				TextSize = textSize(15),
+				TextWrapped = true,
+				Text = Module.Caption,
+				Visible = function()
+					return Module.Caption() ~= ""
+				end,
+				create("UISizeConstraint")({
+					MaxSize = function()
+						return Vector2.new(if Screen.isPhone() then PHONE_CAPTION else 620, 200)
+					end,
+				}),
+				corner(10),
+				create("UIPadding")({
+					PaddingLeft = UDim.new(0, 12),
+					PaddingRight = UDim.new(0, 12),
+					PaddingTop = UDim.new(0, 6),
+					PaddingBottom = UDim.new(0, 6),
+				}),
+			} :: any),
 		} :: any),
 	} :: any)
 end

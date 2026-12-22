@@ -282,6 +282,10 @@ local function build(gas: VehicleClientService.Gas): any
 		Size = UDim2.fromScale(1, 1),
 		BackgroundTransparency = 1,
 		Visible = isStarting,
+		-- The gas pedal of the driving comes after this, and would lie on the panel.
+		ZIndex = function()
+			return if TestPanel.IsOpen() then 5 else 1
+		end,
 		Controls.new({
 			DragChoke = function(share: number)
 				inputs.Screen.Choke:Fire(share)
