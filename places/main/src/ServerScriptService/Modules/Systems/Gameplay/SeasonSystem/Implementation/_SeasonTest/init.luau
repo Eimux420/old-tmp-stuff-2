@@ -2,8 +2,8 @@
 
 const Players = game:GetService("Players")
 
-const NetServerService = require(
-	"@game/ServerScriptService/Modules/Systems/Core/NetSystem/SystemPackage/NetServerService"
+const DevToolsServerService = require(
+	"@game/ServerScriptService/Modules/Systems/Tooling/DevToolsSystem/SystemPackage/DevToolsServerService"
 )
 const Robots = require("@self/_Robots")
 const Rowboat = require("@self/_Rowboat")
@@ -117,6 +117,23 @@ local function onButton(command: string, args: string?)
 	end
 end
 
+local function isAnybodyThere(): boolean
+	for _, player in Players:GetPlayers() do
+		if player:GetAttribute(SeasonTest.IsThere) then
+			return true
+		end
+	end
+	return false
+end
+
+-- Outside the test the sky follows the clock, and in winter it always snows.
+local function giveBackTheSky()
+	SeasonServerService:SetHour(nil)
+	if SeasonServerService:GetSeason() == "Winter" then
+		SeasonServerService:SetWeather("Wet")
+	end
+end
+
 local function onCommand(player: Player, command: string, args: string?)
 	if not player:GetAttribute(SeasonTest.IsThere) then
 		return
@@ -128,8 +145,11 @@ local function onCommand(player: Player, command: string, args: string?)
 	elseif command == SeasonTest.Commands.Leave then
 		if not SeasonRun.isRunning() then
 			movePlayerAsync(player, START, false)
+			if not isAnybodyThere() then
+				giveBackTheSky()
+			end
 		end
-	elseif SeasonTest.isTester(player) then
+	elseif DevToolsServerService:IsDeveloper(player) then
 		onButton(command, args)
 	end
 end
@@ -158,9 +178,11 @@ end
 
 function Module:Init()
 	SeasonServerService:SetSeason("Winter")
-	NetServerService:On("Dev", function(player: Player, ...: any)
-		onCommand(player, ...)
-	end)
+	for _, command in SeasonTest.Commands :: { [string]: string } do
+		DevToolsServerService:OnFromAnybody(command, function(player: Player, args: string?)
+			onCommand(player, command, args)
+		end)
+	end
 end
 
 function Module:Start()

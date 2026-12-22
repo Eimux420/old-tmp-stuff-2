@@ -69,7 +69,6 @@ end
 local function onThereChanged()
 	local isNowThere = Players.LocalPlayer:GetAttribute(SeasonTest.IsThere) == true
 	isThere(isNowThere)
-	SeasonClientService:SetOn(isNowThere)
 	if isNowThere then
 		task.spawn(function()
 			holdUntilGroundAsync()

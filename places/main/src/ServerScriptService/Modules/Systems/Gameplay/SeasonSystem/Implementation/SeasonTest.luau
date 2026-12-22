@@ -1,7 +1,5 @@
 --!strict
 
-const RunService = game:GetService("RunService")
-
 export type State = "Waiting" | "Green" | "Red" | "Skipped"
 
 -- A line of the pass list
@@ -60,14 +58,5 @@ Module.RollSpeed = 18
 Module.RollSeconds = 1
 -- Seconds after a turn's fade that the devices read their memory
 Module.MemoryAfter = 20
-
---[[
-	Whether a player may use the buttons that change the map for everybody:
-	anybody in Studio, and only the owner of the game outside it.
-]]
-function Module.isTester(player: Player): boolean
-	local isOwner = game.CreatorType == Enum.CreatorType.User and game.CreatorId == player.UserId
-	return isOwner or RunService:IsStudio()
-end
 
 return Module

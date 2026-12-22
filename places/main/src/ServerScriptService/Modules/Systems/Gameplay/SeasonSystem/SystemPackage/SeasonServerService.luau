@@ -292,7 +292,8 @@ function Module:SetWeather(weather: Weather)
 	workspace:SetAttribute(ATTRIBUTES.Weather, weather)
 end
 
-function Module:SetHour(hour: number)
+-- Holds the sky at an hour, for a test. With nil it follows the clock again.
+function Module:SetHour(hour: number?)
 	workspace:SetAttribute(ATTRIBUTES.Hour, hour)
 end
 
