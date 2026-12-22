@@ -4,9 +4,10 @@
 return [[
 {
 	"schema": 1,
-	"cash": 1234.5,
+	"player": {"money":{"cash":1234.5}},
 	"farms": {
 		"main": {
+			"ids": {"made":26055},
 			"parts": [
 				{"u":"k29","t":"block_1300","at":"stand:s1:block","b":"583","c":4.48,"x":{"fp":1}},
 				{"u":"k2a","t":"pistons_1300","at":"box:c2","c":76.07,"q":0,"x":{"crk":1}},

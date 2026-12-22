@@ -1,8 +1,10 @@
 --!strict
 
 const HttpService = game:GetService("HttpService")
+const ServerScriptService = game:GetService("ServerScriptService")
 
 const JestGlobals = require("@game/ServerScriptService/Tests/Packages/JestGlobals")
+const beforeEach = JestGlobals.beforeEach
 const describe = JestGlobals.describe
 const expect = JestGlobals.expect
 const it = JestGlobals.it
@@ -15,12 +17,43 @@ const SaveRules =
 	require("@game/ServerScriptService/Modules/Systems/Core/SaveSystem/SystemPackage/SaveRules")
 const SaveSchema =
 	require("@game/ServerScriptService/Modules/Systems/Core/SaveSystem/Implementation/SaveSchema")
+const SaveTypes =
+	require("@game/ServerScriptService/Modules/Systems/Core/SaveSystem/SystemPackage/SaveTypes")
 const Saves = require("@game/ServerScriptService/Tests/Fixtures/Saves")
 
 const KEY = "User_1"
 const PART_COUNT = 55
 
+-- Every drawer that a system of the game brings. Its file ends in "Drawer".
+local function everyDrawer(): { SaveTypes.Drawer<any> }
+	local drawers = {}
+	for _, module in ServerScriptService.Modules.Systems:GetDescendants() do
+		if module:IsA("ModuleScript") and string.match(module.Name, "Drawer$") then
+			table.insert(drawers, (require(module) :: any) :: SaveTypes.Drawer<any>)
+		end
+	end
+	return drawers
+end
+
 describe("SaveSchema", function()
+	local schema: SaveTypes.Schema
+
+	beforeEach(function()
+		schema = { Current = SaveSchema.Current, Steps = SaveSchema.Steps, Drawers = everyDrawer() }
+	end)
+
+	it("finds the drawers of the game", function()
+		local names = {}
+		for _, drawer in schema.Drawers do
+			names[drawer.Name] = drawer.Record
+		end
+
+		expect(names.money).toBe("Player")
+		expect(names.ids).toBe("Farm")
+		expect(names.parts).toBe("Farm")
+		expect(names.vehicles).toBe("Farm")
+	end)
+
 	it("has a saved farm of every schema", function()
 		expect(#Saves).toBe(SaveSchema.Current)
 		for number, text in Saves do
@@ -32,7 +65,7 @@ describe("SaveSchema", function()
 		it(`still opens a farm saved with schema {number}`, function()
 			local cloud = FakeCloud.new()
 			cloud.Texts[KEY] = text
-			local keeper = SaveKeeper.new({ Store = cloud:AddServer().Store, Schema = SaveSchema })
+			local keeper = SaveKeeper.new({ Store = cloud:AddServer().Store, Schema = schema })
 
 			local save = keeper:Open(KEY)
 
@@ -46,17 +79,17 @@ describe("SaveSchema", function()
 	end
 
 	it("starts a new player with a save that may be stored", function()
-		local save = SaveSchema.Blank()
+		local save = SaveRules.blank(schema)
 
 		expect(save.schema).toBe(SaveSchema.Current)
-		expect(save.cash).toBe(300)
-		expect(SaveRules.problem(save)).toBeNil()
+		expect(save.player.money.cash).toBe(300)
+		expect(SaveRules.problem(save, schema.Drawers)).toBeNil()
 	end)
 
 	it("gives every new player a save of their own", function()
-		SaveSchema.Blank().farms.main.parts[1] =
+		SaveRules.blank(schema).farms.main.parts[1] =
 			{ u = "k01", t = "carb_single", at = "lost", c = 5 }
 
-		expect(SaveSchema.Blank().farms.main.parts).toEqual({})
+		expect(SaveRules.blank(schema).farms.main.parts).toEqual({})
 	end)
 end)
