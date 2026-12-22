@@ -5,7 +5,18 @@ stand-in Kettu made of simple parts, which you drive on asphalt, snow and ice.
 
 ## The two questions
 
-TODO after Studio.
+**Does the raycast car drive well on asphalt, snow and ice, by touch too?** It works on all five
+surfaces with keys, and by touch in Studio's simulator: it pulls away, steers, brakes straight and
+lands softly. Whether it feels good is for the developer to say, and they have not driven it yet.
+Two thumbs at once need a real phone, because the simulator has one.
+
+**Which material does each wheel's ray see?** The one it stands on: Asphalt, Glacier (packed snow),
+Snow (fresh snow), Mud (slush) or Ice, and the screen shows it for each wheel. On a custom terrain
+slot the ray returns the slot's base material, tested with Snow, Ice and Asphalt. So our own terrain
+looks work with the grip table, but two slots with the same base look the same to a wheel.
+
+Two things about terrain that the real map needs: its surface stands 2 studs above the block that
+fills it, and Ice terrain is bumpy (up to 0.55 studs, 15 cm). Ice here is a flat part instead.
 
 ## What it is
 
@@ -74,7 +85,22 @@ end of each step, so a slow phone doesn't need extra small steps.
 
 ## Numbers
 
-TODO after Studio.
+Measured in Studio in Play on 22 December 2026, on the developer's PC, at 26 to 57 frames a second.
+
+| From 50 km/h to a standstill | Winter tyres | Studded tyres |
+|---|---|---|
+| Ice | 51.1 m | **24.9 m** (01, section 12.1 asks for about 25 m) |
+| Packed snow | 21.4 m | 19.4 m |
+| Fresh snow | 23.6 m | not measured |
+| Slush | 19.5 m | not measured |
+| Dry asphalt | 12.9 m | not measured |
+
+- **Hard landing**: after the jump at 60 km/h, 1.5 m above the road, the car bounces 46 mm. After a
+  3 m drop at 40 km/h it bounces 47 mm.
+- **Parked car**: with a player beside it, it moved 0.0000 studs in 2 seconds, and the server sent
+  no force changes.
+- **Cost**, one sample as a Galaxy A06 in the simulator, on the PC's own processor: 109 draw calls,
+  65,585 triangles, 0.55 ms physics. The script time of the chassis is not measured yet.
 
 ## What the specs check
 

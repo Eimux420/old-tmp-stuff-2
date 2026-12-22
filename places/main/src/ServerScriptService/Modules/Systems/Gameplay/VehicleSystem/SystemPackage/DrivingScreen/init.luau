@@ -63,9 +63,9 @@ local function topButton(name: string, text: string, order: number): TextButton
 end
 
 local function topButtons(controls: DrivingControls.DrivingControls, setup: TextButton): Frame
-	local upright = topButton("PutUpright", "Upright", 2)
+	local upright = topButton("PutUpright", "Upright", 1)
 	cleanup(controls:BindButton("PutUpright", upright))
-	local view = topButton("SwitchView", "View", 3)
+	local view = topButton("SwitchView", "View", 2)
 	cleanup(controls:BindButton("SwitchView", view))
 	local leave = topButton("Leave", "Get out", 4)
 	cleanup(controls:BindButton("Leave", leave))
@@ -118,7 +118,8 @@ local function drivingScreen(props: Props): ScreenGui
 	local function isRoomy(): boolean
 		return not (ScreenFacts.isTouch() or ScreenFacts.isSmall())
 	end
-	local setup = topButton("Setup", "Setup", 1)
+	-- Third, because the open panel covers the first button on a small phone.
+	local setup = topButton("Setup", "Setup", 3)
 	effect(function()
 		setup.Visible = not isRoomy()
 	end)
