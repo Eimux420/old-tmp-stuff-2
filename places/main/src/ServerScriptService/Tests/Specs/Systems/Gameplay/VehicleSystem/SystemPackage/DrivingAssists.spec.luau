@@ -132,6 +132,69 @@ describe("DrivingAssists", function()
 		expect(turns[2]).toBeGreaterThan(turns[1] * 1.5)
 	end)
 
+	it("lets the car steer round while it brakes hard backwards with the brake helper", function()
+		local turns = {}
+		for _, hasBrakeHelper in { false, true } do
+			local car = TestCar.new({
+				Surface = SURFACES.PackedSnow,
+				Tyre = "Winter",
+				Speed = -30,
+				Settings = withHelp({
+					Steering = "Light",
+					HasAutomaticGearbox = true,
+					HasBrakeHelper = hasBrakeHelper,
+				}),
+			})
+			car.Controls.Steer = 1
+			-- In reverse the brake pedal drives, and the throttle brakes.
+			car.Controls.Brake = 1
+			car:Drive(0.1, 60)
+			car.Controls.Brake = 0
+			car.Controls.Throttle = 1
+			car:Drive(1.5, 60)
+			table.insert(turns, math.abs(car:GetHeading()))
+		end
+
+		expect(turns[2]).toBeGreaterThan(turns[1] * 1.5)
+	end)
+
+	it.each({
+		{ surface = "DryAsphalt", tyre = "Winter" },
+		{ surface = "PackedSnow", tyre = "Winter" },
+		{ surface = "Ice", tyre = "Studded" },
+	})(
+		"keeps the car from spinning at full steering backwards at 30 km/h on $surface",
+		function(row: { surface: string, tyre: GripCatalog.Tyre })
+			local car = TestCar.new({
+				Surface = SURFACES[row.surface],
+				Tyre = row.tyre,
+				Speed = -30,
+				Settings = ALL_HELP,
+			})
+			car.Controls.Brake = 1
+			car.Controls.Steer = 1
+
+			expect(getMostSlide(car, 3)).toBeLessThan(25)
+			expect(car:GetSpeed()).toBeLessThan(-20)
+		end
+	)
+
+	it("still turns tightly while it backs up at walking pace", function()
+		local car = TestCar.new({
+			Surface = SURFACES.PackedSnow,
+			Tyre = "Winter",
+			Speed = -6,
+			Settings = ALL_HELP,
+		})
+		car.Controls.Steer = 1
+
+		-- A car this long turns at 6 km/h with its wheels at 35 degrees by
+		-- 1.67 / 2.4 × tan(35°) = 0.49 radians a second.
+		car:Drive(1.5, 60)
+
+		expect(car:GetHeading()).toBeLessThan(-25)
+	end)
+
 	it.each({ { surface = "PackedSnow" }, { surface = "FreshSnow" }, { surface = "Ice" } })(
 		"keeps the car from spinning at full throttle and full steering on $surface",
 		function(row: { surface: string })

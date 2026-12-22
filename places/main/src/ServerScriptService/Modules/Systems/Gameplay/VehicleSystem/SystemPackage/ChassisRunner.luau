@@ -212,13 +212,15 @@ function Module.Step(
 	local speed = velocity:Dot(frame.LookVector)
 	local axleSpin = (self.Spins[3] + self.Spins[4]) / 2
 	local toFrontAxle = frame.LookVector * definition.WheelBase * (1 - definition.FrontWeight)
+	local frontLeft, frontRight = self.Contacts[1], self.Contacts[2]
 
 	local assists = DrivingAssists.step(self._Assists, controls, settings, {
 		Speed = speed,
 		AxleSpin = axleSpin,
 		FrontTravel = getTravel(velocity + angularVelocity:Cross(toFrontAxle), frame),
 		Travel = getTravel(velocity, frame),
-		FrontPeakSlip = (self.Contacts[1].PeakSlip + self.Contacts[2].PeakSlip) / 2,
+		FrontPeakSlip = (frontLeft.PeakSlip + frontRight.PeakSlip) / 2,
+		FrontGrip = (frontLeft.Grip + frontRight.Grip) / 2,
 		RoadTurn = getRoadTurn(frame, road),
 		Wheels = self.Wheels,
 	}, vehicle.Engine, definition, dt)

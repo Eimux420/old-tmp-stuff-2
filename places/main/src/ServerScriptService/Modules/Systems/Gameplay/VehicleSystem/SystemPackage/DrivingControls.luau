@@ -7,7 +7,7 @@ const DrivingAssists = require("./DrivingAssists")
 
 -- High enough to come before Roblox's own controls. Without that Space makes
 -- the driver jump out of the seat.
-const PRIORITY = 2000
+const PRIORITY = 1000
 
 -- What a key or a button does once each time it is pressed.
 export type Event = "ShiftUp" | "ShiftDown" | "SwitchView" | "PutUpright" | "Leave"

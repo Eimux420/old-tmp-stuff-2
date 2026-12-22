@@ -107,6 +107,53 @@ describe("Chassis", function()
 		end
 	)
 
+	it("rides out a hitch of 0.2 s at any moment of a landing", function()
+		local bounce = 0
+		for framesAfterTouch = 0, 20 do
+			local car = TestCar.new({
+				Surface = SURFACES.PackedSnow,
+				Tyre = "Winter",
+				Speed = 60,
+				Drop = 0.3,
+			})
+			while car:GetHeight() > 0 do
+				car:Step(1 / 60)
+			end
+			car:Drive(framesAfterTouch / 60, 60)
+
+			car:Step(0.2)
+			car:Drive(2, 60, function()
+				bounce = math.max(bounce, car:GetHeight())
+			end)
+		end
+
+		expect(bounce).toBeLessThan(0.1)
+	end)
+
+	it("never brakes itself backwards in a hitch of 0.2 s", function()
+		local car = TestCar.new({ Surface = SURFACES.DryAsphalt, Tyre = "Winter", Speed = 30 })
+		car.Controls.Brake = 1
+		while car:GetSpeed() > 3 do
+			car:Step(1 / 60)
+		end
+
+		car:Step(0.2)
+
+		expect(car:GetSpeed()).toBeGreaterThan(-0.1)
+	end)
+
+	it("drives on after a frame that took no time", function()
+		local car = TestCar.new({ Surface = SURFACES.DryAsphalt, Tyre = "Winter", Speed = 40 })
+		car.Controls.Brake = 1
+		car:Drive(0.2, 60)
+
+		car:Step(0)
+		car:Drive(3, 60)
+
+		expect(math.abs(car:GetSpeed())).toBeLessThan(0.1)
+		expect(math.abs(car:GetHeight())).toBeLessThan(0.02)
+	end)
+
 	it("falls as fast as everything else in the world", function()
 		local car = TestCar.new({ Surface = SURFACES.Ice, Tyre = "Winter", Drop = 50 })
 

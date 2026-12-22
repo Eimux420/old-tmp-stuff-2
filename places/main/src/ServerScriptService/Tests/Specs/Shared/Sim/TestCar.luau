@@ -156,56 +156,61 @@ local function move(self: TestCar, output: Chassis.Output, dt: number)
 	end
 end
 
+-- Drives on for one frame of dt seconds.
+function Module.Step(self: TestCar, dt: number)
+	local contacts = getContacts(self)
+	local spins = self._Chassis.Spins
+	local axleSpin = (spins[3] + spins[4]) / 2
+	local ahead, right = self.Rotation.LookVector, self.Rotation.RightVector
+	local toFront = ahead * KETTU.Definition.WheelBase * (1 - KETTU.Definition.FrontWeight)
+	local front = self.Velocity + self.Spin:Cross(toFront)
+	self._Assists = DrivingAssists.step(self._Assists, self.Controls, self.Settings, {
+		Speed = self:GetSpeed() / 3.6,
+		AxleSpin = axleSpin,
+		FrontTravel = math.atan2(front:Dot(right), math.max(front:Dot(ahead), 0.5)),
+		Travel = math.atan2(self.Velocity:Dot(right), math.max(self.Velocity:Dot(ahead), 0.5)),
+		FrontPeakSlip = self._Surface.PeakSlip,
+		FrontGrip = self._Surface.Grip[self._Tyre],
+		RoadTurn = nil,
+		Wheels = self._Wheels,
+	}, KETTU.Engine, KETTU.Definition, dt)
+	local assists = self._Assists
+	local engine, drive = EngineSim.step(self.Engine, {
+		Throttle = assists.Throttle * (1 - assists.GripRelease),
+		Gear = assists.Gear,
+		IsClutchDown = self.Controls.IsHandbrakeOn,
+		AxleSpin = axleSpin,
+	}, KETTU.Engine, dt)
+	self.Engine = engine
+	local chassis, output = Chassis.step(
+		self._Chassis,
+		{
+			Steer = assists.Steer,
+			Brake = assists.Brake,
+			Handbrake = if self.Controls.IsHandbrakeOn then 1 else 0,
+			BrakeRelease = assists.BrakeRelease,
+			DriveTorque = drive.Torque,
+			DriveInertia = drive.Inertia,
+		},
+		KETTU.Definition,
+		{
+			Rotation = self.Rotation,
+			Velocity = self.Velocity,
+			AngularVelocity = self.Spin,
+			Gravity = WORLD_GRAVITY,
+		},
+		contacts,
+		dt
+	)
+	self._Chassis = chassis
+	self._Wheels = output.Wheels
+	move(self, output, dt)
+end
+
 -- Drives on for some seconds at a frame rate. OnStep runs after each frame.
 function Module.Drive(self: TestCar, seconds: number, fps: number, onStep: (() -> ())?)
-	local dt = 1 / fps
 	for _ = 1, math.round(seconds * fps) do
-		local contacts = getContacts(self)
-		local spins = self._Chassis.Spins
-		local axleSpin = (spins[3] + spins[4]) / 2
-		local ahead, right = self.Rotation.LookVector, self.Rotation.RightVector
-		local toFront = ahead * KETTU.Definition.WheelBase * (1 - KETTU.Definition.FrontWeight)
-		local front = self.Velocity + self.Spin:Cross(toFront)
-		self._Assists = DrivingAssists.step(self._Assists, self.Controls, self.Settings, {
-			Speed = self:GetSpeed() / 3.6,
-			AxleSpin = axleSpin,
-			FrontTravel = math.atan2(front:Dot(right), math.max(front:Dot(ahead), 0.5)),
-			Travel = math.rad(self:GetSlide()),
-			FrontPeakSlip = self._Surface.PeakSlip,
-			RoadTurn = nil,
-			Wheels = self._Wheels,
-		}, KETTU.Engine, KETTU.Definition, dt)
-		local assists = self._Assists
-		local engine, drive = EngineSim.step(self.Engine, {
-			Throttle = assists.Throttle * (1 - assists.GripRelease),
-			Gear = assists.Gear,
-			IsClutchDown = self.Controls.IsHandbrakeOn,
-			AxleSpin = axleSpin,
-		}, KETTU.Engine, dt)
-		self.Engine = engine
-		local chassis, output = Chassis.step(
-			self._Chassis,
-			{
-				Steer = assists.Steer,
-				Brake = assists.Brake,
-				Handbrake = if self.Controls.IsHandbrakeOn then 1 else 0,
-				BrakeRelease = assists.BrakeRelease,
-				DriveTorque = drive.Torque,
-				DriveInertia = drive.Inertia,
-			},
-			KETTU.Definition,
-			{
-				Rotation = self.Rotation,
-				Velocity = self.Velocity,
-				AngularVelocity = self.Spin,
-				Gravity = WORLD_GRAVITY,
-			},
-			contacts,
-			dt
-		)
-		self._Chassis = chassis
-		self._Wheels = output.Wheels
-		move(self, output, dt)
+		self:Step(1 / fps)
 		if onStep then
 			onStep()
 		end
@@ -217,10 +222,17 @@ function Module.GetSpeed(self: TestCar): number
 	return self.Velocity:Dot(self.Rotation.LookVector) * 3.6
 end
 
--- How far the car slides sideways, in degrees to the right of its nose.
+-- How far the car slides to its right, in degrees from where its nose points, or
+-- from where its tail points while it backs up.
 function Module.GetSlide(self: TestCar): number
-	local ahead = math.max(self:GetSpeed() / 3.6, 0.5)
-	return math.deg(math.atan2(self.Velocity:Dot(self.Rotation.RightVector), ahead))
+	local along = math.max(math.abs(self:GetSpeed()) / 3.6, 0.5)
+	return math.deg(math.atan2(self.Velocity:Dot(self.Rotation.RightVector), along))
+end
+
+-- Degrees that the car has turned to the right since the start, up to half a turn.
+function Module.GetHeading(self: TestCar): number
+	local ahead = self.Rotation.LookVector
+	return math.deg(math.atan2(ahead.X, -ahead.Z))
 end
 
 -- Metres above where the car stands at rest.

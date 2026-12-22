@@ -34,6 +34,11 @@ const LIGHT_SLIDE = math.rad(10)
 const LIGHT_CATCH = math.rad(15)
 const STRONG_SLIDE = math.rad(6)
 const STRONG_CATCH = math.rad(30)
+-- m/s²
+const REAL_GRAVITY = 9.81
+-- The part of the tyres' grip that a full turn uses while the car backs up. The
+-- front wheels are its tail then, and a harder turn throws them round it.
+const BACKING_PART = 0.5
 -- How hard the strong assist turns back to the road, for each radian it is
 -- off, and at most.
 const ROAD_PULL = 2
@@ -96,8 +101,10 @@ export type Readings = {
 	-- and where its middle is going. They differ while the car turns.
 	FrontTravel: number,
 	Travel: number,
-	-- The slip at which the front tyres pull hardest
+	-- The slip at which the front tyres pull hardest, and how hard that is as a
+	-- part of the load on them
 	FrontPeakSlip: number,
+	FrontGrip: number,
 	-- Radians to the right of the car's nose: where the road goes
 	RoadTurn: number?,
 	Wheels: { Chassis.WheelReading },
@@ -249,7 +256,7 @@ end
 --[[
 	Steers the front tyres against where they are going and not against the
 	car. That keeps them at the angle where they grip well, and turns them into
-	a slide by themselves.
+	a slide by themselves. Backing up, it only turns them less at speed.
 ]]
 local function getAssistedSteer(
 	hand: number,
@@ -257,6 +264,12 @@ local function getAssistedSteer(
 	readings: Readings,
 	definition: Chassis.Definition
 ): number
+	if readings.Speed < 0 then
+		local pull = BACKING_PART * readings.FrontGrip * REAL_GRAVITY
+		local most = math.atan(pull * definition.WheelBase / readings.Speed ^ 2)
+		return hand * math.min(most / definition.SteerAngle, 1)
+	end
+
 	local isStrong = help == "Strong"
 	local mostSlide = if isStrong then STRONG_SLIDE else LIGHT_SLIDE
 	local catch = if isStrong then STRONG_CATCH else LIGHT_CATCH
