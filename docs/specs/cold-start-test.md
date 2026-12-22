@@ -15,7 +15,7 @@ wheels.
 | Choke | Slider on the left | C pulls it out by 25%, Shift + C pushes it in, or drag the slider | D-pad up and down, 10% a press |
 | Start | Hold the round button | Hold F, or the button | Hold A |
 | Stop | Tap the same button, it now says STOP | F | A |
-| Gas | Hold the pedal on the right | W, or the pedal | Right trigger |
+| Gas | Hold the pedal on the right. The higher the thumb, the more gas | W, or the pedal | Right trigger |
 | Get out | Button at the top left | X | Y |
 | First or third person | View | V | R3 |
 
@@ -32,7 +32,9 @@ worked example of section 7.3.
 The server runs those rules, owns the battery and has the last word. The driver's own device runs
 the same rules with the same dice, so the sound starts the moment you press and not a round trip
 later (file 04, section 5.4). When the two disagree for more than 1.5 seconds the engine stalls,
-which looks like a start that failed. Everybody else sees and hears what the server says.
+which looks like a start that failed. If only the server's engine caught, after the driver let go,
+the driver's device switches it off, so no engine ever starts by itself. Everybody else sees and
+hears what the server says.
 
 The system is `Modules/Systems/Gameplay/EngineSystem`. `SystemPackage` holds what any car with an
 engine needs. `Implementation` holds this test: the van, the sounds, the dials, the controls and the
@@ -50,23 +52,28 @@ The design files leave these open, or the first try felt wrong.
 | Start springs back when the engine catches | Holding on for too long can't harm anything |
 | Start reads STOP one second after the catch | A player who hasn't noticed the catch yet would turn the engine off again |
 | No separate key. Touching the choke or Start turns the dash lights on | One control less for two thumbs |
-| The battery light is green from start power 40, yellow while the engine can still fire, red below that | Green means full speed, yellow means hurry, red means don't bother |
+| The battery light is green from start power 40, yellow below that while the engine can still fire, and red when it can't | Green means go, yellow means hurry, red means don't bother. Summer oil in hard frost shows red as well |
 | Each light has its own shape and word as well as its colour | Some players can't tell red from green |
 | One line of plain words says what just happened | Nothing depends on hearing alone |
 | With far too little choke the engine splutters for one second before it stalls | The driver has a moment to save it |
 | The 10 second rest gives back at most what the cranks took | Otherwise short presses would charge the battery for free |
 | A battery that only clicks loses nothing by clicking | A flat battery would only get flatter |
 | The choke helper only ever pushes the choke in, by at most 10% a second | It must not fight the driver's hand |
+| The second try of the first cold start needs 1.5 seconds, and the engine it starts can't stall from too little choke | The third try can catch with the choke right in, and a promised start that dies at once is worse than none |
+| The van's keys stay on while the engine runs, and take W, A and Space away from walking | The choke still needs a hand while the engine warms up, and A or Space would throw you out of the seat. File 04, section 10.1, turns them off there |
+| The server keeps the exact numbers in a table and puts rounded ones on the van | Fewer messages. If the `authority-test` picks Server Authority, the exact ones have to move onto the van too |
 
 Left out, because this van has no parts to wear out yet: battery condition, spark plugs, timing,
 compression, a loose terminal, the petrol in the carburettor and fouled plugs. The factors of
-section 7.3 for them all count as 1. Halvor's checklist (section 8.7) and the block heater are out
-as well.
+section 7.3 for them all count as 1. Halvor's checklist (section 8.7), the block heater, what the
+ignition takes from a standing battery and a battery lamp for a broken alternator are out as well.
+The helper lights have a switch on the panel here, and don't count your first 10 starts yet.
 
 ## The test panel
 
 The button at the top right opens it. Every change brings back a cold engine, so each start is a
-fair one.
+fair one. In Studio everybody has the panel. In the published game only its owner has it, and the
+server checks that too.
 
 - Six mornings to pick from, from easy to a dead battery.
 - Air from 0 to -35 °C, the battery's charge, and winter or summer oil.

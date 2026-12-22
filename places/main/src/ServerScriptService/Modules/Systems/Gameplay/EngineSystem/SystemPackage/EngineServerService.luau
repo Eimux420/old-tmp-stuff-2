@@ -29,10 +29,10 @@ export type Engine = {
 }
 
 --[[
-	Changes an engine for one control of a CarControl message. It checks the
-	value itself, since each control has its own range.
+	Changes an engine for one control of a CarControl message from its driver.
+	It checks the value itself, since each control has its own range.
 ]]
-export type Control = (engine: Engine, value: number) -> ()
+export type Control = (engine: Engine, value: number, driver: Player) -> ()
 
 local Module = setmetatable({}, EngineSharedService)
 
@@ -89,7 +89,7 @@ local function onCarControl(player: Player, uid: string, name: string, value: nu
 		return
 	end
 	advance(engine)
-	control(engine, value)
+	control(engine, value, player)
 	publish(engine)
 end
 

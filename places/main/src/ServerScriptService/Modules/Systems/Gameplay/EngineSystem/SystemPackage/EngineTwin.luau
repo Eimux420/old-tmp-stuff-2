@@ -19,6 +19,9 @@ export type Twin = {
 	ChokeTime: number,
 	-- How long the twin and the server have not agreed on whether it runs.
 	ApartTime: number,
+	-- The driver has let go of a start that failed, but the server's engine
+	-- caught. It has to be switched off, or it would start by itself.
+	HasToStop: boolean,
 }
 
 --[[
@@ -35,6 +38,7 @@ function Module.new(server: ColdStart.State): Twin
 		CalmTime = CALM_SECONDS,
 		ChokeTime = CALM_SECONDS,
 		ApartTime = 0,
+		HasToStop = false,
 	}
 end
 
@@ -98,9 +102,13 @@ function Module.step(
 		CalmTime = if isCalm then twin.CalmTime + dt else 0,
 		ChokeTime = twin.ChokeTime + dt,
 		ApartTime = if isApart then twin.ApartTime + dt else 0,
+		HasToStop = false,
 	}
-	if new.ApartTime > PATIENCE then
-		local isServerRunning = isRunning(server)
+	local isServerRunning = isRunning(server)
+	if new.ApartTime > PATIENCE and isServerRunning and not input.IsStartHeld then
+		new.ApartTime = 0
+		new.HasToStop = true
+	elseif new.ApartTime > PATIENCE then
 		local choke = state.Choke
 		new = Module.new(server)
 		new.State.Choke = choke

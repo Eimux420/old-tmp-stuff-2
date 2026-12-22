@@ -17,12 +17,17 @@ const SLOT_END = 40
 const KNOB_HEIGHT = 40
 -- A thumb can't rest on the very end of a slider, so the last bit snaps to it.
 const SNAP = 0.04
+-- How far up the gas pedal a thumb gets full throttle, and what a thumb at its
+-- very bottom gets.
+const FULL_GAS_HEIGHT = 0.75
+const LEAST_GAS = 0.1
 
 export type Actions = {
 	-- Where the choke slider was dragged to, from 0 to 1.
 	DragChoke: (share: number) -> (),
 	HoldStart: (isHeld: boolean) -> (),
-	HoldGas: (isHeld: boolean) -> (),
+	-- From 0 to 1, and 0 once the pedal is let go.
+	PressGas: (throttle: number) -> (),
 	GetOut: () -> (),
 	SwitchView: () -> (),
 }
@@ -267,9 +272,21 @@ local function startButton(actions: Actions): Instance
 	} :: any)
 end
 
+-- The higher the thumb, the more gas.
 local function gasPedal(actions: Actions): Instance
+	local pedal: TextButton
+
+	local function press(position: Vector2)
+		local height = pedal.AbsoluteSize.Y
+		local share = (pedal.AbsolutePosition.Y + height - position.Y) / height
+		actions.PressGas(math.clamp(share / FULL_GAS_HEIGHT, LEAST_GAS, 1))
+	end
+
 	return create("TextButton")({
 		Name = "Gas",
+		Vide.action(function(instance: Instance)
+			pedal = instance :: TextButton
+		end),
 		AnchorPoint = Vector2.new(1, 1),
 		Position = UDim2.new(1, -EDGE, 1, -EDGE),
 		Size = UDim2.fromOffset(104, 168),
@@ -280,10 +297,8 @@ local function gasPedal(actions: Actions): Instance
 		end,
 		BackgroundTransparency = 0.1,
 		InputBegan = function(input: InputObject)
-			Drag.follow(input, function()
-				actions.HoldGas(true)
-			end, function()
-				actions.HoldGas(false)
+			Drag.follow(input, press, function()
+				actions.PressGas(0)
 			end)
 		end,
 		corner(20),

@@ -72,8 +72,8 @@ export type Oil = "Winter" | "Summer"
 export type Phase = "Off" | "Clicking" | "Cranking" | "Running" | "Stalled"
 
 --[[
-	Green: the battery turns the engine at full speed. Yellow: slower, but it
-	can still fire. Red: too slow to fire, or it only clicks.
+	Green: the battery is strong and the engine can fire. Yellow: it is weak,
+	but the engine can still fire. Red: too slow to fire, or it only clicks.
 ]]
 export type BatteryLight = "Green" | "Yellow" | "Red"
 export type ChokeHint = "More" | "Less" | "OK"
@@ -318,7 +318,7 @@ local function rest(state: State, setup: Setup, dt: number)
 	if state.RestTime >= REST_SECONDS then
 		-- Never more than the cranks took, or short presses would charge the
 		-- battery for free.
-		state.Charge += math.min(state.Drained, REST_GIVES)
+		state.Charge = math.min(state.Charge + math.min(state.Drained, REST_GIVES), 100)
 		state.Drained = 0
 	end
 end
@@ -327,7 +327,6 @@ local function stop(state: State, phase: "Off" | "Stalled")
 	state.Phase = phase
 	state.FirstTry = 0
 	state.RestTime = 0
-	state.Drained = 0
 end
 
 local function run(state: State, input: Input, setup: Setup, dt: number)
@@ -353,12 +352,12 @@ local function run(state: State, input: Input, setup: Setup, dt: number)
 end
 
 local function batteryLight(power: number, speed: number): BatteryLight
-	if power >= FULL_SPEED_POWER then
-		return "Green"
-	elseif power >= LEAST_POWER and speed >= SLOWEST_FIRING then
+	if power < LEAST_POWER or speed < SLOWEST_FIRING then
+		return "Red"
+	elseif power < FULL_SPEED_POWER then
 		return "Yellow"
 	else
-		return "Red"
+		return "Green"
 	end
 end
 

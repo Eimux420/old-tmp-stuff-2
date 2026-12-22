@@ -1,5 +1,7 @@
 --!strict
 
+const RunService = game:GetService("RunService")
+
 const ColdStart = require("@game/ServerScriptService/Modules/Shared/Sim/ColdStart")
 
 --[[
@@ -49,5 +51,14 @@ Module.Mornings = {
 	{ Name = "Dead battery", Air = -30, Charge = 25, Oil = "Winter", Choke = 100 },
 	{ Name = "Floods", Air = 0, Charge = 100, Oil = "Winter", Choke = 100 },
 } :: { Morning }
+
+--[[
+	Whether a player may use the panel: anybody in Studio, and only the owner of
+	the game outside it.
+]]
+function Module.isTester(player: Player): boolean
+	local isOwner = game.CreatorType == Enum.CreatorType.User and game.CreatorId == player.UserId
+	return isOwner or RunService:IsStudio()
+end
 
 return Module

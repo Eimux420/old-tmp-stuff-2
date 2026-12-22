@@ -35,55 +35,48 @@ local function makeCold(engine: Engine, change: ((setup: ColdStart.Setup) -> ())
 	EngineServerService:Renew(engine, state, setup)
 end
 
+local function registerControl(name: string, control: (engine: Engine, value: number) -> ())
+	EngineServerService:RegisterControl(
+		name,
+		function(engine: Engine, value: number, driver: Player)
+			if ColdStartTest.isTester(driver) then
+				control(engine, value)
+			end
+		end
+	)
+end
+
 local function registerPanel()
-	EngineServerService:RegisterControl(
-		ColdStartTest.AirControl,
-		function(engine: Engine, value: number)
-			makeCold(engine, function(setup)
-				setup.Air = math.clamp(value, ColdStartTest.ColdestAir, ColdStartTest.WarmestAir)
-			end)
-		end
-	)
-	EngineServerService:RegisterControl(
-		ColdStartTest.ChargeControl,
-		function(engine: Engine, value: number)
-			charge = math.clamp(value, 0, 100)
-			makeCold(engine)
-		end
-	)
-	EngineServerService:RegisterControl(
-		ColdStartTest.SummerOilControl,
-		function(engine: Engine, value: number)
-			makeCold(engine, function(setup)
-				setup.Oil = if value > 0 then "Summer" else "Winter"
-			end)
-		end
-	)
-	EngineServerService:RegisterControl(
-		ColdStartTest.FirstColdStartControl,
-		function(engine: Engine, value: number)
-			isFirstColdStart = value > 0
-			engine.Model:SetAttribute(ColdStartTest.FirstColdStartControl, isFirstColdStart)
-			makeCold(engine)
-		end
-	)
-	EngineServerService:RegisterControl(
-		ColdStartTest.ChokeHelperControl,
-		function(engine: Engine, value: number)
-			makeCold(engine, function(setup)
-				setup.HasChokeHelper = value > 0
-			end)
-		end
-	)
-	EngineServerService:RegisterControl(
-		ColdStartTest.SoonestCatchControl,
-		function(engine: Engine, value: number)
-			makeCold(engine, function(setup)
-				setup.SoonestCatch = math.clamp(value, 0, 3)
-			end)
-		end
-	)
-	EngineServerService:RegisterControl(ColdStartTest.MakeColdControl, function(engine: Engine)
+	registerControl(ColdStartTest.AirControl, function(engine: Engine, value: number)
+		makeCold(engine, function(setup)
+			setup.Air = math.clamp(value, ColdStartTest.ColdestAir, ColdStartTest.WarmestAir)
+		end)
+	end)
+	registerControl(ColdStartTest.ChargeControl, function(engine: Engine, value: number)
+		charge = math.clamp(value, 0, 100)
+		makeCold(engine)
+	end)
+	registerControl(ColdStartTest.SummerOilControl, function(engine: Engine, value: number)
+		makeCold(engine, function(setup)
+			setup.Oil = if value > 0 then "Summer" else "Winter"
+		end)
+	end)
+	registerControl(ColdStartTest.FirstColdStartControl, function(engine: Engine, value: number)
+		isFirstColdStart = value > 0
+		engine.Model:SetAttribute(ColdStartTest.FirstColdStartControl, isFirstColdStart)
+		makeCold(engine)
+	end)
+	registerControl(ColdStartTest.ChokeHelperControl, function(engine: Engine, value: number)
+		makeCold(engine, function(setup)
+			setup.HasChokeHelper = value > 0
+		end)
+	end)
+	registerControl(ColdStartTest.SoonestCatchControl, function(engine: Engine, value: number)
+		makeCold(engine, function(setup)
+			setup.SoonestCatch = math.clamp(value, 0, 3)
+		end)
+	end)
+	registerControl(ColdStartTest.MakeColdControl, function(engine: Engine)
 		makeCold(engine)
 	end)
 end

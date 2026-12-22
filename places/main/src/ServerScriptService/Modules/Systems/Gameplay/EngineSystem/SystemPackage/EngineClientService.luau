@@ -145,6 +145,9 @@ local function stepDriving(drive: Driving, server: ColdStart.State, dt: number)
 			return drive.Dice:Roll(chance)
 		end
 	)
+	if drive.Twin.HasToStop then
+		send(drive, Module.IgnitionControl, 0)
+	end
 	if EngineTwin.isCalm(drive.Twin) then
 		-- A lost message can't leave the two on different dice for long.
 		drive.Dice.Seed = Module:ReadSeed(engine.Model)
@@ -354,10 +357,14 @@ function Module:CanStop(): boolean
 	return state ~= nil and state.Phase == "Running" and state.RunTime >= SECONDS_BEFORE_STOP
 end
 
-function Module:PressStart()
+--[[
+	Cranks the engine, or switches it off once Start reads Stop. Returns whether
+	Start is held now, which it isn't after a stop.
+]]
+function Module:PressStart(): boolean
 	local drive = driving
 	if drive == nil or drive.IsStartHeld then
-		return
+		return drive ~= nil
 	end
 	if drive.Twin.State.Phase == "Running" then
 		if Module:CanStop() then
@@ -365,13 +372,14 @@ function Module:PressStart()
 			send(drive, Module.IgnitionControl, 0)
 			drive.Twin = EngineTwin.switchOff(drive.Twin)
 		end
-		return
+		return false
 	end
 	sendRelease(drive)
 	flush(drive)
 	send(drive, Module.CrankControl, 1)
 	drive.Dice:StartCrank()
 	drive.IsStartHeld = true
+	return true
 end
 
 function Module:ReleaseStart()

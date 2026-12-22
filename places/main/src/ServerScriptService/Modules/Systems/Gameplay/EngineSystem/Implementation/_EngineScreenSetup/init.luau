@@ -5,6 +5,7 @@ const RunService = game:GetService("RunService")
 const UserInputService = game:GetService("UserInputService")
 
 const Captions = require("@self/Captions")
+const ColdStartTest = require("./ColdStartTest")
 const Controls = require("@self/Controls")
 const EngineClientService = require("../SystemPackage/EngineClientService")
 const Inputs = require("@self/Inputs")
@@ -33,10 +34,10 @@ local isChokeDragged = false
 local lastMoment: Moment? = nil
 
 local function setStart(isDown: boolean)
-	isStartDown = isDown
 	if isDown then
-		EngineClientService:PressStart()
+		isStartDown = EngineClientService:PressStart()
 	else
+		isStartDown = false
 		EngineClientService:ReleaseStart()
 	end
 end
@@ -171,13 +172,13 @@ local function app(): Instance
 			HoldStart = function(isHeld: boolean)
 				inputs.Screen.Crank:Fire(isHeld)
 			end,
-			HoldGas = function(isHeld: boolean)
-				inputs.Screen.Throttle:Fire(if isHeld then 1 else 0)
+			PressGas = function(throttle: number)
+				inputs.Screen.Throttle:Fire(throttle)
 			end,
 			GetOut = Seating.getOut,
 			SwitchView = Seating.switchView,
 		}),
-		TestPanel.new(),
+		if ColdStartTest.isTester(Players.LocalPlayer) then TestPanel.new() else {},
 	} :: any)
 end
 

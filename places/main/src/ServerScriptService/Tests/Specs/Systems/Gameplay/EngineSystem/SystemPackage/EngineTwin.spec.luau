@@ -100,9 +100,21 @@ describe("EngineTwin", function()
 		expect(twin.State.Phase).toBe("Stalled")
 	end)
 
-	it("runs when the server caught and it did not", function()
-		local twin = stepFor(EngineTwin.new(coldEngine()), runningEngine(), LET_GO, 2, never)
+	it("joins the server's engine while Start is still held", function()
+		local twin = stepFor(EngineTwin.new(coldEngine()), runningEngine(), HOLD, 2, never)
 		expect(twin.State.Phase).toBe("Running")
+	end)
+
+	it("has the server's engine stopped when only that one caught and Start is let go", function()
+		local server = runningEngine()
+		local twin = EngineTwin.new(coldEngine())
+		local stops = 0
+		for _ = 1, math.round(2 / FRAME) do
+			twin = EngineTwin.step(twin, server, LET_GO, SETUP, FRAME, never)
+			stops += if twin.HasToStop then 1 else 0
+		end
+		expect(stops).toBe(1)
+		expect(twin.State.Phase).toBe("Off")
 	end)
 
 	it("takes the server's battery and petrol once the crank is over", function()
