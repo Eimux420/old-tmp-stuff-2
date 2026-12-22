@@ -40,10 +40,11 @@ this does it:
 - **On the car.** The model's `PrimaryPart` has an attachment `Mount` that goes on the slot:
   `model:PivotTo(slot.WorldCFrame * mount.CFrame:Inverse())`. Always use `Mount`. The PrimaryPart's
   own axes look the wrong way, because Roblox turns every mesh half around when it comes in.
-- **Slots.** `upload/points.json` has the place of each slot on the Kettu, counted from the ground in
-  the middle between the four wheels. x is right, y is up and z is back, so the front of the car is at
-  minus z. A slot is turned like the car itself. Only the slots of the two left wheels are turned half
-  around (180 degrees around up), because left and right wheels are the same model.
+- **Slots.** `upload/points.json` has the places of the nine slots that these parts go into, counted
+  from the ground in the middle between the four wheels. x is right, y is up and z is back, so the
+  front of the car is at minus z. A slot is turned like the car itself. Only the slots of the two left
+  wheels are turned half around (180 degrees around up), because left and right wheels are the same
+  model.
 - **Bolts.** `Bolt1`, `Bolt2` and so on are attachments in the `PrimaryPart` too. Each one looks out of
   its bolt's head, for the ring in Work mode. On the battery, `Bolt1` is the plus terminal, `Bolt2` the
   minus terminal and `Bolt3` the clamp that holds it down.
@@ -56,16 +57,26 @@ this does it:
   car, together with the other parts.
 - **Hidden bolts.** The bolts of the doors and the bonnet can be seen only while they stand open, from
   about 25 degrees on. The bolts of the battery and the carburettor need the bonnet fully open (55
-  degrees) or off. So Work mode has to open them.
+  degrees) or off. So Work mode has to open them, and its camera has to look from the right side. All
+  bolts of a part show from here, worked out on the grey test car with only the needed panel open:
+  - A wheel and the open bonnet: straight in front of the bolts, where the bolt test's camera starts.
+  - The battery: from the front of the car, 60 to 70 degrees up and at most 70 degrees to either side.
+  - The carburettor: from the front, 60 to 70 degrees up and 5 to 15 degrees to the right.
+  - An open door: from inside the cabin, behind the hinge and 35 to 70 degrees towards the middle of
+    the car, level to 30 degrees up. From outside only a strip 5 degrees wide is left, 20 degrees from
+    the front to the door's own side. The test car has no seats and no dashboard, so look at it again
+    when the Kettu gets them.
 - **Two door models.** Roblox can't mirror a mesh, so the part type `door` has two models, `door_l`
-  and `door_r`. Take the one with the name of the slot.
+  and `door_r`. A door on the car and its ghost take the one with the name of the slot. A loose door
+  has no side: its record doesn't say one, and any door fits both slots (file 01, section 5.7). So
+  either model will do for it, and it has to change its model when it goes on the other side.
+  `door_l` in the slot `door_r` sits inside out and 0.275 studs too far out.
 - **Paint.** The meshes `Door` and `Bonnet` get their colour from their `Color`. They come in fox
   orange, the factory colour, `#D9641E`. The rust, the scratches and everything that isn't painted
   stay as they are in any colour (tried with blue).
-- **A see-through copy**, like the one that shows where a part goes, has to lose its pictures: clear
-  `TextureID` and destroy the `SurfaceAppearance`. If it keeps them, the battery, the carburettor and
-  the wheel show nothing of the copy's own colour, and the doors and the bonnet only in their paint
-  (tried).
+- **A ghost** has to lose its pictures: clear `TextureID` and destroy the `SurfaceAppearance`. If it
+  keeps them, the battery, the carburettor and the wheel show nothing of the ghost's own colour, and
+  the doors and the bonnet only in their paint (tried).
 - **Collisions.** Each mesh collides as its hull, a rough shape without holes. Dropped parts stay in
   one piece and come to rest on the ground (tried in Play). The rest is as Roblox makes it: not
   anchored, and `CanCollide`, `CanTouch`, `CanQuery` and `CastShadow` are on. File 04 wants most of
@@ -77,7 +88,8 @@ this does it:
   meshes and pictures in their games. Roblox's guide says that the owner's own games always can. They
   load in the owner's Studio, but no second player has seen them yet. If a part ever shows without its
   picture, or not at all, open the game in the Creator Dashboard, then **Configurations** and
-  **Permissions**, and add the numbers under `meshes` and `pictures` in `assets.json`.
+  **Permissions**, and add the numbers under `meshes`, `pictures` and `texture_packs` in
+  `assets.json`. Press **Add**, then **Save Changes**. The game keeps this permission for good.
 
 ## The texture sheets
 
@@ -93,8 +105,9 @@ like `body_2`, or the checker says no.
 | `body.png` | 512 x 512, see-through | `door_l` and `door_r` 0, 0, 512, 232. `bonnet_steel` 0, 232, 512, 280. It is full |
 
 A room can't move any more once its model is in Roblox, or the uploaded model shows the wrong
-picture. A new model on an old sheet needs a new upload of the sheet, and all its models then take
-the new picture.
+picture. A new model on an old sheet needs a new upload of the sheet, and that gets a new number. The
+saved parts keep the old picture, so every model of that sheet has to be put together again (steps 3
+to 7 of "Getting a model into Roblox").
 
 The colours come from seven photos, all free for everybody (CC0), from polyhaven.com. They are in
 `textures/photos`, unchanged:
@@ -123,14 +136,15 @@ python rude_check.py <that folder> <another empty folder>
 ```
 
 The first line builds every file in `upload` in about 15 seconds. The second measures them against
-`wanted.json`, which is typed in from the list the developer checked, and fits them onto a grey test
-Kettu. The others make the pictures.
+`wanted.json`, which is typed in from the list the developer checked, fits them onto a grey test
+Kettu, and looks how a player holds them. The others make the pictures.
 
 To make a new part:
 
 1. Write `part_<name>.py` with `build()` and `SURFACES`, like `part_battery.py`, and give it a room in
    `set_01_kettu.py`. The lines of the body are in `kettu_shape.py`, and every panel has to follow
-   them.
+   them. The first mesh in `build()` that isn't `Tyre` or `Glass` becomes the PrimaryPart and gets the
+   points, so put the mesh with the bolts first.
 2. Look at it while you work: `bash blender.sh -b --factory-startup -P look.py -- <model> <folder>`.
    For both doors, `<model>` is `door`.
 3. Type its size, zero point, meshes, triangles, bolts, sheet and room into `wanted.json`. A new slot
@@ -138,7 +152,8 @@ To make a new part:
    the slot that is there: give it a line like `"try_in": "battery"`, and it is tried on the car too.
    `held` says how a player holds it: where its middle is, and where its own right and up look. It
    counts from the HumanoidRootPart, 3 studs above the ground: x is the player's right, y is up and
-   z is behind them.
+   z is behind them. The checker wants the part straight, in front of the player or beside them, above
+   the ground, and out of the view ahead.
 4. Say in `VIEWS` in `pictures_01_kettu.py` from which three sides its pictures are taken. Give it a
    place in `ROW` there and a name in `NAMES` in `sheet.py`.
 
@@ -148,8 +163,10 @@ To make a new part:
    account until they delete it, and Roblox makes a separate mesh there for each mesh in a model.
 2. Upload with the Studio MCP's `open_cloud_invoke`, never with an API key. Studio's Assistant needs
    the permissions `asset:read` and `asset:write` and the upload folder for it, and only the
-   developer gives those. Call it through a window with a published place open, because Roblox says no
-   from an unsaved Baseplate. The place itself doesn't change.
+   developer gives those. The list of upload folders in `get_permissions` never showed ours, though
+   all nine uploads worked, so don't ask the developer for more clicks because of it. Call it through a
+   window with a published place open, because Roblox says no from an unsaved Baseplate. The place
+   itself doesn't change.
    - POST `/assets/v1/assets`, one file for each call, with this `body` and
      `files: [{ "name": "fileContent", "path": "<the full path>" }]`:
      ```json
@@ -162,15 +179,24 @@ To make a new part:
    - GET `/assets/v1/assets/<number>` shows whether Roblox has approved it. Our pictures took 10 to 25
      seconds, and the models none.
 3. Open a new empty Baseplate in a Studio window of your own. Put the uploaded models into a folder
-   `Imports` in Workspace with `insert_asset`, each under the name of its file.
+   `Imports` in Workspace with `insert_asset`, each under the name of its file. After a new upload of a
+   sheet, take all models of that sheet (their numbers are under `models` in `assets.json`).
 4. In `scripts`, `python -X utf8 studio.py part <model> <model>` prints a piece of Luau. Run it in
    Studio with `execute_luau`. It puts each part together in `Workspace.Parts` and compares every mesh
-   with its file. Copy the mesh numbers from its answer into `assets.json`.
-5. Do the same with `studio.py car`. It puts all parts into their slots and measures how far they are
-   off.
-6. Do the same with `studio.py pack <model> <model>`. Then `studio.py save <file>` writes the parts
-   into `rbxm`, out of any file that holds the answer, such as the chat's own log.
-7. Close Studio without saving the place.
+   with its file. Copy the mesh numbers from its answer into `assets.json`. Do this once for each
+   upload, and not to look at finished parts, because Studio stores a texture pack each time (see
+   "Found out").
+5. Do the same with `studio.py car`. It puts every part into its slot, a second version of a part too,
+   and measures how far its corners are from their place on the car. A slot whose part isn't in
+   `Workspace.Parts` says EMPTY. That is fine for the parts of older sets.
+6. Do the same with `studio.py pack <model> <model>`. Then `studio.py save <file> <model> <model>`
+   writes the parts into `rbxm`, out of any file that holds the answer, such as the chat's own log. It
+   writes nothing when a part is missing in there.
+7. From the top of the repo, run `lune run assets/models/scripts/check_rbxm.luau`. It compares the
+   saved files with `points.json`, `assets.json` and `wanted.json`. If it says NO about a number that
+   `assets.json` doesn't know, that is the texture pack of a new painted sheet. Add it under
+   `texture_packs`.
+8. Close Studio without saving the place.
 
 ## Found out
 
@@ -191,6 +217,10 @@ About Roblox, from 22 December 2026:
 - A plain `TextureID` shows a see-through picture as if it were solid, so paint can't be recoloured
   that way. The picture has to be the `ColorMap` of a `SurfaceAppearance` with `AlphaMode` set to
   `Overlay`.
+- When a script gives a part a `SurfaceAppearance`, Studio stores one more file by itself, a texture
+  pack, in the account that is signed in. Its number goes into the saved part. `studio.py part` ran in
+  two windows, and Studio made a new pack in each, though the picture was the same. So the account has
+  two: 74444159709243, which the saved doors and bonnet use, and 86604848725678, which nothing uses.
 - Behind Roblox's own `Glass` material everything see-through vanishes, as the driving test found
   out. So our `Glass` is `SmoothPlastic` with `Transparency` 0.65.
 - Roblox shows a face only from its front. A face that is wound the wrong way round is a hole. The

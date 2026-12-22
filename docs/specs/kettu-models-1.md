@@ -58,6 +58,9 @@ triangles.
   meshes, so another tyre can go on the same rim later.
 - The paint shop can give the door and the bonnet any colour.
 - There are no broken versions yet.
+- Studio stored two more small files in the developer's account by itself while the doors and the
+  bonnet were painted there, the texture packs. They weren't on the list of 9. `Models done.md` has
+  their numbers.
 
 The list the developer saw said 0.35 for the bonnet's height. That was the panel alone. It also
 slopes down to the front, and that makes 0.55.
