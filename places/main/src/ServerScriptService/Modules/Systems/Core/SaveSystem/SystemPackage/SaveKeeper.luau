@@ -79,8 +79,9 @@ local function pack(self: SaveKeeper, key: string, entry: Entry): RawSave?
 	if save == nil then
 		return nil
 	end
-	if self.Setup.BeforeWrite then
-		local isTouched, reason = pcall(self.Setup.BeforeWrite, key, save)
+	local beforeWrite: any = self.Setup.BeforeWrite
+	if beforeWrite then
+		local isTouched, reason = pcall(beforeWrite, key, save)
 		if not isTouched then
 			warn(`[Save] {key} is saved without its last touch: {reason}`)
 		end
