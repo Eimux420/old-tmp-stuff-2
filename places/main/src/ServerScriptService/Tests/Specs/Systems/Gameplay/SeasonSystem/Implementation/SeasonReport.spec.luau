@@ -38,6 +38,16 @@ describe("SeasonReport", function()
 		expect(report and report.Text).toBe("a | b | c")
 	end)
 
+	it("tells names apart that have a comma", function()
+		local names = { "Packed snow", "Mud, level 1" }
+
+		expect(SeasonReport.split(SeasonReport.join(names))).toEqual({
+			"Mud, level 1",
+			"Packed snow",
+		})
+		expect(SeasonReport.split(SeasonReport.join({}))).toEqual({})
+	end)
+
 	it("fits into the remote with the longest text", function()
 		local line = SeasonReport.write({
 			Kind = "Arrived",

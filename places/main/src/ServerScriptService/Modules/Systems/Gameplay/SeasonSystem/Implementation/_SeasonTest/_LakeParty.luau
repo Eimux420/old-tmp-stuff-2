@@ -13,6 +13,7 @@ const VehicleSharedService = require(
 )
 const Walkers = require("./_Walkers")
 const movePlayerAsync = require("./_movePlayerAsync")
+const sitDownAsync = require("./_sitDownAsync")
 
 type Person = SeasonServerService.Person
 type Season = SeasonSharedService.Season
@@ -84,19 +85,19 @@ local function moveAsync(person: Person, ground: Vector3)
 	end
 end
 
-local function placeInCar(person: Person, car: Model, ground: Vector3)
+local function placeInCarAsync(person: Person, car: Model, ground: Vector3)
 	VehicleServerService:HoldCars()
 	car:PivotTo(CFrame.lookAlong(ground, -Vector3.xAxis))
 	VehicleServerService:LetGoOfCars()
 	local seat = car:FindFirstChild(VehicleSharedService.DriverSeat)
 	if seat and seat:IsA("Seat") then
-		seat:Sit(person.Humanoid)
+		sitDownAsync(person.Humanoid, seat)
 	end
 end
 
-local function placeInBoat(person: Person, boat: Rowboat.Rowboat, place: Vector3)
+local function placeInBoatAsync(person: Person, boat: Rowboat.Rowboat, place: Vector3)
 	boat.Model:PivotTo(CFrame.lookAlong(place + Vector3.new(0, 0.6, 0), -Vector3.xAxis))
-	boat.Seat:Sit(person.Humanoid)
+	sitDownAsync(person.Humanoid, boat.Seat)
 	boat.RowsAlone = true
 end
 
@@ -107,9 +108,9 @@ local function placeMemberAsync(member: Member, car: Model, boat: Rowboat.Rowboa
 	-- Also those who get a seat, so the lake around it has come to their device
 	moveAsync(person, ground)
 	if role.Seat == "Car" then
-		placeInCar(person, car, ground)
+		placeInCarAsync(person, car, ground)
 	elseif role.Seat == "Boat" then
-		placeInBoat(person, boat, ground)
+		placeInBoatAsync(person, boat, ground)
 	end
 end
 
@@ -177,9 +178,10 @@ end
 function Module.checkOnLake(run: RunState.Run, party: Party)
 	for _, member in party.Members do
 		local name = Module.nameOf(member.Person)
+		local isSeated = member.Person.Humanoid.SeatPart ~= nil
 		run.List:Check(
 			2,
-			isOnLake(member.Person),
+			isOnLake(member.Person) and isSeated == (member.Role.Seat ~= nil),
 			`turn {run.Turn}: {name} was not {member.Role.Name} as the fade began`
 		)
 	end

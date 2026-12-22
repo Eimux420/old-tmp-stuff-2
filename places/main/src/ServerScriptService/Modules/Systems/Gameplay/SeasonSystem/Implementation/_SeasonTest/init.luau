@@ -74,12 +74,17 @@ end
 local function buildBoard()
 	local folder = Shapes.folder(workspace, "SeasonTestBoard")
 	local board = Shapes.sign(folder, "SEASON TEST\nwinter and summer", BOARD, Vector2.new(20, 7))
+	-- At the height of the eyes: a prompt only shows while its place is on the
+	-- screen.
+	local eyes = Instance.new("Attachment")
+	eyes.Position = Vector3.new(0, -board.Size.Y / 2, 0)
+	eyes.Parent = board
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.ActionText = "Go to the lake"
 	prompt.ObjectText = "Season test"
 	prompt.MaxActivationDistance = 18
 	prompt.RequiresLineOfSight = false
-	prompt.Parent = board
+	prompt.Parent = eyes
 	prompt.Triggered:Connect(function(player: Player)
 		bringAsync(player, prompt)
 	end)

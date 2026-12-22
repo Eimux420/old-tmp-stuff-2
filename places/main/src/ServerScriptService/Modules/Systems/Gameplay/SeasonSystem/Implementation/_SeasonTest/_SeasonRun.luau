@@ -15,6 +15,9 @@ const SeasonReport = require("../SeasonReport")
 const SeasonServerService = require("../../SystemPackage/SeasonServerService")
 const SeasonSharedService = require("../../SystemPackage/SeasonSharedService")
 const SeasonTest = require("../SeasonTest")
+const VehicleServerService = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/VehicleSystem/SystemPackage/VehicleServerService"
+)
 const Walkers = require("./_Walkers")
 const movePlayerAsync = require("./_movePlayerAsync")
 
@@ -215,6 +218,7 @@ local function printTurn(run: Run, season: Season)
 		if shown and frames then
 			print(
 				`[Season test]   {player.DisplayName}: {toText(shown.First)} s late,`
+					.. ` {frames.Text} fps before the fade,`
 					.. ` longest frame {toText(frames.First)} s, 30 fps after`
 					.. ` {toText(frames.Second)} s,`
 					.. ` {if memory then math.round(memory.First) else "?"} MB`
@@ -309,6 +313,7 @@ local function playAsync(run: Run, rig: Rig)
 end
 
 local function clearUp(rig: Rig)
+	VehicleServerService:LetGoOfCars()
 	Walkers.stop()
 	rig.Boat.RowsAlone = false
 	Robots.setCount(0, rig.Arrival)

@@ -3,6 +3,8 @@
 const GeometryService = game:GetService("GeometryService")
 
 const CONE_CORNERS = 8
+-- Studs from the ground to a sign's lower edge
+const LEG = 4
 const BOARD = Color3.fromRGB(31, 58, 92)
 const POST = Color3.fromRGB(94, 72, 52)
 const SIGN_PIXELS = 24
@@ -184,12 +186,11 @@ end
 
 -- A board on two legs that stands on place and reads the same from both sides.
 function Module.sign(parent: Instance, text: string, place: CFrame, size: Vector2): Part
-	local lift = 4 + size.Y / 2
 	local board = Module.box(
 		parent,
 		"Sign",
 		Vector3.new(size.X, size.Y, 0.4),
-		place * CFrame.new(0, lift, 0),
+		place * CFrame.new(0, LEG + size.Y / 2, 0),
 		BOARD
 	)
 	write(board, Enum.NormalId.Front, text)
@@ -198,8 +199,8 @@ function Module.sign(parent: Instance, text: string, place: CFrame, size: Vector
 		Module.box(
 			parent,
 			"Leg",
-			Vector3.new(0.5, lift, 0.5),
-			place * CFrame.new(side * size.X * 0.4, lift / 2, 0.45),
+			Vector3.new(0.5, LEG, 0.4),
+			place * CFrame.new(side * size.X * 0.4, LEG / 2, 0),
 			POST,
 			Enum.Material.Wood
 		)

@@ -11,7 +11,8 @@
 	Wheels: what the wheels felt on a ride. Id is the ride, and Text the names
 	of the surfaces.
 	Frames: how smooth a turn was. Id is the turn, First the longest frame in
-	seconds, and Second the seconds after the fade until 30 frames a second.
+	seconds, Second the seconds after the fade until 30 frames a second, and
+	Text the frames a second just before the fade.
 	Memory: Id is the turn, and First the megabytes 20 seconds after it.
 	Error: Id is how many red errors there were so far, and Text the last one.
 ]]
@@ -36,6 +37,8 @@ const KINDS: { [string]: Kind } = {
 -- The Dev remote carries 200 characters.
 const MOST_TEXT = 140
 const LARGEST = 1e6
+-- Between two names in a text. The name of a surface can have a comma.
+const BETWEEN = "; "
 
 local Module = {}
 
@@ -49,6 +52,18 @@ function Module.write(report: Report): string
 		report.Second,
 		string.sub(report.Text, 1, MOST_TEXT)
 	)
+end
+
+-- Writes names as one text, in the order of the alphabet.
+function Module.join(names: { string }): string
+	local sorted = table.clone(names)
+	table.sort(sorted)
+	return table.concat(sorted, BETWEEN)
+end
+
+-- The names in a text that join wrote.
+function Module.split(text: string): { string }
+	return if text == "" then {} else string.split(text, BETWEEN)
 end
 
 local function toNumber(text: string): number?

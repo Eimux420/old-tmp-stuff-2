@@ -22,12 +22,15 @@ const measureFrames = require("./measureFrames")
 type Send = (report: SeasonReport.Report) -> ()
 
 -- Seconds
+const FRAMES_BEFORE = 2
 const FRAMES_AFTER = 10
 const ERROR_PAUSE = 1
 const MOST_WAITING = 3
 const MOST_ARRIVING = 20
 -- The car settles on its springs before the wheels count.
 const SETTLE = 0.3
+-- What a wheel feels that has no ground under it for a moment
+const IN_THE_AIR = "Air"
 
 --[[
 	Measures the season on this player's device, and tells the season test's
@@ -56,8 +59,7 @@ local function namesOfWrong(checks: { [string]: boolean }): string
 			table.insert(names, name)
 		end
 	end
-	table.sort(names)
-	return table.concat(names, ",")
+	return SeasonReport.join(names)
 end
 
 local function onShown(shown: SeasonClientService.Shown)
@@ -85,23 +87,31 @@ local function watchErrors()
 	end)
 end
 
--- Measures every frame from the start of a fade until some seconds after it.
-local function watchFramesAsync(midnight: number, turn: number)
-	local wait = midnight - workspace:GetServerTimeNow()
-	if wait > 0 then
-		task.wait(wait)
-	end
+-- The length of every frame of the next seconds
+local function readFramesAsync(seconds: number): { number }
 	local frames: { number } = {}
 	local from = os.clock()
 	local last = from
-	while last - from < SeasonSharedService.Fade + FRAMES_AFTER do
+	while last - from < seconds do
 		RunService.PreRender:Wait()
 		local now = os.clock()
 		table.insert(frames, now - last)
 		last = now
 	end
+	return frames
+end
+
+-- Measures every frame from the start of a fade until some seconds after it.
+local function watchFramesAsync(midnight: number, turn: number)
+	local wait = midnight - FRAMES_BEFORE - workspace:GetServerTimeNow()
+	local before = "?"
+	if wait > 0 then
+		task.wait(wait)
+		before = tostring(math.round(#readFramesAsync(FRAMES_BEFORE) / FRAMES_BEFORE))
+	end
+	local frames = readFramesAsync(SeasonSharedService.Fade + FRAMES_AFTER)
 	local measured = measureFrames(frames, SeasonSharedService.Fade)
-	report("Frames", turn, measured.Longest, measured.SmoothAfter, "")
+	report("Frames", turn, measured.Longest, measured.SmoothAfter, before)
 end
 
 local function onMidnightSet()
@@ -150,7 +160,9 @@ local function rideAsync(ride: number)
 		local readings = VehicleClientService:GetReadings()
 		if readings then
 			for _, wheel in readings.Wheels do
-				isFelt[wheel.Surface] = true
+				if wheel.Surface ~= IN_THE_AIR then
+					isFelt[wheel.Surface] = true
+				end
 			end
 		end
 		RunService.PostSimulation:Wait()
@@ -159,9 +171,8 @@ local function rideAsync(ride: number)
 	for name in isFelt do
 		table.insert(names, name)
 	end
-	table.sort(names)
 	local speed = block.AssemblyLinearVelocity.Magnitude
-	report("Wheels", ride, speed, 0, table.concat(names, ","))
+	report("Wheels", ride, speed, 0, SeasonReport.join(names))
 end
 
 local function watchOrders(player: Player)

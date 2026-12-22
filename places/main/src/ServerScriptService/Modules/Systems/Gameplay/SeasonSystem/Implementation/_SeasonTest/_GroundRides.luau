@@ -6,6 +6,7 @@ const GripCatalog = require(
 const GroundCatalog = require("../../SystemPackage/GroundCatalog")
 const Places = require("./_Places")
 const RunState = require("./_RunState")
+const SeasonReport = require("../SeasonReport")
 const SeasonServerService = require("../../SystemPackage/SeasonServerService")
 const SeasonSharedService = require("../../SystemPackage/SeasonSharedService")
 const SeasonTest = require("../SeasonTest")
@@ -16,13 +17,16 @@ const VehicleServerService = require(
 const VehicleSharedService = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/VehicleSystem/SystemPackage/VehicleSharedService"
 )
+const sitDownAsync = require("./_sitDownAsync")
 
 -- Seconds
 const HOLD = 0.1
 const MOST_LOADING = 10
 const MOST_RIDE = 6
-const MOST_SITTING = 5
+-- The driver's device moves the car for a moment after they got out.
+const HAND_OVER = 1.5
 
+const CAR_SLACK = 4
 const MUDDY = "MuddyLane"
 const MOST_MUD = 3
 const ICE_RIDE = { Place = Vector2.new(-220, 60), Way = -Vector2.xAxis }
@@ -43,7 +47,7 @@ local function nameOf(surface: string): string
 end
 
 local function isAsExpected(felt: string, expected: Names): boolean
-	local names = string.split(felt, ",")
+	local names = SeasonReport.split(felt)
 	for _, name in names do
 		if not expected[name] then
 			return false
@@ -78,7 +82,7 @@ local function rideAsync(
 	run.List:Check(
 		4,
 		isAsExpected(felt, expected),
-		`turn {run.Turn}, {where}: the wheels felt "{felt}" where "{table.concat(wanted, ",")}" is`
+		`turn {run.Turn}, {where}: the wheels felt "{felt}" on "{SeasonReport.join(wanted)}"`
 	)
 end
 
@@ -102,19 +106,26 @@ function Module.rideOnIceAsync(run: RunState.Run, driver: Player, car: Model)
 	rideAsync(run, driver, car, start, expected, "on the ice")
 end
 
-local function sitDownAsync(run: RunState.Run, driver: Player, car: Model): boolean
+local function getInAsync(driver: Player, car: Model): boolean
 	local seat = car:FindFirstChild(VehicleSharedService.DriverSeat)
 	local character = driver.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-	if not (humanoid and seat and seat:IsA("Seat")) then
-		return false
+	return humanoid ~= nil and seat ~= nil and seat:IsA("Seat") and sitDownAsync(humanoid, seat)
+end
+
+local function bringHomeAsync(run: RunState.Run, driver: Player, car: Model, home: CFrame)
+	VehicleServerService:HoldCars()
+	car:PivotTo(home)
+	local character = driver.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if humanoid then
+		humanoid.Sit = false
 	end
-	seat:Sit(humanoid)
-	local ends = os.clock() + MOST_SITTING
-	while seat.Occupant ~= humanoid and os.clock() < ends do
-		RunState.step(run)
-	end
-	return seat.Occupant == humanoid
+	RunState.pause(run, HAND_OVER)
+	VehicleServerService:LetGoOfCars()
+	RunState.pause(run, HAND_OVER)
+	local away = (car:GetPivot().Position - home.Position).Magnitude
+	run.List:Check(4, away < CAR_SLACK, `turn {run.Turn}: the car did not come home from its ride`)
 end
 
 --[[
@@ -124,7 +135,7 @@ end
 ]]
 function Module.rideAllAsync(run: RunState.Run, driver: Player, car: Model)
 	local home = car:GetPivot()
-	if not sitDownAsync(run, driver, car) then
+	if not getInAsync(driver, car) then
 		run.List:Check(4, false, `turn {run.Turn}: {driver.DisplayName} did not get into the car`)
 		return
 	end
@@ -148,15 +159,7 @@ function Module.rideAllAsync(run: RunState.Run, driver: Player, car: Model)
 		end
 	end
 	SeasonServerService:SetMud(MUDDY, 0)
-
-	VehicleServerService:HoldCars()
-	car:PivotTo(home)
-	local character = driver.Character
-	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-	if humanoid then
-		humanoid.Sit = false
-	end
-	VehicleServerService:LetGoOfCars()
+	bringHomeAsync(run, driver, car, home)
 end
 
 return Module

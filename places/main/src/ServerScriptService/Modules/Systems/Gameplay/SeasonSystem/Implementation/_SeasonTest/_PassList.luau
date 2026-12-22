@@ -56,11 +56,11 @@ local function read(notes: Notes, isDone: boolean): (State, string)
 	elseif notes.Skipped then
 		return "Skipped", notes.Skipped
 	elseif not isDone then
-		return "Waiting", `{notes.Checked} checks right so far`
+		return "Waiting", `Right so far: {notes.Checked}`
 	elseif notes.Checked == 0 then
 		return "Red", "Nothing was checked"
 	end
-	return "Green", `{notes.Checked} checks, all right`
+	return "Green", `All {notes.Checked} were right`
 end
 
 function Module.GetLines(self: PassList): { Line }

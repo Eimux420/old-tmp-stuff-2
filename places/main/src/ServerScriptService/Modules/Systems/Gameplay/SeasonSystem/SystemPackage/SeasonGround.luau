@@ -18,12 +18,18 @@ local function lookOf(ground: GroundCatalog.Ground, season: Season): GroundCatal
 	return GroundCatalog.getLook(ground, season, SeasonSharedService:GetMud(ground.Id))
 end
 
+-- Whether blades of grass stand on the ground.
+local function hasBlades(season: Season): boolean
+	return season == "Summer"
+end
+
 --[[
 	Gives every ground its look of the season. For the server only: its slots
 	travel to every device, also to those that join later, and overwrite what a
 	device has changed by itself.
 ]]
 function Module.restyle(season: Season)
+	workspace.Terrain.Decoration = hasBlades(season)
 	for _, ground in GroundCatalog.List do
 		local colour = lookOf(ground, season).Colour
 		workspace.Terrain:SetMaterialSlot(ground.Slot, ground.Material, "", colour)
@@ -32,6 +38,9 @@ end
 
 -- Whether every ground looks like the season here.
 function Module.isStyled(season: Season): boolean
+	if workspace.Terrain.Decoration ~= hasBlades(season) then
+		return false
+	end
 	for _, ground in GroundCatalog.List do
 		local material: Enum.Material?, _, colour: Color3? =
 			workspace.Terrain:GetMaterialSlot(ground.Slot)
