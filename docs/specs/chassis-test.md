@@ -9,16 +9,16 @@ TODO after Studio.
 
 ## What it is
 
-- **The car**: the Kettu's real size and weight, with the driver on the left. Its engine always runs.
-  Coder C's cold start and the real models come later.
+- **The car**: the Kettu's real size and weight, with the driver on the left. Its engine always
+  runs. Coder C's cold start and the real models come later.
 - **The test ground**: east of the spawn, behind the board "DRIVE THE KETTU". Five straight lanes of
   1,500 studs each (dry asphalt, packed snow, fresh snow, slush, ice), a wide field of ice, a hill,
   a jump, and snow banks all around so you never fall off.
-- **On the screen**: your speed, gear and engine speed, and for each wheel the material its ray sees,
-  the grip it gets, and a bar that shows how much of that grip it uses. A wheel that slides gets an
-  orange frame.
-- **The Setup panel**: summer, winter or studded tyres, and every driving helper, to switch while you
-  drive.
+- **On the screen**: your speed, gear and engine speed, and for each wheel the material its ray
+  sees, the grip it gets, and a bar that shows how much of that grip it uses. A wheel that slides
+  gets an orange frame.
+- **The Setup panel**: summer, winter or studded tyres, and every driving helper, to switch while
+  you drive.
 - **Two views**: from the driver's seat, and from behind the car.
 
 | | Keys | Gamepad | Touch |
@@ -34,22 +34,28 @@ TODO after Studio.
 ## How the car works
 
 Each wheel is a ray that looks for the ground. Everything else is in two pure modules, which take
-numbers in and give numbers out: `Shared/Sim/Chassis.luau` has the springs, tyres, brakes and weight,
-and `Shared/Sim/EngineSim.luau` the engine, clutch and gears. The week 2 `authority-test` can run the
-same two under Server Authority.
+numbers in and give numbers out: `Shared/Sim/Chassis.luau` has the springs, tyres, brakes and
+weight, and `Shared/Sim/EngineSim.luau` the engine, clutch and gears. The week 2 `authority-test`
+can run the same two under Server Authority.
 
 The driver's device owns the car's physics (file 04, section 4.3, option B). When you get out, the
 server takes the car over and holds it with the same code and the handbrake on. A car that has stood
 still for 10 seconds with nobody within 30 studs is anchored.
 
 **The car lives in real gravity.** Roblox pulls 5.6 times harder than the real world, and file 01's
-numbers are real ones. While its wheels carry it, the chassis holds up the rest of that pull. Springs,
-hills, body roll and braking then work with file 01's numbers as they are. In the air the car falls
-like everything else in Roblox. This replaces the "divide by 5.6" step of file 04, section 5.2, which
-would also have made the weight that moves in a bend 5.6 times too small.
+numbers are real ones. While its wheels carry it, the chassis holds up the rest of that pull.
+Springs, hills, body roll and braking then work with file 01's numbers as they are. In the air the
+car falls like everything else in Roblox. This replaces the "divide by 5.6" step of file 04, section
+5.2, which would also have made the weight that moves in a bend 5.6 times too small.
 
-**It drives the same at 60, 30 and 15 frames a second.** Springs and tyres are worked out for the end
-of each step, so a slow phone doesn't need extra small steps.
+**One steady force, not a push each frame.** File 04, section 5.2 asks to compare `VectorForce` with
+`ApplyImpulseAtPosition`. In a simulation outside Studio, a parked car held by a `VectorForce`
+stands still at its right height. Held by one push per frame, it hangs 34 mm too high at 60 frames a
+second and 94 mm too high at 30, and shakes by 2 to 8 mm. The chassis uses one `VectorForce` and one
+`Torque`.
+
+**It drives the same at 60, 30 and 15 frames a second.** Springs and tyres are worked out for the
+end of each step, so a slow phone doesn't need extra small steps.
 
 ## What I picked, and why
 
@@ -74,16 +80,17 @@ TODO after Studio.
 
 They drive a Kettu without a place around it, on a flat plane.
 
-- **Chassis**: a parked car stays within 2 cm for 20 seconds, on the flat and on a 10% slope. It stops
-  within 10% of the design's distances on ice, packed snow and asphalt. It keeps its nose ahead when it
-  brakes in a slight turn on ice. It stays down after a 3 m drop, at 60, 30 and 15 frames a second.
-- **Engine**: it idles at a stop, drives in the right direction in every kind of gear, stops pushing at
-  the rev limit and during a gear change, and holds the car back when you let go of the gas.
+- **Chassis**: a parked car stays within 2 cm for 20 seconds, on the flat and on a 10% slope. It
+  stops within 10% of the design's distances on ice, packed snow and asphalt. It keeps its nose
+  ahead when it brakes in a slight turn on ice. It stays down after a 3 m drop, at 60, 30 and 15
+  frames a second.
+- **Engine**: it idles at a stop, drives in the right direction in every kind of gear, stops pushing
+  at the rev limit and during a gear change, and holds the car back when you let go of the gas.
 - **Helpers**: the gearbox shifts up and down, and backs up when you hold the brake. The grip helper
-  pulls away faster on ice. The brake helper lets you steer while braking hard. With all helpers on, full
-  gas and full steering never spin the car on snow or ice.
-- **Grip table**: the numbers of file 01, section 12.1, for each terrain material of file 04, section
-  5.8.
+  pulls away faster on ice. The brake helper lets you steer while braking hard. With all helpers on,
+  full gas and full steering never spin the car on snow or ice.
+- **Grip table**: the numbers of file 01, section 12.1, for each terrain material of file 04,
+  section 5.8.
 
 ## Trying it in Studio
 
@@ -96,7 +103,7 @@ TODO.
 ## Not in this pull request
 
 - Other players see your car move, but its wheels don't turn on their screens yet.
-- The server's check for flung or cheating cars (file 04, section 5.6) comes with the `authority-test`,
-  whose table has a line for it.
+- The server's check for flung or cheating cars (file 04, section 5.6) comes with the
+  `authority-test`, whose table has a line for it.
 - Lights, horn, sounds, damage, fuel, and the parts of the real car.
 - Tilt steering. File 01 has it as a setting.
