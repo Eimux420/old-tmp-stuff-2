@@ -40,8 +40,7 @@ export type ChassisRunner = typeof(setmetatable(
 		_Force: VectorForce,
 		_Torque: Torque,
 		_RayParams: RaycastParams,
-		-- Whether each step pushes the car once, instead of setting its forces
-		_HasImpulses: boolean,
+		_HasServerAuthority: boolean,
 		-- What each wheel's ray hit: a material's name, or "Air"
 		_Materials: { string },
 		_Surfaces: { GripCatalog.Surface? },
@@ -84,17 +83,14 @@ function Module.new(model: Model, vehicle: VehicleTypes.Vehicle): ChassisRunner
 
 	return setmetatable({
 		Contacts = contacts,
-		State = CarState.load(model) or VehicleSim.newState(vehicle),
+		State = VehicleSim.newState(vehicle),
 		_Model = model,
 		_Vehicle = vehicle,
 		_Block = block,
 		_Force = force,
 		_Torque = torque,
 		_RayParams = rayParams,
-		-- Server Authority compares every property digit by digit. The forces
-		-- of the server and of a device differ by a hair in each step, and that
-		-- made the device work out its last steps again 20 times a second.
-		_HasImpulses = workspace.AuthorityMode == Enum.AuthorityMode.Server,
+		_HasServerAuthority = workspace.AuthorityMode == Enum.AuthorityMode.Server,
 		_Materials = table.create(4, "Air"),
 		_Surfaces = {},
 		_Speed = 0,
@@ -133,16 +129,23 @@ local function castWheel(self: ChassisRunner, index: number, tyre: GripCatalog.T
 	self._Surfaces[index] = surface
 end
 
--- Puts the car back to first gear at idle, for somebody who sits down to drive.
-function Module.Reset(self: ChassisRunner)
-	self.State = VehicleSim.newState(self._Vehicle)
-	CarState.save(self._Model, self.State)
+-- With Server Authority the car itself carries what it remembers, so a car that
+-- was taken back in time goes on from there. Without it that would only send
+-- 400 attributes a second for each car to every player.
+local function keep(self: ChassisRunner, state: VehicleSim.State)
+	self.State = state
+	if self._HasServerAuthority then
+		CarState.save(self._Model, state)
+	end
 end
 
--- What the car remembers lives on the car, so a car that was taken back in time
--- goes on from there.
-local function getState(self: ChassisRunner): VehicleSim.State
-	return CarState.load(self._Model) or self.State
+local function recall(self: ChassisRunner): VehicleSim.State
+	return if self._HasServerAuthority then CarState.load(self._Model) or self.State else self.State
+end
+
+-- Puts the car back to first gear at idle, for somebody who sits down to drive.
+function Module.Reset(self: ChassisRunner)
+	keep(self, VehicleSim.newState(self._Vehicle))
 end
 
 local function step(
@@ -165,11 +168,14 @@ local function step(
 		AngularVelocity = block.AssemblyAngularVelocity,
 		Gravity = workspace.Gravity * METRES,
 	}, self.Contacts, dt)
-	self.State = state
-	CarState.save(self._Model, state)
+	keep(self, state)
 
 	local force, torque = output.Force / NEWTONS, output.Torque / NEWTON_METRES
-	if self._HasImpulses then
+	if self._HasServerAuthority then
+		-- It compares every property digit by digit, and the forces of the
+		-- server and of a device differ by a hair in each step. That made the
+		-- device work out its last steps again 20 times a second. A push leaves
+		-- no property behind.
 		-- The weight stays with the constant force. A push that carries it for
 		-- a whole step throws the car up first and lets it fall for the rest.
 		local mass = self._Vehicle.Definition.Mass / Units.KilogramsPerMassUnit
@@ -196,7 +202,7 @@ function Module.Step(
 	tyre: GripCatalog.Tyre,
 	dt: number
 )
-	step(self, getState(self), driver, tyre, dt)
+	step(self, recall(self), driver, tyre, dt)
 end
 
 --[[
@@ -204,7 +210,7 @@ end
 	its brakes on, follows its tow rope, or goes round by itself.
 ]]
 function Module.Hold(self: ChassisRunner, dt: number)
-	local before = getState(self)
+	local before = recall(self)
 	local driver = getUnmannedDriver(self._Model, self._Block, self._Vehicle, before.Assists.Gear)
 	step(self, before, driver, "Winter", dt)
 end
