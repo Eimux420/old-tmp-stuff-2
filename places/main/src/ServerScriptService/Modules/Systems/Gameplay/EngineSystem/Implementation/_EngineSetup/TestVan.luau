@@ -349,7 +349,8 @@ end
 local function buildSign(van: Model, at: CFrame)
 	local sign = newModel("Sign", van)
 	local wood: Look = { Color = WOOD, Material = Enum.Material.WoodPlanks, IsSolid = true }
-	-- Beside the way from the spawn, where it is behind the driver in both views.
+	-- Beside the way from the spawn, where it is behind the driver in both
+	-- views.
 	for _, x in { 7, 21 } do
 		block("Post", Vector3.new(0.4, 6, 0.4), at * CFrame.new(x, 3, 19.5), wood, sign)
 	end

@@ -166,6 +166,11 @@ local function chokeSlider(actions: Actions): Instance
 			AnchorPoint = Vector2.new(0, 1),
 			Position = UDim2.new(0, 0, 1, -8),
 			Size = UDim2.new(1, 0, 0, 24),
+			-- The narrow box on a phone has less room beside a key's name.
+			TextSize = function()
+				local isTight = Screen.isPhone() and not Screen.isTouch()
+				return if isTight then 13 else textSize(16)()
+			end,
 			Text = function()
 				local key = Screen.keyHint("C", "D-pad")
 				return if key == "" then "CHOKE" else `CHOKE [{key}]`
