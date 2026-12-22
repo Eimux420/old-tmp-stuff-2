@@ -11,6 +11,9 @@ type Session = SaveTypes.Session
 export type Setup = {
 	Store: SaveTypes.Store,
 	Schema: SaveTypes.Schema,
+	-- Runs right before every write, on the live save, to copy in what only the
+	-- world knows, such as where a car stands. It must not wait.
+	BeforeWrite: ((key: string, save: Save) -> ())?,
 	-- Another server has taken this save over, or this one is closing. What
 	-- happens to it from now on is not saved.
 	OnLost: ((key: string) -> ())?,
@@ -61,11 +64,17 @@ end
 
 -- What the store writes: a checked copy of the live save, or nil to keep the
 -- last good one.
-local function pack(key: string, entry: Entry): RawSave?
-	if entry.Save == nil then
+local function pack(self: SaveKeeper, key: string, entry: Entry): RawSave?
+	local save = entry.Save
+	if save == nil then
 		return nil
 	end
-	local isDone, packed, problem = pcall(SaveRules.pack, entry.Save)
+	local isDone, packed, problem = pcall(function(): (Save?, string?)
+		if self.Setup.BeforeWrite then
+			self.Setup.BeforeWrite(key, save)
+		end
+		return SaveRules.pack(save)
+	end)
 	-- An error is a mistake the rules have no words for.
 	entry.Problem = if isDone then problem else tostring(packed)
 	if entry.Problem then
@@ -107,7 +116,8 @@ local function lose(self: SaveKeeper, key: string, entry: Entry)
 	entry.IsLost = true
 	entry.Save = nil
 	if wasOpen and self.Setup.OnLost then
-		self.Setup.OnLost(key)
+		-- In a thread of its own: an error in it would stop the store halfway.
+		task.spawn(self.Setup.OnLost, key)
 	end
 end
 
@@ -143,7 +153,7 @@ function Module.Open(self: SaveKeeper, key: string): (Save?, string?)
 	self.Entries[key] = entry
 	local isClaimed, session, raw = pcall(self.Setup.Store.Claim, key, {
 		Pack = function()
-			return pack(key, entry)
+			return pack(self, key, entry)
 		end,
 		Lost = function()
 			lose(self, key, entry)
