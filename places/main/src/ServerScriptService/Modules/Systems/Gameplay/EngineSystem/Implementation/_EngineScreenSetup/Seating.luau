@@ -3,12 +3,11 @@
 const GuiService = game:GetService("GuiService")
 const Players = game:GetService("Players")
 const StarterGui = game:GetService("StarterGui")
-const StarterPlayer = game:GetService("StarterPlayer")
 
 -- Where the driver first looks: ahead, and down at the dials.
 const LOOK_DOWN = math.rad(-14)
 const THIRD_PERSON_ZOOM = 13
--- The camera script takes over a new zoom limit within a few frames.
+-- The camera script takes over new zoom limits within a few frames.
 const ZOOM_SECONDS = 0.2
 -- Beside the driver's door, on the ground.
 const GET_OUT_AT = CFrame.new(-4.2, 1, 0)
@@ -16,7 +15,8 @@ const GET_OUT_AT = CFrame.new(-4.2, 1, 0)
 type Sitting = {
 	Humanoid: Humanoid,
 	Seat: Seat,
-	-- How far away the camera was before the driver sat down.
+	-- The view the driver walked up with, and how far away the camera was.
+	CameraMode: Enum.CameraMode,
 	Zoom: number,
 	WasChatOpen: boolean,
 }
@@ -30,6 +30,8 @@ local Module = {}
 
 local sitting: Sitting? = nil
 local isFirstPerson = true
+-- The player's own limits, while a zoom holds the camera at one distance.
+local ownLimits: NumberRange? = nil
 
 -- An open chat window lies over "Get out" and takes its clicks. Both calls
 -- fail while Roblox still loads the chat.
@@ -46,13 +48,28 @@ local function setChatOpen(isOpen: boolean)
 	end)
 end
 
--- The only way to move Roblox's own camera nearer or further is its limit.
-local function zoomTo(distance: number)
+local function endZoom()
+	local own = ownLimits
+	if own == nil then
+		return
+	end
+	ownLimits = nil
 	local player = Players.LocalPlayer
-	player.CameraMinZoomDistance = math.clamp(distance, 0.5, player.CameraMaxZoomDistance)
-	task.delay(ZOOM_SECONDS, function()
-		player.CameraMinZoomDistance = StarterPlayer.CameraMinZoomDistance
-	end)
+	player.CameraMinZoomDistance = own.Min
+	player.CameraMaxZoomDistance = own.Max
+end
+
+-- Only its limits move Roblox's own camera nearer or further. The player gets
+-- their own limits back, because the view on foot may have set them.
+local function zoomTo(distance: number)
+	endZoom()
+	local player = Players.LocalPlayer
+	local own = NumberRange.new(player.CameraMinZoomDistance, player.CameraMaxZoomDistance)
+	ownLimits = own
+	local zoom = math.clamp(distance, own.Min, own.Max)
+	player.CameraMinZoomDistance = zoom
+	player.CameraMaxZoomDistance = zoom
+	task.delay(ZOOM_SECONDS, endZoom)
 end
 
 local function look(seat: Seat)
@@ -83,6 +100,7 @@ function Module.sit(seat: Seat)
 	sitting = {
 		Humanoid = humanoid,
 		Seat = seat,
+		CameraMode = Players.LocalPlayer.CameraMode,
 		Zoom = (camera.CFrame.Position - camera.Focus.Position).Magnitude,
 		WasChatOpen = isChatOpen(),
 	}
@@ -106,8 +124,10 @@ function Module.leave()
 	if old.WasChatOpen then
 		setChatOpen(true)
 	end
-	Players.LocalPlayer.CameraMode = StarterPlayer.CameraMode
-	zoomTo(old.Zoom)
+	Players.LocalPlayer.CameraMode = old.CameraMode
+	if old.CameraMode == Enum.CameraMode.Classic then
+		zoomTo(old.Zoom)
+	end
 
 	local humanoid = old.Humanoid
 	local character = humanoid.Parent

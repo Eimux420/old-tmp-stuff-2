@@ -106,6 +106,7 @@ The design files leave these open, or the first try felt wrong.
 | The second try of the first cold start needs 1.5 seconds, and the engine it starts can't stall from too little choke | The third try can catch with the choke right in, and a promised start that dies at once is worse than none |
 | The van's keys stay on while the engine runs, and take W, A and Space away from walking | The choke still needs a hand while the engine warms up, and A or Space would throw you out of the seat. File 04, section 10.1, turns them off there |
 | Roblox's chat window closes when you sit down, and opens again when you get out | On a computer it lies over "Get out" and takes its clicks. The / key still opens it, and typing there doesn't touch the van |
+| When you get out, you have the view you walked up with: first person or from behind, and as near as it was | The bolt test locks first person on foot, and the van must not undo that |
 | The server keeps the exact numbers in a table and puts rounded ones on the van | Fewer messages. If the `authority-test` picks Server Authority, the exact ones have to move onto the van too |
 
 Left out, because this van has no parts to wear out yet: battery condition, spark plugs, timing,
@@ -184,7 +185,10 @@ A script can't set these three, so they can differ in Cold Start Staging:
 - `TextChatService.ChatVersion`: which chat Roblox shows.
 - `MaterialService.Use2022Materials`: whether snow, metal and wood have Roblox's new or old look.
 
-Not tried: Cold Start Staging itself, and two players at once.
+The main chat also played it in the developer's own place, joined with the bolt test and the driving
+test. The choke, a start, the gas and both views work there.
+
+Not tried: two players at once.
 
 ## Still needs a real phone
 
