@@ -112,6 +112,8 @@ having two servers write one save.
 | The first part with an id stays, the second goes | Two parts with one id come from a copy, and the list keeps its order |
 | A bad save is skipped, and nothing is repaired by itself while playing | A repair would hide the mistake, and it could be the wrong one |
 | An error inside the check also counts as a bad save | The check can't have words for every mistake |
+| A field the rules don't know is saved as it is | Refusing it would stop the whole save, and one forgotten rule could cost a player an evening |
+| An opening gives up after two minutes | ProfileStore tries that long by itself, and taking over from a crashed server needs 45 seconds of it |
 | The keys in a save are short words such as `farms` and `cash`, and one or two letters in the records | There is one `cash`, and hundreds of records |
 | The time when `te` was set is called `tet` and comes from `os.time()` | It is the same clock on every server. It went into the shared data with https://github.com/Eimux420/cold-start/pull/13 |
 
@@ -145,6 +147,7 @@ copy in what only the world knows, such as where the cars stand (file 04, sectio
 - Each older schema, a newer one, a broken schema number, a missing step, a step that breaks.
 - Eight kinds of broken text in the store, a store that is down, and an original that can't be put away.
 - Two servers: taking over, a crash, a last write that is stuck, and the quick rejoin.
+- A player who leaves while their save is still opening.
 - The board: 20 rounds of save, mix up and load without it, and once that it gets built with its 55
   tiles and three buttons.
 
@@ -175,8 +178,12 @@ What I changed after seeing it:
 - The tiles say "Lost, 73.85%". "73.85% lost" sounded as if most of the part was gone.
 
 After these changes I did SAVE, MIX UP and LOAD again. The other rows of the table are from before them.
+Later that evening a review changed the rules and `SaveKeeper` once more. Since then only the specs have
+run, in Roblox's own engine. They also do 20 rounds of the board's three buttons.
 
 ![The board on a simulated Galaxy A06, seen from where you press](save-test-phone.jpg)
+
+The picture is from before the tiles got their new words.
 
 Not tried: two players at the board together, and a real data store.
 
