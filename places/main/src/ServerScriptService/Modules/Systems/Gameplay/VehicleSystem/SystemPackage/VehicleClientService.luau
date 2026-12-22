@@ -4,6 +4,7 @@ const GuiService = game:GetService("GuiService")
 const Players = game:GetService("Players")
 const ProximityPromptService = game:GetService("ProximityPromptService")
 const RunService = game:GetService("RunService")
+const StarterGui = game:GetService("StarterGui")
 
 const Vide = require("@game/ReplicatedStorage/Packages/vide")
 
@@ -64,6 +65,7 @@ type Drive = {
 	StopMeter: StopMeter.State,
 	UprightAt: number,
 	HadTouchControls: boolean,
+	HadChat: boolean,
 }
 
 --[[
@@ -102,6 +104,17 @@ function Module:SetRoadFinder(finder: (position: Vector3) -> Vector3?)
 	findRoad = finder
 end
 
+-- The chat window lies over the driving screen and takes its clicks. Answers
+-- whether it was open. Both calls fail in a game without Roblox's chat.
+local function closeChat(): boolean
+	local isAnswered, wasOpen = pcall(function(): boolean
+		local isOpen = StarterGui:GetCore("ChatActive")
+		StarterGui:SetCore("ChatActive", false)
+		return isOpen
+	end)
+	return isAnswered and wasOpen
+end
+
 local function stopDriving()
 	local ended = drive
 	if not ended then
@@ -114,6 +127,9 @@ local function stopDriving()
 	ended.Camera:Destroy()
 	ended.Humanoid:SetStateEnabled(Enum.HumanoidStateType.Jumping, true)
 	GuiService.TouchControlsEnabled = ended.HadTouchControls
+	if ended.HadChat then
+		StarterGui:SetCore("ChatActive", true)
+	end
 end
 
 local function startDriving(model: Model, vehicle: VehicleTypes.Vehicle, humanoid: Humanoid)
@@ -130,6 +146,7 @@ local function startDriving(model: Model, vehicle: VehicleTypes.Vehicle, humanoi
 		StopMeter = StopMeter.newState(),
 		UprightAt = 0,
 		HadTouchControls = GuiService.TouchControlsEnabled,
+		HadChat = closeChat(),
 	}
 	-- A jump throws a seated player out of the seat.
 	humanoid:SetStateEnabled(Enum.HumanoidStateType.Jumping, false)
