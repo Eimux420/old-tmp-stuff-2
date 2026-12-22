@@ -130,10 +130,12 @@ describe("FakeCloud", function()
 		expect(claim(otherServer, 0).Raw).toEqual({ cash = 300 })
 	end)
 
-	it("gives nothing to a player who has left", function()
-		expect(claim(server, 300, true).Session).toBeNil()
+	it("gives nothing to a player who has left, and leaves the save where it is", function()
+		local first = claim(otherServer, 300)
 
-		expect(cloud.Holds[KEY]).toBeNil()
+		expect(claim(server, 0, true).Session).toBeNil()
+
+		expect(first.IsLost).toBe(false)
 	end)
 
 	it("tries a last write again until it is through", function()
