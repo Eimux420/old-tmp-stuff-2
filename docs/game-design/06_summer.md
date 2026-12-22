@@ -776,7 +776,7 @@ Can a server with 8 players turn the year, on the cheap phone, without anyone lo
 
 The test map has a button that turns the year. A list passes when all its lines are true after 6 turns in a row.
 
-**The PC list: 8 players in a Studio test server.** It can be judged as soon as the test is built.
+**The PC list: 8 players in a Studio test server.** It can be judged as soon as the test is built. If the PC cannot hold 8 player windows, 4 of the players are robots (13.4).
 
 | # | Passes when | How it is measured |
 |---|---|---|
@@ -816,15 +816,15 @@ You can do both parts alone, and part 1 needs only your PC. One run takes about 
 
 Part 1, on your PC (the PC list):
 
-1. Close other programs and every Studio window you do not need. The test opens nine more, one for each player and one for the server, and they need a lot of memory.
+1. Close other programs and every other Studio window. The test opens one more window for each player and one for the server, and they need a lot of memory.
 2. Open the test place in Studio and connect Rojo, as the pull request says.
-3. In the bar at the top of Studio, open the list of test modes and choose "Server & Clients". Set 8 clients and press Play (or F7).
+3. In the bar at the top of Studio, open the list of test modes and choose "Server & Clients". Set the number of clients that the pull request names, 8 or 4, and press Play (or F7).
 4. Press "Start season test" in the server window. All the players walk, swim and drive by themselves. Twice a player leaves and a new one joins, so a window closes and another one opens. The test does that itself (line 3).
 5. Read the panel at the end. Lines 1 to 5 are green or red.
 6. Press "End Session" in any of the windows. That closes them all.
 7. Press F5 to play alone. Press "Turn the year", walk and drive in both seasons, and decide line 6.
 
-Nine windows may be too many for your PC. It has 31 GB of memory, and one Studio window took 4 to 5 GB of it on 22 December 2026. If it gets very slow or Studio crashes, stop and set 4 clients in step 3. The test then puts 4 robot players in the empty places, so the server still turns the year for 8, and line 1 counts the 4 real ones. The coder tries this first and tells you which number to set.
+8 clients will probably not fit on your PC, which has 31 GB of memory. On 22 December 2026 a test with two players took 2.4 to 2.8 GB for each of its three windows, and your own Studio window takes 4 to 5 GB. With 8 clients that makes 26 to 30 GB, and more on a bigger map. So the coder tries 2, then 4, then 8, looks at the free memory each time, and writes the number in the pull request. With 4 clients the test puts robot players in the 4 empty places, so the server still turns the year for 8, and line 1 counts the 4 real ones. If Studio still gets very slow, press "End Session" and tell the chat.
 
 Part 2, on the cheap phone, in the online test place (the phone list):
 
@@ -849,7 +849,7 @@ A full server with 8 real people comes later: from Phase 2 on, the Team Test at 
 
 - Does `SetMaterialSlot` called on one client change only that client, and does a player who joins later need it again? If a client cannot do it, the server restyles the slots for everybody.
 - What does `RaycastResult.Material` return on a custom slot, before and after it is restyled? If it cannot tell two slots apart, `Terrain:ReadVoxelChannels` gives the slot's number at any spot.
-- Does Studio let a new player join after one has left? The test does it by script with `StudioTestService`: `LeaveTest` on a client lets that player go, and `AddPlayers(1)` on the server brings a new one. The docs allow up to 8 simulated players in one test, and do not say if a player who has left still counts. If it does, the test starts with two players fewer, and those two join during and after the first turn.
+- Does Studio let a new player join after one has left? The test does it by script with `StudioTestService`: `LeaveTest` on a client lets that player go, and `AddPlayers(1)` on the server brings a new one. The docs allow up to 8 simulated players in one test, and do not say if a player who has left still counts. If it does, a test with 8 clients starts with two players fewer, and those two join during and after the first turn.
 - Do grass blades show on a custom slot that is made from Grass?
 - Can `Lighting.ClockTime` and `GeographicLatitude` keep the sun low over the trees from 23:00 to 03:00, without moonlight or stars? If they cannot, the sun stands still at its 23:00 place and moves to the morning side at 03:00, hidden by the mist.
 - Do SLIM models keep their light version after `PivotTo` moves them away and back? And when they leave the world?
