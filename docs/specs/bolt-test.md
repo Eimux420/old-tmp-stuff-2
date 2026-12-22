@@ -1,0 +1,252 @@
+# Bolt test
+
+Phase 0, order 2 (`docs/game-design/05_ai_team_workflow.md`, section 8). Branch `bolt-test`. A small
+playable test that asks one question: can you fit one part and tighten its bolts by touch in Work
+mode, and is it fun?
+
+West of the spawn stands a car on blocks without its front wheels, and a bench with loose parts. You
+pick up a wheel, carry it to the car and fit it on the green ghost. Work mode opens, and you hold a
+ring for each bolt until it is green.
+
+The car, the wheel and the front corner are stand-ins made of plain parts. They have the sizes and
+the points of the model maker's models (`Mount`, `Bolt1` to `Bolt4`), so the real ones can take
+their place later.
+
+## The answer
+
+Yes, it works by touch. On the smallest phone in Studio's simulator, a Samsung Galaxy A06, one thumb
+is enough for the whole job: pick up, fit, tighten, loosen, take off. Every ring is 54 pixels wide
+there and no two rings overlap. Whether it is fun is for you to say. I can measure it and look at
+it, but I can't feel or hear it.
+
+What works well:
+
+- The ring jumps up from under your thumb and grows, so you see its eight pieces fill one by one.
+- Nothing is lost when you let go. A short tap gives one click, and the bolt stays where it is.
+- You notice a better tool at once. The four bolts of a wheel take 9.6 seconds with the wrench, 5.6
+  with the socket set and 3.2 with the ratchet.
+- After three wheels, one press tightens all four bolts of the next one.
+
+What works less well:
+
+- Holding is mostly waiting. A front corner has five bolts, so with the wrench you hold for 12
+  seconds and do nothing else. That is fine for one part, but the whole car has 200 bolts, and they
+  take 8 minutes.
+- Taking a wheel off is four bolts by hand every time. The plan has Tighten all, but no Loosen all.
+- The four bolts of a wheel sit so close together that their rings stand beside them. A thin line
+  leads from each ring to its bolt.
+
+What I would change:
+
+1. Add Loosen all, with the same rule as Tighten all: after 3 fits.
+2. Let players get the socket set early. The wrench is right for the first few parts and slow for a
+   whole car.
+3. If holding feels dull to you with the ratchet too, let quick taps in the rhythm of the clicks go
+   a little faster than holding. Then your hands have something to do, and holding still works for
+   everyone else.
+
+## What you can do
+
+| What | Phone | Mouse and keyboard | Gamepad |
+|---|---|---|---|
+| Pick up, fit, work on a part | Tap its button | E, or click its button | X |
+| Drop | Drop button | Q | B |
+| First or third person | View button | V | D-pad up |
+| Tighten a bolt | Hold its ring | Hold the left mouse button on the ring, or scroll up | Hold RT |
+| Loosen a bolt | Switch to Loosen, hold the ring | Hold the right mouse button, or scroll down | Hold LT |
+| Tighten all, after 3 fits | Hold the button for 1 second | Hold F | Hold Y |
+| Undo, for 10 seconds after fitting | Undo button | Z | Tap Y |
+| Lift off, when all bolts are loose | Lift off button | E | X |
+| Look around in Work mode | Drag, pinch to zoom | A, D, W, S, or drag | Right stick, RB and LB |
+| Change the tool | Tap it | 1, 2, 3 | Press the right stick |
+| Leave Work mode | Back button | Q or Backspace | B |
+
+## How it is built
+
+Everything is in `Modules/Systems/Gameplay/PartSystem`, and the bolt rules are in
+`Modules/Shared/Sim/Bolting.luau`.
+
+- **The server decides.** `PartServerService` holds every part's record, who carries it, what is in
+  each slot and how far each bolt is. It checks the distance, the tool, the part and the slot for
+  every request, and drops a request that is not possible.
+- **The server times every bolt.** `Bolt` sends `tighten`, `loosen`, or `stop1` to `stop8`, which
+  says after how many steps the player let go. A stop can only end a turn earlier, so a changed
+  client can't make a bolt faster. The server also stops a turn by itself: at the end of the bolt,
+  when the player walks away, or when they leave.
+- **The client shows a turn at once.** It runs the same rules, so the ring, the click and the tool
+  don't wait for the server. The server's answer wins in the end.
+- **What clients see is on the parts.** Each part has the attributes `At` (where it is), `Bolts`
+  (one digit from 0 to 8 for each bolt) and `Turn1`, `Turn2`, ... (whose hands are on that bolt).
+- **No bolt is an instance.** A ring is drawn over the bolt's point, as file 01, section 5.2 says.
+- `Implementation/_BoltTest` builds the car, the bench and the signs. Take that folder out and the
+  rest still works.
+
+## What I picked, and why
+
+The design files leave these open, or the test needs something else than the game.
+
+### Different from the design files
+
+| Choice | Why |
+|---|---|
+| Q or Backspace leaves Work mode, not Esc | Roblox keeps Esc for its own menu, and a game can't take it |
+| Buttons in Work mode are 124 by 48 pixels. File 04, section 10.3 says no button is smaller than Roblox's jump button, which is 70 by 70 | Four of them stand above each other at each side, and a small phone has 280 pixels for that. At 70 pixels each they don't fit. 48 is what a finger needs |
+| Tighten all works after 3 fits | File 04, section 7.3 says after Know-how 3. File 01, section 5.4 says Know-how 2, which is 3 fits, and has the whole table |
+| Every fit counts for Know-how | File 01, section 5.4 counts the same part once per in-game hour. Here you would wait an hour to try Tighten all |
+| Three tools to switch between in Work mode | In the game you buy them, and the fastest is used by itself. Here you compare 2.4, 1.4 and 0.8 seconds with one tap |
+| On a gamepad, tapping Y is Undo and holding it is Tighten all | File 01 gives Y to Tighten all and names no button for Undo |
+| Lift off is one button, without tapping the part first | One spot of the car has one part on top, so there is nothing to choose |
+| A part under another one shows as a line of text at the top, not as a lock on each bolt | The wheel hides the bolts behind it, so there is no place for the locks |
+| Owner's switches for loosening and lifting off are not in it | This test has no farms and no owners |
+
+### Left open by the design files
+
+| Question | Choice | Why |
+|---|---|---|
+| Which part comes first? | A wheel, then the front corner under it | Everyone knows what to do with a wheel. Its four nuts are only 0.28 studs apart, which is the hardest case for the rings |
+| What happens when you let go halfway? | Steps that are done stay, and the step that has begun still finishes | A short tap always gives one click, and no work is lost |
+| What is a carried part's `at` in the record? | `hands:` and the player's user id | File 04 has no word for it yet. It is never saved like this: a part goes back to `world` when its player leaves |
+| May you tighten a part that has another one on it? | Yes, but not loosen it | Nothing goes wrong when it gets tighter. If it could get loose, the wheel would sit on nothing |
+| Which car does `FitPart` mean? | The nearest one with that slot | The remote names no car, and two cars can stand side by side |
+| How does Undo work? | The player who fitted the part can take it back for 10 seconds, bolted or not. The server allows 11, for a slow connection | A wrong part costs one tap |
+| Lift off or Undo? | Undo while its 10 seconds run, then Lift off | Both would do the same thing, and a small phone has no room for both |
+| Which way does the switch on a phone stand? | On Loosen when the part is tight, else on Tighten | It is what you came to do |
+| Where does the ring go under a thumb? | It hops out from under it, up or to the side, and grows | The thumb would cover the steps you want to see. The tool's handle shows them too |
+| Which thing gets the button when two are near? | The one you look at | Two wheels lie side by side on the bench |
+| What if a part falls off the world? | It comes back to where it started, also when it falls with the player | File 01, section 5.7: parts are never lost |
+
+First person is the view when you start, and third person is one press away, as you decided. The
+switch is part of this test, because the other two tests only have their view from the seat.
+
+A press that can't work always says why: "That bolt is tight", "Someone else has that bolt", "Comes
+after 3 fits of this part". Players who asked their device for less motion get no hop, no pulse and
+no flying camera.
+
+## What the specs check
+
+82 tests in 5 files, next to the ones that were there.
+
+| File | What it checks |
+|---|---|
+| `Bolting` | The eight steps and their times, loosening, letting go early or late, two bolts waiting in line, and the words Resting, Loose, Snug and Tight |
+| `FitRules` | Which answer a part gets at a spot, what sits on top of what, and the bolt sizes |
+| `RingLayout` | Rings never overlap, also for the four bolts of a wheel and the eight of a cylinder head, and they stay on the screen |
+| `PartSharedService` | How a place on the car and a stop are written and read back |
+| `PartServerService` | Picking up, dropping, fitting, bolting, taking off, Undo, Know-how and two players at one part. Also what the server turns down: too far away, a dead player, someone else's bolt, a part under another one, a stop that claims too much |
+
+I tried each rule the other way round once, to see that a test notices it. Falling parts, the look
+of the screen and a real second player can't be tested like this, so I played those.
+
+## What I tried in Studio
+
+| Screen | What |
+|---|---|
+| PC, mouse and keyboard | Everything in the table above, in windows from 1365 by 768 down to 489 by 504 pixels |
+| Samsung Galaxy A06, by touch | The whole job with both kinds of part, Undo, Tighten all, dragging, pinching, and two thumbs at once |
+| iPhone 7 and iPad | Carrying and Work mode fit on the screen |
+| Gamepad | Every button's action on the simulator's Xbox screen, set off by a script. I have no real controller |
+| Two players at one car | Only in the specs so far, with two stand-ins for players |
+
+I play in an empty Baseplate that Rojo keeps up to date with this branch. The file `game` in the
+steps below is built from the same files, but I did not open it myself. A script checked that it
+holds the ground, the spawn and all the code.
+
+## Trying it in Studio
+
+### On your PC
+
+1. Open the folders `Desktop`, `roblox games`, `my roblox car` and `cold-start-bolt-test`.
+   Double-click the file `game`. Roblox Studio opens it.
+2. Press F5. You stand on grey ground. Shift + F5 stops the game again.
+3. Walk with W, A, S and D and look around with the mouse. Go left past the sign BOLT TEST, to the
+   orange car.
+4. Look at a wheel on the bench and press E. Now you carry it.
+5. Carry it to the front of the car. A green wheel shows where it goes. Press E.
+6. The camera moves close. Hold the left mouse button on a ring until all its pieces are green. Do
+   all four.
+7. Press 3 for the ratchet. Hold the right mouse button on a ring to loosen that bolt, then tighten
+   it again. Do the same with 1 (wrench) and 2 (socket set), and feel the difference.
+8. Press Q to step back. On the other side of the car the front corner goes on first, and then the
+   second wheel. Bring the wheel first and its shape is orange.
+9. Take a wheel off again: loosen its four bolts and press E for Lift off. In the first 10 seconds
+   after you fit a part there is a red Undo button too. Z puts the part back in your hands.
+10. Fit a wheel and make it tight three times in all. From then on, hold F for one second and all
+    four bolts turn by themselves.
+11. Press V to see yourself from behind.
+
+### As a phone
+
+1. Press Shift + F5 if the game still runs.
+2. Click **Phone** in the bar above the 3D view. Click the name of the phone next to it and choose
+   **Samsung Galaxy A06** under **Entry level**.
+3. Press F5. The mouse is your thumb now. Drag in the left half of the screen to walk and in the
+   right half to look around.
+4. Tap **Pick up wheel**, walk to the car, and tap **Fit wheel**.
+5. Press on a ring and hold it. It jumps up, so your thumb doesn't hide it.
+6. Tap **Loosen** at the left and hold a ring to turn the other way.
+7. Hold Alt and drag to pinch, which moves the camera nearer or farther.
+8. To get your normal screen back, click **Desktop**, then **Current device**.
+
+If there is no such bar, click **File**, **Beta Features**, tick **New Device Simulator**, and start
+Studio again.
+
+### What I would like to hear
+
+- Is holding a bolt fun, fine or dull? Is that different with the ratchet?
+- Could you always see which ring belongs to which bolt?
+- As a phone, did you hit the ring you wanted?
+
+## Still needs a real phone
+
+The simulator shows the size of the screen and takes touches. It does not show these:
+
+- How much memory the test takes on a cheap phone, and whether it runs smoothly.
+- The light buzz with each click.
+- Real thumbs. Are 54 pixels enough, and does the ring jump far enough?
+- The clicks through a phone's small speaker.
+
+## Sounds
+
+All are free recordings by ProSoundEffects from the Creator Store. The game plays a short piece of
+each. I chose them by their names and their sound waves, so please listen to them once.
+
+| When | Recording | Asset id |
+|---|---|---|
+| Each step of a bolt | Ratchet Wrench Gear Winding 3, three single clicks | 9118047781 |
+| A bolt is tight | Locking Wrench 7 | 9116321026 |
+| The whole part is tight | Synth Sparkle Tone High Pitch Bell Tone Ding 1 | 9126073318 |
+| A part goes on | Metal Impacts Hard Clanking Hits 12 | 9116711303 |
+| Something can't be done | Chair Drop 2 | 9113767320 |
+| You pick a part up | Metal Hatch 6 | 9116643017 |
+| You put a part down | Chair Drop 2 | 9113767320 |
+
+## For you to decide later
+
+| Question | What I would do |
+|---|---|
+| Should there be a Loosen all too? | Yes, after 3 fits, like Tighten all |
+| Should taps in the rhythm of the clicks be faster than holding? | Only if holding feels dull to you. Play it first |
+| Should Work mode show buttons as big as Roblox's jump button? | No. Then a small phone has no room for the four at the right |
+
+## Worth knowing for the real one
+
+- A loose part has to belong to the server from the start (`SetNetworkOwner(nil)`). Roblox gives it
+  to the nearest player otherwise, and its first drop hangs in the air for seconds.
+- A part that is put down without any speed can stay asleep in the air. A push of 1 stud a second
+  wakes it.
+- Work mode switches Roblox's own thumbstick and camera off, and puts them back when you leave.
+- `Net` lets 10 `Bolt` messages a second through. The server stops a turn by itself as well, so a
+  message that gets lost never leaves a bolt turning.
+
+## Not in this pull request
+
+- The other areas of Work mode (engine bay, underside, interior and so on) and the wrench marker
+  over each. A button on the part opens Work mode here.
+- Tapping the ghost or the part itself. You tap its button.
+- Halvor's note card for a part you never fitted, and a part's tag.
+- The torch helper, the "Need part" ping, and the switch that says who may take parts off.
+- What cold, gloves and tiredness do to the time for a bolt.
+- Parts that take two hands or two players, saving, and the Lost and Found crate.
+- A setting that turns holding into one tap to start and one to stop (file 04, section 10.3).
+- Bigger buttons on a TV. They are small there now.
+- A test with less motion switched on. A script can't switch that setting, so I only read the code.
