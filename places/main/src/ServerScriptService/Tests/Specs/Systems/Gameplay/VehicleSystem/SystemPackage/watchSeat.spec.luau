@@ -96,7 +96,16 @@ describe("watchSeat", function()
 		expect(told).toEqual({ seat, otherSeat, "none" } :: { any })
 	end)
 
-	it("tells nil once for somebody who got up while SeatPart stays", function()
+	it("tells nil for somebody who got up while SeatPart stays", function()
+		watch()
+		change(seat)
+
+		sit(false, nil)
+
+		expect(told).toEqual({ seat, "none" } :: { any })
+	end)
+
+	it("tells that only once when SeatPart follows later", function()
 		watch()
 		change(seat)
 
@@ -104,6 +113,16 @@ describe("watchSeat", function()
 		change(nil)
 
 		expect(told).toEqual({ seat, "none" } :: { any })
+	end)
+
+	it("tells nothing when SeatPart names a seat that nobody sits in", function()
+		watch()
+
+		humanoid.SeatPart = seat
+		seatPartChanged:Fire()
+		task.wait()
+
+		expect(told).toEqual({})
 	end)
 
 	it("tells the same seat again when SeatPart stayed in between", function()
@@ -123,6 +142,7 @@ describe("watchSeat", function()
 		-- The events come late, when the humanoid sits in the next seat already.
 		humanoid.SeatPart = otherSeat
 		seated:Fire(false, nil)
+		seatPartChanged:Fire()
 		seated:Fire(true, otherSeat)
 		task.wait()
 
