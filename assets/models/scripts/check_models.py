@@ -37,6 +37,8 @@ APART = 0.015
 # The gap between a door or the bonnet and the body around it, and how far its edge may stick out or
 # lie too deep. A few corners may be wider.
 GAP, LEVEL = (0.015, 0.075), 0.06
+# How far a part may be from the car. The test car has no hubs, so its wheels are 0.26 studs away.
+IN_THE_AIR = 0.3
 # A player sees a bolt if at least this part of all views from above and from the side is free.
 FREE_VIEWS = 0.10
 # Two bolts of a part are at least this far apart, or a player can't tell which one the spanner is on.
@@ -297,7 +299,7 @@ def check(name, wanted, folder, sheet_size, points):
     nearest = {n: skin.find_nearest(Vector(p["at"])) for n, p in bolts.items()}
     away = max((spot[3] for spot in nearest.values()), default=0)
     say("every bolt point lies on the part", away <= SAME_PLACE, f"{away:.3f}")
-    turned = [n for n, spot in nearest.items() if spot[1].dot(Vector(bolts[n]["out"])) < 0.99]
+    turned = [n for n, spot in nearest.items() if (spot[1] - Vector(bolts[n]["out"])).length > 0.14]
     say("every bolt points straight out of the part", not turned, turned or "")
     spots = [Vector(p["at"]) for p in bolts.values()]
     close = min(((a - b).length for i, a in enumerate(spots) for b in spots[i + 1 :]), default=BOLTS_APART)
@@ -420,6 +422,10 @@ def check_fit(slots, most, parts, points, car, body):
     listed = list(closed)
     hits = [f"{a} in {b}" for i, a in enumerate(listed) for b in listed[i + 1 :] if closed[a].overlap(closed[b])]
     say("no part sticks in another one", not hits, hits or "")
+    far = {n: min(two.find_nearest(fitted(s) @ p)[3] for p in parts[s["model"]].points() for two in car.values())
+           for n, s in slots.items()}
+    loose = [n for n, gap in far.items() if gap > IN_THE_AIR]
+    say("no part hangs in the air", not loose, loose or f"{max(far.values()):.3f}")
 
     for name, slot in slots.items():
         if "opens" not in slot:
@@ -438,7 +444,7 @@ def check_fit(slots, most, parts, points, car, body):
         wide, out = sorted(w for w, _ in edge), sorted(o for _, o in edge)
         few = len(edge) // 20
         say(f"an even gap around {name}",
-            len(edge) >= 80 and GAP[0] <= wide[few] and wide[-1 - few] <= GAP[1],
+            len(edge) == 96 and GAP[0] <= wide[few] and wide[-1 - few] <= GAP[1],
             f"{wide[few]:.3f} to {wide[-1 - few]:.3f}, at {len(edge)} places" if edge else "no edge found")
         say(f"{name} is level with the body", edge and -LEVEL <= out[0] and out[-1] <= LEVEL,
             f"{out[0]:.3f} to {out[-1]:.3f}" if edge else "no edge found")
@@ -466,7 +472,7 @@ def check_list(wanted, points, folder):
 
     models, slots = wanted["models"], wanted["slots"]
     files = {name[:-4] for name in os.listdir(folder) if name.endswith(".glb")}
-    other = sorted(files ^ set(models))
+    other = sorted((files ^ set(models)) | (set(points["models"]) ^ set(models)))
     say("the list has the same models as the folder", not other, other or "")
     wrong = [n for n, s in slots.items() if points["slots"].get(n) != {"at": s["at"], "turn": s["turn"]}]
     say("points.json has the slots of the list", not wrong and len(points["slots"]) == len(slots), wrong or "")
@@ -499,11 +505,12 @@ def is_painted(picture, room, see_through):
     pixels = np.empty((0, 0, 4)) if picture is None else picture[y : y + high, x : x + wide]
     if pixels.shape[:2] != (high, wide) or pixels[..., :3].std(axis=(0, 1)).max() < 0.02:
         return False
-    return not see_through or pixels[..., 3].min() < 0.5
+    return not see_through or pixels[..., 3].min() < 0.5 < pixels[..., 3].max()
 
 
 def check_all(folder):
     """Every question about every file: a list of titles, each with its lines."""
+    folder = os.path.abspath(folder)
     with open(os.path.join(HERE, "wanted.json"), encoding="utf-8") as file:
         wanted = json.load(file)
     with open(os.path.join(folder, "points.json"), encoding="utf-8") as file:

@@ -33,7 +33,7 @@ HINGES, BOLT_X, BOLT_STEP = (1.40, 2.60), -2.555, 0.085
 PLEATS, PLEAT, SEAM = (1.80, 2.50), 0.188, 2.80
 OPENER = (2.69, -0.28)
 # Where rust eats the lower edge: place along the car, height, half its length.
-RUSTY = ((-1.72, 0.16, 0.24), (0.42, 0.07, 0.30), (1.86, 0.17, 0.20))
+RUSTY = ((-1.72, 0.16, 0.24), (0.42, 0.12, 0.30), (1.86, 0.17, 0.20))
 
 
 def front(y):
@@ -273,7 +273,7 @@ def rounded(a, b, wide, high, r):
 
 def flaked(coat, some, amount):
     """Rust where `amount` is above 0, with the pale rim of the paint that came off around it."""
-    coat.add(rgb("#F6DEC6"), 0.6 * smooth(-0.040, -0.012, amount))
+    coat.add(rgb("#F6DEC6"), 0.6 * smooth(-0.026, -0.012, amount))
     coat.add(rgb("#8A4B24"), 0.92 * smooth(-0.012, 0.0, amount))
     return rust_on(coat, some, 0.75 * smooth(0.0, 0.03, amount) * smooth(0.25, 0.6, clouds(some.place, 0.09, 24)))
 

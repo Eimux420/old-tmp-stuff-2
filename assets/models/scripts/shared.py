@@ -320,7 +320,7 @@ class Plan:
                 break
             density *= 0.985
             assert density > 1, f"a room of {room[2]} x {room[3]} pixels is too small for {len(low)} charts"
-        self.density, self.spots, self.wanted = density, spots, wanted
+        self.density, self.spots = density, spots
 
     def pixel(self, chart, spot):
         """The place of a corner on the sheet, in pixels from its top left."""

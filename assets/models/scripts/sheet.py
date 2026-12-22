@@ -47,7 +47,8 @@ def all_parts(single):
         spots = json.load(file)
     pen = ImageDraw.Draw(picture)
     for name, (x, y) in spots.items():
-        words(pen, (x, y - 44), NAMES.get(name, "Player, 5 studs high").split(",")[0], 27, middle=True)
+        label = "Player, 5 studs high" if name == "player" else NAMES[name].split(",")[0]
+        words(pen, (x, y - 44), label, 27, middle=True)
     return picture
 
 
@@ -58,7 +59,8 @@ def on_the_car(single):
     wide, high = big[0].size
     little = (wide - EDGE) // 2, round((wide - EDGE) // 2 * small[0].height / small[0].width)
     sheet, pen = paper(2 * wide + 3 * EDGE, high + little[1] + 2 * HEAD + 3 * EDGE)
-    for k, (title, picture) in enumerate(zip(("Bonnet and doors open", "In the engine bay"), big)):
+    titles = "Bonnet and doors open. The grey car and engine are only for testing", "In the engine bay"
+    for k, (title, picture) in enumerate(zip(titles, big)):
         x = EDGE + k * (wide + EDGE)
         words(pen, (x + 4, EDGE + 6), title)
         sheet.paste(picture, (x, EDGE + HEAD))
@@ -69,16 +71,22 @@ def on_the_car(single):
     return sheet
 
 
+def different():
+    """All models of the list, without mirror images, like in the pictures."""
+    with open(os.path.join(MODELS, "scripts", "wanted.json"), encoding="utf-8") as file:
+        return {name: one for name, one in json.load(file)["models"].items() if "mirror_of" not in one}
+
+
 def numbers(pen, left, top):
     """The empty place on the sheet tells how big each part is and how much of its budget it takes."""
-    with open(os.path.join(MODELS, "scripts", "wanted.json"), encoding="utf-8") as file:
-        wanted = json.load(file)["models"]
+    wanted = different()
     columns = (0, 330, 700, 1010)
-    for x, title in zip(columns, ("Part", "Size in cm", "Triangles", "Bolts")):
+    for x, title in zip(columns, ("Part", "Wide x high x long, cm", "Triangles", "Bolts")):
         words(pen, (left + x, top), title, 28)
-    for k, (model, title) in enumerate(NAMES.items()):
+    for k, model in enumerate(wanted):
         size, triangles = measured(model)
-        cells = (title.split(",")[0], " x ".join(f"{v * 28:.0f}" for v in size),
+        name = "Door, with mirror" if model == "door_l" else NAMES[model].split(",")[0]
+        cells = (name, " x ".join(f"{v * 28:.0f}" for v in size),
                  f"{triangles} of {wanted[model]['triangles_at_most']}", str(wanted[model]["bolts"]))
         for x, cell in zip(columns, cells):
             words(pen, (left + x, top + 58 + 46 * k), cell, 27, SOFT, False)
@@ -99,8 +107,8 @@ def measured(model):
 
 def each_part(single, side=470):
     """Every part from three sides."""
-    rows = list(NAMES.items())
-    sheet, pen = paper(2 * (3 * (side + 6) + EDGE * 2), -(-len(rows) // 2) * (side + HEAD + EDGE) + EDGE)
+    rows = [(model, NAMES[model]) for model in different()]
+    sheet, pen = paper(2 * (3 * (side + 6) + EDGE * 2), (len(rows) // 2 + 1) * (side + HEAD + EDGE) + EDGE)
     for k, (model, title) in enumerate(rows):
         left = EDGE + k % 2 * (3 * (side + 6) + EDGE * 2)
         top = EDGE + k // 2 * (side + HEAD + EDGE)

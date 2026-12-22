@@ -17,13 +17,13 @@ Sizes are measured in the finished files, in studs: right, up, back.
 | Model | Part type | Slots | Size | Meshes | Triangles | Bolts |
 |---|---|---|---|---|---|---|
 | `wheel_steel` | `wheel_steel` | `wheel_fl`, `wheel_fr`, `wheel_rl`, `wheel_rr` | 0.58 x 2.07 x 2.07 | `Rim`, `Tyre` | 424 | 4 |
-| `battery_std` | `battery_std` | `battery` | 0.76 x 0.67 x 0.64 | `Battery` | 136 | 3 |
+| `battery_std` | `battery_std` | `battery` | 0.76 x 0.67 x 0.64 | `Battery` | 144 | 3 |
 | `carb_single` | `carb_single` | `carb` | 1.13 x 0.91 x 1.50 | `Carburettor` | 448 | 4 |
 | `door_l` | `door` | `door_l` | 1.01 x 3.69 x 4.14 | `Door`, `Glass` | 424 | 4 |
 | `door_r` | `door` | `door_r` | 1.01 x 3.69 x 4.14 | `Door`, `Glass` | 424 | 4 |
 | `bonnet_steel` | `bonnet_steel` | `bonnet` | 5.00 x 0.54 x 4.29 | `Bonnet` | 196 | 4 |
 
-All parts of the set together, with four wheels and two doors, are 3,324 triangles.
+All parts of the set together, with four wheels and two doors, are 3,332 triangles.
 
 ## For the coders
 
@@ -37,11 +37,15 @@ All parts of the set together, with four wheels and two doors, are 3,324 triangl
   points count from the model's zero point. The slots count from the Kettu's: on the ground, in the
   middle between the four wheels. x is right, y is up and z is back, so the front of the car is at
   minus z. The place of a point inside its MeshPart is `at` minus the mesh's `middle`. `out` is the
-  way a bolt looks, for the ring in Work mode.
+  way a bolt looks, for the ring in Work mode. The part system of the bolt test looks for the points
+  on the model's `PrimaryPart`, and each bolt's point has to look out of its head:
+  `CFrame.lookAlong(place, out)`.
 - **Size.** One unit in the files is one stud. After the upload, the size of each MeshPart has to be
   its `size` in `points.json`.
 - **Two meshes.** `Mount` and the bolts belong in `Rim` and in `Door`. Weld `Tyre` or `Glass` to it,
-  moved by the difference between the two middles.
+  moved by the difference between the two middles. The steel ring that you see from behind belongs to
+  `Tyre`. Every new tyre needs it too, and a tyre that is shown without a rim needs a black hole
+  instead.
 - **The battery's bolts.** `Bolt1` is the plus terminal, `Bolt2` the minus terminal and `Bolt3` the
   clamp that holds the battery down.
 - **Doors and bonnet** turn around the line through their mount point: up for the doors, right for
@@ -49,22 +53,27 @@ All parts of the set together, with four wheels and two doors, are 3,324 triangl
   opens to -65 degrees, the right one to 65, the bonnet to 55. These angles were tried on the test
   car, together with the other parts.
 - **Hidden bolts.** The bolts of the doors and the bonnet can be seen only while they stand open, from
-  about 25 degrees on. The bolts of the battery and the carburettor need the bonnet open or off. So
-  Work mode has to open them.
+  about 25 degrees on. The bolts of the battery and the carburettor need the bonnet fully open (55
+  degrees) or off. So Work mode has to open them.
 - **Two door models.** Roblox can't mirror a mesh, so the part type `door` has two models, `door_l`
   and `door_r`. Take the one with the name of the slot.
 - **Paint.** The door and the bonnet get their colour from the MeshPart's `Color`. Their texture is
-  see-through wherever the paint shows and holds only what the years added: rust, scratches, dirt.
+  see-through wherever the paint shows. It holds the rust, the scratches and the dirt, and everything
+  that isn't painted: chrome, rubber, the inner panel and the badge.
   It has to be the `ColorMap` of a `SurfaceAppearance` with `AlphaMode` set to `Overlay`. A plain
   `TextureID` ignores the see-through part (tried in Studio on 22 December 2026). Fox orange, the
   factory colour, is `#D9641E`.
 - **Everything else** has a plain texture (`TextureID`) and a white `Color`.
-- **`Glass`** has no texture. Give it `Color` `#9FB6C2` and `Transparency` 0.65, as in the pictures.
+- **`Glass`** has no texture. Give it `Color` `#9FB6C2` and `Transparency` 0.65, as in the pictures, and
+  the material `SmoothPlastic`. Behind Roblox's own `Glass` material everything see-through vanishes,
+  as the driving test found out.
 
 ## The texture sheets
 
 Models share sheets, so that a phone loads few pictures. Each model has its own room on its sheet,
-and the free places are for later models. The next body panels need a sheet of their own.
+and the free places are for later models. The next body panels need a sheet of their own. List it in
+`SHEETS` in `set_01_kettu.py` and in `sheets` in `wanted.json`. Its name has to start with `body`,
+like `body_2`, or the checker says no.
 
 | Sheet | Size | Rooms (x, y, width, height in pixels) |
 |---|---|---|
@@ -116,7 +125,8 @@ To make a new part:
 3. Type its size, zero point, meshes, triangles, bolts, sheet and room into `wanted.json`. A new slot
    goes into `wanted.json` and into `SLOTS` in `kettu_shape.py`. A second version of a part shares
    the slot that is there: give it a line like `"try_in": "battery"`, and it is tried on the car too.
-4. Say in `VIEWS` in `pictures_01_kettu.py` from which three sides its pictures are taken.
+4. Say in `VIEWS` in `pictures_01_kettu.py` from which three sides its pictures are taken. Give it a
+   place in `ROW` there and a name in `NAMES` in `sheet.py`.
 
 ## Found out
 

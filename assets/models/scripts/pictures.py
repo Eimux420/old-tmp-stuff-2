@@ -18,7 +18,7 @@ GREY = "#A7AFBC"
 VIEW = math.radians(24)
 
 
-def painted(sheet, pixels, paint=None):
+def painted(sheet, pixels, paint):
     """A material with a texture sheet, coloured the way Roblox does it.
 
     Where the sheet is see-through, `paint` shows, mixed with screen colours like in Roblox.
@@ -28,7 +28,7 @@ def painted(sheet, pixels, paint=None):
     if made:
         return made
     cover = pixels[..., 3:]
-    under = np.array([int((paint or "#A3A2A5")[i : i + 2], 16) / 255 for i in (1, 3, 5)])
+    under = np.array([int(paint[i : i + 2], 16) / 255 for i in (1, 3, 5)])
     seen = np.ones(pixels.shape, np.float32)
     seen[..., :3] = pixels[..., :3] * cover + under * (1 - cover)
     high, wide = pixels.shape[:2]
@@ -156,7 +156,7 @@ class Stage:
         name = f"Player {len(bpy.data.objects)}"
         return put(dress(make_mesh(name, shapes, None, "player"), plain(GREY)), place(x, 0, z, turn))
 
-    def shoot(self, name, size, eye, at, clear=False):
+    def shoot(self, name, size, eye, at, clear=False, sun=-1):
         """One picture. `eye` and `at` are places in the car's axes. `clear` leaves out the ground."""
         bpy.context.view_layer.update()
         eye, at = AXES @ Vector(eye), AXES @ Vector(at)
@@ -165,7 +165,7 @@ class Stage:
         turn = Matrix((right, right.cross(look), -look)).transposed()
         self.camera.matrix_world = Matrix.Translation(eye) @ turn.to_4x4()
         ahead = Vector((look.x, look.y, 0)).normalized()
-        to_sun = (-right * 0.55 + Vector((0, 0, 1)) * 0.62 - ahead * 0.62).normalized()
+        to_sun = (right * 0.55 * sun + Vector((0, 0, 1)) * 0.62 - ahead * 0.62).normalized()
         self.sun.rotation_mode = "QUATERNION"
         self.sun.rotation_quaternion = (-to_sun).to_track_quat("-Z", "Y")
         if self.ground:

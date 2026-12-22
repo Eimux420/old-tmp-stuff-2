@@ -184,7 +184,7 @@ RUST = ((-2.02, 0.40, 0.21), (-0.92, 0.20, 0.07), (1.02, 0.34, 0.10), (2.14, 0.1
 
 def paint_skin(some):
     """Skin and folded edges: dirty borders, scratches from the snow brush, chips and rust in front."""
-    coat = car_paint(some, 8)
+    coat = car_paint(some, 8, wide=5.2)
     x, z = place_of(some)
     top, ahead = some.normal[:, 1] > 0.6, z - BONNET_FRONT
     spots, fine = clouds(some.place, 0.35, 8), clouds(some.place, 0.15, 21)

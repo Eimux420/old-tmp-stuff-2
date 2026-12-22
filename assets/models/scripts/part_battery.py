@@ -6,7 +6,7 @@ sys.dont_write_bytecode = True
 
 import numpy as np
 
-from coats import hexagon, metal, photo
+from coats import metal, photo
 from shared import box, post
 from textures import Coat, clouds, grey, noise, rgb, smooth, text, text_width
 
@@ -24,21 +24,21 @@ def build():
     lid = box("lid", (-0.38, 0.47, -0.32), (0.38, y, 0.32), "case", top=(0.018, 0.018), top_side="lid")
     strip = box("strip", (-0.31, 0.565, -0.045), (0.31, 0.625, 0.105), "case", top=(0.012, 0.012),
                 top_side="caps")
-    poles = [post("pole", (s * x, 0.565, z), (0, 1, 0), 0.040, 0.10, 5, "lead", end=0.034) for s in (-1, 1)]
     grips = [
-        box("grip", (s * x - 0.07, 0.585, z - 0.115), (s * x + 0.07, 0.640, z + 0.075), "grip", top=(0.008, 0.008))
+        box("grip", (s * x - 0.07, 0.565, z - 0.115), (s * x + 0.07, 0.640, z + 0.075), "grip", top=(0.008, 0.008))
         for s in (-1, 1)
     ]
     # A flat bar holds the battery's foot down on its tray.
     bar = box("bar", (-0.13, 0.04, -0.32), (0.13, 0.10, -0.262), "bar", top=(0.02, 0.0))
-    bolt = post("bolt", (0, 0.095, -0.288), (0, 1, 0), 0.032, 0.03, 6, "nut")
+    seats = ((0, 0.095, -0.288), (-x, 0.635, z - AHEAD), (x, 0.635, z - AHEAD))
+    bolts = [post("bolt", seat, (0, 1, 0), 0.032, 0.03, 6, "nut") for seat in seats]
     return {
-        "meshes": {"Battery": [case, foot, lid, strip, *poles, *grips, bar, bolt]},
+        "meshes": {"Battery": [case, foot, lid, strip, *grips, bar, *bolts]},
         "sizes": {"case.bottom": 0.1, "case.top": 0.1, "foot.bottom": 0.4, "foot.top": 0.1,
-                  "lid.bottom": 0.35, "strip.bottom": 0.1, "pole.foot": 0.1, "grip.top": 1.6, "grip.bottom": 0.2,
+                  "lid.bottom": 0.35, "strip.bottom": 0.1, "grip.top": 1.6, "grip.bottom": 0.2,
                   "bar.bottom": 0.2, "bar.back": 0.2, "bolt.foot": 0.2, "case.back": 0.8},
         # The clamp of the plus cable, the one of the minus cable, and the bar.
-        "bolts": [(-x, 0.640, z - AHEAD), (x, 0.640, z - AHEAD), (0, 0.125, -0.288)],
+        "bolts": [(-x, 0.665, z - AHEAD), (x, 0.665, z - AHEAD), (0, 0.125, -0.288)],
     }
 
 
@@ -100,15 +100,13 @@ def paint_label(some):
 
 
 def paint_grip(some):
-    """A cable clamp: the slit between its two ears, and the bolt that pulls them together."""
+    """A cable clamp: the round end of the lead post in it, and the slit that its bolt pulls together."""
     coat = metal(some, "#8F9297", 9, rust=0.15, shine=0.4)
     x, z = np.abs(some.place[:, 0]) - POLE[0], some.place[:, 2] - POLE[2]
-    top = some.normal[:, 1] > 0.7
-    coat.add(rgb("#141210"), 0.9 * top * smooth(0.008, 0.003, np.abs(x)) * (z < -0.03))
-    head = hexagon(x, z + AHEAD, 0.034)
-    coat.add(rgb("#14110F"), 0.8 * top * smooth(-0.014, 0.0, head))
-    coat.add(rgb("#A9ABA9"), top * smooth(-0.002, 0.003, head))
-    return coat.add(rgb("#5B5D5E"), 0.7 * top * smooth(0.018, 0.013, np.hypot(x, z + AHEAD)))
+    top, front, r = some.normal[:, 1] > 0.7, some.normal[:, 2] < -0.7, np.hypot(x, z)
+    coat.add(rgb("#141210"), 0.9 * (top * (z < -0.04) + front) * smooth(0.011, 0.006, np.abs(x)))
+    coat.add(rgb("#14110F"), 0.85 * top * smooth(0.010, 0.004, np.abs(r - 0.040)))
+    return coat.add(rgb("#B9BCC1"), 0.7 * top * smooth(0.037, 0.033, r))
 
 
 SURFACES = {
@@ -116,7 +114,6 @@ SURFACES = {
     "lid": paint_lid,
     "caps": paint_caps,
     "label": paint_label,
-    "lead": lambda some: metal(some, "#8F9297", 9, rust=0.0, shine=0.45),
     "grip": paint_grip,
     "bar": lambda some: metal(some, "#4C4F53", 10, rust=0.35),
 }

@@ -88,7 +88,7 @@ class Photo:
         image.pixels.foreach_get(data)
         first = data.reshape(high, wide, image.channels)[::-1, :, :3].astype(np.float64)
         bpy.data.images.remove(image)
-        self.wide, self.high = wide, high
+        self.wide = wide
         self.mean = first.reshape(-1, 3).mean(0)
         self.levels = [first]
         while min(self.levels[-1].shape[:2]) > 8:
@@ -245,7 +245,6 @@ class Texels:
 
     def _soft(self, values, width):
         """Blurs values, but only inside each chart."""
-        high, wide = self.shape
         done = np.zeros(len(values))
         for chart in np.unique(self.chart):
             rows = np.nonzero(self.chart == chart)[0]

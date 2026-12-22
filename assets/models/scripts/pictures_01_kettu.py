@@ -37,7 +37,7 @@ VIEWS = {
 }
 # Where each part stands in the family picture: its place, and how it is turned and tilted.
 ROW = {
-    "wheel_steel": (-4.6, -62, 0), "battery_std": (-2.4, 160, 0), "carb_single": (-0.4, -40, 0),
+    "wheel_steel": (-4.6, -62, 0), "battery_std": (-2.4, 160, 0), "carb_single": (-0.4, 155, 0),
     "door_l": (3.1, 90, 0), "bonnet_steel": (8.7, 180, -78),
 }
 
@@ -64,7 +64,7 @@ class Parts:
 
     def add(self, model, matrix=None, colour=FOX):
         """A copy of a part, in the look it has in Roblox."""
-        sheet = self.wanted["models"][model]["sheet"]
+        sheet = self.wanted["models"][model].get("sheet")
         made = []
         for thing in self.things[model]:
             twin = copy(thing)
@@ -123,7 +123,8 @@ def family_row(folder, size=(1800, 640)):
     stage, parts = fresh(folder)
     stage.player(-8.4, 0, 180)
     spots = {"player": (-8.4, 5.0, 0)}
-    for model, (x, turn, tilt) in ROW.items():
+    for model in parts.different():
+        x, turn, tilt = ROW[model]
         made = parts.add(model)
         spots[model] = (x, stand(made, x, turn, tilt), 0)
     stage.shoot("row", size, (0.4, 7.4, 53), (0.4, 2.45, 0))
@@ -146,7 +147,7 @@ def on_the_car(folder, size=(1300, 800)):
         stage, parts = fresh(folder)
         test_car.build()
         parts.on_car(0.0, colour)
-        stage.shoot(f"car_{number}", size, (-19.5, 8.0, -29.5), (-0.3, 2.2, 0.1))
+        stage.shoot(f"car_{number}", size, (-19.5, 8.0, -29.5), (-0.3, 2.2, 0.1), sun=1)
 
 
 def rude_views(folder, side=560):

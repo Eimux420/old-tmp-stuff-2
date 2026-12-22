@@ -64,13 +64,13 @@ def oily(some, base, seed):
     return coat.shade(0.4 + 0.6 * some.light)
 
 
-def car_paint(some, seed=1, rust=1.0):
+def car_paint(some, seed=1, rust=1.0, wide=4.2):
     """The body colour, worn. See-through, so that the part's own colour in Roblox shows.
 
     Only what the years added is painted: faded places, stains, thin scratches, chips and rust.
     """
     source = photo["paint"]
-    marks = some.photo(source, 4.2, (seed * 0.37, seed * 0.59))
+    marks = some.photo(source, wide, (seed * 0.37, seed * 0.59))
     light = grey(marks) / grey(source.mean)
     spots = clouds(some.place, 0.30, seed * 10)
     coat = Coat(some)

@@ -59,7 +59,7 @@ def build():
     wing = [(0, 0.69, -0.03), (0, 0.69, 0.03), (0, 0.75, 0.115), (0, 0.75, 0.05), (0, 0.72, 0), (0, 0.75, -0.05),
             (0, 0.75, -0.115)]
     wings = moved(prism("wings", wing, (0.03, 0, 0), "nut"),
-                  Matrix.Translation(FILTER) @ Matrix.Rotation(math.radians(-55), 4, "Y")
+                  Matrix.Translation(FILTER) @ Matrix.Rotation(math.radians(75), 4, "Y")
                   @ Matrix.Translation((-0.015, 0, 0)))
     heads = [post("head", (0.085, y, z), (1, 0, 0), 0.048, 0.055, 6, "nut") for y, z in FLANGE_BOLTS]
     return {
@@ -74,11 +74,11 @@ def build():
     }
 
 
-def screw(coat, across, up, radius, colour="#B9BBBB"):
+def screw(coat, across, up, radius):
     """A small round screw head with a slot. `across` and `up` count from its middle."""
     r = np.hypot(across, up)
     coat.add(rgb("#17130E"), 0.75 * smooth(radius + 0.012, radius + 0.004, r))
-    coat.add(rgb(colour), smooth(radius, radius - 0.007, r))
+    coat.add(rgb("#B9BBBB"), smooth(radius, radius - 0.007, r))
     coat.add(rgb("#2B241B"), smooth(0.009, 0.004, np.abs(across + up)) * smooth(radius * 0.8, radius * 0.7, r))
 
 
@@ -129,7 +129,7 @@ def paint_mouth(some):
 
 
 def paint_bowl(some):
-    """The float bowl's front with a brass plug and four small screws."""
+    """The float bowl's front with a brass plug and the joint of its lid."""
     coat = oily(some, "#A58F5C", 43)
     x, y = some.place[:, 0] - FILTER.x, some.place[:, 1]
     r = np.hypot(x, y - 0.245)

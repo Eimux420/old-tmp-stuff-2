@@ -42,15 +42,17 @@ def main():
           "together", shared.triangles(everything))
     print("box from", corners.min(0).round(3), "to", corners.max(0).round(3), "size", np.ptp(corners, 0).round(3))
     plan, pixels = kettu.paint(model, made)
-    print("pixels for a stud:", round(plan.density, 1))
     os.makedirs(folder, exist_ok=True)
-    save_png(os.path.join(folder, f"{model}_room.png"), pixels)
-    size = kettu.SHEETS[sheet]
-    whole = np.ones((size, size, 4))
-    x, y, wide, high = room
-    whole[y : y + high, x : x + wide] = pixels
     stage = Stage(folder, ground=False)
-    skin, glass = painted(sheet, whole, colour), plain("#9FB6C2", 0.1, 0.35)
+    skin, glass = None, plain("#9FB6C2", 0.1, 0.35)
+    if plan:
+        print("pixels for a stud:", round(plan.density, 1))
+        save_png(os.path.join(folder, f"{model}_room.png"), pixels)
+        size = kettu.SHEETS[sheet]
+        whole = np.ones((size, size, 4))
+        x, y, wide, high = room
+        whole[y : y + high, x : x + wide] = pixels
+        skin = painted(sheet, whole, colour)
     things = [
         dress(thing, glass if thing.name == kettu.GLASS else skin)
         for thing in kettu.model_meshes(made, plan, sheet)
