@@ -14,6 +14,17 @@ const WOOD = Color3.fromRGB(126, 82, 48)
 const STEEL_WHITE = Color3.fromRGB(236, 236, 230)
 const GLASS = Color3.fromRGB(186, 208, 216)
 
+-- The big parts, which throw the shadow for the whole car
+const SHADOW_PARTS: { [string]: boolean } = {
+	Door = true,
+	Nose = true,
+	Pillar = true,
+	Roof = true,
+	Tail = true,
+	Tyre = true,
+	Wing = true,
+}
+
 -- 1.6 m wide, 0.9 m high and 3.7 m long. The size and an even weight give the
 -- car the turning inertia that VehicleCatalog names.
 const MASS_BLOCK_SIZE = Vector3.new(1.6, 0.9, 3.7) / Units.MetresPerStud
@@ -40,6 +51,7 @@ local function buildStandInKettu(): Model
 	block.CanCollide = false
 	block.CanTouch = false
 	block.CanQuery = false
+	block.CastShadow = false
 	-- The strongest root keeps its weight, whatever else joins the car.
 	block.RootPriority = 127
 	local density = vehicle.Definition.Mass / Units.KilogramsPerMassUnit / volume
@@ -72,7 +84,7 @@ local function buildStandInKettu(): Model
 		new.CanCollide = false
 		new.CanTouch = false
 		new.CanQuery = false
-		new.CastShadow = false
+		new.CastShadow = SHADOW_PARTS[name] == true
 		new.TopSurface = Enum.SurfaceType.Smooth
 		new.BottomSurface = Enum.SurfaceType.Smooth
 	end
