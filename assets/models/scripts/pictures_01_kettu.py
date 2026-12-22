@@ -1,0 +1,172 @@
+"""Pictures of the first Kettu parts, made from the finished files, not from the scripts.
+
+bash blender.sh -b --factory-startup -P pictures_01_kettu.py -- <folder for the pictures> [parts,row,car,rude]
+
+`sheet.py` puts them together for the developer, `rude_check.py` for the rude check.
+"""
+
+import sys
+
+sys.dont_write_bytecode = True
+
+import json
+import os
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+
+import bpy
+import numpy as np
+from bpy_extras.object_utils import world_to_camera_view
+from mathutils import Matrix, Vector
+
+import test_car
+from check_models import GLASS, fitted
+from pictures import Stage, copy, dress, painted, place, plain, put
+from shared import AXES, MODELS, empty_scene
+
+UPLOAD = os.path.join(MODELS, "upload")
+FOX = "#D9641E"
+# The views of each part: heading and how far from above, for the sheet with single parts.
+VIEWS = {
+    "wheel_steel": ((-55, 14), (55, 10), (-90, 0)),
+    "battery_std": ((-30, 28), (150, 28), (0, 6)),
+    "carb_single": ((-55, 22), (35, 28), (-65, 55)),
+    "door_l": ((68, 10), (-72, 12), (20, 16)),
+    "bonnet_steel": ((22, 34), (160, 38), (15, -38)),
+}
+# Where each part stands in the family picture: its place, and how it is turned and tilted.
+ROW = {
+    "wheel_steel": (-4.6, -62, 0), "battery_std": (-2.4, 160, 0), "carb_single": (-0.4, -40, 0),
+    "door_l": (3.1, 90, 0), "bonnet_steel": (8.7, 180, -78),
+}
+
+
+class Parts:
+    """Opens the finished files. Each part can be put into the scene many times."""
+
+    def __init__(self):
+        with open(os.path.join(HERE, "wanted.json"), encoding="utf-8") as file:
+            self.wanted = json.load(file)
+        self.sheets, self.things = {}, {}
+        for sheet, size in self.wanted["car"]["sheets"].items():
+            image = bpy.data.images.load(os.path.join(UPLOAD, sheet + ".png"))
+            pixels = np.empty(size * size * 4, np.float32)
+            image.pixels.foreach_get(pixels)
+            self.sheets[sheet] = pixels.reshape(size, size, 4)[::-1]
+            bpy.data.images.remove(image)
+        for model in self.wanted["models"]:
+            before = set(bpy.data.objects)
+            bpy.ops.import_scene.gltf(filepath=os.path.join(UPLOAD, model + ".glb"))
+            self.things[model] = [t for t in bpy.data.objects if t not in before]
+            for thing in self.things[model]:
+                thing.hide_render = True
+
+    def add(self, model, matrix=None, colour=FOX):
+        """A copy of a part, in the look it has in Roblox."""
+        sheet = self.wanted["models"][model]["sheet"]
+        made = []
+        for thing in self.things[model]:
+            twin = copy(thing)
+            twin.data = thing.data.copy()
+            glass = thing.name.startswith(GLASS)
+            dress(twin, plain("#9FB6C2", 0.1, 0.35) if glass else painted(sheet, self.sheets[sheet], colour))
+            if matrix is not None:
+                put(twin, matrix)
+            made.append(twin)
+        return made
+
+    def different(self):
+        """All models of the list. One that is the mirror image of another needs no pictures of its own."""
+        return [name for name, one in self.wanted["models"].items() if "mirror_of" not in one]
+
+    def on_car(self, opened=0.0, colour=FOX):
+        for slot in self.wanted["slots"].values():
+            self.add(slot["model"], fitted(slot, opened), colour)
+
+
+def corners(things):
+    back = AXES.inverted()
+    return [back @ (t.matrix_world @ v.co) for t in things for v in t.data.vertices]
+
+
+def stand(things, x, turn, tilt):
+    """Puts a part on the ground at a place, turned around itself."""
+    points = corners(things)
+    middle = (Vector(map(min, zip(*points))) + Vector(map(max, zip(*points)))) / 2
+    turned = place(turn=turn, tilt=tilt) @ Matrix.Translation(-middle)
+    low = min((turned @ p).y for p in points)
+    for thing in things:
+        put(thing, Matrix.Translation((x, -low, 0)) @ turned)
+    bpy.context.view_layer.update()
+    return max(p.y for p in corners(things))
+
+
+def fresh(folder, **more):
+    empty_scene()
+    return Stage(folder, **more), Parts()
+
+
+def single_parts(folder, side=640):
+    stage, parts = fresh(folder, ground=False)
+    for model in parts.different():
+        made = parts.add(model)
+        for number, (heading, above) in enumerate(VIEWS[model]):
+            eye, at = stage.fit(made, heading, above, (side, side), 1.10)
+            stage.shoot(f"{model}_{number}", (side, side), eye, at, clear=True)
+        for thing in made:
+            bpy.data.objects.remove(thing)
+
+
+def family_row(folder, size=(1800, 640)):
+    """All parts next to a player, all in the same scale."""
+    stage, parts = fresh(folder)
+    stage.player(-8.4, 0, 180)
+    spots = {"player": (-8.4, 5.0, 0)}
+    for model, (x, turn, tilt) in ROW.items():
+        made = parts.add(model)
+        spots[model] = (x, stand(made, x, turn, tilt), 0)
+    stage.shoot("row", size, (0.4, 7.4, 53), (0.4, 2.45, 0))
+    labels = {}
+    for name, spot in spots.items():
+        seen = world_to_camera_view(stage.scene, stage.camera, AXES @ Vector(spot))
+        labels[name] = [seen.x * size[0], (1 - seen.y) * size[1]]
+    with open(os.path.join(folder, "row.json"), "w", encoding="utf-8") as file:
+        json.dump(labels, file)
+
+
+def on_the_car(folder, size=(1300, 800)):
+    """The parts on the grey test Kettu: closed, open, and in three more colours."""
+    stage, parts = fresh(folder)
+    test_car.build()
+    parts.on_car(1.0)
+    stage.shoot("car_open", size, (-15.5, 15.5, -28.5), (-1.2, 2.55, -1.2))
+    stage.shoot("car_engine", size, (4.6, 8.6, -12.6), (0.75, 2.35, -4.5))
+    for number, colour in enumerate((FOX, "#E9E4D4", "#2F5D8C", "#3F6B3A")):
+        stage, parts = fresh(folder)
+        test_car.build()
+        parts.on_car(0.0, colour)
+        stage.shoot(f"car_{number}", size, (-19.5, 8.0, -29.5), (-0.3, 2.2, 0.1))
+
+
+def rude_views(folder, side=560):
+    """The front, the side, the back and the top of each part, exactly as a player meets them."""
+    stage, parts = fresh(folder, ground=False)
+    for model in parts.different():
+        made = parts.add(model)
+        for name, heading, above in (("front", 0, 0), ("side", 90, 0), ("back", 180, 0), ("above", 0, 88)):
+            eye, at = stage.fit(made, heading, above, (side, side), 1.15)
+            stage.shoot(f"rude_{model}_{name}", (side, side), eye, at, clear=True)
+        for thing in made:
+            bpy.data.objects.remove(thing)
+
+
+def main():
+    folder, *which = sys.argv[sys.argv.index("--") + 1 :]
+    kinds = {"parts": single_parts, "row": family_row, "car": on_the_car, "rude": rude_views}
+    for name in which[0].split(",") if which else kinds:
+        kinds[name](folder)
+    print("DONE")
+
+
+main()
