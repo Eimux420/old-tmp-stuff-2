@@ -3,6 +3,7 @@
 const Players = game:GetService("Players")
 const RunService = game:GetService("RunService")
 
+const ArrivedThings = require("./ArrivedThings")
 const GroundCatalog = require("./GroundCatalog")
 const SeasonFade = require("./SeasonFade")
 const SeasonGround = require("./SeasonGround")
@@ -63,8 +64,8 @@ const checks: { [string]: (season: Season) -> boolean } = {}
 const listeners: { (shown: Shown) -> () } = {}
 
 --[[
-	Adds something that has to be right before the picture comes back after a
-	turn, such as the ice.
+	Adds something of the map's own that has to be right before the picture
+	comes back after a turn, such as the ice under the player.
 ]]
 function Module:AddCheck(name: string, check: (season: Season) -> boolean)
 	checks[name] = check
@@ -82,7 +83,12 @@ end
 -- What each check says right now.
 function Module:RunChecks(): { [string]: boolean }
 	local season: Season = SeasonSharedService:GetSeason()
-	local answers: { [string]: boolean } = { Ground = SeasonGround.isStyled(season) }
+	local answers: { [string]: boolean } = {
+		Ground = SeasonGround.isStyled(season),
+		Things = ArrivedThings.areThingsRight(season),
+		Trees = ArrivedThings.isFarRight(season),
+		Sky = SeasonSky.isShowing(season),
+	}
 	for name, check in checks do
 		answers[name] = check(season)
 	end

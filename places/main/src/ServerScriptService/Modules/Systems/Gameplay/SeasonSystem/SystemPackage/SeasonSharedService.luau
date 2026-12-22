@@ -10,6 +10,7 @@ const NEXT_TURN = "SeasonNextTurn"
 const MIDNIGHT = "SeasonMidnight"
 const WEATHER = "SeasonWeather"
 const HOUR = "SeasonHour"
+const THINGS = "SeasonThingCount"
 const MUD = "Mud_"
 
 const NOON = 12
@@ -37,6 +38,7 @@ Module.Attributes = {
 	Midnight = MIDNIGHT,
 	Weather = WEATHER,
 	Hour = HOUR,
+	ThingCount = THINGS,
 	Mud = MUD,
 }
 
@@ -73,6 +75,11 @@ end
 -- The hour of the in-game day, from 0 to 24.
 function Module:GetHour(): number
 	return (workspace:GetAttribute(HOUR) :: number?) or NOON
+end
+
+-- How many things with this season's Things tag the server has in the world.
+function Module:GetThingCount(): number
+	return (workspace:GetAttribute(THINGS) :: number?) or 0
 end
 
 -- How deep the mud is on a kind of ground, from 0 to 3 (file 06, section 4.2).

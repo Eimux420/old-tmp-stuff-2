@@ -41,6 +41,7 @@ const SUN_HEIGHTS = {
 -- that far up.
 const DAY_FROM = { Winter = 6, Summer = 24 }
 const NIGHT_FROM = { Winter = -8, Summer = 9 }
+const WINTER_BEARING = { Noon = 112, Swing = 40 }
 -- The sun of Lighting stands straight up at noon on this latitude.
 const SUN_LATITUDE = 23.5
 const DEGREES_AN_HOUR = 360 / HOURS
@@ -132,13 +133,24 @@ function Module.getSunHeight(season: Season, hour: number): number
 	return middle - swing * math.cos(2 * math.pi * hour / HOURS)
 end
 
+-- Where the sun stands, in degrees round from north over east. In summer it
+-- goes round once a day. The winter sun swings along a short arc in the south
+-- east, because Lighting can't put a sun this low in the south.
+local function getSunBearing(season: Season, hour: number): number
+	if season == "Summer" then
+		return DEGREES_AN_HOUR * hour
+	end
+	local swing = math.sin(2 * math.pi * (hour - HOURS / 2) / HOURS)
+	return WINTER_BEARING.Noon + WINTER_BEARING.Swing * swing
+end
+
 --[[
-	The way to the sun. It goes round once a day: north at midnight, then east,
-	south and west. North is -Z.
+	The way to the sun. North is -Z. In the direction of +Z, Lighting's sun
+	never stands lower than 23.5 degrees.
 ]]
 function Module.getSunDirection(season: Season, hour: number): Vector3
 	local height = math.rad(Module.getSunHeight(season, hour))
-	local around = 2 * math.pi * hour / HOURS
+	local around = math.rad(getSunBearing(season, hour))
 	return Vector3.new(
 		math.sin(around) * math.cos(height),
 		math.sin(height),

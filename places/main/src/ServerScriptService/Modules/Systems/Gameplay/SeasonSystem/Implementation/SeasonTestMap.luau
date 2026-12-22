@@ -183,7 +183,7 @@ end
 -- How far east the water reaches here. The ice ends at 0, so the beach always
 -- covers its edge.
 function Module.getShore(south: number): number
-	return -16 + 14 * math.clamp(2 * math.noise(south / 150, 3.7), -1, 0.7)
+	return -26 + 14 * math.clamp(2 * math.noise(south / 150, 3.7), -1, 1)
 end
 
 -- The top of the ramp at a place along it.

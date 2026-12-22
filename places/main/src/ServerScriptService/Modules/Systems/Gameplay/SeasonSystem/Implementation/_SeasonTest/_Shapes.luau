@@ -1,9 +1,8 @@
 --!strict
 
-const AssetService = game:GetService("AssetService")
+const GeometryService = game:GetService("GeometryService")
 
--- A plain cone from the Creator Store (docs/specs/season-test.md)
-const CONE = "rbxassetid://1033714"
+const CONE_CORNERS = 8
 const BOARD = Color3.fromRGB(31, 58, 92)
 const POST = Color3.fromRGB(94, 72, 52)
 const SIGN_PIXELS = 24
@@ -113,20 +112,32 @@ function Module.ball(
 end
 
 --[[
-	Loads the cone that the trees are made of. Without it they are made of
-	blocks.
+	Makes the cone that the trees are cut from, out of corner wedges. Call it
+	once before cone. Without it the trees are blocks.
 ]]
-function Module.loadAsync()
-	local isLoaded, loaded = pcall(function(): BasePart
-		return AssetService:CreateMeshPartAsync(Content.fromUri(CONE), {
+function Module.makeConeAsync()
+	local corners: { Part } = {}
+	for index = 1, CONE_CORNERS do
+		local corner = shaped(Enum.PartType.CornerWedge)
+		corner.Size = Vector3.new(4, 8, 4)
+		corner.CFrame = CFrame.Angles(0, index * 2 * math.pi / CONE_CORNERS, 0)
+			* CFrame.new(-2, 0, 2)
+		corners[index] = corner
+	end
+	local first = table.remove(corners) :: Part
+	local isMade, made = pcall(function(): { Instance }
+		return GeometryService:UnionAsync(first, corners, {
 			CollisionFidelity = Enum.CollisionFidelity.Box,
 			RenderFidelity = Enum.RenderFidelity.Automatic,
+			SplitApart = false,
 		})
 	end)
-	if isLoaded then
-		cone = loaded
+	local union = if isMade then made[1] else nil
+	if union and union:IsA("PartOperation") then
+		union.UsePartColor = true
+		cone = union
 	else
-		warn(`[Season test] no cone for the trees: {loaded}`)
+		warn(`[Season test] no cone for the trees: {made}`)
 	end
 end
 

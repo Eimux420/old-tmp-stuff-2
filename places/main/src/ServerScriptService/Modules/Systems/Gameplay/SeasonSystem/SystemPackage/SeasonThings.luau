@@ -75,19 +75,22 @@ end
 --[[
 	Brings the things of a season into the world and takes those of the other
 	one out of it. Things that are right already stay as they are, so call it
-	again after adding some.
+	again after adding some. Answers how many things with the season's Things
+	tag are in the world then.
 ]]
-function Module.show(season: Season)
+function Module.show(season: Season): number
 	local mine = SeasonSharedService.Tags[season]
 	local others = SeasonSharedService.Tags[SeasonSharedService.other(season)]
 	for _, thing in CollectionService:GetTagged(others.Things) do
 		takeOut(thing)
 	end
-	for _, thing in CollectionService:GetTagged(mine.Things) do
+	local things = CollectionService:GetTagged(mine.Things)
+	for _, thing in things do
 		putBack(thing)
 	end
 	forEachFar(others.Far, sendAway)
 	forEachFar(mine.Far, bringBack)
+	return #things
 end
 
 -- Forgets a thing that is about to be destroyed.

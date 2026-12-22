@@ -234,7 +234,7 @@ local function changeLand(season: Season)
 		SeasonGround.restyle(season)
 	end)
 	timings.Things = measure(function()
-		SeasonThings.show(season)
+		workspace:SetAttribute(ATTRIBUTES.ThingCount, SeasonThings.show(season))
 	end)
 	for _, mover in movers do
 		mover(season)

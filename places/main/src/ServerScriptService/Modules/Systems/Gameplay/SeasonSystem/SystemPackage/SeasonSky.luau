@@ -37,6 +37,7 @@ type State = {
 	Hidden: { [Instance]: Instance },
 	Before: { [string]: any },
 	Look: SeasonLook.Look,
+	Season: Season,
 	Hour: number,
 }
 
@@ -83,8 +84,9 @@ local function hide(thing: Instance, current: { [Instance]: Instance })
 	end
 end
 
-function Module.isOn(): boolean
-	return state ~= nil
+-- Whether this device shows the sky of a season.
+function Module.isShowing(season: Season): boolean
+	return state ~= nil and state.Season == season
 end
 
 function Module.turnOn(season: Season, hour: number, weather: Weather)
@@ -115,6 +117,7 @@ function Module.turnOn(season: Season, hour: number, weather: Weather)
 		Hidden = hidden,
 		Before = before,
 		Look = SeasonLook.getLook(season, hour, weather),
+		Season = season,
 		Hour = hour,
 	}
 	current.Bloom.Intensity = 0.25
@@ -151,6 +154,7 @@ end
 function Module.set(season: Season, hour: number, weather: Weather)
 	local current = state
 	if current then
+		current.Season = season
 		current.Hour = hour
 		current.Look = SeasonLook.getLook(season, hour, weather)
 		draw(season, current)
