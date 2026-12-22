@@ -28,8 +28,9 @@ fills it, and Ice terrain is bumpy (up to 0.55 studs, 15 cm). Ice here is a flat
 - **On the screen**: your speed, gear and engine speed, and for each wheel the material its ray
   sees, the grip it gets, and a bar that shows how much of that grip it uses. A wheel that slides
   gets an orange frame.
-- **The Setup panel**: summer, winter or studded tyres, and every driving helper, to switch while
-  you drive.
+- **The Setup panel**: summer, winter or studded tyres, and every driving assist, to switch while
+  you drive. By touch the assists start switched on, and with keys or a gamepad switched off (file
+  01, section 12.7).
 - **Two views**: from the driver's seat, and from behind the car.
 
 | | Keys | Gamepad | Touch |
@@ -44,10 +45,11 @@ fills it, and Ice terrain is bumpy (up to 0.55 studs, 15 cm). Ice here is a flat
 
 ## How the car works
 
-Each wheel is a ray that looks for the ground. Everything else is in two pure modules, which take
-numbers in and give numbers out: `Shared/Sim/Chassis.luau` has the springs, tyres, brakes and
-weight, and `Shared/Sim/EngineSim.luau` the engine, clutch and gears. The week 2 `authority-test`
-can run the same two under Server Authority.
+Each wheel is a ray that looks for the ground. Everything else is pure, with numbers in and numbers
+out: `Shared/Sim/Chassis.luau` has the springs, tyres, brakes and weight,
+`Shared/Sim/EngineSim.luau` the engine, clutch and gears, and `DrivingAssists.luau` the help for the
+driver. `VehicleSim.step` runs all three as one step. The car in the game and the car in the specs
+both use it, and the week 2 `authority-test` can run it under Server Authority.
 
 The driver's device owns the car's physics (file 04, section 4.3, option B). When you get out, the
 server takes the car over and holds it with the same code and all its brakes on. Your device keeps
@@ -66,8 +68,10 @@ stands still at its right height. Held by one push per frame, it hangs 34 mm too
 second and 94 mm too high at 30, and shakes by 2 to 8 mm. The chassis uses one `VectorForce` and one
 `Torque`.
 
-**It drives the same at 60, 30 and 15 frames a second.** Springs and tyres are worked out for the
-end of each step, so a slow phone doesn't need extra small steps.
+**It drives the same at 60, 30 and 15 frames a second.** The springs and the tyres are worked out
+together for the end of each step, so a slow phone doesn't need extra small steps. It also keeps the
+car on its wheels when one frame takes 0.2 seconds in a hard bend. With each spring worked out by
+itself, a frame like that threw the car on its side.
 
 ## What I picked, and why
 
@@ -81,8 +85,8 @@ end of each step, so a slow phone doesn't need extra small steps.
 | How a tyre lets go | It pulls hardest at 12% slip on asphalt, 15% on ice, 20% on packed snow and slush, and 28% in fresh snow. Sliding, it keeps 80 to 95% of its grip | File 01 gives only the grip. Loose snow lets a tyre slip more before it lets go, so slides start softly there |
 | Fresh snow | Holds the car back with 3% of its weight | File 01's snow level 1 |
 | Which wheels lock first | The front ones, always | The car then slides straight on instead of spinning round |
-| Steering with keys, helpers off | The hands turn the wheel more slowly at speed | A key is all or nothing, and full lock at 60 km/h always spins the car |
-| Backing up with steering help | The faster you go, the less the front wheels turn. They use at most half of the grip | They are the car's tail then. Without this, a held arrow at 30 km/h spun the car round on every surface |
+| Steering with keys, assists off | The hands turn the wheel more slowly at speed | A key is all or nothing, and full lock at 60 km/h always spins the car |
+| Backing up with the steering assist | The faster you go, the less the front wheels turn. They use at most half of the grip | They are the car's tail then. Without this, a held arrow at 30 km/h spun the car round on every surface |
 | Getting out | You stand beside the car on your own side. With something in the way there, you stand on the other side, and else on the roof | Your body would get stuck in the car, and a rolling car would trip you |
 | Upright | Works for a car that leans far over or nearly stands still | It would otherwise stop a car that drives fast |
 | A pick in the Setup panel on a phone | Closes the panel | It covers the steering |
@@ -116,12 +120,12 @@ Most of them drive a Kettu without a place around it, on a flat plane.
 - **Chassis**: a parked car stays within 2 cm for 20 seconds, on the flat and on a 10% slope. It
   stops within 10% of the design's distances on ice, packed snow and asphalt. It keeps its nose
   ahead when it brakes in a slight turn on ice. It stays down after a 3 m drop, at 60, 30 and 15
-  frames a second. A hitch of 0.2 seconds in a landing or a stop throws it nowhere.
+  frames a second. A hitch of 0.2 seconds in a landing, a stop or a hard bend throws it nowhere.
 - **Engine**: it idles at a stop, drives in the right direction in every kind of gear, stops pushing
   at the rev limit and during a gear change, and holds the car back when you let go of the gas.
-- **Helpers**: the gearbox shifts up and down, and backs up when you hold the brake. The grip helper
+- **Assists**: the gearbox shifts up and down, and backs up when you hold the brake. The grip helper
   pulls away faster on ice. The brake helper lets you steer while braking hard, forwards and
-  backwards. With all helpers on, full gas and full steering never spin the car on snow or ice, and
+  backwards. With all assists on, full gas and full steering never spin the car on snow or ice, and
   nor does full steering while it backs up at 30 km/h.
 - **Wheel rays**: with asphalt, packed snow, ice and nothing under the four wheels, each wheel reads
   its own material and grip. The forces of a car that stands still don't change.
@@ -134,12 +138,11 @@ TODO.
 
 ## Notes for later pull requests
 
-- **`authority-test`**: `Chassis.step` and `EngineSim.step` can run as they are. Rpm, gear and the
-  gear change live in attributes on the car already. The wheels' spin and the helpers' memory are
-  still in tables of `ChassisRunner`, and have to move to attributes before the server can roll the
-  car back.
+- **`authority-test`**: `VehicleSim.step` can run as it is. Rpm, gear and the gear change live in
+  attributes on the car already. The wheels' spin and the assists' memory are still in a table of
+  `ChassisRunner`, and have to move to attributes before the server can roll the car back.
 - **Joining the cold start**: here the engine always runs. When Coder C's engine runs or stalls, it
-  sets the `Running` attribute, and `ChassisRunner` gives the wheels no drive while it is off.
+  sets the `Running` attribute, and `VehicleSim` gives the wheels no drive while it is off.
 - **Acceleration**: file 01's torque, gears and air drag give 0 to 100 km/h in 19.5 s, and its
   target is 16 s. About 20% more torque closes the gap, and lifts the top speed from 124 to 138
   km/h. The design files decide which number moves.
