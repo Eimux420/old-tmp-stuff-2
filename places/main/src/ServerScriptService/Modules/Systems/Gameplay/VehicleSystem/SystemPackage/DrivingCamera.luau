@@ -4,6 +4,7 @@ const Players = game:GetService("Players")
 const RunService = game:GetService("RunService")
 const UserInputService = game:GetService("UserInputService")
 
+const VehicleSharedService = require("./VehicleSharedService")
 const VehicleTypes = require("./VehicleTypes")
 
 const RENDER_NAME = "VehicleCamera"
@@ -11,7 +12,7 @@ const RENDER_NAME = "VehicleCamera"
 const SEAT_FIELD_OF_VIEW = 75
 const CHASE_FIELD_OF_VIEW = 70
 const WALKING_FIELD_OF_VIEW = 70
--- The part of the car's nodding and leaning that the driver's head follows. It
+-- The part of the car's nodding and leaning that a head in it follows. It
 -- grows to all of it for a car that goes over, between these two heights of
 -- the car's up direction, because nothing is halfway between level and on the
 -- roof.
@@ -30,6 +31,10 @@ const CHASE_LEAST_SPEED = 6
 
 -- Radians for each pixel of a dragged mouse or finger
 const LOOK_RATE = 0.005
+-- Radians a second with the right stick of a gamepad pushed all the way. At
+-- rest it stands a little off its middle, by less than this.
+const STICK_RATE = 2.5
+const STICK_REST = 0.15
 const MOST_YAW = math.rad(130)
 const MOST_PITCH = math.rad(40)
 -- How quickly the view turns back to the road once it is let go, a second
@@ -43,9 +48,10 @@ const LEAST_HEADING = 0.1
 export type View = "Seat" | "Chase"
 
 --[[
-	The driver's two views: from the seat, and from behind the car. It moves the
-	camera only while it is on, and then gives it back to Roblox's own walking
-	camera.
+	The two views of somebody in a car, at the wheel or in another seat: from
+	that seat, and from behind the car. The driver's turns back to the road by
+	itself, and a passenger's stays where they look. It moves the camera only
+	while it is on, and then gives it back to Roblox's own walking camera.
 ]]
 local Module = {}
 Module.__index = Module
@@ -54,13 +60,16 @@ export type DrivingCamera = typeof(setmetatable(
 	{} :: {
 		_View: View,
 		_Model: Model,
-		_Block: BasePart,
-		_Vehicle: VehicleTypes.Vehicle,
+		_Seat: BasePart,
+		-- Where the eyes are, from the car's pivot
+		_EyePoint: Vector3,
+		_IsDriver: boolean,
 		_Yaw: number,
 		_Pitch: number,
 		_LookedAt: number,
 		-- The finger that looks around
 		_Finger: InputObject?,
+		_Stick: Vector2,
 		_ChaseFrame: CFrame,
 		_Hidden: { BasePart },
 		_Connections: { RBXScriptConnection },
@@ -68,15 +77,15 @@ export type DrivingCamera = typeof(setmetatable(
 	Module
 ))
 
-local function showDriver(self: DrivingCamera)
+local function showBody(self: DrivingCamera)
 	for _, part in self._Hidden do
 		part.LocalTransparencyModifier = 0
 	end
 	table.clear(self._Hidden)
 end
 
-local function hideDriver(self: DrivingCamera)
-	showDriver(self)
+local function hideBody(self: DrivingCamera)
+	showBody(self)
 	local character = Players.LocalPlayer.Character
 	if not character then
 		return
@@ -98,7 +107,7 @@ local function getSeatFrame(self: DrivingCamera): CFrame
 		local follows = HEAD_FOLLOWS + (1 - HEAD_FOLLOWS) * math.clamp(over, 0, 1)
 		rotation = CFrame.lookAlong(Vector3.zero, heading):Lerp(rotation, follows)
 	end
-	return CFrame.new(pivot * self._Vehicle.EyePoint)
+	return CFrame.new(pivot * self._EyePoint)
 		* rotation
 		* CFrame.Angles(0, -self._Yaw, 0)
 		* CFrame.Angles(self._Pitch, 0, 0)
@@ -106,7 +115,7 @@ end
 
 local function getChaseFrame(self: DrivingCamera, dt: number): CFrame
 	local pivot = self._Model:GetPivot()
-	local velocity = self._Block.AssemblyLinearVelocity * LEVEL
+	local velocity = self._Seat.AssemblyLinearVelocity * LEVEL
 	local heading = pivot.LookVector * LEVEL
 	local ahead = if heading.Magnitude > LEAST_HEADING
 		then heading.Unit
@@ -131,7 +140,10 @@ local function update(self: DrivingCamera, dt: number)
 	if not camera then
 		return
 	end
-	if os.clock() - self._LookedAt > LOOK_HOLD_SECONDS then
+	if self._Stick.Magnitude > STICK_REST then
+		self:Look(self._Stick.X * STICK_RATE * dt, self._Stick.Y * STICK_RATE * dt)
+	end
+	if self._IsDriver and os.clock() - self._LookedAt > LOOK_HOLD_SECONDS then
 		local left = math.exp(-LOOK_RETURN_RATE * dt)
 		self._Yaw *= left
 		self._Pitch *= left
@@ -140,7 +152,7 @@ local function update(self: DrivingCamera, dt: number)
 	camera.CameraType = Enum.CameraType.Scriptable
 	camera.FieldOfView = if isSeat then SEAT_FIELD_OF_VIEW else CHASE_FIELD_OF_VIEW
 	camera.CFrame = if isSeat then getSeatFrame(self) else getChaseFrame(self, dt)
-	camera.Focus = self._Block.CFrame
+	camera.Focus = self._Seat.CFrame
 end
 
 -- Dragging with the right mouse button looks around, and so does a finger that
@@ -162,12 +174,15 @@ local function onInputChanged(self: DrivingCamera, input: InputObject)
 		and UserInputService.MouseBehavior == Enum.MouseBehavior.LockCurrentPosition
 	if isMouse or input == self._Finger then
 		self:Look(input.Delta.X * LOOK_RATE, -input.Delta.Y * LOOK_RATE)
+	elseif input.KeyCode == Enum.KeyCode.Thumbstick2 then
+		self._Stick = Vector2.new(input.Position.X, input.Position.Y)
 	end
 end
 
 local function stopLooking(self: DrivingCamera)
 	UserInputService.MouseBehavior = Enum.MouseBehavior.Default
 	self._Finger = nil
+	self._Stick = Vector2.zero
 end
 
 local function onInputEnded(self: DrivingCamera, input: InputObject)
@@ -176,22 +191,24 @@ local function onInputEnded(self: DrivingCamera, input: InputObject)
 	end
 end
 
-function Module.new(model: Model, block: BasePart, vehicle: VehicleTypes.Vehicle): DrivingCamera
+function Module.new(model: Model, seat: BasePart, vehicle: VehicleTypes.Vehicle): DrivingCamera
 	local self = setmetatable({
 		_View = "Seat" :: View,
 		_Model = model,
-		_Block = block,
-		_Vehicle = vehicle,
+		_Seat = seat,
+		_EyePoint = VehicleSharedService:GetEyePoint(model, seat, vehicle),
+		_IsDriver = seat.Name == VehicleSharedService.DriverSeat,
 		_Yaw = 0,
 		_Pitch = 0,
 		_LookedAt = 0,
 		_Finger = nil,
+		_Stick = Vector2.zero,
 		_ChaseFrame = model:GetPivot().Rotation,
 		_Hidden = {},
 		_Connections = {},
 	}, Module) :: DrivingCamera
 
-	hideDriver(self)
+	hideBody(self)
 	self._Connections = {
 		UserInputService.InputBegan:Connect(function(input: InputObject, isOnControls: boolean)
 			onInputBegan(self, input, isOnControls)
@@ -202,8 +219,12 @@ function Module.new(model: Model, block: BasePart, vehicle: VehicleTypes.Vehicle
 		UserInputService.InputEnded:Connect(function(input: InputObject)
 			onInputEnded(self, input)
 		end),
-		-- A button that comes up in another window never comes up in this one.
+		-- A button that comes up in another window never comes up in this one, and
+		-- neither does the stick of a gamepad that goes away.
 		UserInputService.WindowFocusReleased:Connect(function()
+			stopLooking(self)
+		end),
+		UserInputService.GamepadDisconnected:Connect(function()
 			stopLooking(self)
 		end),
 	}
@@ -217,7 +238,7 @@ function Module.new(model: Model, block: BasePart, vehicle: VehicleTypes.Vehicle
 	return self
 end
 
--- Turns the driver's head, in radians to the right and up.
+-- Turns the head, in radians to the right and up.
 function Module.Look(self: DrivingCamera, right: number, up: number)
 	self._Yaw = math.clamp(self._Yaw + right, -MOST_YAW, MOST_YAW)
 	self._Pitch = math.clamp(self._Pitch + up, -MOST_PITCH, MOST_PITCH)
@@ -229,9 +250,9 @@ function Module.SwitchView(self: DrivingCamera)
 	self._Yaw, self._Pitch = 0, 0
 	self._ChaseFrame = self._Model:GetPivot().Rotation
 	if self._View == "Seat" then
-		hideDriver(self)
+		hideBody(self)
 	else
-		showDriver(self)
+		showBody(self)
 	end
 end
 
@@ -240,7 +261,7 @@ function Module.Destroy(self: DrivingCamera)
 	for _, connection in self._Connections do
 		connection:Disconnect()
 	end
-	showDriver(self)
+	showBody(self)
 	stopLooking(self)
 	local camera = workspace.CurrentCamera
 	if camera then

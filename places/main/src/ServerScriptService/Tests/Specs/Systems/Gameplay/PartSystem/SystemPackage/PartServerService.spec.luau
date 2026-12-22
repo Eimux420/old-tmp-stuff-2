@@ -139,6 +139,11 @@ local function moveTo(player: Player, position: Vector3)
 	character:PivotTo(CFrame.new(position))
 end
 
+local function sitDown(player: Player)
+	local character = player.Character :: any
+	character.Humanoid.Sit = true
+end
+
 -- Lets time go by while the server counts the bolt steps.
 local function pass(seconds: number)
 	for _ = 1, math.round(seconds * 20) do
@@ -266,6 +271,20 @@ describe("PartServerService carrying", function()
 
 		service:Update()
 
+		expect(at(wheel)).toBe("world")
+	end)
+
+	it("leaves a part with a player who sits down, until they drop it", function()
+		local wheel = addLooseWheel("w1")
+		local alice = addPlayer(NEAR_CAR)
+		service:PickUp(alice, "w1")
+
+		sitDown(alice)
+		service:Update()
+		local inTheSeat = at(wheel)
+		service:Drop(alice)
+
+		expect(inTheSeat).toBe("hands:1")
 		expect(at(wheel)).toBe("world")
 	end)
 
@@ -424,6 +443,18 @@ describe("PartServerService bolts", function()
 		pass(0.35)
 
 		moveTo(alice, FAR_AWAY)
+		pass(2)
+
+		expect(bolts(wheel)).toBe("1000")
+	end)
+
+	it("stops a turn when its player sits down", function()
+		local wheel = addFittedWheel("0000")
+		local alice = addPlayer(NEAR_CAR)
+		turn(alice, 1, TIGHTEN)
+		pass(0.35)
+
+		sitDown(alice)
 		pass(2)
 
 		expect(bolts(wheel)).toBe("1000")
@@ -700,6 +731,12 @@ describe("PartServerService requests", function()
 			local character = player.Character :: any
 			character.Humanoid.Health = 0
 		end)
+
+		expect(work).toEqual({})
+	end)
+
+	it("does nothing for a player who sits", function()
+		local work = whichWork(sitDown)
 
 		expect(work).toEqual({})
 	end)

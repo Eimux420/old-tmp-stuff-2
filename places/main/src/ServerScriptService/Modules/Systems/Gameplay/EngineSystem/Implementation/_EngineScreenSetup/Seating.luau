@@ -2,15 +2,20 @@
 
 const GuiService = game:GetService("GuiService")
 const Players = game:GetService("Players")
+const ProximityPromptService = game:GetService("ProximityPromptService")
 const StarterGui = game:GetService("StarterGui")
+
+const RightTrigger = require("@game/ServerScriptService/Modules/Utilities/RightTrigger")
+const standBeside = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/VehicleSystem/SystemPackage/standBeside"
+)
 
 -- Where the driver first looks: ahead, and down at the dials.
 const LOOK_DOWN = math.rad(-14)
 const THIRD_PERSON_ZOOM = 13
 -- The camera script takes over new zoom limits within a few frames.
 const ZOOM_SECONDS = 0.2
--- Beside the driver's door, on the ground.
-const GET_OUT_AT = CFrame.new(-4.2, 1, 0)
+const TRIGGER_TAKER = "Van"
 
 type Sitting = {
 	Humanoid: Humanoid,
@@ -19,12 +24,14 @@ type Sitting = {
 	CameraMode: Enum.CameraMode,
 	Zoom: number,
 	WasChatOpen: boolean,
+	HadShiftLock: boolean,
 }
 
 --[[
 	What the driver's seat changes for this player: first person, no jumping out
 	by accident, no thumbstick under the controls and no chat window over them.
-	All of it is set back when they get out.
+	The buttons of other cars' seats are gone, and the right trigger and Shift
+	do only what the van does with them. All of it is set back when they get out.
 ]]
 local Module = {}
 
@@ -96,16 +103,23 @@ function Module.sit(seat: Seat)
 	if humanoid == nil then
 		return
 	end
+	local player = Players.LocalPlayer
 	local camera = workspace.CurrentCamera
 	sitting = {
 		Humanoid = humanoid,
 		Seat = seat,
-		CameraMode = Players.LocalPlayer.CameraMode,
+		CameraMode = player.CameraMode,
 		Zoom = (camera.CFrame.Position - camera.Focus.Position).Magnitude,
 		WasChatOpen = isChatOpen(),
+		HadShiftLock = player.DevEnableMouseLock,
 	}
 	humanoid:SetStateEnabled(Enum.HumanoidStateType.Jumping, false)
 	GuiService.TouchControlsEnabled = false
+	ProximityPromptService.Enabled = false
+	RightTrigger:Take(TRIGGER_TAKER)
+	-- Shift + C pushes the choke in, and Shift alone would turn Roblox's shift
+	-- lock on.
+	player.DevEnableMouseLock = false
 	setChatOpen(false)
 	setView(true)
 	look(seat)
@@ -120,22 +134,22 @@ function Module.leave()
 		return
 	end
 	sitting = nil
+	local player = Players.LocalPlayer
 	GuiService.TouchControlsEnabled = true
+	ProximityPromptService.Enabled = true
+	RightTrigger:GiveBack(TRIGGER_TAKER)
+	player.DevEnableMouseLock = old.HadShiftLock
 	if old.WasChatOpen then
 		setChatOpen(true)
 	end
-	Players.LocalPlayer.CameraMode = old.CameraMode
+	player.CameraMode = old.CameraMode
 	if old.CameraMode == Enum.CameraMode.Classic then
 		zoomTo(old.Zoom)
 	end
 
-	local humanoid = old.Humanoid
-	local character = humanoid.Parent
-	humanoid:SetStateEnabled(Enum.HumanoidStateType.Jumping, true)
-	if humanoid.Health > 0 and character ~= nil and character:IsA("Model") then
-		-- Roblox leaves the character standing on the seat.
-		character:PivotTo(old.Seat.CFrame * GET_OUT_AT)
-	end
+	old.Humanoid:SetStateEnabled(Enum.HumanoidStateType.Jumping, true)
+	-- Roblox leaves the character standing on the seat.
+	standBeside(old.Humanoid, old.Seat)
 end
 
 function Module.getOut()
