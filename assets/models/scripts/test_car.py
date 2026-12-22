@@ -51,7 +51,7 @@ def shell():
 
 
 def later():
-    """Bumpers and lamps, which are parts of their own and come later."""
+    """Bumpers, grille and lamps, which are parts of their own and come later."""
     front, rear, wide = k.NOSE, k.TAIL, k.half_width(k.NOSE)
     bumpers = [box("bumper", (-wide - 0.05, 1.02, z - 0.12), (wide + 0.05, 1.36, z + 0.12), "x")
                for z in (front + 0.02, rear - 0.02)]
@@ -61,7 +61,11 @@ def later():
                                     (max(s * 1.48, s * 2.38), 2.53, rear - 0.14), "x"))
     turn_lamps = both(lambda s: box("lamp", (min(s * 1.6, s * 2.3), 1.46, front + 0.12),
                                     (max(s * 1.6, s * 2.3), 1.62, front + 0.24), "x"))
-    return [thing("Test bumpers", bumpers, SILVER, 0.3), thing("Test lamps", lamps, LAMP, 0.3),
+    grille = [box("bar", (0.10 + r - x, up - 0.025, front + 0.19), (x - r - 0.10, up + 0.025, front + 0.30), "x")
+              for up in (1.90, 2.08, 2.26, 2.44)]
+    plate = box("plate", (-1.40, 1.77, front + 0.24), (1.40, 2.57, front + 0.27), "x")
+    return [thing("Test bumpers", bumpers + grille, SILVER, 0.3), thing("Test lamps", lamps, LAMP, 0.3),
+            thing("Test grille", [plate], "#2A2C2F", 0.8),
             thing("Test turn lamps", turn_lamps, AMBER, 0.3), thing("Test rear lamps", rear_lamps, RED, 0.3)]
 
 
@@ -71,6 +75,12 @@ def engine():
         box("block", (-0.32, 1.0, -4.95), (0.32, 2.42, -3.05), "x"),
         box("head", (-0.26, 2.40, -4.85), (0.26, 2.62, -3.15), "x"),
     ], "#8A9098", 0.8)
+
+
+def blocks():
+    """The four wooden blocks on which the car stands in the barn, until its wheels are on."""
+    return thing("Test blocks", [box("block", (s * 1.85 - 0.5, 0, z - 0.45), (s * 1.85 + 0.5, k.SILL, z + 0.45), "x")
+                                 for s in (-1, 1) for z in (-2.35, 2.35)], "#8B6B45", 0.9)
 
 
 def build():

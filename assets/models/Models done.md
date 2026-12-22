@@ -7,6 +7,7 @@ The finished models of Cold Start, how to use them in the game, and how to build
 | Set | Branch | Models | State |
 |---|---|---|---|
 | 1, first Kettu parts | `kettu-models-1` | wheel, battery, door (left and right), carburettor, bonnet | finished and uploaded, saved in `rbxm`. Not in the game yet |
+| 2, the bare body | `kettu-body` | the shell with its rear and side windows | the shape in grey, waits for the developer's yes. No paint yet |
 
 What the developer decided for set 1 is in `docs/specs/kettu-models-1.md`, and the pictures are in
 `pictures`.
@@ -204,8 +205,19 @@ python rude_check.py <that folder> <another empty folder>
 ```
 
 The first line builds every file in `upload` in about 15 seconds. The second measures them against
-`wanted.json`, which is typed in from the list the developer checked, fits them onto a grey test
-Kettu, and looks how a player holds them. The others make the pictures.
+`wanted.json`, which is typed in from the list the developer checked, fits them onto the Kettu's body,
+turns and lifts the wheels as far as the game does, and looks how a player holds them. The others make
+the pictures.
+
+With a few Studio windows open the graphics card has no room left, and Blender stands still before its
+first picture. Put `DRAW_ON=cpu` in front of the command then, and it draws on the processor.
+
+The bare body is not a finished model yet. These two lines show it in grey, with set 1 on it:
+
+```
+bash blender.sh -b --factory-startup -P look_shell.py -- <empty folder>
+python sheet_shell.py <that folder>
+```
 
 To make a new part:
 
@@ -228,8 +240,9 @@ To make a new part:
    - Raise `triangles_at_most` under `car` by the limit of the new part. It is the limit for all parts
      together, and set 1 takes 3,332 of its 3,500. The whole Kettu may have about 12,000 (file 04,
      section 13.1).
-4. Make room for it on the grey test car in `test_car.py`: a hole or a holder where it goes, and take
-   away the grey thing that stands there now, such as the bumpers.
+4. The grey test car in `test_car.py` is the real body from `part_shell.py`, with simple blocks for the
+   parts that have no model yet, such as the engine and the bumpers. Take away the block that stands
+   where the new part goes. The place for the part itself has to be in the body.
 5. Say in `VIEWS` in `pictures_01_kettu.py` from which three sides its pictures are taken. Give it a
    place in `ROW` there and a name in `NAMES` in `sheet.py`. For a new set, change `SET` in `sheet.py`
    too, or its pictures take the place of the old ones.
@@ -342,6 +355,10 @@ About the parts:
 About Blender:
 
 - Cutting a hole goes wrong when two faces lie exactly on each other. Let the cutter stick out.
+- The solver `EXACT` for cutting shapes lost the whole body at the rear wheel arch, without a message.
+  `MANIFOLD` did all of it. `carve.py` looks after every cut whether the skin is still closed.
+- Split a side into triangles before a cut only when its corners don't lie on one plane. The diagonals
+  of flat sides left a face that was there twice.
 - Blender's Python doesn't know Git Bash paths such as `/c/Users`. Give it `C:/Users`.
 - Blender writes into a file that all its faces have two sides, unless the material hides their backs
   (`use_backface_culling`). The scripts do that.

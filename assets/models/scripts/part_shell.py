@@ -25,10 +25,13 @@ SIDE_WALL, WALL = 0.24, 0.13
 
 # The wheel arches: their radius, how high above the hub their middle is, and their inner walls. A
 # spring lets its wheel move up by 0.29, and the front wheels steer, so they need more room inside.
-ARCH, ARCH_UP, INNER_FRONT, INNER_REAR = 1.28, 0.10, 1.48, 1.80
+ARCH, ARCH_UP, INNER_FRONT, INNER_REAR = 1.28, 0.10, 1.44, 1.80
 
 # The cabin: its floor, half its width, the tunnel's top, the rear seat's pan.
-FLOOR, INSIDE, TUNNEL, PAN = 0.80, 2.32, 1.32, 1.40
+FLOOR, INSIDE, TUNNEL, PAN = 0.80, 2.32, 1.32, 1.02
+# Up to here the cabin is only that wide. The doors lie in the wall behind it, and their upper edge is
+# at 3.07, so with less there is a gap in the door frame.
+LEDGE = 3.10
 # The windows' lower and upper edge.
 GLASS_LOW, GLASS_HIGH = 3.22, 4.68
 # How wide the posts beside the windscreen are.
@@ -66,13 +69,14 @@ def hull():
     return loft("hull", rings, "paint")
 
 
-def cabin(low, side, wall, corner, surface, middle):
-    """The cabin above the belt line. With thicker walls it is the room inside."""
+def cabin(low, side, wall, corner, surface, middle, ledge=False):
+    """The cabin above the belt line. With thicker walls it is the room inside, with a ledge under the windows."""
     rings = []
-    for y, high in ((low, False), (k.RAIL - wall * 0.4, False), (k.ROOF - wall, True)):
-        x, front, rear = k.cabin(y) - side, k.windscreen(y) + wall, back(y) - wall
-        if high:
-            x, front, rear = k.cabin(k.RAIL) - 0.32 - side * 0.3, k.ROOF_FRONT + 0.42, k.ROOF_REAR - 0.42
+    lower = [(low, INSIDE), (LEDGE, INSIDE), (LEDGE + 0.01, None)] if ledge else [(low, None)]
+    for y, x in (*lower, (k.RAIL - wall * 0.4, None), (k.ROOF - wall, k.cabin(k.RAIL) - 0.32 - side * 0.3)):
+        x, front, rear = x or k.cabin(y) - side, k.windscreen(y) + wall, back(y) - wall
+        if y > k.RAIL:
+            front, rear = k.ROOF_FRONT + 0.42, k.ROOF_REAR - 0.42
         sides = [(x, y, front), (x, y, rear)]
         if corner:
             sides = [(x - corner, y, front), (x, y, front + corner), (x, y, rear - corner), (x - corner, y, rear)]
@@ -112,7 +116,7 @@ def room_inside():
     """The room for the people. The rear seat lies between the two wheel arches."""
     high, slope = 2.96, 3.90
     return [
-        cabin(2.90, SIDE_WALL, WALL, 0.0, "cabin", OVER),
+        cabin(2.90, SIDE_WALL, WALL, 0.0, "cabin", OVER, ledge=True),
         along([(-2.22, 1.35), (-1.72, FLOOR), (2.35, FLOOR), (2.47, PAN), (2.90, PAN), (2.90, high), (-2.22, high)],
               OVER, INSIDE, "cabin"),
         along([(2.60, PAN), (3.45, PAN), (slope, high), (2.60, high)], OVER, 1.68, "cabin"),
@@ -128,8 +132,13 @@ def tunnel(up, foot, wide, z0, z1, surface, middle):
 
 
 def rear_axle():
-    """Room for the axle to move, and for the fuel tank behind it."""
-    return along([(3.42, 0.3), (3.70, 1.72), (5.02, 1.72), (5.16, 1.18), (7.08, 1.18), (7.08, 0.3)], OVER, 2.08, "under")
+    """Room for the axle to move, and for the fuel tank behind it.
+
+    The wheel arches keep their inner walls, or a bright gap shows behind the wheels. The gap for the
+    axle itself is behind the tyre.
+    """
+    return [along([(3.42, 0.3), (3.70, 1.72), (5.02, 1.72), (5.16, 1.18), (7.08, 1.18), (7.08, 0.3)], OVER, 1.68, "under"),
+            along([(3.74, 0.3), (3.74, 1.62), (4.83, 1.62), (4.83, 0.3)], 1.50, 1.95, "under")]
 
 
 def door():
@@ -160,11 +169,12 @@ def windows():
 
 
 def face():
-    """The front with its flat grille and two round holes for the lamps, and the places of the rear lamps."""
+    """The flat place of the grille with a window to the radiator, and the places of all four lamps."""
     x, y, r = LAMP
     nose, tail = ROWS[0][0], ROWS[-1][0]
     return [
         box("grille", (OVER, 1.74, nose - 0.4), (k.half_width(nose) - 0.17, 2.60, nose + 0.07), "grille"),
+        box("radiator", (OVER, 1.80, nose - 0.3), (1.34, 2.54, -6.2), "grille"),
         post("lamp", (x, y, nose + 0.28), (0, 0, -1), r, 0.6, 12, "grille"),
         box("lamp", (1.46, 1.95, tail - 0.06), (2.40, 2.55, tail + 0.4), "under"),
     ]
@@ -195,14 +205,11 @@ def strips():
 
 
 def fittings():
-    """Everything that is welded on: the grille's bars, the strut towers, the battery's tray, the filler cap."""
-    nose, (x, y, z) = ROWS[0][0], k.SLOTS["battery"][0]
-    wide = LAMP[0] - LAMP[2] - 0.10
+    """Everything that is welded on: the strut towers, the battery's tray, the engine's beam, the filler cap."""
+    x, y, z = k.SLOTS["battery"][0]
     tower = post("tower", (1.86, 2.42, -k.AXLE), (0, 1, 0), 0.36, 0.20, 8, "bay", end=0.30)
     out = k.side(2.62, 5.95)
     return [
-        *[box("bar", (-wide, up - 0.025, nose - 0.01), (wide, up + 0.025, nose + 0.10), "chrome")
-          for up in (1.90, 2.08, 2.26, 2.44)],
         tower, mirrored(tower),
         box("tray", (x - 0.44, y - 0.09, z - 0.38), (x + 0.44, y - 0.005, z + 0.38), "bay"),
         box("cross", (-1.15, 0.64, -4.62), (1.15, 0.86, -4.24), "under"),
@@ -226,8 +233,8 @@ def glass():
 def build():
     shell = Carved(hull()).join(cabin(2.80, 0.0, 0.0, CORNER, "paint", SOLID + 0.1))
     shell.cut(*ends(), *room_inside())
-    shell.join(tunnel(0.0, 0.60, 0.44, -2.32, 2.60, "cabin", SOLID + 0.2))
-    shell.cut(tunnel(0.10, 0.50, 0.34, -2.72, 3.75, "under", OVER), rear_axle(), *engine_bay(), *arches(), *door(),
+    shell.join(tunnel(0.0, 0.60, 0.44, -2.32, 3.57, "cabin", SOLID + 0.2))
+    shell.cut(tunnel(0.10, 0.50, 0.34, -2.72, 3.75, "under", OVER), *rear_axle(), *engine_bay(), *arches(), *door(),
               *windows(), *face(), *boot())
     side = strips()
     return {

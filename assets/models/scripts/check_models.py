@@ -39,9 +39,11 @@ APART = 0.015
 GAP, LEVEL = (0.015, 0.075), 0.06
 # What lies this much deeper than the panel is the bottom of the gap, and no longer the body beside it.
 BOTTOM = 0.10
-# How far the front wheels steer to each side in degrees (file 01, section 14.4), and how far a spring
-# lets its wheel move up (BumpTravel in VehicleCatalog.luau, 8 cm).
-STEER, BUMP = 35, 0.286
+# How the game moves the wheels (Chassis.luau and VehicleCatalog.luau): at full lock the front wheel on
+# the inside of the bend turns further than the outer one, in degrees. From rest a wheel goes up by 8 cm
+# and hangs down until its spring carries nothing, in front further than at the back.
+INNER, OUTER = 40.9, 30.4
+BUMP, HANG_FRONT, HANG_REAR = 0.286, 0.453, 0.347
 # How far a part may be from the car. The test car has no hubs, so its wheels are 0.26 studs away.
 IN_THE_AIR = 0.3
 # A player sees a bolt if at least this part of all views from above and from the side is free.
@@ -480,13 +482,14 @@ def check_fit(slots, most, parts, points, car, body):
     for name, slot in slots.items():
         if not name.startswith("wheel_"):
             continue
-        x, y, z = slot["at"]
-        for steer in (-STEER, 0, STEER) if name.startswith("wheel_f") else (0,):
-            for up in (0, BUMP):
+        (x, y, z), front = slot["at"], name.startswith("wheel_f")
+        # A turn to the right counts below zero, and the right wheel is on the inside then.
+        ways = [math.copysign(1, x) * turn for turn in (-INNER, -INNER / 2, 0, OUTER / 2, OUTER)] if front else [0]
+        for steer in ways:
+            for up in (-(HANG_FRONT if front else HANG_REAR), 0, BUMP):
                 skin = parts[slot["model"]].skin(fitted({"at": (x, y + up, z), "turn": slot["turn"] + steer}))
                 hits += [f"{name} in {c}, {steer} degrees, {up} up" for c, two in car.items() if skin.overlap(two)]
-    say(f"the front wheels steer {STEER} degrees and every wheel moves up {BUMP} without touching", not hits,
-        hits[:4] or "")
+    say("the wheels steer and move up and down without touching", not hits, hits[:4] or "")
 
     for name, slot in slots.items():
         if "opens" not in slot:
