@@ -1,9 +1,9 @@
 # Place settings
 
-Branch `place-settings`. Three settings in `places/main/default.project.json`. The three Phase 0
-tests were made in new Baseplates, and Studio gives a new Baseplate some settings that a place built
-by Rojo doesn't get. No script and no sync can change these three in an open place, so they have to
-come with the file that CI publishes.
+Branch `place-settings`. Three settings in `places/main/default.project.json`. The driving, bolt and
+cold start tests were made in new Baseplates, and Studio gives a new Baseplate some settings that a
+place built by Rojo doesn't get. No script and no sync can change these three in an open place, so
+they have to come with the file that CI publishes.
 
 ## What changes
 
@@ -47,11 +47,22 @@ those cost extra speed together with the terrain textures from before 2022.
 - Rojo connects a window to this branch without a warning. When a window has another chat setting
   than the file, Rojo leaves it as it is and syncs everything else.
 
+## What to try right after the merge
+
+All three show only in the published place. A window that is open during the merge keeps the old
+settings. So first close Cold Start Staging without saving. After the merge, wait until "Publish to
+staging" is green, open the place again, and press Play.
+
+| Try this | This should happen |
+|---|---|
+| Open StarterPlayer in the Explorer | `PlayerModule` is in it. That is the sign of the newer walking scripts |
+| With a gamepad, drive the Kettu | The left stick steers, and the right trigger is the gas. Before, the stick did nothing |
+| With a gamepad in the van, hold A (Cross) | The starter turns the engine. Before, A did nothing |
+| As a phone (Device Simulator, Galaxy A06), walk and jump, take a ride in the Kettu, get out and walk on | The walking stick and the jump button work before and after the ride, and are gone during it |
+| Press / and write a line, then drive | The line shows in the chat window. The window closes while you drive, and comes back when you get out |
+| Walk over the test ground | Snow, ice and asphalt look like the pictures in the pull requests of the three tests |
+
 ## Not checked
 
-- Cold Start Staging with these settings. It has them only after the merge has published the place.
-  A window that was open before keeps the old ones, until you close it and open the place again.
+- These settings in the published place, because they come only with the merge.
 - A real gamepad in the hand.
-
-To see it there, press Play and open StarterPlayer in the Explorer. `PlayerModule` is in it only
-with the newer walking scripts.
