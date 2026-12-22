@@ -81,24 +81,6 @@ const BREAKS: { { string | Break } } = {
 		end,
 	},
 	{
-		"unknown field coins",
-		function(save)
-			save.coins = 5
-		end,
-	},
-	{
-		"unknown field second",
-		function(save)
-			save.farms.second = save.farms.main
-		end,
-	},
-	{
-		"unknown field walls",
-		function(save)
-			save.farms.main.walls = {}
-		end,
-	},
-	{
 		"main farm",
 		function(save)
 			save.farms.main = nil
@@ -114,13 +96,6 @@ const BREAKS: { { string | Break } } = {
 		"has no id",
 		function(save)
 			save.farms.main.parts[1].u = nil
-		end,
-	},
-	{
-		-- Such as a Vector3, which Roblox's stores refuse.
-		"k01 has the unknown field pos",
-		function(save)
-			save.farms.main.parts[1].pos = true
 		end,
 	},
 	{
@@ -227,12 +202,6 @@ const BREAKS: { { string | Break } } = {
 		end,
 	},
 	{
-		"v1 has the unknown field place",
-		function(save)
-			save.farms.main.vehicles[1].place = true
-		end,
-	},
-	{
 		"odo = -1",
 		function(save)
 			save.farms.main.vehicles[1].x.odo = -1
@@ -247,6 +216,16 @@ const BREAKS: { { string | Break } } = {
 			}
 		end,
 	},
+}
+
+-- What Roblox's data stores can't hold, and the words for it.
+const UNSTORABLE: { { any } } = {
+	{ "save.farms.main.parts.1.pos is a Vector3", Vector3.new(1, 2, 3) },
+	{ "save.farms.main.parts.1.pos is a function", function() end },
+	{ "save.farms.main.parts.1.pos is nan", NAN },
+	{ "save.farms.main.parts.1.pos is no readable text", "\255" },
+	{ "save.farms.main.parts.1.pos.y is a Vector3", { x = 1, y = Vector3.zero } },
+	{ "save.farms.main.parts.1.pos is a list and a dictionary in one", { 1, 2, z = 3 } },
 }
 
 describe("SaveRules.problem", function()
@@ -292,6 +271,25 @@ describe("SaveRules.pack", function()
 
 		expect(save.farms.main.parts[1].c).toBe(45.678901)
 		expect(save.farms.main.parts[2].at).toBe("lost")
+	end)
+
+	it.each(UNSTORABLE)("refuses what Roblox can't store: %s", function(words: any, value: any)
+		local save = smallSave()
+		local part: any = save.farms.main.parts[1]
+		part.pos = value
+
+		local packed, problem = SaveRules.pack(save)
+
+		expect(packed).toBeNil()
+		expect(problem).toBe(words)
+	end)
+
+	it("keeps a field the rules don't know", function()
+		local save = smallSave()
+		local part: any = save.farms.main.parts[1]
+		part.tag = { name = "spare", isGift = true }
+
+		expect(SaveRules.pack(save)).toEqual(save)
 	end)
 
 	it("saves two decimals", function()
