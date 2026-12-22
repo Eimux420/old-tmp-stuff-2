@@ -521,13 +521,15 @@ In the Input Action System (IAS), an InputContext is a set of controls that is s
 |---|---|---|---|---|
 | Menus | 3000 | Yes | A full-screen menu is open | Navigate, Confirm, Back |
 | WorkMode | 2000 | Yes | In Work mode | Pick area, Tighten, Loosen, Tighten all, Next bolt, Exit |
-| ColdStart | 1500 | No | Driver seat, also while the engine runs: the choke still needs a hand then, and the Start button stops the engine | Choke (Direction1D), Crank (Bool, hold), Ignition |
+| ColdStart | 1500 | Yes | Driver seat, also while the engine runs: the choke still needs a hand then, and the Start button stops the engine | Choke (Direction1D), Crank (Bool, hold), Ignition |
 | Driving | 1000 | Yes | Driver seat | Throttle and Brake (Direction1D), Steer (Direction2D, X used), Handbrake, Shift, Lights, Horn, Camera, Exit |
 | Carrying | 600 | No | Holding something | Drop, Throw, Fit |
 | OnFoot | 500 | No | Walking | Interact, Grab, Sprint, Push |
 | Always | 100 | No | Always | Ping wheel, Map, Notebook, Quick chat |
 
-A context that sinks blocks its inputs from lower contexts. It must outrank Roblox's default player contexts, or Space will throw the driver out of the seat (test this). Read analog values with `GetState()` every frame.
+A context that sinks blocks its inputs from lower contexts. It must outrank Roblox's default player contexts, or Space throws the driver out of the seat: priority 1000 is enough (`chassis-test`). Read analog values with `GetState()` every frame.
+
+When the cold start and the driving come together in one car, both contexts are on at once, and ColdStart takes its keys away from Driving. So the gas (W and the right trigger, which are in both today) belongs to Driving only, and the cold start reads it there. D-pad down is used twice: it pushes the choke in, and it puts the car back on its wheels. One of the two needs another button. Both tests also have their own keys for getting out and changing the view, and one of each is enough.
 
 ### 10.2 Touch driving and the June 2026 gap
 
