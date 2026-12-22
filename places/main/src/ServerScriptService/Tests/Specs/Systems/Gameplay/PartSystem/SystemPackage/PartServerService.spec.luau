@@ -141,6 +141,10 @@ local function bolts(part: Model): any
 	return part:GetAttribute("Bolts")
 end
 
+local function speed(part: Model): Vector3
+	return (part.PrimaryPart :: BasePart).AssemblyLinearVelocity
+end
+
 -- How far a part is from this place.
 local function distance(part: Model, position: Vector3): number
 	return (part:GetPivot().Position - position).Magnitude
@@ -206,6 +210,17 @@ describe("PartServerService carrying", function()
 		service:Drop(alice, false)
 
 		expect(wheel:GetPivot().Position.Z).toBeGreaterThan(FAR_AWAY.Z)
+	end)
+
+	-- A part without any speed stays asleep, and hangs in the air.
+	it("lets a part fall that is dropped by a player who stands still", function()
+		local wheel = addLooseWheel("w1")
+		local alice = addPlayer(NEAR_CAR)
+		service:PickUp(alice, "w1")
+
+		service:Drop(alice, false)
+
+		expect(speed(wheel).Y).toBeLessThan(0)
 	end)
 
 	it("puts down what a leaving player carries", function()

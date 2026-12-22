@@ -51,6 +51,8 @@ return {
 
 	-- The most speed a dropped item keeps from its player, in studs a second.
 	MAX_DROP_SPEED = 24,
+	-- And what every dropped item gets on top of that, downwards.
+	FALL_SPEED = 1,
 	THROW_SPEED = 28,
 	THROW_LIFT = 12,
 }

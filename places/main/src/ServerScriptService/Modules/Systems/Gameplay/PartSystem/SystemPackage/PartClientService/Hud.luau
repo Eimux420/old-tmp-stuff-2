@@ -75,7 +75,7 @@ Module.Message = source("")
 local messages = 0
 
 --[[
-	Shows a message under the title, for long enough to read it.
+	Shows a message in place of the title, for long enough to read it.
 ]]
 function Module.say(text: string)
 	messages += 1
@@ -240,7 +240,9 @@ local function titlePanel(): Instance
 		Size = UDim2.new(1, -COLUMNS, 0, HEIGHT),
 		BackgroundColor3 = PANEL,
 		BackgroundTransparency = 0.1,
-		Visible = isWorking,
+		Visible = function()
+			return isWorking() and Module.Message() == ""
+		end,
 		corner(12),
 		create("UISizeConstraint")({ MaxSize = Vector2.new(WIDEST_TITLE, HEIGHT) }),
 		create("Frame")({
@@ -458,9 +460,8 @@ local function blockedLine(): Instance
 		TextStrokeTransparency = 0.5,
 		TextWrapped = true,
 		TextYAlignment = Enum.TextYAlignment.Top,
-		-- Messages come in the same place.
 		Visible = function()
-			return isWorking() and Module.Blocked() ~= "" and Module.Message() == ""
+			return isWorking() and Module.Blocked() ~= ""
 		end,
 		Text = function()
 			return `🔒 {Module.Blocked()}`
@@ -468,15 +469,16 @@ local function blockedLine(): Instance
 	} :: any)
 end
 
+-- It takes the title's place, as anywhere lower it would cover the rings.
 local function message(): Instance
-	local side, top = UDim.new(0, 12), UDim.new(0, 8)
+	local side, top = UDim.new(0, 14), UDim.new(0, 4)
 	return create("TextLabel")({
 		Name = "Message",
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, EDGE + HEIGHT + GAP),
+		Position = UDim2.new(0.5, 0, 0, EDGE),
 		AutomaticSize = Enum.AutomaticSize.Y,
-		Size = UDim2.new(1, -COLUMNS, 0, 36),
-		BackgroundColor3 = PANEL,
+		Size = UDim2.new(1, -COLUMNS, 0, HEIGHT),
+		BackgroundColor3 = RAISED,
 		BackgroundTransparency = 0.1,
 		Font = BOLD,
 		TextSize = 16,

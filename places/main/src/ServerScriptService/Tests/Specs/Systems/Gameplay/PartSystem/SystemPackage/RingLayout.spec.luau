@@ -48,6 +48,20 @@ describe("RingLayout", function()
 			},
 		},
 		{
+			-- The most bolts one part has.
+			Case = "the eight bolts of a cylinder head",
+			Bolts = {
+				Vector2.new(308, 211),
+				Vector2.new(336, 211),
+				Vector2.new(364, 211),
+				Vector2.new(392, 211),
+				Vector2.new(308, 239),
+				Vector2.new(336, 239),
+				Vector2.new(364, 239),
+				Vector2.new(392, 239),
+			},
+		},
+		{
 			Case = "two bolts behind each other",
 			Bolts = { Vector2.new(350, 220), Vector2.new(350, 220) },
 		},

@@ -110,6 +110,13 @@ local function setSolid(item: Item, isSolid: boolean)
 	end
 end
 
+-- An item with no speed at all stays asleep and hangs in the air when its
+-- player stands still. FALL_SPEED wakes it.
+local function setFree(item: Item, velocity: Vector3)
+	item.Root.AssemblyLinearVelocity = velocity - Vector3.yAxis * PartConfig.FALL_SPEED
+	item.Root.AssemblyAngularVelocity = Vector3.zero
+end
+
 local function letGoOfJoint(item: Item)
 	if item.Joint then
 		item.Joint:Destroy()
@@ -181,8 +188,7 @@ local function putDown(player: Player, isThrown: boolean)
 	setSolid(item, true)
 	-- The server keeps it, so no client can fling it.
 	item.Root:SetNetworkOwner(nil)
-	item.Root.AssemblyLinearVelocity = velocity
-	item.Root.AssemblyAngularVelocity = Vector3.zero
+	setFree(item, velocity)
 	show(item)
 end
 
@@ -443,6 +449,11 @@ function Module:AddPart(record: Types.PartRecord, model: Model)
 		putInSlot(item, car, slotId, slot)
 	end
 	model.Parent = itemFolder()
+	-- The server owns a loose item from the start. If it only took over from the
+	-- nearest player at the first drop, the push in setFree would get lost.
+	if item.Record.at == PartSharedService.IN_WORLD then
+		root:SetNetworkOwner(nil)
+	end
 end
 
 --[[
@@ -603,8 +614,7 @@ function Module:BringBackLost()
 			local away = item.Root.Position - item.Home.Position
 			if away.Y < -LOST_DEPTH or away.Magnitude > LOST_DISTANCE then
 				item.Model:PivotTo(item.Home)
-				item.Root.AssemblyLinearVelocity = Vector3.zero
-				item.Root.AssemblyAngularVelocity = Vector3.zero
+				setFree(item, Vector3.zero)
 			end
 		end
 	end

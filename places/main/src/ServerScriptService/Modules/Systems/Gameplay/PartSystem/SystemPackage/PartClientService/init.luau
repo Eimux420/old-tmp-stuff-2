@@ -29,9 +29,10 @@ const WorkMode = require("@self/WorkMode")
 
 -- Times a second the client looks at what is in reach.
 const LOOK_HZ = 10
--- How much looking away from a thing counts against it, in studs. It is more
--- than a player's reach, so what they look at comes before what is nearer.
-const LOOK_WEIGHT = 10
+-- How much looking a quarter turn away from a thing counts against it, in
+-- studs. At 10, the nearer of two parts side by side won while the player
+-- looked straight at the other one.
+const LOOK_WEIGHT = 30
 -- How near a slot must be to say that a part does not go there.
 const WRONG_REACH = 4
 -- Seconds between two asks of the same kind, so a double tap is one ask.
@@ -71,6 +72,8 @@ local lastAsk = 0
 -- The part this player just fitted, while it may be taken back.
 local undoUid: string? = nil
 local undoUntil = 0
+-- Hears the server's answer to the last ask to fit a part.
+local fitAnswer: RBXScriptConnection? = nil
 -- The part Work mode showed last, and its bolt score.
 local shownUid = ""
 local scoreShown = 0
@@ -170,7 +173,10 @@ local function fit(item: PartWorld.Item, slotId: string)
 	if os.clock() - lastAsk < ASK_GAP then
 		return
 	end
-	item.Model:GetAttributeChangedSignal("At"):Once(function()
+	if fitAnswer then
+		fitAnswer:Disconnect()
+	end
+	fitAnswer = item.Model:GetAttributeChangedSignal("At"):Once(function()
 		for _, now in PartWorld.items() do
 			if now.Uid == item.Uid and now.SlotId == slotId then
 				undoUid = now.Uid
@@ -330,7 +336,7 @@ end
 -- Says what the player learned when a fit has counted (file 01, section 5.4).
 local function showKnowHow(fits: number)
 	if fits == PartConfig.FITS_FOR_SIZES then
-		Hud.say("You know this part now. Its rings show the bolt sizes.")
+		Hud.say("New: the rings show the bolt sizes.")
 	elseif fits == PartConfig.FITS_FOR_ALL then
 		Hud.say("New: Tighten all works on this part.")
 	end
