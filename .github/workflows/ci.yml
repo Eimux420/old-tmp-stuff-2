@@ -74,6 +74,7 @@ jobs:
           name: packages
           path: |
             roblox_packages
+            roblox_server_packages
             test_packages/roblox_packages
           include-hidden-files: true
           if-no-files-found: error

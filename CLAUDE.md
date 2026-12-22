@@ -3,7 +3,8 @@
 A Roblox game kept in Git and synced into Studio by Rojo. Each place in the experience is a folder
 under `places/`, holding its Rojo project (`default.project.json`) and its code (`src/`). A new
 game has one, `places/main`. pesde installs packages from `pesde.toml` into `roblox_packages/`
-(`ReplicatedStorage.Packages`) and Jest from `test_packages/pesde.toml` into
+(`ReplicatedStorage.Packages`) and server ones into `roblox_server_packages/`
+(`ServerScriptService.Packages`), and Jest from `test_packages/pesde.toml` into
 `ServerScriptService.Tests.Packages`. The Module Loader runs every system: the two `Start` scripts
 turn on its tag discovery and start it, the `LOAD_MODULE` tag on `Modules/Systems` marks what it
 loads, and `ExampleSystem` shows the layout a system follows.
