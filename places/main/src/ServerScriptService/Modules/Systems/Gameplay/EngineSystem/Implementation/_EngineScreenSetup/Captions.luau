@@ -7,7 +7,7 @@ const EngineClientService = require("../../SystemPackage/EngineClientService")
 
 type Engine = EngineClientService.Engine
 
-const FLOODED = "Flooded! Push the choke in, press the gas all the way and hold Start"
+const FLOODED = "Flooded! Push the choke in, give full gas and hold Start"
 const TOO_SLOW = "It turns too slowly to fire in this cold"
 
 --[[

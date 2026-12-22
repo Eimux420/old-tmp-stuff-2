@@ -110,7 +110,7 @@ local function chokeSlider(actions: Actions): Instance
 	local slot: Frame
 
 	local function height(): number
-		return if Screen.isPhone() then 212 else 280
+		return if Screen.isPhone() then 206 else 280
 	end
 	local function range(): number
 		return height() - 2 * SLOT_END - KNOB_HEIGHT
@@ -311,7 +311,10 @@ local function gasPedal(actions: Actions): Instance
 		end),
 		AnchorPoint = Vector2.new(1, 1),
 		Position = UDim2.new(1, -EDGE, 1, -EDGE),
-		Size = UDim2.fromOffset(104, 168),
+		-- The lowest phone screens leave 154 under the View button.
+		Size = function()
+			return UDim2.fromOffset(104, if Screen.isPhone() then 150 else 168)
+		end,
 		AutoButtonColor = false,
 		Text = "",
 		BackgroundColor3 = function()

@@ -48,6 +48,7 @@ const FIRST_ANGLE = -125
 const LAST_ANGLE = 125
 const MOST_RPM = 7000
 const COLDEST, HOTTEST = -40, 120
+const TOO_HOT = 110
 
 -- The starter pulls the lights down, more so with a weak battery.
 const DIMMEST = 0.35
@@ -186,11 +187,11 @@ end
 
 local function temperatureMarks(): { Mark }
 	local marks: { Mark } = {}
-	for degrees = COLDEST, HOTTEST, 20 do
+	for degrees = COLDEST, HOTTEST, 10 do
 		table.insert(marks, {
 			Share = (degrees - COLDEST) / (HOTTEST - COLDEST),
 			Text = if degrees % 40 == 0 then tostring(degrees) else nil,
-			IsRed = degrees >= 100,
+			IsRed = degrees >= TOO_HOT,
 		})
 	end
 	return marks

@@ -4,9 +4,44 @@ Branch `cold-start-test`. One of the small playable tests of Phase 0 (file 05, s
 question it answers: do the choke, the crank and the catch feel good, with sound?
 
 You sit in half a van in the snow, 60 studs straight ahead of the spawn, next to a blue sign. Its
-engine stands on a stand in front of you, so you see it shake. You pull the choke out and hold Start. The engine turns over,
-coughs, and catches or it doesn't, by the rules of file 01, section 7.3. The engine drives no
-wheels.
+engine stands on a stand in front of you, so you see it shake. You pull the choke out and hold
+Start. The engine turns over, coughs, and catches or it doesn't, by the rules of file 01, section
+7.3. The engine drives no wheels.
+
+## The answer so far
+
+Yes, with one open end: Claude played it in Studio but can't hear. The sounds were measured, and the
+developer's ears have the last word on them.
+
+What feels good:
+
+- A start has a beginning, a wait and an end. You pull the choke, hold Start, and don't know when it
+  catches. On a normal morning half of the starts take under 2 seconds, and one in ten takes over 5.
+  On a hard one the starter gets slower and the lights get dimmer while you hold on.
+- After a failed start one short line says what to do next.
+- Two thumbs are enough for a normal start on a phone: the left one moves the choke while the right
+  one holds Start.
+- With a weak battery you stop and think before you press Start. That is what the battery is for.
+
+What doesn't yet:
+
+- The starter, the catch and the idle come from different recordings. They may not sound like one
+  engine.
+- With a full battery and the right choke, the cold alone changes little: even at -35 °C, 39 of 40
+  starts work. A weak battery is what makes a morning hard. At 50% charge one start in six fails at
+  -20 °C, half of them fail at -25 °C, and all of them at -30 °C.
+- Drying out a flooded engine takes Start and the gas at the same time. On a phone both are under
+  the right thumb, and a mouse can't hold two buttons either. On the keyboard it's F and W.
+- On a small phone the Start button covers a corner of the temperature dial.
+
+What to change next:
+
+- One set of sounds from one old engine, once the developer has said which of these sound right.
+- A thumb that slides from Start onto the gas could hold both. Until then the test panel has "Start
+  button: Tap": one tap cranks, and the thumb is free for the gas.
+- A short vibration when the engine catches, tried on a real phone.
+- Worn spark plugs and an old battery, once the Kettu has them. They are what makes a normal morning
+  less certain, so this test can't show that yet.
 
 ## The controls
 

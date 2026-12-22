@@ -41,6 +41,8 @@ const GAP = 6
 -- The top row of buttons, and Start and the gas below the panel.
 const ABOVE = 58
 const BELOW = 200
+-- How far a finger goes sideways before it moves a slider.
+const SIDEWAYS = 8
 
 --[[
 	The developer's panel: how cold and how weak the next start is, and the
@@ -61,6 +63,7 @@ local hasChokeHelper = source(true)
 local soonestCatch = source(0)
 local numbers = source("")
 local chosenMorning = source("")
+local isSliding = source(false)
 
 local function send(control: string, value: number)
 	chosenMorning("")
@@ -178,22 +181,36 @@ local function slider(spec: SliderSpec): Instance
 		dragged(math.round(spec.Left + (spec.Right - spec.Left) * math.clamp(along, 0, 1)))
 	end
 
+	-- A finger that goes up or down scrolls the list, and leaves the slider it
+	-- came down on alone. A mouse has its wheel for that.
+	local function press(input: InputObject)
+		local from = Vector2.new(input.Position.X, input.Position.Y)
+		local isMouse = input.UserInputType == Enum.UserInputType.MouseButton1
+		Drag.follow(input, function(position)
+			local moved = position - from
+			if isMouse or math.abs(moved.X) > math.max(SIDEWAYS, math.abs(moved.Y)) then
+				isSliding(true)
+			end
+			if isSliding() then
+				drag(position)
+			end
+		end, function()
+			isSliding(false)
+			local final = dragged()
+			if final ~= nil then
+				spec.Set(final)
+				dragged(nil)
+			end
+		end)
+	end
+
 	return create("TextButton")({
 		Name = spec.Title,
 		Size = UDim2.new(1, 0, 0, 56),
 		BackgroundTransparency = 1,
 		AutoButtonColor = false,
 		Text = "",
-		-- A finger on the slider moves the slider and not the list.
-		InputBegan = function(input: InputObject)
-			Drag.follow(input, drag, function()
-				local final = dragged()
-				if final ~= nil then
-					spec.Set(final)
-					dragged(nil)
-				end
-			end)
-		end,
+		InputBegan = press,
 		words({
 			Name = "Title",
 			Size = UDim2.new(0.6, 0, 0, 24),
@@ -506,6 +523,9 @@ function Module.new(): { Instance }
 				CanvasSize = UDim2.new(),
 				AutomaticCanvasSize = Enum.AutomaticSize.Y,
 				ScrollingDirection = Enum.ScrollingDirection.Y,
+				ScrollingEnabled = function()
+					return not isSliding()
+				end,
 				ScrollBarThickness = SCROLL_BAR,
 				VerticalScrollBarInset = Enum.ScrollBarInset.None,
 				create("UIPadding")({ PaddingRight = UDim.new(0, SCROLL_BAR + GAP) }),
