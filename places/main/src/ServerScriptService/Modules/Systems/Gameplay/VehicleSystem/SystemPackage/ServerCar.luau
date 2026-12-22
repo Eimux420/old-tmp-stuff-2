@@ -58,6 +58,9 @@ function Module.letGo(car: ServerCar)
 	car.Block.AssemblyAngularVelocity = Vector3.zero
 	-- The old guard would put the car back to where it was held.
 	car.Guard = nil
+	-- The driver's device drove on until it heard of the hold, up to a few studs.
+	-- Setting the place, even to the same one, sends it there.
+	car.Model:PivotTo(car.Model:GetPivot())
 end
 
 --[[

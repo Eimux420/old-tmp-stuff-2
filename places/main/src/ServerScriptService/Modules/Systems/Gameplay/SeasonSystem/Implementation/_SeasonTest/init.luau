@@ -64,9 +64,17 @@ local function bringAsync(player: Player, prompt: ProximityPrompt)
 	if not rig then
 		isBuilding = true
 		prompt.ObjectText = "Building the map..."
-		rig = buildAsync()
+		local isBuilt, result = pcall(buildAsync)
+		if isBuilt then
+			rig = result
+		else
+			warn(`[Season test] the map could not be built: {result}`)
+		end
 		prompt.ObjectText = "Season test"
 		isBuilding = false
+		if not isBuilt then
+			return
+		end
 	end
 	movePlayerAsync(player, getArrival(), true)
 end

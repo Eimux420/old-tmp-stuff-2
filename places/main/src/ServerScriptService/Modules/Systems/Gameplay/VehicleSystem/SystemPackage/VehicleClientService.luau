@@ -233,6 +233,15 @@ local function watchCharacterAsync(character: Model)
 	end
 end
 
+-- While the server holds a car, the speed on this device is its own. The car
+-- would drive off with it once it is let go.
+local function stopWhileHeld(block: BasePart)
+	if block.Anchored then
+		block.AssemblyLinearVelocity = Vector3.zero
+		block.AssemblyAngularVelocity = Vector3.zero
+	end
+end
+
 -- The car on this one's rope belongs to this device too.
 local function holdTowedCar(current: Drive, dt: number)
 	local model = TowRope.getTowed(current.Model)
@@ -245,6 +254,9 @@ local function holdTowedCar(current: Drive, dt: number)
 		then before
 		else { Model = model, Runner = ChassisRunner.new(model, vehicle) }
 	current.Towed = towed
+	if model.PrimaryPart then
+		stopWhileHeld(model.PrimaryPart)
+	end
 	towed.Runner:Hold(dt)
 end
 
@@ -262,12 +274,7 @@ local function step(dt: number)
 		return
 	end
 	debug.profilebegin("VehicleDriver")
-	if current.Block.Anchored then
-		-- The server holds the car, but the speed on this device is its own.
-		-- The car would drive off with it.
-		current.Block.AssemblyLinearVelocity = Vector3.zero
-		current.Block.AssemblyAngularVelocity = Vector3.zero
-	end
+	stopWhileHeld(current.Block)
 	local runner = current.Runner
 	local pressed = controls:Read()
 	if driverInput then

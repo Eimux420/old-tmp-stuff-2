@@ -40,8 +40,10 @@ export type Timings = { People: number, Things: number, Ground: number }
 -- Seconds before midnight that everyone on the lake gets a spot on the shore,
 -- because Roblox has to load the shore for them first.
 const LEAD = 10
--- Seconds that a player's device needs to stand up out of a seat
+-- Seconds that a player's device gets to stand up out of a seat: at least, and
+-- at most on a slow connection
 const STAND_UP = 0.3
+const MOST_STAND_UP = 1
 const CAR_ROOM = 12
 
 const ATTRIBUTES = SeasonSharedService.Attributes
@@ -160,6 +162,10 @@ local function giveSpots()
 		end
 	end
 	if #free == 0 then
+		-- Better two on one spot than somebody in the water
+		free = places.Shore
+	end
+	if #free == 0 then
 		return
 	end
 	for index, number in pickSpots(positions, free) do
@@ -185,9 +191,19 @@ local function moveCarsHome()
 		end
 	end
 	for _, car in cars do
-		local spot = if places.IsOnLake(car:GetPivot().Position) then table.remove(free, 1) else nil
+		if not places.IsOnLake(car:GetPivot().Position) then
+			-- Setting the place again, while it is dark, shows the driver where the
+			-- server stopped the car.
+			car:PivotTo(car:GetPivot())
+			continue
+		end
+		local spot = table.remove(free, 1)
 		if spot then
+			-- A rope to a car that stays behind would yank them together.
+			VehicleServerService:Untie(car)
 			car:PivotTo(spot)
+		else
+			warn("The yard is full, so a car stays on the lake")
 		end
 	end
 end
@@ -211,17 +227,34 @@ local function measure(step: () -> ()): number
 	return (os.clock() - from) * 1000
 end
 
--- Takes everybody and every car off the lake, dry and for free.
-local function clearLakeAsync()
-	giveSpots()
-	local people = Module:GetPeopleOnLake()
+-- Waits until everybody is out of their seat. Who takes too long is cut loose,
+-- because moving somebody in a seat would move the car with them.
+local function standUpAsync(people: { Person })
 	for _, person in people do
 		person.Humanoid.Sit = false
 	end
 	-- The device of somebody in a seat puts them beside it first.
 	task.wait(STAND_UP)
+	local latest = os.clock() + MOST_STAND_UP - STAND_UP
+	for _, person in people do
+		while person.Humanoid.SeatPart and os.clock() < latest do
+			task.wait()
+		end
+		local seat = person.Humanoid.SeatPart
+		local weld = seat and seat:FindFirstChild("SeatWeld")
+		if weld then
+			weld:Destroy()
+		end
+	end
+end
+
+-- Takes everybody and every car off the lake, dry and for free.
+local function clearLakeAsync()
+	standUpAsync(Module:GetPeopleOnLake())
 	timings.People = measure(function()
-		moveAshore(people)
+		-- Asked only now, for those who have walked onto the lake meanwhile
+		giveSpots()
+		moveAshore(Module:GetPeopleOnLake())
 		moveCarsHome()
 	end)
 end
@@ -265,24 +298,32 @@ end
 
 local function turnAsync(midnight: number, turn: number)
 	waitUntil(midnight - LEAD)
-	table.clear(spotOf)
+	-- The spots of the last turn. A slow device may have needed them until its
+	-- picture came back.
+	for _, player in Players:GetPlayers() do
+		player:SetAttribute(Module.SpotAttribute, nil)
+	end
 	giveSpots()
 
 	waitUntil(midnight)
 	VehicleServerService:HoldCars()
 
 	waitUntil(midnight + Module.FadeOut)
-	clearLakeAsync()
-	changeLand(Module.other(Module:GetSeason()))
+	-- Whatever goes wrong here, the cars have to drive again afterwards.
+	local isFine, problem = xpcall(function()
+		clearLakeAsync()
+		changeLand(Module.other(Module:GetSeason()))
+	end, debug.traceback)
+	if not isFine then
+		warn(`The turn of the year went wrong: {problem}`)
+	end
+	table.clear(spotOf)
 	Module:SetWeather("Wet")
 	-- Last, because the devices wait for it
 	workspace:SetAttribute(ATTRIBUTES.Turn, turn)
 
 	waitUntil(midnight + Module.Fade)
 	VehicleServerService:LetGoOfCars()
-	for _, player in Players:GetPlayers() do
-		player:SetAttribute(Module.SpotAttribute, nil)
-	end
 	isTurning = false
 end
 
