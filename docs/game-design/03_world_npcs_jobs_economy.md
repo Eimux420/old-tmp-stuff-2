@@ -2,6 +2,8 @@
 
 File 03 of the design plan. Version 2, 20 December 2026. It follows the main plan (file 00) and matches file 01 (vehicles, parts, tools and their prices), file 02 (clock, weather, needs, food and clothing prices, the Health Centre) and file 04 (the Roblox build). Every number is a starting value for playtests. Section 13 lists the ones to tune.
 
+This file gives the winter rules. What differs in summer is in file 06: the map and the lake in section 4, people, jobs, police and prices in section 8, and races and the story in section 9.
+
 Terms used here:
 
 - Work day: a rolling window of 25 real minutes per player, used for job limits. It is saved with the player, so changing servers does not reset it.
@@ -18,7 +20,7 @@ Terms used here:
 3. Shortcuts have a price. The Ice Road halves the trip to Northpoint but can break. The Bog Track helps walkers but traps cars.
 4. Clear goals. Halvor's note always names the next step, and the job board always has paid work.
 5. First money within 15 minutes of joining, at any in-game hour.
-6. Nobody waits for real time. The night lasts 5 real minutes, and food, petrol, tows and the Health Centre always work.
+6. Nobody waits for real time. The night lasts 5 real minutes, and food, petrol, tows and the Health Centre always work. The one long wait is the story final, which needs the ice (file 06, section 9.4).
 7. Soft penalties: no jail, no lost cars, no lost progress. The worst result of a job is no pay, and the worst result of a trip is a bill.
 
 What we learned: one My Summer Car review found that 80% of an 8-hour session was driving, and tedium, travel and unclear goals appear in about 22% of its negative reviews.
@@ -121,6 +123,7 @@ Every road is split into segments. The server keeps a snow level for each one (f
 - Mild weather turns any snow into slush at level 1. Clear weather and cold snaps add none.
 - Sheltered segments (village streets, side lanes and the factory road) never pass level 2.
 - A plow pass, Tuisku's blade or the snow blower sets a segment to 0.
+- In summer the lanes, the Radar Road and the Bog Track carry mud on the same levels. The loop road is asphalt then and never gets muddy (file 06, sections 4.1 and 4.2).
 
 | Segments | Road | Studs | Surface at level 0 | Drifts | Plowed by |
 |---|---|---|---|---|---|
@@ -141,7 +144,7 @@ Pekka's plow is a server timeline: the server resets each segment as the timelin
 | Plow run | Starts | Route | Real time |
 |---|---|---|---|
 | Morning | 05:00 | V1 to V3, then the loop clockwise (W1 to W10, E10 to E1), plowing each side lane and the Radar Road out and back as he passes | About 14 min, ends about 16:45 |
-| Lake | When the morning run ends | Harbour road, SS, IR1 to IR4 and back, FL1 and FL2 and back. Lane ice never breaks, so this runs in any weather | About 6 min, ends about 21:30 |
+| Lake | When the morning run ends | Harbour road, SS, IR1 to IR4 and back, FL1 and FL2 and back. Lane ice never breaks, so this runs in any weather. He skips it on the last day of winter (file 06, section 2.3) | About 6 min, ends about 21:30 |
 | Storm | When a blizzard ends | E1 to E7, the Radar Road (it reopens about 4 min after the storm), then the rest of the loop and the side lanes. Then he finishes the run he left | About 13 min |
 
 So every plowed road is cleared once a day and again after each blizzard. Snowfall alone rarely lasts the 24 real minutes it takes to bury a road to level 3, so most stuck cars come from blizzards and drifts.
@@ -537,6 +540,7 @@ Roads (from Act 2): borrow one of Pekka's 2 job trucks at the depot, plow a loop
 - Each mailbox or fence hit costs 10 D, at most 30 D. The truck has 2 spare shear pins (file 01). With none left, the blade stops and the job pays for what was cleared. The truck is the village's, so there is no repair bill.
 - A truck not back within 10 real minutes ends the job, paying for what was cleared. If both trucks are out, Pekka offers driveways.
 - Co-op: one drives, the others shovel the corners the blade cannot reach.
+- In summer this job is grass cutting (file 06, section 8.3).
 
 ### 6.5 Morning mail
 
@@ -594,7 +598,7 @@ The window is 04:00 to 10:00. 04:00 to 06:00 is 2 night hours of 37.5 s (75 s), 
 | Pike | 25 | Near the reeds, where the ice is thin |
 | Big Mauno | 300, or release him for a badge and Eino's lucky lure | Once per player, at dawn (07:00 to 08:30) in a cold snap near the North reeds |
 
-A relaxed 10-minute trip earns 50 to 150 D. Each crew member fishing within 30 studs adds 10% to everyone's bite rate, at most +30%. After 15 fish in a work day, prices halve. The [SNOWMOBILE] update adds an ice fishing contest.
+A relaxed 10-minute trip earns 50 to 150 D. Each crew member fishing within 30 studs adds 10% to everyone's bite rate, at most +30%. After 15 fish in a work day, prices halve. In summer this job is lake fishing, without the auger (file 06, section 8.4). The [SNOWMOBILE] update adds a fishing contest.
 
 ### 6.8 Scrap
 
@@ -627,7 +631,7 @@ She phones from 07:00 to 10:00, or waves you down in the village. Each errand en
 | Parcel | Take a parcel to the post office | 60 D + 1 bun |
 | Spring clean, once per in-game week | Roof, woodbox and shopping in a row | 120 D + 3 buns |
 
-The crew rule splits the daler, and every crew member gets the buns. Lateness has no penalty: "Better late than frozen." After 2 errands in a work day she says: "That is enough for today, dear. Go and eat something."
+In summer her garden takes the place of the roof (file 06, section 8.5). The crew rule splits the daler, and every crew member gets the buns. Lateness has no penalty: "Better late than frozen." After 2 errands in a work day she says: "That is enough for today, dear. Go and eat something."
 
 ### 6.10 Neighbours' cars (update)
 
@@ -659,7 +663,7 @@ Constable Nyberg runs spot checks. There is no jail, no chase and no taking of c
 | Speeding up to 20 km/h over (radar 150 studs before the stop) | 25 |
 | Speeding more than 20 km/h over | 50 |
 | Lights off or broken in the dark (15:30 to 08:30) or snowfall | 20 |
-| Summer tyres on the road | 30 |
+| Wrong tyres on the road: summer tyres, or race studs without Greta's licence card (in summer: file 06, section 8.7) | 30 |
 | Very loud exhaust: none, or straight-through (file 01) | 25 |
 | Riders outside seats (roof, cargo bay, tractor hitch) | 15 each, at most 45 |
 | Windscreen frosted over | 20 |
@@ -829,6 +833,8 @@ Halvor's morning note mentions the best item: "Bengt has a gearbox. Looks like y
 
 ## 9. Races and the Ice Cup
 
+This section describes winter. Summer's gravel track, its rules and the Gravel Cup are in file 06, section 9. Classes, fees, prizes, race types and AI drivers are the same on both tracks. Only the AI cars' tyres change: summer tyres in summer, and race studs in Open (file 06, section 7).
+
 ### 9.1 The track, gates and race types
 
 The Valkea Ice Ring lies on the ice in front of Greta's hut: an oval of 900 x 560 studs centred at (5,000, 2,150), with a hairpin at the east end and a chicane of snow walls on the north straight. A lap is about 2,600 studs, run anticlockwise seen from above. Snowbanks 3 studs high line the outside, floodlights come on after 15:30, and an infield fire basket warms the marshals. Target laps for files 01 and 04: Stock about 50 s, Modified about 45 s, Open about 40 s.
@@ -878,10 +884,10 @@ Prize money counts for 3 races per player per work day. After that, races are fr
 
 1. Get the Road Check sticker (end of Act 3) and a helmet.
 2. Finish on the podium in 3 Stock races. Greta stamps your licence card each time.
-3. Fit a harness and studded tyres.
+3. Fit a harness and studded tyres. In summer it is enough to own the four tyres.
 4. Fit at least one Modified part.
 5. The Viggo race: a Modified Sprint with Viggo on the grid. Finish ahead of him.
-6. The story final, started from the hut on any day in daylight: you against Greta, Viggo, Jussi, Lina and Aino, to the final's rules in file 01 (Modified rules, studded tyres only). You can retry at once for free, and Greta says something new each time.
+6. The story final, started from the hut on any winter day in daylight: you against Greta, Viggo, Jussi, Lina and Aino, to the final's rules in file 01 (Modified rules, studded tyres only). You can retry at once for free, and Greta says something new each time.
 
 ### 9.4 AI drivers
 
@@ -907,7 +913,7 @@ Ström is an invented brand, like Nordia and Valko.
 
 ### 9.5 The Ice Cup weekend
 
-Every in-game weekend, about every 3 real hours:
+Every weekend in winter. Summer weekends have the Gravel Cup, so there is a cup about every 3 real hours and an Ice Cup about every 6:
 
 | Day and time | What |
 |---|---|
@@ -915,7 +921,7 @@ Every in-game weekend, about every 3 real hours:
 | Sunday 07:00 to 08:15 | Late entry, starting from the back |
 | Sunday 08:30, 12:00 and 15:30 | Stock, Modified and Open finals, 262 s apart. The floodlights cover the last one |
 
-One entry fee per class covers the heats and the final. On Sunday, 10:00 to 15:00, Oskari runs Road Checks in the paddock (file 01), and Frosty reports live. A blizzard moves a final to the next free hour.
+One entry fee per class covers the heats and the final. On Sunday, 10:00 to 15:00, Oskari runs Road Checks in the paddock (file 01), and Frosty reports live. No storm starts on a Sunday (file 06, section 2.1), so the finals run on time.
 
 ### 9.6 Greta and Halvor
 
@@ -961,6 +967,8 @@ Notes appear in the barn at 05:00 and in Halvor's notebook, in file 01's build o
 | 30 | "Viggo is fast and polite. Beat him anyway." | The Viggo race won |
 | 31 | "The final. I will be on the bench with my stopwatch." | The final won |
 | 32 | "She is yours now. So is this." | Trophy and racing carburettor. Act 4 ends |
+
+Notes 8, 18, 23, 24, 26, 28 and 31 have another text in summer (file 06, section 9.4).
 
 ### 10.2 Side quests
 
@@ -1013,14 +1021,14 @@ The radio's night tapes (00:00 to 06:00) play a short part of a tape you have no
 
 ### 10.4 Badges, boards and daily reasons
 
-Badges from this file: New in town (join), First pay (a job), Settled in (Act 1), First spark, First drive (the Kettu leaves the barn), Road legal, Ice Cup champion, Moose magnet (stop safely for 10 moose), Long haul (1,000 km in a Kettu), Roadside hero (rescue 10 other crews' cars), Early bird (mail done by 08:30), Bun collector (25 buns), Big Mauno, Tape collector (all 20), Northpoint (reach it), Clean check (10 checks with no fine), Photo finish (win by under 0.1 s), Full crew (a milestone with 4 present) and Open winner (a weekend Open final). File 02 adds Under the lights, Cold snap survivor, Hot and cold, Frozen solid, Good neighbour, Through the ice and the Hardcore badges.
+Badges from this file: New in town (join), First pay (a job), Settled in (Act 1), First spark, First drive (the Kettu leaves the barn), Road legal, Ice Cup champion, Moose magnet (stop safely for 10 moose), Long haul (1,000 km in a Kettu), Roadside hero (rescue 10 other crews' cars), Early bird (mail done by 08:30), Bun collector (25 buns), Big Mauno, Tape collector (all 20), Northpoint (reach it), Clean check (10 checks with no fine), Photo finish (win by under 0.1 s), Full crew (a milestone with 4 present) and Open winner (a weekend Open final). File 02 adds Under the lights, Cold snap survivor, Hot and cold, Frozen solid, Good neighbour, Through the ice and the Hardcore badges. File 06 adds Ready for winter.
 
 Leaderboards:
 
 - Roblox's built-in friends and global board shows one ranking only: Stock class lap times on the ice track, in whole milliseconds, written only from server-timed laps (file 04).
 - Boards on the wall of Greta's hut: Modified and Open lap times, the longest distance without a breakdown (engine dying from a fault, a part falling off, a tow or a sinking), Hardcore days survived, the biggest fish and weekend points. The biggest fish and weekend points are weekly boards and reset on Monday at 00:00 UTC. The others are all-time.
 
-Daily reasons to come back: Bengt's shelf every real day, the daily favour, ordered parts at 07:00, Halvor's morning note with news, the Ice Cup every in-game weekend, the weekly board reset, and the weather (cold snaps bring rare Northpoint finds, blizzards bring tow and snow work).
+Daily reasons to come back: Bengt's shelf every real day, the daily favour, ordered parts at 07:00, Halvor's morning note with news, a cup every in-game weekend, the weekly board reset, and the weather (cold snaps bring rare Northpoint finds, blizzards bring tow and snow work).
 
 ## 11. World events and traffic
 
@@ -1032,7 +1040,7 @@ Daily reasons to come back: Bengt's shelf every real day, the daily favour, orde
 | Village car in a ditch | 1 per 2 crews online, at most 4. A new one 4 to 6 real minutes after one is cleared, twice as often in snowfall, 3 times in blizzards | A tow call (section 6.6) at one of the 12 ditch points |
 | Blizzard (file 02) | About 1 every 4 in-game days | Warning 2 real minutes ahead. Drift segments go to level 3 (section 2.3), the Radar Road closes, the spruce markers glow. Weather effects on jobs in section 6.2 |
 | Cold snap | At most once a week, 18:00 to 10:00 | Ice strength ×1.3, Northpoint rare finds ×1.5, firewood +50% |
-| Mild day | 10% of slots | Ice strength ×0.7: open ice then holds only people, kick-sleds and snowmobiles (file 01). The harbour board reads "Mild: stay on the lanes" |
+| Mild day | About 9% of the time | Ice strength ×0.7: open ice then holds only people, kick-sleds and snowmobiles (file 01). The harbour board reads "Mild: stay on the lanes" |
 | Northern lights | Clear nights (file 02) | Visual only |
 
 ### 11.2 Traffic and shared vehicles
@@ -1067,7 +1075,7 @@ Each ice part carries an IceCm (thickness) and a Lane flag (file 04). File 01 tu
 
 | Ice | IceCm | Lane | Where |
 |---|---|---|---|
-| Lanes: Ice Road, Fish Lane, shore strip, ice track, farm ramps | 50 | Yes: never breaks, in any weather (file 01) | IR1 to IR4, FL1, FL2, SS, T1, 4 ramps |
+| Lanes: Ice Road, Fish Lane, shore strip, ice track, farm ramps | 50 | Yes: never breaks, in any weather (file 01), until the last evening of winter (file 06, section 2.3) | IR1 to IR4, FL1, FL2, SS, T1, 4 ramps |
 | Open ice | 25 | No | Every lake cell not tagged otherwise |
 | Thin zones | 6 | No | TZ1 to TZ7 below |
 | River mouth core | 0 | No | Open water: anything goes in at once |

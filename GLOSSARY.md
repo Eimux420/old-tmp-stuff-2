@@ -14,7 +14,7 @@ The village and the land around it, in 1995.
 _Avoid_: the town, the map (for the place)
 
 **Lake Valkea**:
-The big frozen lake beside Frostvik.
+The big lake beside Frostvik, frozen all winter and open water in summer.
 _Avoid_: the ice, the lake (when more than one lake could be meant)
 
 **Northpoint**:
@@ -22,7 +22,7 @@ The old radar station and harbour across Lake Valkea.
 _Avoid_: the base, the station
 
 **Ice Road**:
-The marked lane across Lake Valkea, from the harbour to Northpoint.
+The marked lane across Lake Valkea in winter, from the harbour to Northpoint.
 _Avoid_: ice path, lake road
 
 **Plot**:
@@ -35,8 +35,37 @@ free plot.
 _Avoid_: base, home (for the whole farm)
 
 **Season**:
-The time of year on a server: winter or summer. The year turns on every server.
+The time of year on a server: winter or summer, 7 in-game days each. Everyone on the server shares
+it.
 _Avoid_: weather (weather changes within a season)
+
+**The turn**:
+The moment a server's season changes. It is always midnight, and the next day is a Monday.
+_Avoid_: season change, switch, reset
+
+**Soft ice**:
+The ice of Lake Valkea on the last evening of winter, from 18:00 until the turn, too weak for a car.
+_Avoid_: thin ice (the weak zones that are there all winter), thaw
+
+**White night**:
+A summer night, when the sun stays low and gold and it never gets dark.
+_Avoid_: midnight sun, dusk
+
+**Storm**:
+A blizzard in winter or a thunderstorm in summer, always announced 2 minutes ahead.
+_Avoid_: storm for plain snowfall or rain
+
+**Heatwave**:
+The one very hot day of most summers, as the cold snap is the one very cold night of most winters.
+_Avoid_: hot day (any day of 25 °C or more)
+
+**Mud level**:
+How deep the mud on a stretch of road is, from 0 to 3. In winter the same stretch has a snow level.
+_Avoid_: wetness (for players)
+
+**Rowboat**:
+A free two-seat boat that waits at a jetty in summer and belongs to nobody.
+_Avoid_: motorboat
 
 **In-game day**:
 One day of the game's clock, 25 real minutes long.
@@ -74,10 +103,11 @@ He runs the scrapyard: used parts, scrap, tows and lake recovery.
 Greta Holm, who runs the races, the licence and the Ice Cup.
 
 **Eino**:
-The ice fisher. He sells fishing gear and buys fish.
+The fisherman, on the ice in winter and on the harbour beach in summer. He sells fishing gear and
+buys fish.
 
 **Pekka**:
-The plow driver. He gives snow jobs and lends job trucks.
+The plow driver. He gives the snow and grass jobs and lends job trucks.
 
 **Constable Nyberg**:
 The village policeman. He runs spot checks and gives fines and leaflets.
@@ -111,6 +141,10 @@ _Avoid_: stat, meter
 **Warmth**:
 The need for body heat, the bar the cold drains.
 _Avoid_: temperature, heat (for the player)
+
+**Hot**:
+Too warm, so thirst drains faster. A player is Hot or not; it has no bar.
+_Avoid_: too hot (the sauna), overheated (for engines), heatstroke
 
 **KO**:
 Knocked out: a bar ran out and the player is downed for 90 seconds until someone revives them.
@@ -241,6 +275,15 @@ _Avoid_: loot, drop
 **Cheap path**:
 The cheapest way to finish the Kettu, with finds and used parts: 3,525 D.
 _Avoid_: budget build
+
+**Grime**:
+The dirt on a car's body panel: clean, dusty or muddy.
+_Avoid_: dirt (dirty engine oil), mud level (for roads)
+
+**Studded tyre**:
+The tyre with metal studs, best on ice and allowed on roads in winter only. Race studs are another
+tyre, for Open races.
+_Avoid_: studs (alone, a stud is a length)
 
 **Work mode**:
 The close-up camera for fitting and bolting parts.
@@ -379,11 +422,23 @@ _Avoid_: bonus
 An extra 100 D for the first job a player finishes each real day.
 _Avoid_: daily bonus, daily reward
 
+**Winter list**:
+Halvor's four things to have ready before the snow.
+_Avoid_: checklist (the car's "won't start" list), quest
+
 ### Racing
 
 **Ice Cup**:
-The big race on Lake Valkea, the long goal of the game.
+The big race on the ice of Lake Valkea, the long goal of the game. It is held in winter only.
 _Avoid_: the final, the championship
+
+**Gravel track**:
+Greta's summer race track, on land near her hut.
+_Avoid_: dirt track, rally stage
+
+**Gravel Cup**:
+The weekend cup of summer, on the gravel track.
+_Avoid_: summer cup, Ice Cup (for a race on gravel)
 
 **Class**:
 One of Stock, Modified and Open, the rules a car must meet to race.
