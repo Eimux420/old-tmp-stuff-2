@@ -137,6 +137,7 @@ end
 function Module.build(place: CFrame): Model
 	local model = Instance.new("Model")
 	model.Name = "Kettu stand-in"
+	model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
 	local car = place * CFrame.new(0, LIFT, 0)
 
 	local root = Shapes.box(model, "Root", Vector3.one, car, BLACK)
