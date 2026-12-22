@@ -3,13 +3,13 @@
 const PartValues = require("@game/ServerScriptService/Modules/Shared/Data/PartValues")
 const Parts = require("@game/ServerScriptService/Modules/Shared/Data/Parts")
 const Types = require("@game/ServerScriptService/Modules/Shared/Types")
+const toBase36 = require("@game/ServerScriptService/Modules/Utilities/toBase36")
 
 const SaveTypes = require("../../SystemPackage/SaveTypes")
 
-type Farm = SaveTypes.Farm
+type Farm = SaveTypes.FarmRecord
 type PartRecord = Types.PartRecord
 
-const ID_LETTERS = "0123456789abcdefghijklmnopqrstuvwxyz"
 -- The farm has used up this many ids before its Kettu, so its ids have three
 -- letters, as on a farm that has been played for a while.
 const FIRST_ID = 26_000
@@ -29,18 +29,6 @@ local Module = {}
 
 local function hundredths(random: Random, min: number, max: number): number
 	return random:NextInteger(math.round(min * 100), math.round(max * 100)) / 100
-end
-
--- Ids come from a counter, written with digits and letters.
-local function idOf(number: number): string
-	local id = ""
-	local left = number
-	repeat
-		local digit = left % #ID_LETTERS
-		id = string.sub(ID_LETTERS, digit + 1, digit + 1) .. id
-		left = left // #ID_LETTERS
-	until left == 0
-	return id
 end
 
 local function boltsOf(typeId: string, random: Random): string?
@@ -139,9 +127,10 @@ function Module.build(random: Random): Farm
 	local parts = {}
 	local kindOf = newKinds(random)
 	for number, slot in Module.Slots do
-		parts[number] = randomPart(idOf(FIRST_ID + number), slot, kindOf(number), random)
+		parts[number] = randomPart(toBase36(FIRST_ID + number), slot, kindOf(number), random)
 	end
 	return {
+		ids = { made = FIRST_ID + #parts },
 		parts = parts,
 		vehicles = {
 			{

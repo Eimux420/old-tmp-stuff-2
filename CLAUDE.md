@@ -6,8 +6,9 @@ game has one, `places/main`. pesde installs packages from `pesde.toml` into `rob
 (`ReplicatedStorage.Packages`) and server ones into `roblox_server_packages/`
 (`ServerScriptService.Packages`), and Jest from `test_packages/pesde.toml` into
 `ServerScriptService.Tests.Packages`. The Module Loader runs every system: the two `Start` scripts
-turn on its tag discovery and start it, the `LOAD_MODULE` tag on `Modules/Systems` marks what it
-loads, and `ExampleSystem` shows the layout a system follows.
+turn on its tag discovery and start it, and the `LOAD_MODULE` tag on `Modules/Systems` marks what
+it loads. `NetSystem` shows the layout a system follows: `SystemPackage` knows nothing of this
+game, and `Implementation` hands it the game's own data from a `_…Setup` module.
 
 The `roblox-dev` plugin's skills hold this project's conventions: Luau style, comments,
 architecture, Rojo, testing, performance, and UI. Load the matching skill before the first edit.
@@ -55,6 +56,16 @@ The files every system builds on are in `places/main/src/ServerScriptService/Mod
 - A repeating loop runs through `SchedulerSharedService:Every(name, hz, step)`, which keeps one
   Heartbeat for the whole game on each side. A step never waits: one that needs to wait puts the
   wait in `task.spawn`, or the scheduler skips its loop until it finishes.
+- What a farm or a player keeps lies in a drawer of its record, one for each system, through
+  `SaveServerService`. `EconomySystem`'s `MoneyDrawer` is the example, and
+  `docs/specs/phase-1-shared.md` explains it.
+- `Shared/Places` lists every place where a thing can be, `Shared/Models` hands out models by name,
+  and `Shared/Theme` has the colours and fonts. `Utilities/Signal`, `Permissions`,
+  `PlayerControls` and `Screen` are for every system too.
+- A player's device has only the part of the map around it. Client code can't count on anything in
+  Workspace: it uses tags and hears when they come and go. A model that only works whole, such as a
+  vehicle or a building, gets `ModelStreamingMode` Atomic. The server calls
+  `Player:RequestStreamAroundAsync` before it moves a player far.
 - A change to a shared file goes in its own small pull request first (05, section 4).
 - Part type ids, slot ids and extra value keys are stored in saved farms, so they stay as they are
   once a farm has saved them. A new part gets a new id.
@@ -68,6 +79,13 @@ as they are.
 
 ### Rules
 
+- A system keeps its things by farm: its drawer in the farm's record, and a table by farm id for
+  what is in the world. Two farms on one server never share anything.
+- A system can take one farm away again. On `SaveServerService.FarmClosed` everything it put out for
+  that farm goes, and nothing of the others. The drawer is gone by then, so a system writes into it
+  on `FarmSaving`.
+- A system shows what happens, such as "stove lit", "bought" or "door opened", with a
+  `Utilities/Signal` on its service. Others listen there, and never change its files.
 - Every name in the game is our own, and never one from My Summer Car or My Winter Car (main plan,
   section 12). The content rating stays Mild: no alcohol, smoking or gambling.
 - Comments, docs and names use British spelling, as the design files and the glossary do

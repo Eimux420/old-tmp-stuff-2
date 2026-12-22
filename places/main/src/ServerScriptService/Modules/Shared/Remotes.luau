@@ -16,8 +16,9 @@ const NetTypes =
 type Arg = NetTypes.Arg
 type Remote = NetTypes.Remote
 
--- The most characters in each kind of text. Part, item and vehicle uids:
-const UID = 12
+-- The most characters in each kind of text. Part, item and vehicle uids, which
+-- Shared/ThingId makes:
+const UID = 16
 const SLOT_ID = 24
 -- Other ids: targets, containers, shops, items, buyers, jobs, commands and
 -- quick chat lines.
