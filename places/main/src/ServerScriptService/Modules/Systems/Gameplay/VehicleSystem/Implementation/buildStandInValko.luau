@@ -95,16 +95,16 @@ local function buildCabin(van: CarBuilder.CarBuilder)
 
 	-- What the driver sees: the dashboard with three gauges, and a wheel that lies
 	-- flatter than the Kettu's
-	van:Add("Dashboard", Vector3.new(5.7, 0.7, 0.9), CFrame.new(0, 3.35, -4.4), DARK)
+	van:Add("Dashboard", Vector3.new(5.7, 0.7, 0.9), CFrame.new(0, 3.55, -4.4), DARK)
 	for index = -1, 1 do
 		van:AddRound(
 			"Gauge",
 			Vector3.new(0.06, 0.46, 0.46),
-			CFrame.new(-1.85 + index * 0.55, 3.45, -3.92) * CFrame.Angles(0, math.rad(90), 0),
+			CFrame.new(-1.85 + index * 0.55, 3.65, -3.92) * CFrame.Angles(0, math.rad(90), 0),
 			PALE
 		)
 	end
-	local wheelMiddle = CFrame.new(-1.85, 3.45, -3.45) * CFrame.Angles(math.rad(-40), 0, 0)
+	local wheelMiddle = CFrame.new(-1.85, 3.8, -3.6) * CFrame.Angles(math.rad(-35), 0, 0)
 	for index = 1, 12 do
 		van:Add(
 			"SteeringWheel",
