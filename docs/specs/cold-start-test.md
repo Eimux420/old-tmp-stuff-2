@@ -19,8 +19,8 @@ What feels good:
   catches. On a normal morning half of the starts take under 2 seconds, and one in ten takes over 5.
   On a hard one the starter gets slower and the lights get dimmer while you hold on.
 - After a failed start one short line says what to do next.
-- Two thumbs are enough for a normal start on a phone: the left one moves the choke while the right
-  one holds Start.
+- Two thumbs are enough on a phone. The left one moves the choke while the right one holds Start,
+  and a thumb that slides from Start onto the gas holds both.
 - With a weak battery you stop and think before you press Start. That is what the battery is for.
 
 What doesn't yet:
@@ -30,15 +30,11 @@ What doesn't yet:
 - With a full battery and the right choke, the cold alone changes little: even at -35 °C, 39 of 40
   starts work. A weak battery is what makes a morning hard. At 50% charge one start in six fails at
   -20 °C, half of them fail at -25 °C, and all of them at -30 °C.
-- Drying out a flooded engine takes Start and the gas at the same time. On a phone both are under
-  the right thumb, and a mouse can't hold two buttons either. On the keyboard it's F and W.
 - On a small phone the Start button covers a corner of the temperature dial.
 
 What to change next:
 
 - One set of sounds from one old engine, once the developer has said which of these sound right.
-- A thumb that slides from Start onto the gas could hold both. Until then the test panel has "Start
-  button: Tap": one tap cranks, and the thumb is free for the gas.
 - A short vibration when the engine catches, tried on a real phone.
 - Worn spark plugs and an old battery, once the Kettu has them. They are what makes a normal morning
   less certain, so this test can't show that yet.
@@ -51,6 +47,7 @@ What to change next:
 | Start | Hold the round button | Hold F, or the button | Hold A |
 | Stop | Tap the same button, it now says STOP | F | A |
 | Gas | Hold the pedal on the right. The higher the thumb, the more gas | W, or the pedal | Right trigger |
+| Start and gas together | Hold Start and slide onto the gas | F and W, or slide with the mouse | A and the right trigger |
 | Get out | Button at the top left | X | Y |
 | First or third person | View | V | R3 |
 
@@ -92,6 +89,7 @@ The design files leave these open, or the first try felt wrong.
 | A cough on a roll that fails, but only with the choke close to right and not flooded | A cough means "close, keep going". Without one, look at the choke |
 | Coughs come up to 0.35 seconds late | The game rolls every half second, and coughs on that beat sound like a clock |
 | Start springs back when the engine catches | Holding on for too long can't harm anything |
+| A thumb that slides from Start onto the gas holds both | Drying out a flooded engine takes the two at once, and on a phone both are under the right thumb |
 | Start reads STOP one second after the catch | A player who hasn't noticed the catch yet would turn the engine off again |
 | No separate key. Touching the choke or Start turns the dash lights on | One control less for two thumbs |
 | The battery light is green from start power 40, yellow below that while the engine can still fire, and red when it can't | Green means go, yellow means hurry, red means don't bother. Summer oil in hard frost shows red as well |
@@ -164,7 +162,7 @@ Two more to try:
 
 - Normal with summer oil turns half as fast. At -25 °C and colder it never fires, however full
   the battery is.
-- Clear a flooded engine: push the choke all the way in, hold the gas and hold Start. It is dry
+- Clear a flooded engine: push the choke all the way in, give full gas and hold Start. It is dry
   after about 5 seconds and can catch again.
 
 ## Still needs a real phone

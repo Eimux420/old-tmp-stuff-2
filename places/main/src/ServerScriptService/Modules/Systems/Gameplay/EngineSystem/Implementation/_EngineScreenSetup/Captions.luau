@@ -4,10 +4,12 @@ const ColdStart = require("@game/ServerScriptService/Modules/Shared/Sim/ColdStar
 const exhaustiveMatch = require("@game/ServerScriptService/Modules/Utilities/exhaustiveMatch")
 
 const EngineClientService = require("../../SystemPackage/EngineClientService")
+const Screen = require("./Screen")
 
 type Engine = EngineClientService.Engine
 
 const FLOODED = "Flooded! Push the choke in, give full gas and hold Start"
+const FLOODED_ON_TOUCH = "Flooded! Choke in, hold Start and slide up onto the gas"
 const TOO_SLOW = "It turns too slowly to fire in this cold"
 
 --[[
@@ -23,10 +25,14 @@ local function isTooSlow(engine: Engine): boolean
 	return engine.Readings.BatteryLight == "Red" and engine.State.FirstTry == 0
 end
 
+local function flooded(): string
+	return if Screen.isTouch() then FLOODED_ON_TOUCH else FLOODED
+end
+
 local function afterLettingGo(engine: Engine): string
 	local readings = engine.Readings
 	if engine.State.IsFlooded then
-		return FLOODED
+		return flooded()
 	elseif isTooSlow(engine) then
 		return TOO_SLOW
 	elseif readings.ChokeArrow == "More" then
@@ -61,13 +67,13 @@ function Module.of(
 		return "Click. The battery is too weak to turn the engine"
 	elseif moment == "Crank" then
 		if engine.State.IsFlooded then
-			return FLOODED
+			return flooded()
 		end
 		return if isTooSlow(engine) then TOO_SLOW else "The engine turns over"
 	elseif moment == "Cough" then
 		return "It coughs! Keep holding Start"
 	elseif moment == "Flood" then
-		return FLOODED
+		return flooded()
 	elseif moment == "Clear" then
 		return "The petrol is gone. Set the choke and hold Start"
 	elseif moment == "LetGo" then

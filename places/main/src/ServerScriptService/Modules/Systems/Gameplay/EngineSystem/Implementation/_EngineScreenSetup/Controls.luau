@@ -42,6 +42,8 @@ type LightSpec = {
 	Look: () -> Light,
 }
 
+type StartSpec = { Actions: Actions, Pedal: GuiObject }
+
 type SmallButton = {
 	Name: string,
 	Pc: string,
@@ -216,7 +218,16 @@ local function chokeSlider(actions: Actions): Instance
 	} :: any)
 end
 
-local function startButton(actions: Actions): Instance
+-- The higher the thumb, the more gas.
+local function throttleAt(pedal: GuiObject, position: Vector2): number
+	local height = pedal.AbsoluteSize.Y
+	local share = (pedal.AbsolutePosition.Y + height - position.Y) / height
+	return math.clamp(share / FULL_GAS_HEIGHT, LEAST_GAS, 1)
+end
+
+local function startButton(spec: StartSpec): Instance
+	local actions, pedal = spec.Actions, spec.Pedal
+	local isOnGas = false
 	local springy = spring(function()
 		return if Module.IsStartHeld() then 122 else 132
 	end, 0.14, 0.7)
@@ -224,6 +235,27 @@ local function startButton(actions: Actions): Instance
 		return if Screen.IsCalm() then 132 else springy()
 	end
 	local seeThrough = glass(0.1)
+
+	-- Start and the gas are both under the right thumb, and a flooded engine
+	-- needs the two at once. A thumb that slides on to the gas holds both.
+	local function hold(position: Vector2)
+		actions.HoldStart(true)
+		if position.X >= pedal.AbsolutePosition.X then
+			isOnGas = true
+			actions.PressGas(throttleAt(pedal, position))
+		elseif isOnGas then
+			isOnGas = false
+			actions.PressGas(0)
+		end
+	end
+	local function letGo()
+		actions.HoldStart(false)
+		if isOnGas then
+			isOnGas = false
+			actions.PressGas(0)
+		end
+	end
+
 	return create("TextButton")({
 		Name = "Start",
 		AnchorPoint = Vector2.new(0.5, 0.5),
@@ -244,11 +276,7 @@ local function startButton(actions: Actions): Instance
 			return if Module.CanStop() or Module.IsStartHeld() then 0 else seeThrough()
 		end,
 		InputBegan = function(input: InputObject)
-			Drag.follow(input, function()
-				actions.HoldStart(true)
-			end, function()
-				actions.HoldStart(false)
-			end)
+			Drag.follow(input, hold, letGo)
 		end,
 		create("UICorner")({ CornerRadius = UDim.new(0.5, 0) }),
 		create("UIStroke")({
@@ -294,21 +322,10 @@ local function startButton(actions: Actions): Instance
 	} :: any)
 end
 
--- The higher the thumb, the more gas.
-local function gasPedal(actions: Actions): Instance
-	local pedal: TextButton
-
-	local function press(position: Vector2)
-		local height = pedal.AbsoluteSize.Y
-		local share = (pedal.AbsolutePosition.Y + height - position.Y) / height
-		actions.PressGas(math.clamp(share / FULL_GAS_HEIGHT, LEAST_GAS, 1))
-	end
-
-	return create("TextButton")({
+local function gasPedal(actions: Actions): GuiObject
+	local pedal: GuiObject
+	pedal = create("TextButton")({
 		Name = "Gas",
-		Vide.action(function(instance: Instance)
-			pedal = instance :: TextButton
-		end),
 		AnchorPoint = Vector2.new(1, 1),
 		Position = UDim2.new(1, -EDGE, 1, -EDGE),
 		-- The lowest phone screens leave 154 under the View button.
@@ -322,7 +339,9 @@ local function gasPedal(actions: Actions): Instance
 		end,
 		BackgroundTransparency = glass(0.1),
 		InputBegan = function(input: InputObject)
-			Drag.follow(input, press, function()
+			Drag.follow(input, function(position)
+				actions.PressGas(throttleAt(pedal, position))
+			end, function()
 				actions.PressGas(0)
 			end)
 		end,
@@ -360,7 +379,8 @@ local function gasPedal(actions: Actions): Instance
 				return if key == "" then "" else `hold {key}`
 			end,
 		}),
-	} :: any)
+	} :: any) :: GuiObject
+	return pedal
 end
 
 local function light(spec: LightSpec): Instance
@@ -511,10 +531,11 @@ end
 	All the controls, for a ScreenGui.
 ]]
 function Module.new(actions: Actions): { Instance }
+	local pedal = gasPedal(actions)
 	return {
 		chokeSlider(actions),
-		startButton(actions),
-		gasPedal(actions),
+		startButton({ Actions = actions, Pedal = pedal }),
+		pedal,
 		helper(),
 		smallButton({
 			Name = "Get out",
