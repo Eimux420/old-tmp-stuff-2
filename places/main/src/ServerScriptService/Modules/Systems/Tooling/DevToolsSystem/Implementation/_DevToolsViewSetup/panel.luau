@@ -193,8 +193,8 @@ local function mountPanelAsync(props: Props)
 					Padding = UDim.new(0, Theme.Gap),
 					SortOrder = Enum.SortOrder.LayoutOrder,
 				}),
-				listOf(props, beat),
-			} :: any),
+				listOf(props, beat) :: any,
+			}),
 		})
 	end, playerGui)
 end
