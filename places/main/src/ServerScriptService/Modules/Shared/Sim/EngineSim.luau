@@ -6,6 +6,8 @@ const RPM_PER_SPIN = 60 / (2 * math.pi)
 const LIMITER_RANGE = 150
 -- Rpm a second at which a free engine follows the pedal.
 const FREE_REV_RATE = 9000
+-- Rpm a second at which an engine that is off runs down.
+const STOPPING_RATE = 2000
 
 export type TorquePoint = {
 	Rpm: number,
@@ -34,6 +36,8 @@ export type Stats = {
 }
 
 export type Input = {
+	-- Whether the engine runs. One that is off gives the wheels nothing.
+	IsRunning: boolean,
 	-- 0 to 1
 	Throttle: number,
 	-- The gear the driver wants: -1 is reverse and 0 is neutral
@@ -60,9 +64,10 @@ export type Drive = {
 }
 
 --[[
-	A running engine, its clutch and its gearbox, as numbers in and numbers
-	out. The clutch works by itself: it slips until the wheels turn as fast as
-	the engine, so the engine never stalls at a stop.
+	An engine, its clutch and its gearbox, as numbers in and numbers out. The
+	clutch works by itself: it slips until the wheels turn as fast as the
+	engine, so the engine never stalls at a stop. While the engine is off the
+	clutch stays open, so the car rolls on and the wheels can't start it.
 ]]
 local Module = {}
 
@@ -115,6 +120,17 @@ function Module.step(state: State, input: Input, stats: Stats, dt: number): (Sta
 	if input.Gear ~= gear and shiftSecondsLeft == 0 then
 		gear = input.Gear
 		shiftSecondsLeft = stats.ShiftSeconds
+	end
+
+	if not input.IsRunning then
+		return {
+			Rpm = math.max(state.Rpm - STOPPING_RATE * dt, 0),
+			Gear = gear,
+			ShiftSecondsLeft = shiftSecondsLeft,
+		}, {
+			Torque = 0,
+			Inertia = 0,
+		}
 	end
 
 	local wheelRpm = Module.getRpm(stats, gear, input.AxleSpin)

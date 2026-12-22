@@ -104,6 +104,8 @@ local function stepOnce(
 	}, vehicle, dt)
 
 	local engine, drive = EngineSim.step(state.Engine, {
+		-- No car that drives has an engine to start yet.
+		IsRunning = true,
 		Throttle = assists.Throttle * (1 - assists.GripRelease),
 		Gear = assists.Gear,
 		IsClutchDown = controls.IsHandbrakeOn,
