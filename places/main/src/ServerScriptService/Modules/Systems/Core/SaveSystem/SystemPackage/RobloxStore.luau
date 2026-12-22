@@ -61,10 +61,15 @@ local function claim(profiles: Profiles, key: string, holder: Holder): (Session?
 	end
 
 	-- ProfileStore says when a write is through, but not which one. So each
-	-- write carries a stamp in the key's metadata: its session and its number.
-	local writes, seen = 0, 0
+	-- write carries a stamp in the key's metadata: its session and a number.
+	local newest, seen = 0, 0
 	local last: number? = nil
 	local hasLetGo, isOver = false, false
+
+	local function stamp()
+		newest += 1
+		profile.RobloxMetaData = { Session = profile.SessionLoadCount, Write = newest }
+	end
 
 	local function finish()
 		if not isOver then
@@ -74,15 +79,14 @@ local function claim(profiles: Profiles, key: string, holder: Holder): (Session?
 	end
 
 	profile.OnSave:Connect(function()
-		writes += 1
-		profile.RobloxMetaData = { Session = profile.SessionLoadCount, Write = writes }
+		stamp()
 		local packed = holder.Pack()
 		if packed then
 			profile.Data = packed
 		end
 	end)
 	profile.OnLastSave:Connect(function()
-		last = writes
+		last = newest
 	end)
 	profile.OnSessionEnd:Connect(function()
 		if not hasLetGo then
@@ -94,15 +98,19 @@ local function claim(profiles: Profiles, key: string, holder: Holder): (Session?
 		end
 	end)
 	profile.OnAfterSave:Connect(function()
-		local stamp = profile.KeyInfo:GetMetadata()
-		local isNew = stamp.Session == profile.SessionLoadCount and stamp.Write > seen
+		local stored = profile.KeyInfo:GetMetadata()
+		local isNew = stored.Session == profile.SessionLoadCount and stored.Write > seen
 		if isNew then
-			seen = stamp.Write
+			seen = stored.Write
 		end
-		-- With the session at its end, a new stamp can still be an earlier
-		-- write's. No new stamp means that nothing was written: another session
-		-- has the save.
-		if last and (not isNew or seen == last) then
+		if last == nil then
+			-- A write that waits for its turn takes the stamp it finds then, so
+			-- it must not find the one that was just used.
+			stamp()
+		elseif not isNew or seen == last then
+			-- Another new stamp is an earlier write's, and the last one is still
+			-- to come. No new stamp means that nothing was written: another
+			-- session has the save.
 			finish()
 		end
 	end)
@@ -121,7 +129,7 @@ end
 
 local function keepOriginal(originals: Profiles, key: string, original: RawSave): boolean
 	local isThere = false
-	local session = claim(originals, `{key}/{original.schema}`, {
+	local session = claim(originals, key, {
 		Pack = function()
 			return original
 		end,

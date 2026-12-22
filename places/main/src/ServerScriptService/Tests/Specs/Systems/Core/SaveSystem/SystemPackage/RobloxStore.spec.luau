@@ -168,7 +168,7 @@ describe("RobloxStore", function()
 
 		expect(openWith(keeper)).toEqual(OldSaves.Expected)
 
-		expect(mockStore[ORIGINALS][`{key}/1`].Data.Data).toEqual(old)
+		expect(mockStore[ORIGINALS][key].Data.Data).toEqual(old)
 		expect(stored()).toEqual(old)
 		keeper:Close(key)
 		waitUntil(isLetGo)
@@ -311,6 +311,28 @@ describe("RobloxStore", function()
 				return counts.Overs == 1
 			end)
 			expect(stored().count).toBe(1)
+		end)
+
+		it("is not mistaken for one of many writes that began before it", function()
+			local session, _, counts = claimCounter()
+			local version = entries[key].VersionId
+			for _ = 1, 3 do
+				session.Write()
+			end
+			-- The third is stored by then, and its answer is still on the way.
+			waitUntil(function()
+				return entries[key].VersionId == version + 3
+			end)
+			failures = 1
+
+			session.Release()
+
+			task.wait(0.2)
+			expect(counts.Overs).toBe(0)
+			waitUntil(function()
+				return counts.Overs == 1
+			end)
+			expect(stored().count).toBe(4)
 		end)
 
 		-- https://github.com/MadStudioRoblox/ProfileStore/issues/25, in 1.0.3.
