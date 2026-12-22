@@ -1,5 +1,6 @@
 --!strict
 
+const ContextActionService = game:GetService("ContextActionService")
 const ReplicatedStorage = game:GetService("ReplicatedStorage")
 const UserInputService = game:GetService("UserInputService")
 
@@ -12,17 +13,22 @@ const PRIORITY = 1000
 -- What a key or a button does once each time it is pressed.
 export type Event = "ShiftUp" | "ShiftDown" | "SwitchView" | "PutUpright" | "Leave"
 
+-- ButtonSelect is missing here because Roblox keeps it: it picks a button on
+-- the screen, which is how a gamepad reaches the setup panel.
 const EVENT_KEYS: { [string]: { Enum.KeyCode } } = {
 	ShiftUp = { Enum.KeyCode.E, Enum.KeyCode.ButtonR1 },
 	ShiftDown = { Enum.KeyCode.Q, Enum.KeyCode.ButtonL1 },
 	SwitchView = { Enum.KeyCode.V, Enum.KeyCode.ButtonR3 },
-	PutUpright = { Enum.KeyCode.R, Enum.KeyCode.ButtonSelect },
+	PutUpright = { Enum.KeyCode.R, Enum.KeyCode.DPadDown },
 	Leave = { Enum.KeyCode.X, Enum.KeyCode.ButtonY },
 }
 const STEER_KEYS = {
 	{ Left = Enum.KeyCode.A, Right = Enum.KeyCode.D },
 	{ Left = Enum.KeyCode.Left, Right = Enum.KeyCode.Right },
 }
+-- What Roblox's own controls make a click of
+const CLICKING_GAMEPAD = Enum.UserInputType.Gamepad1
+const CLICKING_TRIGGER = Enum.KeyCode.ButtonR2
 
 --[[
 	The driver's controls: keys, a gamepad and the touch screen, all through one
@@ -45,6 +51,7 @@ export type DrivingControls = typeof(setmetatable(
 		_TouchBrake: InputBinding,
 		_TouchSteer: InputBinding,
 		_GearChange: number,
+		_Connections: { RBXScriptConnection },
 	},
 	Module
 ))
@@ -74,6 +81,14 @@ local function newTouchBinding(action: InputAction): InputBinding
 	binding.Type = Enum.InputBindingType.Scriptable
 	binding.Parent = action
 	return binding
+end
+
+-- Off and on lets go of every key and button.
+local function letGo(context: InputContext)
+	if context.Enabled then
+		context.Enabled = false
+		context.Enabled = true
+	end
 end
 
 function Module.new(): DrivingControls
@@ -123,6 +138,17 @@ function Module.new(): DrivingControls
 		_TouchBrake = newTouchBinding(brake),
 		_TouchSteer = newTouchBinding(steer),
 		_GearChange = 0,
+		-- A key that comes up in another window never comes up in this one, and
+		-- neither does a button of a gamepad with an empty battery. The car
+		-- would drive on by itself.
+		_Connections = {
+			UserInputService.WindowFocusReleased:Connect(function()
+				letGo(context)
+			end),
+			UserInputService.GamepadDisconnected:Connect(function()
+				letGo(context)
+			end),
+		},
 	}, Module)
 	events.ShiftUp.Pressed:Connect(function()
 		self._GearChange += 1
@@ -137,6 +163,13 @@ end
 function Module.SetEnabled(self: DrivingControls, isEnabled: boolean)
 	self._Context.Enabled = isEnabled
 	self._GearChange = 0
+	-- Roblox lets the right trigger click whatever lies under the pointer. An
+	-- open setup panel would take the click, and the car would get no gas.
+	if isEnabled then
+		ContextActionService:UnbindActivate(CLICKING_GAMEPAD, CLICKING_TRIGGER)
+	else
+		ContextActionService:BindActivate(CLICKING_GAMEPAD, CLICKING_TRIGGER)
+	end
 end
 
 -- Calls back each time the driver presses this event's key or button.
@@ -191,6 +224,9 @@ function Module.Read(self: DrivingControls): DrivingAssists.Controls
 end
 
 function Module.Destroy(self: DrivingControls)
+	for _, connection in self._Connections do
+		connection:Disconnect()
+	end
 	self._Context:Destroy()
 end
 

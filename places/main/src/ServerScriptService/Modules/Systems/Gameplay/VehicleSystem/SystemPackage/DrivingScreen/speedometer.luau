@@ -34,6 +34,8 @@ local function getShiftHint(readings: VehicleTypes.Readings): string
 	local up, down = "E", "Q"
 	if ScreenFacts.isTouch() then
 		up, down = "GEAR +", "GEAR -"
+	elseif ScreenFacts.isPlayStation() then
+		up, down = "R1", "L1"
 	elseif ScreenFacts.isGamepad() then
 		up, down = "RB", "LB"
 	end

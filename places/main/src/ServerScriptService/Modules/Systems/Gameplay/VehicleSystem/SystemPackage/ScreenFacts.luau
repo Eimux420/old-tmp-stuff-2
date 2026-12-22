@@ -26,6 +26,7 @@ local Module = {}
 local viewport = source(Vector2.new(1920, 1080))
 local input = source(Enum.PreferredInput.KeyboardAndMouse)
 local isTv = source(false)
+local hasPlayStationNames = source(false)
 local viewportConnection: RBXScriptConnection? = nil
 
 local function refresh()
@@ -37,6 +38,9 @@ local function refresh()
 		end
 		input(UserInputService.PreferredInput)
 		isTv(GuiService.ViewportDisplaySize == Enum.DisplaySize.Large)
+		hasPlayStationNames(
+			UserInputService:GetStringForKeyCode(Enum.KeyCode.ButtonA) == "ButtonCross"
+		)
 	end)
 end
 
@@ -66,6 +70,11 @@ function Module.isGamepad(): boolean
 	return input() == Enum.PreferredInput.Gamepad
 end
 
+-- Whether that gamepad is a PlayStation one, whose buttons have other names.
+function Module.isPlayStation(): boolean
+	return Module.isGamepad() and hasPlayStationNames()
+end
+
 -- Whether the screen is as narrow as the smallest phones held sideways.
 function Module.isNarrow(): boolean
 	return viewport().X < NARROW_WIDTH
@@ -83,6 +92,7 @@ if RunService:IsRunning() then
 	workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(watchCamera)
 	GuiService:GetPropertyChangedSignal("ViewportDisplaySize"):Connect(refresh)
 	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(refresh)
+	UserInputService.GamepadConnected:Connect(refresh)
 end
 
 return Module

@@ -165,11 +165,14 @@ local function onInputChanged(self: DrivingCamera, input: InputObject)
 	end
 end
 
+local function stopLooking(self: DrivingCamera)
+	UserInputService.MouseBehavior = Enum.MouseBehavior.Default
+	self._Finger = nil
+end
+
 local function onInputEnded(self: DrivingCamera, input: InputObject)
-	if input.UserInputType == Enum.UserInputType.MouseButton2 then
-		UserInputService.MouseBehavior = Enum.MouseBehavior.Default
-	elseif input == self._Finger then
-		self._Finger = nil
+	if input.UserInputType == Enum.UserInputType.MouseButton2 or input == self._Finger then
+		stopLooking(self)
 	end
 end
 
@@ -201,6 +204,10 @@ function Module.new(model: Model, block: BasePart, vehicle: VehicleTypes.Vehicle
 		end),
 		UserInputService.InputEnded:Connect(function(input: InputObject)
 			onInputEnded(self, input)
+		end),
+		-- A button that comes up in another window never comes up in this one.
+		UserInputService.WindowFocusReleased:Connect(function()
+			stopLooking(self)
 		end),
 	}
 	RunService:BindToRenderStep(
@@ -237,7 +244,7 @@ function Module.Destroy(self: DrivingCamera)
 		connection:Disconnect()
 	end
 	showDriver(self)
-	UserInputService.MouseBehavior = Enum.MouseBehavior.Default
+	stopLooking(self)
 	local camera = workspace.CurrentCamera
 	if camera then
 		camera.CameraType = self._FoundType

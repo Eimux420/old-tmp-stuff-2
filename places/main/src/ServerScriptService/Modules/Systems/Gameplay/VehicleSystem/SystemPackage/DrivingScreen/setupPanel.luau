@@ -31,6 +31,8 @@ local function choiceButton(props: { Choice: Choice, Count: number }): TextButto
 	local choice, count = props.Choice, props.Count
 	return create("TextButton")({
 		Name = choice.Text,
+		-- A gamepad that starts picking buttons starts in this panel.
+		SelectionOrder = -1,
 		Size = UDim2.new(1 / count, -GAP * (count - 1) / count, 1, 0),
 		BackgroundColor3 = function()
 			return if choice.IsPicked() then Theme.Chosen else Theme.Button

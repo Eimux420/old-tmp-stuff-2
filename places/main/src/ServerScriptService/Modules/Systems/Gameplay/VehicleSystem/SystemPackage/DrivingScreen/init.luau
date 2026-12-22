@@ -29,12 +29,21 @@ const KEYS = {
 	"E Q gears    V view",
 	"R upright    X get out",
 }
-const GAMEPAD_KEYS = {
-	"RT gas    LT brake",
-	"Left stick steer    B handbrake",
-	"RB LB gears    R3 view",
-	"View button upright    Y get out",
+const XBOX_KEYS = {
+	"RT gas    Left stick steer",
+	"LT brake    B handbrake",
+	"RB LB gears    Y get out",
+	"RS view    D-pad down upright",
+	"View button setup",
 }
+const PLAYSTATION_KEYS = {
+	"R2 gas    Left stick steer",
+	"L2 brake    Circle handbrake",
+	"R1 L1 gears    Triangle get out",
+	"R3 view    D-pad down upright",
+	"Create button setup",
+}
+const HINT_TEXT_SIZE = 16
 
 export type Props = {
 	IsDriving: () -> boolean,
@@ -86,6 +95,16 @@ local function topButtons(props: {
 	cleanup(props.Controls:BindButton("PutUpright", upright))
 	local view = topButton({ Name = "SwitchView", Text = "View", LayoutOrder = 2 })
 	cleanup(props.Controls:BindButton("SwitchView", view))
+	-- Third, because the open panel covers the first button on a small phone.
+	local setup = topButton({
+		Name = "Setup",
+		Text = "Setup",
+		LayoutOrder = 3,
+		Visible = props.HasSetupButton,
+		Activated = props.OnSetup,
+	})
+	-- A gamepad that starts picking buttons starts here.
+	setup.SelectionOrder = -1
 	local leave = topButton({ Name = "Leave", Text = "Get out", LayoutOrder = 4 })
 	cleanup(props.Controls:BindButton("Leave", leave))
 
@@ -103,40 +122,49 @@ local function topButtons(props: {
 		}),
 		upright,
 		view,
-		-- Third, because the open panel covers the first button on a small
-		-- phone.
-		topButton({
-			Name = "Setup",
-			Text = "Setup",
-			LayoutOrder = 3,
-			Visible = props.HasSetupButton,
-			Activated = props.OnSetup,
-		}),
+		setup,
 		leave,
 	})
 end
 
--- What the keys do, in four short lines or in two long ones.
+local function getKeys(): { string }
+	if ScreenFacts.isPlayStation() then
+		return PLAYSTATION_KEYS
+	end
+	return if ScreenFacts.isGamepad() then XBOX_KEYS else KEYS
+end
+
+-- What the keys do, in short lines or in half as many long ones.
+local function getHintLines(): { string }
+	local keys = getKeys()
+	if not ScreenFacts.isRoomy() then
+		return keys
+	end
+	local lines = {}
+	for i = 1, #keys, 2 do
+		table.insert(lines, if keys[i + 1] then `{keys[i]}    {keys[i + 1]}` else keys[i])
+	end
+	return lines
+end
+
 local function keyHints(): TextLabel
 	return create("TextLabel")({
 		Name = "KeyHints",
 		AnchorPoint = Vector2.new(1, 1),
 		Position = UDim2.new(1, -16, 1, -12),
+		-- AutomaticSize keeps the old size when the text gets another line.
 		Size = function()
-			return if ScreenFacts.isRoomy()
-				then UDim2.fromOffset(410, 54)
-				else UDim2.fromOffset(204, 80)
+			local width = if ScreenFacts.isRoomy() then 410 else 204
+			return UDim2.fromOffset(width, (#getHintLines() + 1) * HINT_TEXT_SIZE)
 		end,
 		BackgroundColor3 = Theme.Plate,
 		BackgroundTransparency = Theme.PlateTransparency,
 		Font = Theme.Font,
 		Text = function()
-			local keys = if ScreenFacts.isGamepad() then GAMEPAD_KEYS else KEYS
-			local between = if ScreenFacts.isRoomy() then "    " else "\n"
-			return `{keys[1]}{between}{keys[2]}\n{keys[3]}{between}{keys[4]}`
+			return table.concat(getHintLines(), "\n")
 		end,
 		TextColor3 = Theme.Text,
-		TextSize = 16,
+		TextSize = HINT_TEXT_SIZE,
 
 		create("UICorner")({ CornerRadius = Theme.Corner }),
 	})

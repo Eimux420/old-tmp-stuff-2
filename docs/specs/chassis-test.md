@@ -44,8 +44,12 @@ fills it, and Ice terrain is bumpy (up to 0.55 studs, 15 cm). Ice here is a flat
 | Handbrake | Space | B | Button above the pedals |
 | Gear up and down | E and Q | RB and LB | Buttons above the arrows, when the gears are not automatic |
 | Change the view | V | Right stick press | View button |
-| Put the car on its wheels | R | View button | Upright button |
+| Put the car on its wheels | R | D-pad down | Upright button |
+| Tyres and help | A click in the Setup list | View button, then the stick and A | Setup button |
 | Get out | X | Y | Get out button |
+
+Those are the Xbox names of the gamepad's buttons. A PlayStation gamepad shows its own names on the
+screen: R2 and L2, Circle, R1 and L1, Triangle, Cross, and Create for the View button.
 
 ## How the car works
 
@@ -102,6 +106,9 @@ of their forces. With every assist on, a stop from 50 km/h on packed snow takes 
 | Upright | Works for a car that leans far over or nearly stands still | It would otherwise stop a car that drives fast |
 | A pick in the Setup list on a phone | Closes the list | It covers the steering |
 | The chat window | Closes while you drive, and opens again when you get out | It lies over the wheels' panel and takes the clicks of the Setup list |
+| Another window in front of the game, or a gamepad that goes away | The car lets go of every key and button | A key that comes up in another window never comes up in the game, and the car would drive on by itself |
+| The right trigger of a gamepad | It is only the gas while you drive | Roblox also makes it click whatever lies under the pointer. With the Setup list there, the list took the click and the car got no gas |
+| The View button of a gamepad | Picks buttons on the screen, and D-pad down puts the car upright | Roblox keeps the View button for that, so the car never heard it. It also opens the Setup list to a gamepad |
 | Space and the jump button | The driving keys come before Roblox's own (priority 1000, file 04, section 10.1), and the driver can't jump | A jump would throw you out of the seat |
 | Ice | A flat part, and not terrain | Ice made of terrain is bumpy, and a lake is flat |
 | Look around | Drag with the right mouse button, or with a finger beside the buttons | The view turns back to the road by itself |
@@ -203,9 +210,8 @@ be read either, but a test showed that events run deferred there too.
 
 - Cold Start Staging itself.
 - Two players at once.
-- A gamepad. Its buttons are set and the screen names them, but nobody has pressed one. With only a
-  gamepad you can't reach the Setup list.
-- Looking around with the right mouse button. It needs a real mouse.
+- A real gamepad in the hand. Every button works on the Xbox and PlayStation 5 gamepads that Studio
+  simulates.
 
 ## Still needs a real phone
 
@@ -223,6 +229,9 @@ be read either, but a test showed that events run deferred there too.
 - **Acceleration**: file 01's torque, gears and air drag give 0 to 100 km/h in 19.5 s, and its
   target is 16 s. About 20% more torque closes the gap, and lifts the top speed from 124 to 138
   km/h. The design files decide which number moves.
+- **Gamepad triggers**: they do move a Direction1D action, which file 04, section 10.2 left open. A
+  half pull is half gas. The first tenth of the way does nothing: a trigger at 0.21 gives 0.13, at
+  0.63 it gives 0.59, and at 0.90 it gives 0.89.
 - **Screen facts**: `ScreenFacts` knows the device, the scale and the small screens. Every screen of
   the game needs that, so it can move to the shared code.
 
@@ -237,3 +246,4 @@ be read either, but a test showed that events run deferred there too.
   snow banks.
 - Lights, horn, sounds, damage, fuel, and the parts of the real car.
 - Tilt steering. File 01 has it as a setting.
+- Looking around with the right stick of a gamepad.
