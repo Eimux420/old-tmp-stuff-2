@@ -164,6 +164,10 @@ _Avoid_: the car (when another vehicle could be meant)
 The Valko 1800, the farm's work van.
 _Avoid_: truck, car
 
+**Cargo place**:
+One of the four places in the back of the van where a big thing is held fast.
+_Avoid_: cargo slot (a slot is for a fitted part), trunk
+
 **Tuisku**:
 The farm tractor.
 
@@ -349,6 +353,18 @@ _Avoid_: licence (Greta's card), registration
 Having a sticker that is still good.
 _Avoid_: street legal
 
+### The screen
+
+**Borrow**:
+Taking the camera, the thumbstick, the chat, jumping or the seats' buttons from the player for a while,
+as a seat or Work mode does. It goes back to normal after the last borrower.
+_Avoid_: lock, disable, hijack
+
+**Unit**:
+The measure for everything drawn on the screen: a pixel on a phone and on a 1080p screen, and more on
+larger ones.
+_Avoid_: pixel (for a size we write)
+
 ### Driving
 
 **Chassis**:
@@ -431,6 +447,25 @@ _Avoid_: checklist (the car's "won't start" list), quest
 **Save**:
 Everything stored for one player: their cash and their farms.
 _Avoid_: profile, player data, slot (that is a place on the car)
+
+**Record**:
+Everything the game has to remember about one farm or one player. A save holds one of the player and
+one of each of their farms.
+_Avoid_: data, state, profile
+
+**Drawer**:
+The part of a record that belongs to one system, such as the money of a player. No other system
+changes it.
+_Avoid_: section, table, field
+
+**Id**:
+The name of one thing that nothing else on any farm has: its farm, a dot and a number.
+_Avoid_: uid (outside code), key
+
+**Place**:
+Where a thing is: on a vehicle, on an engine stand, in a box, a backpack, a cargo place or somebody's
+hands, on the ground, or in the Lost and Found.
+_Avoid_: location, position (that is the numbers of a thing on the ground)
 
 **Schema**:
 The number of a save's shape. It goes up by one with every change that an older server could not
