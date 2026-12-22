@@ -31,7 +31,8 @@ Robots have no screen, so line 1 counts one player so far. Lines 1 to 5 run agai
 
 ## What it is
 
-- **The board** "SEASON TEST" stands near the start. Go to it and press E, or tap the button. The
+- **The board** "SEASON TEST" stands near the old start. The board "TEST GROUNDS" in the village takes
+  you there. Go to it and press E, or tap the button. The
   first time it builds the map, which takes a few seconds, and then you stand on the shore.
 - **The map** lies 2,400 studs west of the start. From there you only see its edge on the horizon.
   The west half is Lake Valkea with 1,800 sheets of ice, a ramp, a jetty and a rowboat. The east

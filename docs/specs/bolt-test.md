@@ -4,6 +4,9 @@ Phase 0, order 2 (`docs/game-design/05_ai_team_workflow.md`, section 8). Branch 
 playable test that asks one question: can you fit one part and tighten its bolts by touch in Work
 mode, and is it fun?
 
+In Studio you start in the village now. The board "TEST GROUNDS" beside the start takes you to the
+old start, and the directions here count from there.
+
 West of the spawn stands a car on blocks without its front wheels, and a bench with loose parts. You
 pick up a wheel, carry it to the car and fit it on the green ghost. Work mode opens, and you hold a
 ring for each bolt until it is green.

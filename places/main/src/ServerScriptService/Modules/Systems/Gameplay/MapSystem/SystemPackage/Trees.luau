@@ -49,7 +49,8 @@ local function buildSpruce(parent: Instance, tree: Tree, season: Season)
 		finish(Shapes.cone(parent, "Spruce", size, at, colours.Far, Material.Grass), false)
 		return
 	end
-	Shapes.post(parent, "Trunk", 6, 1.3, place, BARK, Material.Wood)
+	-- It stands in the shadow of its own crown.
+	Shapes.post(parent, "Trunk", 6, 1.3, place, BARK, Material.Wood).CastShadow = false
 	local low = Vector3.new(width, height * 0.7, width)
 	finish(
 		Shapes.cone(
@@ -74,7 +75,8 @@ end
 
 local function buildBirch(parent: Instance, tree: Tree, season: Season)
 	local place, height, width = tree.Place, tree.Height * 0.8, tree.Width
-	Shapes.post(parent, "Birch", height * 0.85, 0.9, place, BIRCH_BARK, Material.Wood)
+	local trunk = Shapes.post(parent, "Birch", height * 0.85, 0.9, place, BIRCH_BARK, Material.Wood)
+	trunk.CastShadow = tree.IsNear
 	local crown = Vector3.one * width * 0.95
 	local at = place * CFrame.new(0, height * 0.74, 0)
 	if season == "Winter" then

@@ -29,8 +29,8 @@ const FIRST_WEATHER = 40
 const CARS = 2
 
 --[[
-	The Phase 0 season test (docs/specs/season-test.md): a board near the start
-	that builds the map and takes players there, what their buttons do, and the
+	The Phase 0 season test (docs/specs/season-test.md): a board on the old
+	test grounds that builds the map and takes players there, what their buttons do, and the
 	whole test with its pass list (_SeasonRun).
 ]]
 local Module = {}
@@ -143,7 +143,7 @@ local function clearUpLater()
 	end)
 end
 
--- Somebody who comes back to life is at the start again. During the whole test
+-- Somebody who comes back to life is in the village again. During the whole test
 -- everybody goes to the lake instead, also those who just joined.
 local function watch(player: Player)
 	player.CharacterAdded:Connect(function(character: Model)

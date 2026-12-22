@@ -3,6 +3,9 @@
 Branch `cold-start-test`. One of the small playable tests of Phase 0 (file 05, section 8). The
 question it answers: do the choke, the crank and the catch feel good, with sound?
 
+In Studio you start in the village now. The board "TEST GROUNDS" beside the start takes you to the
+old start, and the directions here count from there.
+
 You sit in half a van in the snow, 60 studs straight ahead of the spawn, next to a blue sign. Its
 engine stands on a stand in front of you, so you see it shake. You pull the choke out and hold
 Start. The engine turns over, coughs, and catches or it doesn't, by the rules of file 01, section

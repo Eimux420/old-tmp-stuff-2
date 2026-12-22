@@ -28,7 +28,7 @@ export type Plot = {
 	Name: string,
 	Middle: Vector2,
 	Size: Vector2,
-	-- The road from the loop to its gate, which is the last point
+	-- The road from the loop through its gate, up to the yard
 	Lane: string,
 	-- The cleared ground in the middle of it
 	Yard: Vector2,

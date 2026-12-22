@@ -9,7 +9,7 @@ export type Arrow = "Left" | "Right" | "Ahead"
 export type Line = {
 	Name: string,
 	Arrow: Arrow,
-	-- To the village's middle or to the farm's gate, such as "1.3 km"
+	-- To the village's middle or to the end of the lane in the farm's yard, such as "1.3 km"
 	Distance: string,
 }
 
@@ -22,8 +22,8 @@ type Goal = {
 }
 
 const METRES_PER_STUD = 0.28
--- A goal so close to the traveller's place on the loop road is there already.
-const HERE = 60
+-- Studs. A sign so close before a lane says which way to turn.
+const TURN_WITHIN = 120
 
 --[[
 	Works out what the signs say, from the same tables that the roads are built
@@ -87,7 +87,7 @@ function Module.onLoop(along: number, heading: number): { Line }
 	for _, goal in ahead do
 		local lane = goal.Lane
 		local distance = math.abs(goal.Along - along)
-		local isNext = lane ~= nil and distance < 2 * HERE
+		local isNext = lane ~= nil and distance < TURN_WITHIN
 		table.insert(lines, {
 			Name = goal.Name,
 			Arrow = if isNext and lane

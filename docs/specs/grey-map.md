@@ -14,8 +14,7 @@ map lives in Git.
   as in file 03, section 2.4.
 - **Two empty yards.** Koivuranta (farm 1) lies by the lake and Granlund (farm 2) in the forest. Each
   plot is 300 x 260 studs, flat and fenced, with its name on the gate and a cleared yard.
-- **Signs.** Before each lane, where each lane meets the road, at the end of the village, twice on
-  the way, and at the gates. What they say is worked out from the road tables (`Directions`), so a
+- **Signs.** Before each lane, where each lane meets the road, in the village, twice on the way, and at the gates. What they say is worked out from the road tables (`Directions`), so a
   sign can't point the wrong way.
 - **Two walls of snow** with a sign close the ends of the road. Invisible walls stand around the land.
 - **The way to the old test grounds.** A board beside the start takes you there, and a board there
@@ -68,4 +67,9 @@ the attribute `House`. The job board is `JobBoard` there, and the shop `Shop`.
 
 - The year's turn does not know this map's lake yet. Somebody on its ice would fall into the water.
   Phase 1 has no turn.
+- **The strong steering assist does not know these roads yet.** `_DrivingTestSetup` gives it the roads
+  of the driving test only. It has to ask `MapSharedService:GetWay` as well. The vehicle folder is
+  coder A's, so that is theirs to add.
+- **Streaming is off** in the place, so a device loads the whole map at once. File 04, section 8.1
+  turns it on. Do not judge the speed on a phone before that.
 - Fresh snow on each piece of road (file 03, section 2.3) comes with the weather.
