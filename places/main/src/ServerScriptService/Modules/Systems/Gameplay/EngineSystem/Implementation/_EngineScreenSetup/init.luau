@@ -84,7 +84,7 @@ local function sitDown(engine: Engine)
 	isStartDown = false
 	isChokeDragged = false
 	lastMoment = nil
-	Controls.Caption(Captions.Welcome)
+	Controls.Caption(Captions.onSitting(engine, Screen.isTouch()))
 	Seating.sit(engine.Seat)
 	inputs.Context.Enabled = true
 	isSeated(true)
@@ -148,7 +148,7 @@ local function followEngine(engine: Engine): Follower
 			if moment == "Renew" then
 				isStartDown = false
 			end
-			local caption = Captions.of(moment, lastMoment, engine)
+			local caption = Captions.of(moment, lastMoment, engine, Screen.isTouch())
 			lastMoment = moment
 			if caption ~= nil then
 				Controls.Caption(caption)
