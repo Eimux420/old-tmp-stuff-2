@@ -139,6 +139,11 @@ when the part is let go. I measured it in Play with a car at 13 studs a second:
 | The server, and a player drives it | It still rolled, because the driver's device keeps a speed of its own |
 | The driver's device while the car is held, and the server as it lets go | 0.004 studs, in 5 of 5 tries |
 
+The place needs the same care. The driver's device drives on until it hears of the hold, so it has the
+car up to 3.3 studs further on than the server. Once the car was let go, it jumped there. Setting the
+car to its own place first, `car:PivotTo(car:GetPivot())`, sends the device to the server's place. In a
+real turn the car then moved 0.02 studs.
+
 So both of them clear it now. Every later system that holds a car, such as a tow or a ferry, needs
 the same two lines. They are in `VehicleServerService` and `VehicleClientService`.
 
@@ -205,11 +210,9 @@ midnight.
 
 ## Still open
 
-- A car that drives on land at midnight still jumps when it is let go. In a real turn, at 18 studs a
-  second, the server saw it jump 3.3 studs within 0.3 s, and then it stood still without any speed.
-  My guess is that the driver's device has the car a little further on than the server. The cars from
-  the lake are put in a new place, and those stand still.
-- The code has had no review by a second pair of eyes yet.
+- The yard has 4 places for cars from the lake. A fifth car stays on the ice, with a warning in the
+  log. The real map needs more places.
+- A test with a slow connection, for the players who need longer to stand up out of a car.
 - Lines 1 to 5 with 2, 4 and 8 players, and with them line 3. File 06, section 13.4 also wants the
   free memory of the PC for each.
 - Everything about a cheap phone: lines 7 and 8, and lines 1, 2, 5 and 6 once more.
@@ -219,6 +222,22 @@ midnight.
 - Textures as big as in the real game. The map has only Roblox's own.
 - Roblox doesn't know about the crash yet. A short script that shows it is with the notes of this
   test (`season-test-scripts/crash-by-slot-material.luau`).
+
+## Joined with the pull requests 19 and 20
+
+The guard of 19 puts a driven car back when it jumps, and a turn of the year moves cars. So the guard
+looks away while the server holds a car, and starts again at the car's new place. Line 4 of the whole
+test shows it, because the server moves the driven car before each of its 11 rides.
+
+A review by a fresh helper found these too, and they are done: an error in a turn left every car held
+for good. With all places on the shore taken, somebody could stay on the lake. A slow device could
+take its car along to the shore. A car on a tow rope was moved without the other one, so now its rope
+comes off. A towed car rolled away after the hold, and a car that came during a hold wasn't held.
+
+## Chosen while the developer slept
+
+- A car that the turn moves off the lake loses its tow rope. The other car can stand far away.
+- When the shore has no free place left, two people share one.
 
 ## What should change in the plan files
 
