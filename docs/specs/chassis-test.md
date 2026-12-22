@@ -98,7 +98,17 @@ TODO.
 
 ## Notes for later pull requests
 
-TODO.
+- **`authority-test`**: `Chassis.step` and `EngineSim.step` can run as they are. Rpm, gear and the
+  gear change live in attributes on the car already. The wheels' spin and the helpers' memory are
+  still in tables of `ChassisRunner`, and have to move to attributes before the server can roll the
+  car back.
+- **Joining the cold start**: here the engine always runs. When Coder C's engine runs or stalls, it
+  sets the `Running` attribute, and `ChassisRunner` gives the wheels no drive while it is off.
+- **Acceleration**: file 01's torque, gears and air drag give 0 to 100 km/h in 19.5 s, and its
+  target is 16 s. About 20% more torque closes the gap, and lifts the top speed from 124 to 138
+  km/h. The design files decide which number moves.
+- **Screen facts**: `ScreenFacts` knows the device, the scale and the small screens. Every screen of
+  the game needs that, so it can move to the shared code.
 
 ## Not in this pull request
 
