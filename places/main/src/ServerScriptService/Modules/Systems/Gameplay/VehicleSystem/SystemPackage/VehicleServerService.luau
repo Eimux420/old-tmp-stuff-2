@@ -9,6 +9,7 @@ const SchedulerSharedService = require(
 )
 const SeatedBody = require("./SeatedBody")
 const VehicleSharedService = require("./VehicleSharedService")
+const findSitter = require("./findSitter")
 
 -- A parked car freezes after standing still this many seconds with nobody
 -- within this many studs, so nobody can push it onto the lake.
@@ -17,8 +18,6 @@ const NEAR_DISTANCE = 30
 -- Studs per second
 const STILL_SPEED = 0.5
 const PARKING_CHECK_HZ = 2
--- Studs that a player can have moved since their device triggered a prompt
-const PROMPT_SLACK = 6
 -- A driver sees somebody who gets out move later than the server does, so the
 -- car stays open for them this much longer.
 const OUTSIDE_SECONDS = 1
@@ -71,18 +70,11 @@ local function watchSeat(car: Car, seat: Seat)
 
 	if prompt then
 		prompt.Triggered:Connect(function(player: Player)
-			local character = player.Character
-			local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-			local root = humanoid and humanoid.RootPart
-			if not (humanoid and root) or humanoid.Health <= 0 or humanoid.Sit then
-				return
+			local humanoid = findSitter(player, seat, prompt)
+			if humanoid then
+				wake(car)
+				seat:Sit(humanoid)
 			end
-			local distance = (root.Position - seat.Position).Magnitude
-			if seat.Occupant or distance > prompt.MaxActivationDistance + PROMPT_SLACK then
-				return
-			end
-			wake(car)
-			seat:Sit(humanoid)
 		end)
 	end
 
