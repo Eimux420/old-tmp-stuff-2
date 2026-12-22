@@ -2,6 +2,7 @@
 
 const TestGroundCatalog = require("./TestGroundCatalog")
 const VehicleServerService = require("../SystemPackage/VehicleServerService")
+const addTestYard = require("@self/_addTestYard")
 const buildStandInKettu = require("./buildStandInKettu")
 const buildTestGround = require("@self/_buildTestGround")
 
@@ -9,8 +10,11 @@ const buildTestGround = require("@self/_buildTestGround")
 -- Kettu made of simple parts.
 local Module = {}
 
+local testCar: Model
+
 local function addCar()
 	local car = buildStandInKettu()
+	testCar = car
 	car:PivotTo(TestGroundCatalog.CarStart)
 	car.Parent = workspace
 	VehicleServerService:AddCar(car)
@@ -19,8 +23,12 @@ local function addCar()
 end
 
 function Module:Start()
-	buildTestGround().Parent = workspace
+	local ground = buildTestGround()
+	ground.Parent = workspace
 	addCar()
+	addTestYard(ground, function(): Model
+		return testCar
+	end)
 end
 
 return Module

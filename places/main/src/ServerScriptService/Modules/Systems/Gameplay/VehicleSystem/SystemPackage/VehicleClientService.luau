@@ -23,11 +23,12 @@ const SchedulerSharedService = require(
 )
 const ScreenFacts = require("./ScreenFacts")
 const StopMeter = require("./StopMeter")
+const TowRope = require("./TowRope")
 const Units = require("./Units")
+const Upright = require("./Upright")
 const VehicleSharedService = require("./VehicleSharedService")
 const VehicleTypes = require("./VehicleTypes")
 const WheelRig = require("./WheelRig")
-const putUpright = require("./putUpright")
 const standBeside = require("./standBeside")
 
 const TOUCH_SETTINGS: DrivingAssists.Settings = {
@@ -59,11 +60,18 @@ const UPRIGHT_PAUSE = 2
 -- The server needs a moment to take the car over from its driver.
 const HAND_OVER_SECONDS = 1
 
+type TowedCar = {
+	Model: Model,
+	Runner: ChassisRunner.ChassisRunner,
+}
+
 type Drive = {
 	Model: Model,
 	Block: BasePart,
 	Humanoid: Humanoid,
 	Runner: ChassisRunner.ChassisRunner,
+	-- The car on this one's rope
+	Towed: TowedCar?,
 	Rig: WheelRig.WheelRig,
 	Camera: DrivingCamera.DrivingCamera,
 	StopMeter: StopMeter.State,
@@ -90,7 +98,7 @@ local driverInput: DriverInput.DriverInput? = nil
 -- The seat this player sits in, in any car.
 local sitting: Sitting? = nil
 -- The car this player just stopped driving, until the server holds it up.
-local leftCar: { Runner: ChassisRunner.ChassisRunner, SecondsLeft: number }? = nil
+local leftCar: { Drive: Drive, SecondsLeft: number }? = nil
 
 const isDriving = source(false)
 -- Whether this player sits in a car, but not at its wheel
@@ -132,7 +140,7 @@ local function stopDriving()
 	isDriving(false)
 	controls:SetDriving(false)
 	if not Module.HasServerAuthority then
-		leftCar = { Runner = ended.Runner, SecondsLeft = HAND_OVER_SECONDS }
+		leftCar = { Drive = ended, SecondsLeft = HAND_OVER_SECONDS }
 	end
 	ended.Camera:Destroy()
 	ended.Humanoid:SetStateEnabled(Enum.HumanoidStateType.Jumping, true)
@@ -158,6 +166,7 @@ local function startDriving(model: Model, vehicle: VehicleTypes.Vehicle, humanoi
 		Block = block,
 		Humanoid = humanoid,
 		Runner = runner,
+		Towed = nil,
 		Rig = WheelRig.new(model),
 		Camera = DrivingCamera.new(model, block, vehicle),
 		StopMeter = StopMeter.newState(),
@@ -219,9 +228,25 @@ local function watchCharacterAsync(character: Model)
 	end
 end
 
+-- The car on this one's rope belongs to this device too.
+local function holdTowedCar(current: Drive, dt: number)
+	local model = TowRope.getTowed(current.Model)
+	local vehicle = if model then Module:GetVehicle(model) else nil
+	if not (model and vehicle) then
+		return
+	end
+	local before = current.Towed
+	local towed: TowedCar = if before and before.Model == model
+		then before
+		else { Model = model, Runner = ChassisRunner.new(model, vehicle) }
+	current.Towed = towed
+	towed.Runner:Hold(dt)
+end
+
 local function step(dt: number)
 	if leftCar then
-		leftCar.Runner:Hold(dt)
+		leftCar.Drive.Runner:Hold(dt)
+		holdTowedCar(leftCar.Drive, dt)
 		leftCar.SecondsLeft -= dt
 		if leftCar.SecondsLeft <= 0 then
 			leftCar = nil
@@ -242,6 +267,7 @@ local function step(dt: number)
 			Settings = getSettings(),
 			Road = Module:FindRoad(current.Block.Position),
 		}, tyre(), dt)
+		holdTowedCar(current, dt)
 	end
 	current.Rig:Update(runner.Contacts, runner.State, dt)
 	local speed = current.Block.AssemblyLinearVelocity.Magnitude * KMH_PER_STUD
@@ -256,7 +282,7 @@ local function onPutUpright()
 	end
 	if driverInput then
 		driverInput:PutUpright()
-	elseif not putUpright(current.Model, current.Block) then
+	elseif not Upright.help(current.Model) then
 		return
 	end
 	current.UprightAt = os.clock()

@@ -3,13 +3,17 @@
 const Players = game:GetService("Players")
 const RunService = game:GetService("RunService")
 
+const CarGuard = require("./CarGuard")
 const ChassisRunner = require("./ChassisRunner")
 const SchedulerSharedService = require(
 	"@game/ServerScriptService/Modules/Systems/Core/SchedulerSystem/SystemPackage/SchedulerSharedService"
 )
 const DriverInput = require("./ServerAuthority/DriverInput")
 const SeatedBody = require("./SeatedBody")
+const TowRope = require("./TowRope")
+const Upright = require("./Upright")
 const VehicleSharedService = require("./VehicleSharedService")
+const VehicleTypes = require("./VehicleTypes")
 const standBeside = require("./standBeside")
 
 -- A parked car freezes after standing still this many seconds with nobody
@@ -25,15 +29,25 @@ const PROMPT_SLACK = 6
 -- car stays open for them this much longer.
 const OUTSIDE_SECONDS = 1
 const LEAVER_CHECK_HZ = 2
+const GUARD_HZ = 10
+-- How long the server keeps a car that it had to put back, so the driver's
+-- device sees where it is now before it moves it again
+const HELD_SECONDS = 0.5
 
 type Car = {
 	Model: Model,
 	Block: BasePart,
 	DriverSeat: Seat,
+	Vehicle: VehicleTypes.Vehicle,
 	Driver: Player?,
-	-- Holds the car up while nobody drives it
+	-- The car that pulls this one on a rope
+	Tower: Car?,
+	-- Holds the car up while no player's device moves it
 	Runner: ChassisRunner.ChassisRunner,
 	StillSeconds: number,
+	-- While a player's device moves the car
+	Guard: CarGuard.CarGuard?,
+	HeldSeconds: number,
 }
 
 local Module = setmetatable({}, VehicleSharedService)
@@ -42,11 +56,22 @@ const cars: { Car } = {}
 -- Everybody who got out, and for how many seconds they are outside their car
 const leavers: { [SeatedBody.SeatedBody]: number } = {}
 
--- With Server Authority nobody but the server ever owns a car.
-local function setOwner(car: Car)
-	if not Module.HasServerAuthority then
-		car.Block:SetNetworkOwner(car.Driver)
+-- The player whose device moves the car: its driver, or the driver of the car
+-- that pulls it. With Server Authority the server moves every car.
+local function getOwner(car: Car): Player?
+	if Module.HasServerAuthority or car.HeldSeconds > 0 then
+		return nil
 	end
+	return if car.Tower then getOwner(car.Tower) else car.Driver
+end
+
+local function setOwner(car: Car)
+	if Module.HasServerAuthority then
+		return
+	end
+	local owner = getOwner(car)
+	car.Block:SetNetworkOwner(owner)
+	car.Guard = if owner then CarGuard.new(car.Model:GetPivot(), car.Vehicle.TopSpeed) else nil
 end
 
 local function isAnyoneNear(position: Vector3): boolean
@@ -69,6 +94,12 @@ local function wake(car: Car)
 	car.StillSeconds = 0
 	car.Block.Anchored = false
 	setOwner(car)
+	-- Two cars on one rope belong to one player.
+	for _, other in cars do
+		if other.Tower == car then
+			wake(other)
+		end
+	end
 end
 
 local function watchSeat(car: Car, seat: Seat)
@@ -136,9 +167,13 @@ function Module:AddCar(model: Model)
 		Model = model,
 		Block = block,
 		DriverSeat = driverSeat,
+		Vehicle = vehicle,
 		Driver = nil,
+		Tower = nil,
 		Runner = ChassisRunner.new(model, vehicle),
 		StillSeconds = 0,
+		Guard = nil,
+		HeldSeconds = 0,
 	}
 	car.Runner:Reset()
 	table.insert(cars, car)
@@ -160,17 +195,61 @@ function Module:AddCar(model: Model)
 	end)
 end
 
-local function holdParkedCars(dt: number)
+local function getCar(model: Model): Car
 	for _, car in cars do
-		if not car.Driver and not car.Block.Anchored then
+		if car.Model == model then
+			return car
+		end
+	end
+	error("The model is no car in use: " .. model:GetFullName())
+end
+
+-- Ties a rope from the first car's tail to the second one's nose.
+function Module:Tow(tower: Model, towed: Model)
+	local pulling, pulled = getCar(tower), getCar(towed)
+	TowRope.tie(tower, towed)
+	pulled.Tower = pulling
+	wake(pulled)
+end
+
+local function holdCars(dt: number)
+	for _, car in cars do
+		if not getOwner(car) and not car.Block.Anchored then
 			car.Runner:Hold(dt)
+		end
+	end
+end
+
+-- Puts back a car that its driver's device moved in a way that no car can.
+local function guardCars(dt: number)
+	for _, car in cars do
+		if car.HeldSeconds > 0 then
+			car.HeldSeconds -= dt
+			if car.HeldSeconds <= 0 then
+				wake(car)
+			end
+			continue
+		end
+		local guard, block = car.Guard, car.Block
+		if
+			guard
+			and not guard:Check(
+				car.Model:GetPivot(),
+				block.AssemblyLinearVelocity,
+				block.AssemblyAngularVelocity,
+				dt
+			)
+		then
+			car.HeldSeconds = HELD_SECONDS
+			wake(car)
+			Upright.set(car.Model, guard.GoodFrame)
 		end
 	end
 end
 
 local function freezeParkedCars(dt: number)
 	for _, car in cars do
-		if car.Driver then
+		if car.Driver or (car.Tower and car.Tower.Driver) then
 			continue
 		end
 		if isAnyoneNear(car.Block.Position) then
@@ -220,7 +299,8 @@ function Module:Start()
 			welcome(player)
 		end
 	else
-		RunService.PreSimulation:Connect(holdParkedCars)
+		RunService.PreSimulation:Connect(holdCars)
+		SchedulerSharedService:Every("VehicleGuard", GUARD_HZ, guardCars)
 	end
 	SchedulerSharedService:Every("VehicleParking", PARKING_CHECK_HZ, freezeParkedCars)
 	SchedulerSharedService:Every("VehicleLeavers", LEAVER_CHECK_HZ, letGoOfLeavers)

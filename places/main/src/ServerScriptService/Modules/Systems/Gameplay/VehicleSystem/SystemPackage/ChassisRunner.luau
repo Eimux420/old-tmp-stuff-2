@@ -2,11 +2,11 @@
 
 const CarState = require("./CarState")
 const Chassis = require("@game/ServerScriptService/Modules/Shared/Sim/Chassis")
-const DrivingAssists = require("./DrivingAssists")
 const GripCatalog = require("./GripCatalog")
 const Units = require("./Units")
 const VehicleSim = require("./VehicleSim")
 const VehicleTypes = require("./VehicleTypes")
+const getUnmannedDriver = require("./getUnmannedDriver")
 
 -- One Roblox unit of force in N, and one of torque in N·m.
 const METRES = Units.MetresPerStud
@@ -19,22 +19,6 @@ const RAY_ABOVE = 0.6
 -- Roblox units of force and of torque. The car weighs about 7,500 of them, so a
 -- smaller change does nothing. The server would still send it to every player.
 const LEAST_CHANGE = 0.5
-
-const NOBODY: VehicleSim.Driver = {
-	Controls = {
-		Throttle = 0,
-		-- The handbrake alone holds only the rear wheels. A car that still
-		-- rolls would swing round on it, and one on an icy slope would slide.
-		Brake = 1,
-		Steer = 0,
-		IsHandbrakeOn = true,
-		GearChange = 0,
-		IsSteerOnOff = false,
-		IsPedalOnOff = false,
-	},
-	Settings = DrivingAssists.AllOff,
-	Road = nil,
-}
 
 --[[
 	Drives one car model: casts its wheel rays, works out the vehicle, and puts
@@ -155,12 +139,15 @@ function Module.Reset(self: ChassisRunner)
 	CarState.save(self._Model, self.State)
 end
 
---[[
-	Drives the car for a frame of dt seconds. What the car remembers lives on
-	the car, so a car that was taken back in time goes on from there.
-]]
-function Module.Step(
+-- What the car remembers lives on the car, so a car that was taken back in time
+-- goes on from there.
+local function getState(self: ChassisRunner): VehicleSim.State
+	return CarState.load(self._Model) or self.State
+end
+
+local function step(
 	self: ChassisRunner,
+	before: VehicleSim.State,
 	driver: VehicleSim.Driver,
 	tyre: GripCatalog.Tyre,
 	dt: number
@@ -172,7 +159,6 @@ function Module.Step(
 	local block = self._Block
 	local velocity = block.AssemblyLinearVelocity * METRES
 	self._Speed = velocity:Dot(block.CFrame.LookVector)
-	local before = CarState.load(self._Model) or self.State
 	local state, output = VehicleSim.step(before, driver, self._Vehicle, {
 		Rotation = block.CFrame.Rotation,
 		Velocity = velocity,
@@ -203,12 +189,24 @@ function Module.Step(
 	end
 end
 
+-- Drives the car for a frame of dt seconds.
+function Module.Step(
+	self: ChassisRunner,
+	driver: VehicleSim.Driver,
+	tyre: GripCatalog.Tyre,
+	dt: number
+)
+	step(self, getState(self), driver, tyre, dt)
+end
+
 --[[
-	Holds up a car that nobody drives for a frame of dt seconds, with its brakes
-	on.
+	Holds up a car that nobody drives for a frame of dt seconds. It stands with
+	its brakes on, follows its tow rope, or goes round by itself.
 ]]
 function Module.Hold(self: ChassisRunner, dt: number)
-	self:Step(NOBODY, "Winter", dt)
+	local before = getState(self)
+	local driver = getUnmannedDriver(self._Model, self._Block, self._Vehicle, before.Assists.Gear)
+	step(self, before, driver, "Winter", dt)
 end
 
 -- What the driving screen shows, as it is now.

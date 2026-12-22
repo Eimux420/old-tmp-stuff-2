@@ -20,6 +20,8 @@ const BRAKE_HELPER = 5
 const STEERING_ASSIST = 6
 const TYRE = 8
 const MOST_SETUP = 2 ^ 10 - 1
+-- Nobody presses a key this often. A larger number has no room for the ones.
+const MOST_PRESSES = 1e6
 
 --[[
 	Tells the server's simulation what a driver does. The server makes these
@@ -112,6 +114,27 @@ function Module.newAsync(player: Player): DriverInput
 	}, Module)
 end
 
+-- The assists, the tyres and the handbrake as one number.
+function Module.packSetup(
+	controls: DrivingAssists.Controls,
+	settings: DrivingAssists.Settings,
+	tyre: GripCatalog.Tyre
+): number
+	local function bit(isOn: boolean, place: number): number
+		return if isOn then 2 ^ place else 0
+	end
+	local steering = table.find(STEERING, settings.Steering) or 1
+	local tyreIndex = table.find(GripCatalog.Tyres, tyre) or 1
+	return bit(controls.IsHandbrakeOn, HANDBRAKE)
+		+ bit(controls.IsSteerOnOff, STEER_ON_OFF)
+		+ bit(controls.IsPedalOnOff, PEDAL_ON_OFF)
+		+ bit(settings.HasAutomaticGearbox, AUTOMATIC_GEARBOX)
+		+ bit(settings.HasGripHelper, GRIP_HELPER)
+		+ bit(settings.HasBrakeHelper, BRAKE_HELPER)
+		+ (steering - 1) * 2 ^ STEERING_ASSIST
+		+ (tyreIndex - 1) * 2 ^ TYRE
+end
+
 -- Sends what the driver does now. Send it once a frame.
 function Module.Send(
 	self: DriverInput,
@@ -121,20 +144,7 @@ function Module.Send(
 )
 	self._Shifts += controls.GearChange
 	self._Pedals:Fire(Vector3.new(controls.Throttle, controls.Brake, controls.Steer))
-
-	local function bit(isOn: boolean, place: number): number
-		return if isOn then 2 ^ place else 0
-	end
-	local steering = table.find(STEERING, settings.Steering) or 1
-	local tyreIndex = table.find(GripCatalog.Tyres, tyre) or 1
-	local setup = bit(controls.IsHandbrakeOn, HANDBRAKE)
-		+ bit(controls.IsSteerOnOff, STEER_ON_OFF)
-		+ bit(controls.IsPedalOnOff, PEDAL_ON_OFF)
-		+ bit(settings.HasAutomaticGearbox, AUTOMATIC_GEARBOX)
-		+ bit(settings.HasGripHelper, GRIP_HELPER)
-		+ bit(settings.HasBrakeHelper, BRAKE_HELPER)
-		+ (steering - 1) * 2 ^ STEERING_ASSIST
-		+ (tyreIndex - 1) * 2 ^ TYRE
+	local setup = Module.packSetup(controls, settings, tyre)
 	self._Setup:Fire(Vector3.new(setup, self._Shifts, self._Uprights))
 end
 
@@ -147,10 +157,18 @@ function Module.Leave(self: DriverInput)
 	self._Leave:Fire(false)
 end
 
---[[
-	What a player does in this step of the simulation, on both sides. The
-	numbers come from somebody's device, so they can be anything.
-]]
+-- Makes a reading of what came in. It comes from somebody's device, so it can
+-- hold any numbers.
+function Module.toReading(pedals: Vector3, setup: Vector3): Reading
+	return {
+		Pedals = Vector3.new(clean(pedals.X, 0, 1), clean(pedals.Y, 0, 1), clean(pedals.Z, -1, 1)),
+		Setup = math.floor(clean(setup.X, 0, MOST_SETUP)),
+		Shifts = clean(setup.Y, -MOST_PRESSES, MOST_PRESSES),
+		Uprights = clean(setup.Z, 0, MOST_PRESSES),
+	}
+end
+
+-- What a player does in this step of the simulation, on both sides.
 function Module.read(player: Player): Reading?
 	local context = player:FindFirstChild(CONTEXT)
 	local pedals = context and context:FindFirstChild(PEDALS)
@@ -158,17 +176,7 @@ function Module.read(player: Player): Reading?
 	if not (pedals and pedals:IsA("InputAction") and setup and setup:IsA("InputAction")) then
 		return nil
 	end
-	local pressed, wanted = pedals:GetState() :: Vector3, setup:GetState() :: Vector3
-	return {
-		Pedals = Vector3.new(
-			clean(pressed.X, 0, 1),
-			clean(pressed.Y, 0, 1),
-			clean(pressed.Z, -1, 1)
-		),
-		Setup = math.floor(clean(wanted.X, 0, MOST_SETUP)),
-		Shifts = clean(wanted.Y, -math.huge, math.huge),
-		Uprights = clean(wanted.Z, -math.huge, math.huge),
-	}
+	return Module.toReading(pedals:GetState() :: Vector3, setup:GetState() :: Vector3)
 end
 
 -- What the pedals and the setup number of a reading mean.

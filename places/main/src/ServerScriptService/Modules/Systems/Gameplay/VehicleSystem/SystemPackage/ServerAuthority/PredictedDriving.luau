@@ -6,8 +6,8 @@ const RunService = game:GetService("RunService")
 
 const ChassisRunner = require("../ChassisRunner")
 const DriverInput = require("./DriverInput")
+const Upright = require("../Upright")
 const VehicleSharedService = require("../VehicleSharedService")
-const putUpright = require("../putUpright")
 
 -- What the driver of a car does, on the car's model. The server writes it for
 -- every car, so a device can also work out the cars of other players.
@@ -77,7 +77,7 @@ local function follow(model: Model, car: Car, player: Player?): number
 	end
 	local uprightAt = (model:GetAttribute(UPRIGHT_AT) :: number?) or -UPRIGHT_PAUSE
 	if followed.Y > before.Y and time() - uprightAt >= UPRIGHT_PAUSE then
-		if putUpright(model, car.Block) then
+		if Upright.help(model) then
 			model:SetAttribute(UPRIGHT_AT, time())
 		end
 	end
