@@ -38,7 +38,8 @@ APART = 0.015
 # lie too deep. A few corners may be wider.
 GAP, LEVEL = (0.015, 0.075), 0.06
 # What lies this much deeper than the panel is the bottom of the gap, and no longer the body beside it.
-BOTTOM = 0.10
+# Behind a gap the body comes again at this depth at the latest, or light shines through.
+BOTTOM, DEEPEST = 0.10, 0.70
 # How the game moves the wheels (Chassis.luau and VehicleCatalog.luau): at full lock the front wheel on
 # the inside of the bend turns further than the outer one, in degrees. From rest a wheel goes up by 8 cm
 # and hangs down until its spring carries nothing, in front further than at the back.
@@ -403,7 +404,8 @@ def seams(skin, body, look, low, high):
     """The seam around a closed door or bonnet, seen from outside along `look`.
 
     Rays walk over the part's edges on many lines. Each place where they go from the body to the
-    part gives how wide the gap is and how far the part sticks out (or lies too deep, below zero).
+    part gives how wide the gap is, how far the part sticks out (or lies too deep, below zero) and how
+    deep the gap goes in.
     """
     lines, step, widest = 24, 0.005, 160
     found = []
@@ -423,7 +425,9 @@ def seams(skin, body, look, low, high):
                     if next_deep > deep + BOTTOM:
                         continue
                     if next_part != is_part and next_deep > deep - BOTTOM:
-                        found.append(((j - i - 1) * step, deep - next_deep if next_part else next_deep - deep))
+                        inside = max((d for _, d in row[i + 1 : j]), default=deep)
+                        found.append(((j - i - 1) * step, deep - next_deep if next_part else next_deep - deep,
+                                      inside - deep))
                     break
     return found
 
@@ -505,13 +509,15 @@ def check_fit(slots, most, parts, points, car, body):
         low, high = (matrix @ Vector(corner) for corner in parts[slot["model"]].box())
         look = Vector((0, -1, 0)) if slot["opens"]["around"][0] else Vector((-math.copysign(1, slot["at"][0]), 0, 0))
         edge = seams(closed[name], body, look, low, high)
-        wide, out = sorted(w for w, _ in edge), sorted(o for _, o in edge)
+        wide, out, inside = (sorted(one) for one in zip(*edge)) if edge else ([], [], [])
         few = len(edge) // 20
         say(f"an even gap around {name}",
             len(edge) == 96 and GAP[0] <= wide[few] and wide[-1 - few] <= GAP[1],
             f"{wide[few]:.3f} to {wide[-1 - few]:.3f}, at {len(edge)} places" if edge else "no edge found")
         say(f"{name} is level with the body", edge and -LEVEL <= out[0] and out[-1] <= LEVEL,
             f"{out[0]:.3f} to {out[-1]:.3f}" if edge else "no edge found")
+        say(f"no light through the gap around {name}", edge and inside[-1] <= DEEPEST,
+            f"{inside[-1]:.3f} deep at most" if edge else "no edge found")
 
     open_parts = {n: parts[s["model"]].skin(fitted(s, 1.0)) for n, s in slots.items()}
     things = [*car.values(), *open_parts.values()]

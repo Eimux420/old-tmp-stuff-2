@@ -17,7 +17,7 @@ SILVER, LAMP, AMBER, RED = "#D3D7DB", "#F1EEDD", "#D98A2B", "#A33A32"
 SHADES = {
     "paint": ("#B4BAC2", 0.45), "jamb": ("#A2A8B0", 0.6), "bay": ("#8C939C", 0.7), "cabin": ("#8A7A6C", 0.8),
     "under": ("#50545A", 0.9), "arch": ("#3C3F44", 0.9), "seal": ("#26282B", 0.7), "gap": ("#26282B", 0.9),
-    "grille": ("#33363A", 0.6), "chrome": ("#DDE1E4", 0.25), "rubber": ("#2C2E31", 0.8),
+    "grille": ("#33363A", 0.6), "cap": ("#8E9398", 0.35), "rubber": ("#2C2E31", 0.8),
 }
 # The names of the things that make the outside of the body.
 BODY = "Test shell"
@@ -34,9 +34,10 @@ def both(make):
 
 def shell():
     """The body. Its glass is clear, everything else is grey."""
-    meshes = part_shell.build()["meshes"]
+    made = part_shell.build()
+    meshes = made["meshes"]
     glass = dress(make_mesh("Test glass", meshes["Glass"], None, "test"), plain("#9FB6C2", 0.1, 0.35))
-    body = make_mesh(BODY, meshes["Shell"], None, "test")
+    body = make_mesh(BODY, meshes["Shell"], None, "test", made["soft"])
     faces = [face for shape in meshes["Shell"] for face in shape]
     kinds = sorted({face.surface for face in faces})
     body.data.materials.clear()
@@ -53,8 +54,9 @@ def shell():
 def later():
     """Bumpers, grille and lamps, which are parts of their own and come later."""
     front, rear, wide = k.NOSE, k.TAIL, k.half_width(k.NOSE)
+    # The car is 4.05 m long with its bumpers, so they stick out by less than 0.2.
     bumpers = [box("bumper", (-wide - 0.05, 1.02, z - 0.12), (wide + 0.05, 1.36, z + 0.12), "x")
-               for z in (front + 0.02, rear - 0.02)]
+               for z in (front + 0.12, rear - 0.12)]
     x, y, r = part_shell.LAMP
     lamps = both(lambda s: post("lamp", (s * x, y, front + 0.42), (0, 0, -1), r - 0.02, 0.28, 20, "x"))
     rear_lamps = both(lambda s: box("lamp", (min(s * 1.48, s * 2.38), 1.97, rear - 0.23),

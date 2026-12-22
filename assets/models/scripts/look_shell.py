@@ -47,7 +47,7 @@ def main():
     shared.empty_scene()
     made = part_shell.build()
     for name, shapes in made["meshes"].items():
-        thing = shared.make_mesh(name, shapes, None, "test")
+        thing = shared.make_mesh(name, shapes, None, "test", made["soft"])
         corners = np.array([p for shape in shapes for face in shape for p in face.points])
         print(thing.name, "triangles", shared.triangles(shapes), "box", corners.min(0).round(3), corners.max(0).round(3),
               "faults", skin_faults(thing))

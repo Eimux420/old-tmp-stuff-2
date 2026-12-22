@@ -23,8 +23,9 @@ AXES = Matrix(((1, 0, 0), (0, 0, -1), (0, 1, 0)))
 HERE = os.path.dirname(os.path.abspath(__file__))
 MODELS = os.path.dirname(HERE)
 
-# Two faces that meet at a sharper angle than this get a crisp edge.
-CRISP = 35
+# Two faces that meet at a sharper angle than this get a crisp edge. On big flat panels, such as the
+# body's, a soft edge leaves dark wedges, so there it is crisp much sooner.
+CRISP, CRISP_PANEL = 35, 10
 
 
 # ---------- faces ----------
@@ -361,8 +362,12 @@ def surface_of(made):
     return next(n for n in made.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
 
 
-def make_mesh(name, shapes, plan, sheet):
-    """One mesh out of closed shapes, with its zero point in the model's mount point."""
+def make_mesh(name, shapes, plan, sheet, soft=None):
+    """One mesh out of closed shapes, with its zero point in the model's mount point.
+
+    `soft` names the surfaces that are round, for a model whose other surfaces are flat panels.
+    """
+    kinds = [face.surface for shape in shapes for face in shape]
     bm = bmesh.new()
     layer = bm.loops.layers.uv.new("UVMap")
     for shape in shapes:
@@ -378,8 +383,11 @@ def make_mesh(name, shapes, plan, sheet):
             for loop, spot in zip(made.loops, face.spots):
                 loop[layer].uv = plan.uv(face.chart, spot) if plan else (0.5, 0.5)
     bm.normal_update()
+    bm.faces.index_update()
     for edge in bm.edges:
-        edge.smooth = edge.is_manifold and edge.calc_face_angle() < math.radians(CRISP)
+        is_soft = soft is None or all(kinds[face.index] in soft for face in edge.link_faces)
+        limit = math.radians(CRISP if is_soft else CRISP_PANEL)
+        edge.smooth = edge.is_manifold and edge.calc_face_angle() < limit
     data = bpy.data.meshes.new(name)
     bm.to_mesh(data)
     bm.free()

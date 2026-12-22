@@ -9,6 +9,8 @@ import sys
 
 sys.dont_write_bytecode = True
 
+import math
+
 import kettu_shape as k
 from carve import Carved
 from shared import box, loft, mirrored, post, prism
@@ -27,8 +29,9 @@ SIDE_WALL, WALL = 0.24, 0.13
 # spring lets its wheel move up by 0.29, and the front wheels steer, so they need more room inside.
 ARCH, ARCH_UP, INNER_FRONT, INNER_REAR = 1.28, 0.10, 1.44, 1.80
 
-# The cabin: its floor, half its width, the tunnel's top, the rear seat's pan.
-FLOOR, INSIDE, TUNNEL, PAN = 0.80, 2.32, 1.32, 1.02
+# The cabin: its floor, half its width, the tunnel's top, the rear seat's pan. A player's head is about
+# 3.6 above the seat and the roof is at 4.80 inside, so a pan higher than this puts heads through it.
+FLOOR, INSIDE, TUNNEL, PAN = 0.80, 2.32, 1.32, 0.95
 # Up to here the cabin is only that wide. The doors lie in the wall behind it, and their upper edge is
 # at 3.07, so with less there is a gap in the door frame.
 LEDGE = 3.10
@@ -40,6 +43,9 @@ POST = 0.245
 DOOR_DEEP, FLANGE = 2.40, 0.09
 QUARTER = ((GLASS_LOW, 2.40), (GLASS_HIGH - 0.04, 2.40), (GLASS_HIGH - 0.04, 3.04), (GLASS_LOW, 3.52))
 LAMP = (1.98, 2.17, 0.385)
+# The gap around the boot lid. It is wider than the others, or the driving camera on a phone shows it
+# as a row of dots.
+LID = 0.06
 # The rubber strips between the wheels, as z from and to. The doors have the piece in the middle.
 STRIPS = ((-6.35, -5.16), (-3.41, -2.05), (2.21, 3.41), (5.16, 6.95))
 
@@ -66,7 +72,11 @@ def hull():
                  (edge, k.deck(edge, z) - small), (k.half_width(z) * 0.55, k.line(k.CROWN, z) - small)]
         rings.append([(SOLID, k.SILL, z), *[(x - small, y, z) for x, y in right],
                       (SOLID, k.line(k.CROWN, z) - small, z)])
-    return loft("hull", rings, "paint")
+    shape = loft("hull", rings, "paint")
+    for face in shape:
+        if all(abs(p.y - k.SILL) < 1e-6 for p in face.points):
+            face.surface = "under"
+    return shape
 
 
 def cabin(low, side, wall, corner, surface, middle, ledge=False):
@@ -94,8 +104,12 @@ def ends():
 
 
 def arches():
-    return [post("arch", (inner, k.RADIUS + ARCH_UP, z), (1, 0, 0), ARCH, 2.0, 24, "arch")
-            for inner, z in ((INNER_FRONT, -k.AXLE), (INNER_REAR, k.AXLE))]
+    """The wheel arches: round above the hub and straight down below it, as on a real car."""
+    middle, made = k.RADIUS + ARCH_UP, []
+    for inner, z in ((INNER_FRONT, -k.AXLE), (INNER_REAR, k.AXLE)):
+        bow = [(z + ARCH * math.cos(math.pi * n / 12), middle + ARCH * math.sin(math.pi * n / 12)) for n in range(13)]
+        made.append(along([(z + ARCH, 0.3), *bow, (z - ARCH, 0.3)], inner, inner + 2.0, "arch"))
+    return made
 
 
 def engine_bay():
@@ -117,8 +131,9 @@ def room_inside():
     high, slope = 2.96, 3.90
     return [
         cabin(2.90, SIDE_WALL, WALL, 0.0, "cabin", OVER, ledge=True),
-        along([(-2.22, 1.35), (-1.72, FLOOR), (2.35, FLOOR), (2.47, PAN), (2.90, PAN), (2.90, high), (-2.22, high)],
-              OVER, INSIDE, "cabin"),
+        # The bay reaches further back under the bonnet's rear edge, so the front wall steps back there.
+        along([(-2.22, 1.35), (-1.72, FLOOR), (2.35, FLOOR), (2.47, PAN), (2.90, PAN), (2.90, high), (-2.10, high),
+               (-2.10, 2.58), (-2.22, 2.48)], OVER, INSIDE, "cabin"),
         along([(2.60, PAN), (3.45, PAN), (slope, high), (2.60, high)], OVER, 1.68, "cabin"),
         along([(2.70, 2.48), (3.76, 2.48), (slope, high), (2.70, high)], OVER, INSIDE, "cabin"),
     ]
@@ -134,11 +149,11 @@ def tunnel(up, foot, wide, z0, z1, surface, middle):
 def rear_axle():
     """Room for the axle to move, and for the fuel tank behind it.
 
-    The wheel arches keep their inner walls, or a bright gap shows behind the wheels. The gap for the
-    axle itself is behind the tyre.
+    The wheel arches keep their inner walls, or a bright gap shows behind the wheels. Only the axle
+    itself goes through them, in a slot high enough for its way up and down.
     """
     return [along([(3.42, 0.3), (3.70, 1.72), (5.02, 1.72), (5.16, 1.18), (7.08, 1.18), (7.08, 0.3)], OVER, 1.68, "under"),
-            along([(3.74, 0.3), (3.74, 1.62), (4.83, 1.62), (4.83, 0.3)], 1.50, 1.95, "under")]
+            along([(3.96, 0.3), (3.96, 1.50), (4.08, 1.62), (4.49, 1.62), (4.61, 1.50), (4.61, 0.3)], 1.50, 1.95, "under")]
 
 
 def door():
@@ -174,7 +189,7 @@ def face():
     nose, tail = ROWS[0][0], ROWS[-1][0]
     return [
         box("grille", (OVER, 1.74, nose - 0.4), (k.half_width(nose) - 0.17, 2.60, nose + 0.07), "grille"),
-        box("radiator", (OVER, 1.80, nose - 0.3), (1.34, 2.54, -6.2), "grille"),
+        box("radiator", (OVER, 1.84, nose - 0.2), (1.30, 2.42, -6.25), "grille"),
         post("lamp", (x, y, nose + 0.28), (0, 0, -1), r, 0.6, 12, "grille"),
         box("lamp", (1.46, 1.95, tail - 0.06), (2.40, 2.55, tail + 0.4), "under"),
     ]
@@ -182,7 +197,7 @@ def face():
 
 def boot():
     """The gap around the lid of the boot."""
-    front, side, low, half = 4.62, 2.22, 2.72, k.GAP / 2
+    front, side, low, half = 4.62, 2.22, 2.72, LID / 2
     return [
         box("lid", (side - half, low, front), (side + half, 3.7, 7.7), "gap"),
         box("lid", (OVER, low + 0.01, front - half), (side + half, 3.6, front + half), "gap"),
@@ -213,7 +228,7 @@ def fittings():
         tower, mirrored(tower),
         box("tray", (x - 0.44, y - 0.09, z - 0.38), (x + 0.44, y - 0.005, z + 0.38), "bay"),
         box("cross", (-1.15, 0.64, -4.62), (1.15, 0.86, -4.24), "under"),
-        post("cap", (out - 0.03, 2.62, 5.95), (1, 0, 0), 0.14, 0.08, 8, "chrome", end=0.12),
+        post("cap", (out - 0.03, 2.62, 5.95), (1, 0, 0), 0.14, 0.08, 8, "cap", end=0.12),
     ]
 
 
@@ -233,12 +248,14 @@ def glass():
 def build():
     shell = Carved(hull()).join(cabin(2.80, 0.0, 0.0, CORNER, "paint", SOLID + 0.1))
     shell.cut(*ends(), *room_inside())
-    shell.join(tunnel(0.0, 0.60, 0.44, -2.32, 3.57, "cabin", SOLID + 0.2))
+    shell.join(tunnel(0.0, 0.60, 0.44, -2.32, 3.60, "cabin", SOLID + 0.2))
     shell.cut(tunnel(0.10, 0.50, 0.34, -2.72, 3.75, "under", OVER), *rear_axle(), *engine_bay(), *arches(), *door(),
               *windows(), *face(), *boot())
     side = strips()
     return {
         "meshes": {"Shell": [shell.faces(), *side, *map(mirrored, side), *fittings()], "Glass": glass()},
+        # The round surfaces. All others are flat panels with crisp edges.
+        "soft": {"arch", "grille"},
         "sizes": {},
         "bolts": [],
     }
