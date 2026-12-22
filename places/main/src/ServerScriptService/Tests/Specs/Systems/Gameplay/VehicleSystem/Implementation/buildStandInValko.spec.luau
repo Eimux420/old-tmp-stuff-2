@@ -104,9 +104,55 @@ describe("buildStandInValko", function()
 		for number, place in places do
 			expect(place.Z).toBeGreaterThan(box.Z + 1)
 			for other = number + 1, 4 do
-				expect((places[other] - place).Magnitude).toBeGreaterThan(2.4)
+				expect((places[other] - place).Magnitude).toBeGreaterThan(2.1)
 			end
 		end
+	end)
+
+	it("has room for a big thing on each cargo place, with the floor right under it", function()
+		-- 2.1 by 2.1 studs, as docs/specs/van-body.md promises, and 2 studs high
+		local thing = Vector3.new(2.1, 2, 2.1)
+		local parts: { BasePart } = {}
+		for _, part in (van:FindFirstChild("Body") :: Model):GetDescendants() do
+			if part:IsA("BasePart") and part.Name ~= "CargoMark" then
+				table.insert(parts, part)
+			end
+		end
+		-- Whether a block of this size, with its middle there, reaches into the
+		-- part. No part in the cargo bay is turned.
+		local function reachesInto(part: BasePart, middle: Vector3, size: Vector3): boolean
+			local room = (part.Size + size) / 2 - (part.Position - middle):Abs()
+			return math.min(room.X, room.Y, room.Z) > 0.01
+		end
+
+		for number = 1, 4 do
+			local place = getPoint(`cargo_{number}`)
+			local touched: { string } = {}
+			local floors: { string } = {}
+			for _, part in parts do
+				if reachesInto(part, place + Vector3.new(0, 1, 0), thing) then
+					table.insert(touched, part.Name)
+				end
+				if reachesInto(part, place - Vector3.new(0, 0.05, 0), Vector3.new(1, 0.1, 1)) then
+					table.insert(floors, part.Name)
+				end
+			end
+
+			expect(touched).toEqual({})
+			expect(floors).toEqual({ "BayFloor" })
+		end
+	end)
+
+	it("shows nothing but its wheels once the body is gone", function()
+		(van:FindFirstChild("Body") :: Model):Destroy()
+		local seen: { [string]: boolean } = {}
+		for _, part in van:GetDescendants() do
+			if part:IsA("BasePart") and part.Transparency < 1 then
+				seen[part.Name] = true
+			end
+		end
+
+		expect(seen).toEqual({ Tyre = true, Rim = true, Hub = true, RimHole = true })
 	end)
 
 	it("hangs each wheel where the chassis has it", function()

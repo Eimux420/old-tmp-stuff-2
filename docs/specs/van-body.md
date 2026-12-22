@@ -1,6 +1,6 @@
 # Van body
 
-Phase 1, order 1 (`docs/game-design/07_phase_1.md`). Branch `van-body`, on `season-test` with
+Phase 1, order 1 (`docs/game-design/07_phase_1.md`, which comes with the branch `phase-1-plan`). Branch `van-body`, on `season-test` with
 `authority-test` and `seat-exit` joined in. The Valko van drives beside the test Kettu, on the same
 driving code.
 
@@ -50,17 +50,30 @@ and its nose looks towards -z. The numbers are in studs of 0.28 m.
 | `MiddleSeat` | Seat | 0.10, 2.30, -2.00 |
 | `PassengerSeat` | Seat | 1.90, 2.30, -2.00 |
 | `CargoSeat` | Seat on the box | 1.00, 3.05, 1.30 |
-| `cargo_1` | Attachment on the bay's floor | -1.30, 2.10, 3.70 |
-| `cargo_2` | the same | 1.30, 2.10, 3.70 |
-| `cargo_3` | the same | -1.30, 2.10, 6.40 |
-| `cargo_4` | the same | 1.30, 2.10, 6.40 |
+| `cargo_1` | Attachment on the bay's floor | -1.10, 2.10, 3.70 |
+| `cargo_2` | the same | 1.10, 2.10, 3.70 |
+| `cargo_3` | the same | -1.10, 2.10, 6.40 |
+| `cargo_4` | the same | 1.10, 2.10, 6.40 |
 | `headlight_l`, `headlight_r` | Attachments at the lamps | -2.30 and 2.30, 2.05, -8.10 |
 | `wheel_fl`, `wheel_fr` | Motor6Ds | -2.59 and 2.59, 1.11, -4.64 |
 | `wheel_rl`, `wheel_rr` | Motor6Ds | -2.59 and 2.59, 1.11, 4.64 |
 
-Attachments and Motor6Ds hang on the `MassBlock`. Each cargo place has 2.3 by 2.3 studs of floor. The
+Attachments and Motor6Ds hang on the `MassBlock`. Each cargo place has 2.1 by 2.1 studs of floor, which is all the room between
+the wheel arches. The
 numbers 1 to 4 fit the places `cargo:<vehicle>:<1 to 4>` that `phase-1-shared` is making. A wheel's
 tyre is a part on its Motor6D.
+
+**What the new `Body` has to be like.** The seats are hidden blocks and the wheels stay, so the model
+brings everything else that you see, also the cushions and the wooden box. Whoever swaps it in makes
+sure of this:
+
+- Its zero point sits at the van's own (`van:GetPivot()`), with nothing moved or turned.
+- Every part of it is welded to the `MassBlock`. Or the body stays behind when the van drives off.
+- No part is anchored. One anchored part holds the whole van.
+- Every part is `Massless`. The driving goes by 1,250 kg, and the `MassBlock` has them all.
+- `CanCollide`, `CanTouch` and `CanQuery` are off. Two hidden hulls touch the world for the van.
+
+If `van-model` wants other wheels, they replace the parts on the four Motor6Ds.
 
 ## How it works
 
@@ -73,7 +86,8 @@ of it: none differs.
 
 **The other way of the authority test.** Your own device moves your car, so the code in which the
 server moved it is gone, in a commit of its own. `docs/specs/authority-test.md` keeps the measurements,
-and reverting that one commit brings the code back.
+and reverting that one commit brings the code back. One file
+(`VehicleServerService`) has changed since, so a coder has to join it by hand.
 
 ## A small fix on the way
 
@@ -85,15 +99,39 @@ studs a second, the van moved 0.001 studs.
 
 | Question | Chosen | Why |
 |---|---|---|
-| Does the code of the other way go out? | Yes | The plan recommends it, and one revert brings it back |
+| Does the code of the other way go out? | Yes | The plan recommends it, and a coder can bring it back with one revert |
 | Is the box in the back a fourth seat? | Yes | The plan recommends it. A crew of four fits into one car |
 | How do you get to the middle seat? | Its button shows once the seat beside the door is taken | You see one button at a time, for the nearest free seat |
 | Where do you stand after you got off the box? | Beside the van, as from every other seat | The back doors don't open yet |
 | Do friends and cargo make the van heavier? | Not yet | Cargo comes with `hands-cargo`, and until then a full van drives like an empty one |
 
+## What the review found
+
+One review by the Roblox reviewer. It found nothing critical. This is fixed:
+
+- **A hacked device could sit down in any car, from anywhere.** I tried it: from 243 studs away it sat at
+  the van's wheel, and the server believed it. Now the server throws out every player that it did not
+  let in itself. Three tries in a row failed, and E still worked right after. Server code that seats a
+  player calls `VehicleServerService:LetIn` first.
+- **The cargo places reached into the wheel arches.** They are 2.1 studs wide now, and not 2.3.
+- **The seats would have stayed visible under a finished model.** What you see of them is in `Body` now,
+  and the list above says what a new `Body` has to be like.
+- "Clear away" in the test yard leaves a car alone while somebody sits in it.
+- A tow rope takes its hooks with it, and a car pulls one car at most.
+- Three specs were too easy to pass.
+
+This is not fixed, because it was there before the van and needs a plan of its own:
+
+- **A hacked driver can sink their car through the ground until it is gone**, with everybody in it. The
+  guard on the server never counts falling as a cheat. On the test ground a new car comes at once. Once
+  the van belongs to a crew it must not get lost. The cure: the server remembers where the car last
+  stood on the ground, allows no faster fall than gravity makes, and puts a car back there before it
+  reaches the bottom of the world. That also saves an honest car that falls off the map. The best place
+  for it is `van-on-the-road`.
+
 ## How it was tested
 
-- All 615 specs passed in Studio, and the new ones check the numbers, names, places and seats of the van.
+- All 619 specs passed in Studio, and the new ones check the numbers, names, places and seats of the van.
 - Played with real keys: asphalt, snow and ice, hard brakes, swerves, all four gears, in and out at
   each of the four seats, and a drive with three riders.
 - Over the jump at 45 km/h. It lands level and drives on.

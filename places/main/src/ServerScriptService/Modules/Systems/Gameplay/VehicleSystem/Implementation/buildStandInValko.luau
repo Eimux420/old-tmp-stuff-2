@@ -38,11 +38,25 @@ const BOX_HEIGHT = 0.85
 -- Where things lie in the cargo bay: the first two behind the box, the other two
 -- at the back doors
 const CARGO_PLACES = {
-	Vector3.new(-1.3, BAY_FLOOR, 3.7),
-	Vector3.new(1.3, BAY_FLOOR, 3.7),
-	Vector3.new(-1.3, BAY_FLOOR, 6.4),
-	Vector3.new(1.3, BAY_FLOOR, 6.4),
+	Vector3.new(-1.1, BAY_FLOOR, 3.7),
+	Vector3.new(1.1, BAY_FLOOR, 3.7),
+	Vector3.new(-1.1, BAY_FLOOR, 6.4),
+	Vector3.new(1.1, BAY_FLOOR, 6.4),
 }
+-- Between the wheel arches there is no room for more.
+const CARGO_SIZE = 2.1
+
+-- What a player sees of a seat belongs to the Body, so it goes with it.
+local function addHiddenSeat(
+	van: CarBuilder.CarBuilder,
+	name: string,
+	place: Vector3,
+	action: string
+): Seat
+	local seat = van:AddSeat(name, place, DARK, PROMPT_NAME, action)
+	seat.Transparency = 1
+	return seat
+end
 
 local function buildNose(van: CarBuilder.CarBuilder)
 	van:Add("Nose", Vector3.new(4.2, 2.45, 2.9), CFrame.new(0, 1.95, -6.55), BODY)
@@ -117,7 +131,10 @@ local function buildCabin(van: CarBuilder.CarBuilder)
 
 	van:Add("SeatBase", Vector3.new(5.6, 1, 1.7), CFrame.new(0, 1.6, -2), TRIM)
 	local function addSeat(name: string, x: number, action: string)
-		van:AddSeat(name, Vector3.new(x, 2.3, -2), DARK, PROMPT_NAME, action)
+		addHiddenSeat(van, name, Vector3.new(x, 2.3, -2), action)
+		local cushion =
+			van:Add("SeatCushion", Vector3.new(1.7, 0.4, 1.7), CFrame.new(x, 2.3, -2), DARK)
+		cushion.Material = Enum.Material.Leather
 		van:Add("SeatBack", Vector3.new(1.7, 2.1, 0.35), CFrame.new(x, 3.4, -1.05), DARK)
 	end
 	addSeat(VehicleSharedService.DriverSeat, -1.85, "Drive")
@@ -156,21 +173,16 @@ local function buildCargoBay(van: CarBuilder.CarBuilder)
 		CFrame.new(BOX_PLACE + Vector3.new(0, BOX_HEIGHT / 2, 0)),
 		WOOD
 	)
-	local seat = van:AddSeat(
-		"CargoSeat",
-		BOX_PLACE + Vector3.new(0, BOX_HEIGHT + 0.1, 0),
-		WOOD,
-		PROMPT_NAME,
-		"Sit on the box"
-	)
+	local lid = BOX_PLACE + Vector3.new(0, BOX_HEIGHT + 0.1, 0)
+	van:Add("BoxLid", Vector3.new(1.7, 0.2, 1.7), CFrame.new(lid), WOOD)
+	local seat = addHiddenSeat(van, "CargoSeat", lid, "Sit on the box")
 	seat.Size = Vector3.new(1.7, 0.2, 1.7)
-	seat.Material = Enum.Material.SmoothPlastic
 
 	for number, place in CARGO_PLACES do
 		van:AddPoint(`cargo_{number}`, place)
 		van:Add(
 			"CargoMark",
-			Vector3.new(2.3, 0.04, 2.3),
+			Vector3.new(CARGO_SIZE, 0.04, CARGO_SIZE),
 			CFrame.new(place + Vector3.new(0, 0.02, 0)),
 			PALE
 		)
@@ -181,8 +193,9 @@ end
 	Builds a stand-in Valko out of plain grey blocks, with its zero point on the
 	ground under its middle and its nose towards -z.
 
-	All that a player sees of the van itself is in the model Body, so the finished
-	van can take its place. The points for whatever sits on the van stay on the
+	All that a player sees of the van, except its wheels, is in the model Body, so
+	the finished van can take its place. docs/specs/van-body.md says what its
+	parts have to be like. The points for whatever sits on the van stay on the
 	MassBlock: cargo_1 to cargo_4, headlight_l and headlight_r, and the wheels'
 	Motor6Ds.
 ]]

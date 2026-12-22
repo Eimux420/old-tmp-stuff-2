@@ -94,6 +94,7 @@ describe("letGo", function()
 
 		expect(car.IsHeld).toBe(false)
 		expect(car.Guard).toBe(nil)
+		expect(car.Block.Anchored).toBe(false)
 	end)
 end)
 

@@ -41,6 +41,9 @@ local Module = setmetatable({}, VehicleSharedService)
 const cars: { Car } = {}
 -- Everybody who got out, and for how many seconds they are outside their car
 const leavers: { [SeatedBody.SeatedBody]: number } = {}
+-- Whom the server let into each seat. A hacked device can sit down by itself in
+-- any seat of the map, and the server hears of it as if that were fine.
+const guests: { [Seat]: Humanoid? } = {}
 local isHoldingCars = false
 
 local function setOwner(car: Car)
@@ -104,6 +107,25 @@ local function wake(car: Car)
 	end
 end
 
+-- A character without a player is the server's own, so nobody has to let it in.
+local function isLetIn(seat: Seat, occupant: Humanoid): boolean
+	local character = occupant:FindFirstAncestorOfClass("Model")
+	return guests[seat] == occupant
+		or not character
+		or not Players:GetPlayerFromCharacter(character)
+end
+
+-- A seat that loses somebody in the same step in which they sat down never takes
+-- anybody again, so this waits for the next one.
+local function throwOut(seat: Seat, occupant: Humanoid)
+	task.delay(0, function()
+		local weld = seat:FindFirstChild("SeatWeld")
+		if weld and seat.Occupant == occupant then
+			weld:Destroy()
+		end
+	end)
+end
+
 local function watchSeat(car: Car, seat: Seat)
 	local prompt = seat:FindFirstChildOfClass("ProximityPrompt")
 	local seated: Humanoid? = nil
@@ -114,6 +136,7 @@ local function watchSeat(car: Car, seat: Seat)
 			local humanoid = findSitter(player, seat, prompt)
 			if humanoid then
 				wake(car)
+				Module:LetIn(seat, humanoid)
 				seat:Sit(humanoid)
 			end
 		end)
@@ -121,8 +144,15 @@ local function watchSeat(car: Car, seat: Seat)
 
 	seat:GetPropertyChangedSignal("Occupant"):Connect(function()
 		local occupant = seat.Occupant
+		if occupant and occupant ~= seated and not isLetIn(seat, occupant) then
+			throwOut(seat, occupant)
+			occupant = nil
+		end
 		if occupant == seated then
 			return
+		end
+		if seated and guests[seat] == seated then
+			guests[seat] = nil
 		end
 		seated = occupant
 		if prompt then
@@ -139,6 +169,9 @@ local function watchSeat(car: Car, seat: Seat)
 			car.Driver = if character then Players:GetPlayerFromCharacter(character) else nil
 		end
 		wake(car)
+	end)
+	seat.Destroying:Connect(function()
+		guests[seat] = nil
 	end)
 end
 
@@ -163,6 +196,14 @@ local function removeCar(car: Car)
 		end
 	end
 	car.Model:Destroy()
+end
+
+--[[
+	Lets a player sit down in a car's seat. The server says it right before it
+	seats them, and throws out every player it did not let in.
+]]
+function Module:LetIn(seat: Seat, humanoid: Humanoid)
+	guests[seat] = humanoid
 end
 
 --[[
@@ -255,6 +296,7 @@ function Module:Tow(towCar: Model, towed: Model)
 	local pulling, pulled = getCar(towCar), getCar(towed)
 	assert(not pulled.TowCar, "A car hangs on one tow rope at most")
 	assert(ServerCar.getFront(pulling) ~= pulled, "A car can't hang on a car that it pulls")
+	assert(not TowRope.getTowed(towCar), "A car pulls one car at most")
 	TowRope.tie(towCar, towed)
 	pulled.TowCar = pulling
 	wake(pulled)

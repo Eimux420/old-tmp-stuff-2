@@ -7,7 +7,7 @@ picked by one switch, and measures every row of the pass table that one PC can a
 **Way A is out of the game since `van-body`.** Way B is what this page advises and what Phase 1
 builds on. The developer has not said yes to it in words yet (question 6 of the Phase 1 plan), so way A
 went out in one commit of its own, "Take Server Authority out of the cars", and `git revert` brings it
-back. What this page says about trying way A is true for the game before that commit.
+back, with one file (`VehicleServerService`) to join by hand. What this page says about trying way A is true for the game before that commit.
 
 ## The answer
 

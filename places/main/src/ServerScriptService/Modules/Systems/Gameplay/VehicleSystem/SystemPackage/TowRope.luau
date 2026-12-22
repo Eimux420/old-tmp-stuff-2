@@ -52,7 +52,17 @@ end
 
 function Module.untie(towCar: Model, towed: Model)
 	clear(towCar, TOWED_CAR)
-	clear(towed, ROPE)
+	local rope = towed:FindFirstChild(ROPE)
+	if rope and rope:IsA("RopeConstraint") then
+		-- A car that is gone took its hook with it.
+		if rope.Attachment0 then
+			rope.Attachment0:Destroy()
+		end
+		if rope.Attachment1 then
+			rope.Attachment1:Destroy()
+		end
+		rope:Destroy()
+	end
 end
 
 -- The car that hangs on this one's rope.
