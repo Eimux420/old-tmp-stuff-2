@@ -55,12 +55,14 @@ def build():
         between("column", FOOT + way * 0.03, HEAD - way * 0.20, 0.062, 6, "column"),
         between("shroud", HEAD - way * 0.62, HEAD - way * 0.10, 0.10, 6, "shroud", end=0.13),
         between("spindle", HEAD - way * 0.14, HEAD, 0.040, 6, "steel"),
+        # It hangs from the dashboard.
+        box("hanger", (HEAD.x - 0.034, 2.09, -1.72), (HEAD.x + 0.034, 2.40, -1.66), "column"),
         between("collar_wall", FOOT, FOOT + way * 0.10, 0.12, 6, "boot", end=0.075),
     ]
     return {
         "meshes": {"Rack": [moved(shape, home) for shape in (tube, *right, *map(mirrored, right), *column)]},
         "sizes": {"nut.foot": 0.2, "link": 0.3, "boot.foot": 0.2, "boot.top": 0.2, "cuff.foot": 0.2, "collar_low.top": 0.2,
-                  "collar_wall.foot": 0.2, "tube.foot": 0.2, "tube.top": 0.2, "column.top": 0.2, "clamp.start": 0.5},
+                  "collar_wall.foot": 0.2, "tube.foot": 0.2, "tube.top": 0.2, "column.top": 0.2, "hanger.bottom": 0.2, "hanger.top": 0.2, "clamp.start": 0.5},
         "bolts": [home @ Vector((side * x, y, z)) for side in (-1, 1) for x, y, z in bolts],
         # The steering wheel goes here.
         "points": {"Wheel": (home @ HEAD, way)},

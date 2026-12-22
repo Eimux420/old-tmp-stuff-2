@@ -70,14 +70,14 @@
   "corner_front_r": {
    "set": 3, "size": [1.29, 2.20, 0.98], "zero_point": "middle of the wheel",
    "goes_through": [[[-0.76, 0.6, -0.1], [-0.59, 1.7, 0.1]], [[-1.25, -0.4, -0.5], [-0.4, 0.15, 0.45]]],
-   "meshes": ["Strut", "Hub"], "moves": ["Hub"], "triangles_at_most": 550, "bolts": 5,
+   "meshes": ["Strut", "Hub"], "moves": ["Hub"], "triangles_at_most": 580, "bolts": 5,
    "sheet": "chassis", "room": [0, 0, 288, 288],
    "held": {"middle": [0, -0.75, -1.60], "right": [1, 0, 0], "up": [0, 1, 0]}
   },
   "corner_front_l": {
    "set": 3, "size": [1.29, 2.20, 0.98], "zero_point": "middle of the wheel", "mirror_of": "corner_front_r",
    "goes_through": [[[0.59, 0.6, -0.1], [0.76, 1.7, 0.1]], [[0.4, -0.4, -0.5], [1.25, 0.15, 0.45]]],
-   "meshes": ["Strut", "Hub"], "moves": ["Hub"], "triangles_at_most": 550, "bolts": 5,
+   "meshes": ["Strut", "Hub"], "moves": ["Hub"], "triangles_at_most": 580, "bolts": 5,
    "sheet": "chassis", "room": [0, 0, 288, 288],
    "held": {"middle": [0, -0.75, -1.60], "right": [1, 0, 0], "up": [0, 1, 0]}
   },
@@ -96,7 +96,7 @@
   },
   "rack": {
    "set": 3, "size": [3.58, 1.87, 3.55], "zero_point": "middle of the rack",
-   "meshes": ["Rack"], "triangles_at_most": 390, "bolts": 4,
+   "meshes": ["Rack"], "triangles_at_most": 410, "bolts": 4,
    "goes_through": [[[0.9, -0.04, -0.04], [1.83, 0.04, 0.04]], [[-1.83, -0.04, -0.04], [-0.9, 0.04, 0.04]],
                     [[-1.45, 0.9, 1.6], [-1.2, 1.15, 1.99]]],
    "sheet": "chassis", "room": [160, 288, 208, 224],

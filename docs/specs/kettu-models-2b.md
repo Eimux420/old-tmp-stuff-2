@@ -27,6 +27,7 @@ from scripts, so all of this can change.
 | The bolts of the rear brakes | on the front of each drum, behind the wheel | the wheel has to come off first |
 | The rear brakes are one part | a brake pipe joins the two drums | in the hands two loose drums would look like a mistake |
 | The cracks in the windscreen | a mesh of their own, `Cracks` | the game hides it for a new glass, so both share one model |
+| Where do the cracks start? | at the upper edge, and they fan down from there | file 01 says an icicle fell on it. A star around a hole looked like a gunshot |
 | The three gauges | a mesh of their own, `Gauges` | the game can light them at night |
 | The wooden blocks | not a car part. They have places of their own, `stands` in `points.json` | nobody bolts them on, and file 01 has no slot for them |
 | Texture sheets | `chassis.png` and `cabin.png`, 512 x 512 each | the old sheets are full or already in Roblox. The cabin sheet keeps room for the seats and the steering wheel |

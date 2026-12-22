@@ -135,9 +135,9 @@ def paint_radio(some):
     inside = np.minimum(0.36 - np.abs(x), 0.062 - np.abs(y))
     coat.add(rgb("#7D7F82"), 0.7 * front * smooth(0.010, 0.004, np.abs(inside + 0.010)))
     coat.add(rgb("#050506"), front * smooth(-0.002, 0.004, inside))
-    for start, code, bend in ((-0.10, "#A8322A", 0.05), (-0.04, "#C9A23A", -0.03), (0.05, "#3F5F8F", 0.07)):
-        wire = np.abs(x - start - bend * np.sin((y + 0.06) * 22))
-        coat.add(rgb(code) * 0.8, front * smooth(0.0, 0.004, inside) * smooth(0.009, 0.005, wire) * (y < 0.028 + bend * 0.2))
+    for start, code, bend in ((-0.17, "#A8322A", 0.014), (-0.13, "#C9A23A", 0.018), (0.16, "#3F5F8F", -0.016)):
+        wire = np.abs(x - start - bend * np.sin((y + 0.06) * 30))
+        coat.add(rgb(code) * 0.8, front * smooth(0.0, 0.004, inside) * smooth(0.009, 0.005, wire) * (y < 0.012 + bend))
     return coat
 
 
@@ -161,7 +161,7 @@ SCALES = {
     "Speed": ("Speed", 1, 130, ("0", "40", "80", "120", "160"), 4, None),
     "Revs": ("Revs", 1, 130, ("0", "2", "4", "6"), 4, (0.88, 1.0)),
     "Temperature": ("Temperature", 1, 60, ("C", "H"), 4, (0.80, 1.0)),
-    "Fuel": ("Temperature", -1, 60, ("E", "F"), 4, (0.0, 0.14)),
+    "Fuel": ("Temperature", -1, 60, ("0", "1"), 4, (0.0, 0.14)),
 }
 # The lights below the small gauge: battery, oil, brakes and fuel. All are off.
 LIGHTS = ((-0.105, "#6E1D18"), (-0.035, "#6E1D18"), (0.035, "#6E1D18"), (0.105, "#7A4A14"))

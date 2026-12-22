@@ -26,18 +26,18 @@ Sizes are measured in the finished files, in studs: right, up, back.
 | `door_r` | `door` | `door_r` | 1.01 x 3.69 x 4.14 | `Door`, `Glass` | 424 | 4 |
 | `bonnet_steel` | `bonnet_steel` | `bonnet` | 5.00 x 0.54 x 4.29 | `Bonnet` | 196 | 4 |
 | `kettu_shell` | none, it is the car itself | none | 5.68 x 4.31 x 14.08 | `Shell`, `Glass` | 1,762 | 0 |
-| `corner_front_l` | `corner_front` | `corner_fl` | 1.29 x 2.20 x 1.02 | `Strut`, `Hub` | 546 | 5 |
-| `corner_front_r` | `corner_front` | `corner_fr` | 1.29 x 2.20 x 1.02 | `Strut`, `Hub` | 546 | 5 |
-| `axle_rear` | `axle_rear` | `axle` | 3.91 x 0.74 x 2.53 | `Springs`, `Axle` | 344 | 4 |
+| `corner_front_l` | `corner_front` | `corner_fl` | 1.29 x 2.20 x 1.02 | `Strut`, `Hub` | 574 | 5 |
+| `corner_front_r` | `corner_front` | `corner_fr` | 1.29 x 2.20 x 1.02 | `Strut`, `Hub` | 574 | 5 |
+| `axle_rear` | `axle_rear` | `axle` | 3.91 x 0.74 x 2.61 | `Springs`, `Axle` | 344 | 4 |
 | `brakes_rear` | `brakes_rear` | `brakes_r` | 4.69 x 0.90 x 0.90 | `Drums` | 236 | 4 |
-| `rack` | `rack` | `rack` | 3.58 x 1.87 x 3.57 | `Rack` | 388 | 4 |
+| `rack` | `rack` | `rack` | 3.58 x 1.87 x 3.57 | `Rack` | 400 | 4 |
 | `heater` | `heater` | `heater` | 1.64 x 0.60 x 0.74 | `Heater` | 176 | 4 |
 | `dash` | `dash` | `dash` | 4.57 x 0.77 x 0.96 | `Dash`, `Gauges` | 228 | 2 |
-| `windscreen` | `windscreen` | `windscreen` | 4.69 x 1.44 x 0.99 | `Seal`, `Glass`, `Cracks` | 188 | 0 |
+| `windscreen` | `windscreen` | `windscreen` | 4.69 x 1.44 x 0.99 | `Seal`, `Glass`, `Cracks` | 150 | 0 |
 | `block_wood` | none, it is no car part | `stand_fl`, `stand_fr`, `stand_rl`, `stand_rr` | 1.20 x 0.62 x 0.90 | `Wood` | 48 | 0 |
 
 All parts of set 1 together, with four wheels and two doors, are 3,332 triangles, and 5,094 with the body.
-With set 3 on it too, the car has 7,746. The four blocks are not counted in that.
+With set 3 on it too, the car has 7,776. The four blocks are not counted in that.
 
 ## For the coders
 
@@ -186,7 +186,7 @@ How the parts work:
   Temperature and fuel share the small gauge. A needle points straight up in the middle of its scale. `Speed`
   goes from 0 to 160 and `Revs` from 0 to 6 (in thousands), each from 130 degrees left of up to 130 right of
   it. `Temperature` goes from C to H, 60 degrees to each side of up, and its last fifth is red. `Fuel` hangs
-  in the lower half, from E on the left to F on the right, 60 degrees to each side of straight down.
+  in the lower half, from 0 on the left to 1 on the right, 60 degrees to each side of straight down.
 - **Radio.** The dashboard has an empty frame with three wires for `radio`. The radio has to cover it: 0.88 x
   0.19 studs, around x 0 and y 2.57.
 - **Windscreen.** `Cracks` is the broken glass. Hide it for a new windscreen.
@@ -346,7 +346,7 @@ To make a new part:
      z is behind them. The checker wants the part straight, in front of the player or beside them, at
      most 2.5 studs away, above the ground, and out of the view ahead.
    - Raise `triangles_at_most` under `car` by the limit of the new part. It is the limit for all parts
-     together, and the sets 1 to 3 take 7,746 of its 8,700. The whole Kettu may have about 12,000 (file 04,
+     together, and the sets 1 to 3 take 7,776 of its 8,700. The whole Kettu may have about 12,000 (file 04,
      section 13.1).
    - `set` is the number of its set. The pictures show only the newest one.
    - `moves` names the meshes that go with the wheels, `off_first` the parts that hide its bolts, and
@@ -451,6 +451,9 @@ About Rojo 7.7.1, from the code of its Studio plugin and the answers of its serv
 
 About the parts:
 
+- A star of cracks around a hole looks like a gunshot, and four spokes in a ring like a sign of hate. Two
+  helpers saw that in the pictures of set 3. So the windscreen tears from its upper edge, and the heater's
+  fan has five spokes.
 - A hinge line has to lie on the outermost edge of the panel. The bonnet first turned around a line
   2 cm lower, and its rear edge went into the body.
 - An edge that bends a little (a bevel of 0.05) looks far better than a sharp one, because its

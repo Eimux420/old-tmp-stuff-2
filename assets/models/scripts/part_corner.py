@@ -59,11 +59,12 @@ def strut():
         bolts.append((lx, ly + 0.095, z))
     spring = coil("spring", STRUT, Z, 1.54, 2.36, 0.155, 0.036, 4, 5, "spring")
     seat = post("seat", (STRUT, 1.46, Z), up, 0.13, 0.05, 8, "steel", end=0.205)
+    upper = post("upper", (STRUT, 2.345, Z), up, 0.205, 0.05, 8, "steel", end=0.13)
     rod = post("rod", (STRUT, 1.70, Z), up, 0.045, 0.94, 5, "chrome")
     tube = post("tube", (STRUT, 0.69, Z), up, 0.092, 1.10, 7, "damper")
     arm = prism("arm", [(1.13, 0.66, Z - 0.48), (1.13, 0.66, Z + 0.42), (1.88, 0.66, Z + 0.07), (1.88, 0.66, Z - 0.07)],
                 (0, 0.06, 0), "steel")
-    return [plate, ledge, dome, *nuts, spring, seat, rod, tube, arm], bolts
+    return [plate, ledge, dome, *nuts, spring, seat, upper, rod, tube, arm], bolts
 
 
 def hub():
@@ -71,7 +72,7 @@ def hub():
     out = (1, 0, 0)
     flange = post("flange", (X - 0.11, Y, Z), out, 0.262, 0.098, 10, "hub", end=0.25)
     disc = post("disc", (X - 0.155, Y, Z), out, 0.46, 0.045, 12, "disc")
-    caliper = box("caliper", (X - 0.25, Y - 0.17, Z - 0.55), (X - 0.075, Y + 0.17, Z - 0.29), "cast")
+    caliper = box("caliper", (X - 0.25, Y - 0.17, Z - 0.55), (X - 0.075, Y + 0.17, Z - 0.29), "caliper")
     piston = post("piston", (X - 0.31, Y, Z - 0.41), out, 0.085, 0.07, 6, "cast")
     knuckle = loft("knuckle", [[(X - far, Y + a * high, Z + b * wide) for a, b in ((-1, -1), (-1, 1), (1, 1), (1, -1))]
                                for far, high, wide in ((0.15, 0.15, 0.14), (0.34, 0.13, 0.09), (0.555, 0.16, 0.085))], "cast")
@@ -86,7 +87,7 @@ def build():
     return {
         "meshes": {"Strut": [moved(shape, home) for shape in fixed], "Hub": [moved(shape, home) for shape in hub()]},
         "sizes": {"nut.foot": 0.2, "plate.foot": 0.1, "stud": 0.3, "ledge.bottom": 0.1, "dome.foot": 0.1, "flange.foot": 0.1,
-                  "seat.top": 0.5, "tube.foot": 0.2, "tube.top": 0.2, "rod": 0.5, "piston.top": 0.1, "disc.foot": 0.6,
+                  "seat.top": 0.5, "upper.top": 0.2, "upper.foot": 0.5, "tube.foot": 0.2, "tube.top": 0.2, "rod": 0.5, "piston.top": 0.1, "disc.foot": 0.6,
                   "caliper": 1.2, "flange": 1.3, "nut": 1.2, "ledge": 0.7},
         "bolts": [home @ Vector(bolt) for bolt in bolts],
     }
@@ -118,6 +119,18 @@ def paint_hub(some):
     return coat.add(rgb("#0F0D0C"), 0.95 * face * smooth(0.030, 0.022, hole))
 
 
+def paint_caliper(some):
+    """Two cast halves around the disc, held by two bolts, with a window for the pads between them."""
+    coat = oily(some, "#74777C", 12)
+    y, z, out = some.place[:, 1], some.place[:, 2] + 0.42, some.normal[:, 0] > 0.7
+    coat.add(rgb("#14110F"), 0.85 * smooth(0.013, 0.006, np.abs(some.place[:, 0] + 0.1325)) * (np.abs(some.normal[:, 0]) < 0.3))
+    window = np.minimum(0.055 - np.abs(y), 0.07 - np.abs(z))
+    coat.add(rgb("#14110F"), 0.9 * out * smooth(-0.003, 0.005, window))
+    bolt = np.hypot(np.abs(y) - 0.115, z)
+    coat.add(rgb("#1A1512"), 0.7 * out * smooth(0.036, 0.029, bolt))
+    return coat.add(rgb("#A3A19A"), 0.9 * out * smooth(0.027, 0.021, bolt))
+
+
 def paint_damper(some):
     """The damper's black tube, with a wet, oily run below its upper end."""
     coat = enamel(some, "#33363B", 18, rust=0.7)
@@ -126,5 +139,5 @@ def paint_damper(some):
 
 SURFACES = {
     "spring": lambda some: enamel(some, "#A03A28", 13), "damper": paint_damper, "rubber": soft_rubber,
-    "disc": paint_disc, "hub": paint_hub, "cast": lambda some: oily(some, "#74777C", 20),
+    "disc": paint_disc, "hub": paint_hub, "caliper": paint_caliper, "cast": lambda some: oily(some, "#74777C", 20),
 }

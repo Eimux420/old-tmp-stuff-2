@@ -15,7 +15,7 @@ from mathutils import Matrix, Vector
 
 import kettu_shape as k
 from coats import enamel, lines, metal, oily, rust_on
-from shared import box, lathe, loft, mirrored, moved, post
+from shared import box, lathe, loft, mirrored, moved, post, prism
 from textures import clouds, rgb, smooth
 
 _, Y, Z = k.SLOTS["axle"][0]
@@ -29,7 +29,9 @@ def springs():
     """The right one: the spring, and a bracket with a bolt at each of its ends."""
     leaf = loft("leaf", [[(LEAF + a * 0.085, y + b * high, z) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
                          for z, y, high in BEND], "leaf")
-    front = box("front", (LEAF - 0.12, 0.90, 3.625), (LEAF + 0.12, 1.20, 3.80), "steel", bottom=(0, 0.03))
+    # The wall in front of it leans back.
+    front = prism("front", [(LEAF - 0.12, y, z) for y, z in ((0.90, 3.550), (1.20, 3.608), (1.20, 3.80), (0.90, 3.77))],
+                  (0.24, 0, 0), "steel")
     rear = box("rear", (LEAF - 0.12, 0.95, 6.00), (LEAF + 0.12, 1.174, 6.16), "steel", bottom=(0, 0.03))
     nuts, bolts = [], []
     for y, z in ((1.01, 3.713), (1.045, 6.08)):
@@ -56,7 +58,7 @@ def build():
     return {
         "meshes": {"Springs": [moved(shape, home) for shape in both], "Axle": [moved(shape, home) for shape in axle()]},
         "sizes": {"nut.foot": 0.2, "nose.foot": 0.1, "tube.foot": 0.2, "tube.top": 0.2, "tube.side": 0.7,
-                  "front.top": 0.2, "rear.top": 0.2, "clamp.top": 0.2, "gears": 1.1},
+                  "rear.top": 0.2, "clamp.top": 0.2, "gears": 1.1},
         "bolts": [home @ Vector((side * x, y, z)) for side in (-1, 1) for x, y, z in bolts],
     }
 

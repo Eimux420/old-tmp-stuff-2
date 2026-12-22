@@ -70,7 +70,9 @@ def paint_fan(some):
     coat.add(rgb("#5B5E63") * (0.7 + 0.5 * turn)[:, None], front * smooth(0.140, 0.134, r) * smooth(0.30, 0.34, turn) * smooth(0.98, 0.94, turn))
     for ring in (0.062, 0.100, 0.138):
         coat.add(rgb("#A6A8AA"), 0.85 * front * smooth(0.008, 0.004, np.abs(r - ring)))
-    spoke = np.minimum(np.abs(x), np.abs(y))
+    # Five spokes, because four would make a cross in a ring.
+    fifth = math.tau / 5
+    spoke = r * np.abs((np.arctan2(x, y) + fifth / 2) % fifth - fifth / 2)
     coat.add(rgb("#A6A8AA"), 0.85 * front * smooth(0.007, 0.003, spoke) * smooth(0.142, 0.138, r))
     return coat.add(rgb("#26282B"), front * smooth(0.036, 0.030, r))
 

@@ -21,12 +21,14 @@ X, Y, Z = k.SLOTS["windscreen"][0]
 LOW, HIGH = shell.GLASS_LOW, shell.GLASS_HIGH
 # The free room around the seal, how wide the rubber is, and how far it looks out of the metal.
 FREE, RUBBER, PROUD = 0.012, 0.075, 0.018
-# Where the icicle hit: across the car and up the glass, as a part of its height.
-HIT = (0.62, 0.60)
-# Each crack runs from there: its way in degrees, then for each piece its length and how much it bends.
-CRACKS = ((8, (0.30, 0), (0.34, 16), (0.30, -9)), (62, (0.24, 0), (0.20, -14)), (118, (0.26, 0), (0.24, 12)),
-          (171, (0.42, 0), (0.62, -10), (0.70, 13)), (222, (0.30, 0), (0.44, 17), (0.38, -12)), (283, (0.26, 0), (0.40, -11)),
-          (330, (0.32, 0), (0.36, 13)))
+# An icicle hit the upper edge, and the glass tore from there. Each crack: where it starts, across the car and up
+# the glass as a part of its height, its way in degrees, then for each piece its length and how much it bends.
+# No star with a hole in its middle, because that looks like a gunshot.
+CRACKS = (((0.44, 0.93), 196, (0.40, 0), (0.52, 17), (0.60, -13), (0.50, 12)),
+          ((0.53, 0.93), 233, (0.34, 0), (0.42, -18), (0.46, 20), (0.34, -14)),
+          ((0.62, 0.93), 268, (0.30, 0), (0.30, 16), (0.38, -21)),
+          ((0.71, 0.93), 306, (0.32, 0), (0.44, -15), (0.36, 24)),
+          ((0.80, 0.93), 341, (0.36, 0), (0.40, -19)))
 
 
 def corners(inset, deep):
@@ -57,12 +59,11 @@ def on_glass(x, up):
     return Vector((x, y, k.windscreen(y) + 0.03))
 
 
-def crack(start, pieces):
+def crack(start, turn, pieces):
     """One crack: a low ridge that gets thinner to its end."""
     right, up = Vector((1, 0, 0)), (on_glass(0, 1) - on_glass(0, 0)).normalized()
     out = up.cross(right)
-    at, way, spots = on_glass(*HIT), math.radians(start), []
-    at += (right * math.cos(way) + up * math.sin(way)) * 0.088
+    at, way, spots = on_glass(*start), math.radians(turn), []
     total, gone = sum(long for long, _ in pieces), 0.0
     for long, bend in pieces:
         way += math.radians(bend)
@@ -77,23 +78,14 @@ def crack(start, pieces):
     return loft("crack", rings, "crack")
 
 
-def star():
-    """The place where the icicle hit."""
-    right, up = Vector((1, 0, 0)), (on_glass(0, 1) - on_glass(0, 0)).normalized()
-    out, middle = up.cross(right), on_glass(*HIT)
-    rings = [[middle + (right * math.cos(a) + up * math.sin(a)) * r * (1 + 0.35 * (n % 2)) + out * high
-              for n, a in enumerate(math.tau * n / 8 for n in range(8))] for high, r in ((-0.010, 0.060), (0.019, 0.020))]
-    return loft("star", rings, "crack")
-
-
 def build():
     home = Matrix.Translation(-Vector((X, Y, Z)))
     pane = loft("glass", [corners(FREE + RUBBER - 0.025, 0.03), corners(FREE + RUBBER - 0.025, 0.07)], "glass")
-    cracks = [crack(start, pieces) for start, *pieces in CRACKS]
+    cracks = [crack(start, turn, pieces) for start, turn, *pieces in CRACKS]
     return {
         "meshes": {"Seal": [moved(ring("seal", "seal"), home)], "Glass": [moved(pane, home)],
-                   "Cracks": [moved(shape, home) for shape in (*cracks, star())]},
-        "sizes": {"seal": 0.35, "crack": 0.25, "star": 0.25},
+                   "Cracks": [moved(shape, home) for shape in cracks]},
+        "sizes": {"seal": 0.35, "crack": 0.25},
         "bolts": [],
     }
 
