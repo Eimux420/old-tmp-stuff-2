@@ -108,8 +108,8 @@ compute, and a cheap phone has the least room for it.
   seconds. Over 30 rad/s it doesn't wait. A car that breaks them goes back to its last good place,
   with the other cars on its tow rope, and the server keeps them for half a second.
 - **The check goes on when the driver is gone.** News from their device can still move the car after
-  the server took it over. So a cheat could move the car and get out in the same moment, until the
-  server watched for half a second more.
+  the server took it over, so a cheat could move the car and get out in the same moment. That is why
+  the server watches the car for half a second more.
 - **It must leave honest drivers alone.** Falling doesn't count, because a fall is faster than any
   car after a second. After a bad moment of the network a car may catch up half a second's worth of
   its way, and up to 3 seconds more if its connection was gone that long. A cheat gets as much. With
