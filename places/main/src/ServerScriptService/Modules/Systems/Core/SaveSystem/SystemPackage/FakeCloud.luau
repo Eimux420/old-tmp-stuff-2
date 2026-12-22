@@ -37,6 +37,7 @@ const PATIENCE = 0.5
 	  writes a last time and lets go. When it has crashed, or that write does
 	  not come through, the save comes as it was last written.
 	- A last write that fails is tried again until it is through.
+	- A claim that nobody waits for any more takes nothing.
 	- A server that claims a save again before its own last write is through
 	  gets the old save, and that last write is lost ("The quick rejoin" in
 	  docs/specs/save-test.md).
@@ -84,6 +85,9 @@ function Module.AddServer(self: FakeCloud): FakeServer
 			while self.Holds[key] == hold and os.clock() - start < PATIENCE do
 				task.wait()
 			end
+		end
+		if not holder.IsWanted() then
+			return nil, nil
 		end
 
 		local hasEnded = false

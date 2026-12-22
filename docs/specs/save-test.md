@@ -90,9 +90,12 @@ save from before the last write, and drops the last write for good. Someone repo
 it is true for us. When the first try goes through, nothing is lost.
 
 Our own code gets around it. `SaveKeeper:Open` waits until this server's own last write of that save is
-through, at most 60 seconds, and only then asks the store. When it takes longer, the player is asked to
-rejoin, and the write goes on. `FakeCloud` has the same fault built in, so the specs show both: the
+through, and only then asks the store. When all of that takes more than two minutes, the player is asked
+to rejoin, and the write goes on. `FakeCloud` has the same fault built in, so the specs show both: the
 loss without the wait, and no loss with it.
+
+A player can also leave while their save is still opening. `Close` gives that opening up. Otherwise this
+server could take the save away from the next one they join, and that one would send them out.
 
 One loss stays. When the player rejoins another server while the last write is stuck, that server takes
 the save after about 45 seconds, and what the last write held is gone. That is the price for never

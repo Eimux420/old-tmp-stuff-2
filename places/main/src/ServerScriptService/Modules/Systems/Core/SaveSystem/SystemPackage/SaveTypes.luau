@@ -39,6 +39,9 @@ export type Schema = {
 
 -- What a store calls on the one who claimed a save.
 export type Holder = {
+	-- Whether somebody still waits for the claim. The store asks before every
+	-- try, and gives up once nobody does.
+	IsWanted: () -> boolean,
 	-- Gives what to write. The store calls it just before every write, also
 	-- before the ones it starts by itself, so it never waits. With nil, the
 	-- store keeps what it has.
@@ -61,7 +64,7 @@ export type Session = {
 
 export type Store = {
 	-- Begins a session, and gives what is stored with it. It waits for the
-	-- store, and gives nil when the store does not answer.
+	-- store, and gives nil when it gave up.
 	Claim: (key: string, holder: Holder) -> (Session?, RawSave?),
 	-- Puts a save of an older schema away, under the same key in a place of its
 	-- own, where it replaces the one before. It waits for the store, and says

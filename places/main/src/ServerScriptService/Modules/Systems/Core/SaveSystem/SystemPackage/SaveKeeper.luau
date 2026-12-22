@@ -17,7 +17,7 @@ export type Setup = {
 	-- Another server has taken this save over, or this one is closing. What
 	-- happens to it from now on is not saved.
 	OnLost: ((key: string) -> ())?,
-	-- Seconds an opening waits until this server has let go of the same save.
+	-- Seconds until an opening gives up.
 	LongestWait: number?,
 }
 
@@ -32,12 +32,19 @@ type Entry = {
 	Problem: string?,
 }
 
+type Opening = {
+	-- When it began, by os.clock.
+	Start: number,
+}
+
 -- What the player reads when they are sent out. File 04, section 12.2 gives
 -- the first one.
 const COULD_NOT_LOAD = "Your save could not load, please rejoin."
 const IS_NEWER = "The game was just updated. Please rejoin to get your farm."
 const IS_NOT_OPEN = "it is not open on this server"
-const DEFAULT_LONGEST_WAIT = 60
+-- As long as ProfileStore tries by itself. To take a save over from a crashed
+-- server, it needs about 45 seconds.
+const DEFAULT_LONGEST_WAIT = 120
 
 --[[
 	Opens saves, writes them and lets go of them, for one server. What Open
@@ -54,12 +61,14 @@ export type SaveKeeper = typeof(setmetatable(
 	{} :: {
 		Setup: Setup,
 		Entries: { [string]: Entry? },
+		-- The newest opening of each save, until its player leaves.
+		Openings: { [string]: Opening? },
 	},
 	Module
 ))
 
 function Module.new(setup: Setup): SaveKeeper
-	return setmetatable({ Setup = setup, Entries = {} }, Module)
+	return setmetatable({ Setup = setup, Entries = {}, Openings = {} }, Module)
 end
 
 -- What the store writes: a checked copy of the live save, or nil to keep the
@@ -121,19 +130,6 @@ local function lose(self: SaveKeeper, key: string, entry: Entry)
 	end
 end
 
--- Waits until this server is done with the key, and says whether it is.
-local function waitForKey(self: SaveKeeper, key: string): boolean
-	local longest = self.Setup.LongestWait or DEFAULT_LONGEST_WAIT
-	local start = os.clock()
-	while self.Entries[key] do
-		if os.clock() - start >= longest then
-			return false
-		end
-		task.wait()
-	end
-	return true
-end
-
 --[[
 	Opens the save under a key, and gives it, or nil and the words for the
 	player. It waits for the store.
@@ -141,17 +137,26 @@ end
 	It also waits for this server's own last write of the same save. A player
 	who is back at once would otherwise get the save from before that write,
 	and the write would be lost (docs/specs/save-test.md, "The quick rejoin").
-	When the player has left by the time Open is done, the caller closes the
-	save again.
 ]]
 function Module.Open(self: SaveKeeper, key: string): (Save?, string?)
-	if not waitForKey(self, key) then
-		warn(`[Save] {key} did not open: this server is not done with it yet`)
-		return nil, COULD_NOT_LOAD
+	local opening = { Start = os.clock() }
+	self.Openings[key] = opening
+	local longest = self.Setup.LongestWait or DEFAULT_LONGEST_WAIT
+	local function isWanted(): boolean
+		return self.Openings[key] == opening and os.clock() - opening.Start < longest
+	end
+
+	while self.Entries[key] do
+		if not isWanted() then
+			warn(`[Save] {key} did not open: this server is not done with it yet`)
+			return nil, COULD_NOT_LOAD
+		end
+		task.wait()
 	end
 	local entry: Entry = { IsLost = false }
 	self.Entries[key] = entry
 	local isClaimed, session, raw = pcall(self.Setup.Store.Claim, key, {
+		IsWanted = isWanted,
 		Pack = function()
 			return pack(self, key, entry)
 		end,
@@ -164,7 +169,9 @@ function Module.Open(self: SaveKeeper, key: string): (Save?, string?)
 	})
 	if not isClaimed or session == nil or raw == nil then
 		self.Entries[key] = nil
-		local reason = if isClaimed then "the store did not answer" else tostring(session)
+		local reason = if isClaimed
+			then "the store did not answer, or the player left"
+			else tostring(session)
 		warn(`[Save] {key} did not open: {reason}`)
 		return nil, COULD_NOT_LOAD
 	end
@@ -177,10 +184,10 @@ function Module.Open(self: SaveKeeper, key: string): (Save?, string?)
 	end
 	if entry.IsLost then
 		return nil, COULD_NOT_LOAD
-	elseif save == nil then
+	elseif save == nil or self.Openings[key] ~= opening then
 		-- entry.Save is still nil, so this leaves what is stored as it is.
 		session.Release()
-		return nil, refusal
+		return nil, refusal or COULD_NOT_LOAD
 	end
 	entry.Save = save :: any
 	return entry.Save, nil
@@ -201,13 +208,16 @@ end
 
 --[[
 	Writes a save a last time and lets go of it, when its player leaves. It
-	does not wait for the write.
+	does not wait for the write. When the save is still opening, that is given
+	up, and Open gives nil.
 ]]
 function Module.Close(self: SaveKeeper, key: string)
 	local entry = self.Entries[key]
 	if entry and entry.Session and entry.Save then
 		entry.Session.Release()
 		entry.Save = nil
+	else
+		self.Openings[key] = nil
 	end
 end
 
