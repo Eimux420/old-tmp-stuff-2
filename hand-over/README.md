@@ -12,6 +12,10 @@ This folder is only on the branch `move-to-pc`, which is never merged. Read it w
 `git show origin/move-to-pc:hand-over/state.md`, or check the branch out in a folder of its own with
 `git worktree add ../cold-start-hand-over move-to-pc`, so that `cold-start` itself stays on `main`.
 
+If you have memory tools, the memories about Cold Start can be there on this PC too, because they belong
+to the repository. Look with `memory_list`. They were written on the laptop, so their paths, and their
+numbers for memory and Studio windows, are the laptop's.
+
 ## Set up this PC
 
 Windows may ask for a yes in a window of its own while a program installs. Tell the developer before
@@ -91,9 +95,14 @@ The developer is the boss and the tester. You lead the rest:
 - **Start the other chats**, one piece of work each, with `start_session`. Give it `cwd` with the full
   path of `cold-start` and `use_worktree: true`, because your own folder is no Git repository. Before the
   first one, ask the developer to open `cold-start` once in the app (new chat, **Open folder**), so that
-  the app knows it, and look that the new chat has really started. Each has its own worktree and branch, its own Studio window with a new empty Baseplate, and its own Rojo port: Coder A 34874,
-  Coder B 34875, Coder C 34876, your joined copy 34877. Section 4 of
-  `docs/game-design/05_ai_team_workflow.md` has the other rules. The ports in it are older.
+  the app knows it, and look that the new chat has really started. The way that worked on the laptop is
+  the second choice: the chat starts in the project folder, like you, and its first message tells it to
+  make its own worktree beside `cold-start`, for example
+  `git -C cold-start worktree add ../cold-start-models kettu-body`, and to work only in there, after
+  reading the `CLAUDE.md` in it. Each has its own worktree and branch,
+  its own Studio window with a new empty Baseplate, and its own Rojo port: Coder A 34874, Coder B 34875,
+  Coder C 34876, your joined copy 34877. Section 4 of `docs/game-design/05_ai_team_workflow.md` has the
+  other rules. The ports in it are older.
 - **Check a finished pull request** before the developer hears about it. Read it, join all open
   branches in a throwaway clone, run the five checks, and play the joined game in Studio, with mouse
   and with touch. Playing the branches together found faults that no single branch showed.
@@ -162,4 +171,8 @@ developer reads it on, and `research/` the research on the two car games that th
   whole window.
 - After the specs ran in Edit, delete the empty folder `Workspace.CarParts`.
 - A message to a chat that is busy waits until its turn ends. `stop_session` right after it lets it
-  through.
+  through, but the chat sees that stop as the developer's own, so it pauses and asks for their word.
+  Write in the message that you are the one who stops its turn, and stop no chat in the middle of a push.
+- When a `MaterialVariant` or a `SurfaceAppearance` gets pictures in Studio, also through Rojo or a script,
+  Studio stores a small texture pack in the developer's Roblox account and says nothing. That is an
+  upload, so ask first.

@@ -29,9 +29,9 @@ Modules/
 
 **After:** a laptop with the left wheels on asphalt and the right wheels on packed snow, and a small phone with the left wheels on packed snow and the right wheels on fresh snow.
 
-![A laptop, left wheels on asphalt and right wheels on packed snow](https://github.com/Eimux420/cold-start/blob/277aeba0cc644e233330081bfbe20f00760eb4e5/docs/specs/chassis-test-laptop.jpg?raw=true)
+![A laptop, left wheels on asphalt and right wheels on packed snow](docs/specs/chassis-test-laptop.jpg?raw=true)
 
-![A small phone, left wheels on packed snow and right wheels on fresh snow](https://github.com/Eimux420/cold-start/blob/277aeba0cc644e233330081bfbe20f00760eb4e5/docs/specs/chassis-test-phone.jpg?raw=true)
+![A small phone, left wheels on packed snow and right wheels on fresh snow](docs/specs/chassis-test-phone.jpg?raw=true)
 
 How far the car needs from 50 km/h to a standstill, measured in Studio:
 

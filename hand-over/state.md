@@ -1,8 +1,8 @@
 # Where everything stands
 
-Written by the main chat on the laptop on 23 December 2026 at 00:10, while Coder A and Coder B were
-still working. The pull requests on GitHub are newer than this page, so look there first:
-`gh pr list` in `cold-start`.
+Written by the main chat on the laptop in the night to 23 December 2026, after Coder A, Coder B and the
+model maker had saved everything and stopped. The pull requests on GitHub can be newer than this page,
+so look there first: `gh pr list` in `cold-start`.
 
 ## In the game
 
@@ -17,21 +17,16 @@ Not tried by anybody: a real phone, a real gamepad, and two real players.
 
 | Work | Branch | How far | What is left |
 | --- | --- | --- | --- |
-| Getting out of a seat (Coder A) | `seat-exit`, pull request 20 | Ready at 5089de7 | The main chat's check, then the developer's yes |
-| Who works out the car's movement (Coder A) | `authority-test`, pull request 19 | Ready at 7629fb1 | The same. It joins with 20 without a clash |
-| Winter to summer with one button (Coder B) | `season-test`, pull request 12, draft | The turn runs, at 61e45a0. The last measuring run was going on | Its numbers, a picture for the developer, one review, then out of draft |
+| Getting out of a seat (Coder A) | `seat-exit`, pull request 20 | Finished at 5089de7, all checks green. e9f3629, two commits before it, was played, and the last one is not played yet | Play it with `seat-exit-client` and `seat-exit-server`, then the developer's yes |
+| Who works out the car's movement (Coder A) | `authority-test`, pull request 19 | Finished at 7629fb1, played, all checks green. Joined with 20 on `main`, the five checks and all 547 specs pass | The developer's yes. Two real players, a cheap phone and a real gamepad stay open |
+| Winter to summer with one button (Coder B) | `season-test`, pull request 12 | At 68fdb7b, a draft. Six clean turns in a row with one player and 7 robots | The review's points, joining it with 19, the developer's word on how summer and winter look, two real players, a cheap phone |
 | The real car models in the bolt test (Coder B) | no branch yet | Not started | `notes/kettu-models-handover.md`, "For Coder B" |
 | The Kettu's body (model maker) | `kettu-body` | Built in grey at f0b8a76, checked by helpers | The developer's yes to the shape, then the paint. Nothing is uploaded |
 
 Merge 19 before 12. Both change `VehicleClientService.luau`, `VehicleServerService.luau` and
 `VehicleSharedService.luau`, in eight places at 7629fb1 and 61e45a0, and whoever comes second solves it
-in their branch and plays the test again. 19 also puts a driven car back when the server moves it with `PivotTo`, and the
-season test does that.
-
-At 00:10 three files of the season test were only on the laptop: `docs/specs/season-test.md`,
-`docs/specs/season-test-seasons.jpg` and a change in `docs/game-design/Questions to decide.md`. If
-`git ls-tree origin/season-test docs/specs/season-test.md` prints nothing, ask the developer to write
-"commit and push everything" to the chat of Coder B on the laptop, before you start a new Coder B.
+in their branch and plays the test again. 19 also puts a driven car back when the server moves it with
+`PivotTo`, and the season test does that. `notes/joining-12-and-19.md` says what to do in each file.
 
 ## The chats to start on the PC
 
@@ -49,7 +44,8 @@ message says: read `CLAUDE.md`, then the notes named here
    and "For Coder B" in `kettu-models-handover.md`.
 3. **Coder A.** What your check of 19 and 20 finds, on their own branches. Notes:
    `authority-test-findings.md`, `chassis-test-findings.md`. Then `van-body` of Phase 1, after the yes to
-   the plan. With nothing to fix, start Coder A only then.
+   the plan. With nothing to fix, start Coder A only then. How to play 19 and 20 by script:
+   `authority-test-studio-scripts/how-to-use.md`.
 
 Coder C had nothing left to do on the laptop. Start one for `phase-1-shared`, after the yes to the plan.
 

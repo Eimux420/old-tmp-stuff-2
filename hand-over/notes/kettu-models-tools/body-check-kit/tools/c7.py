@@ -21,4 +21,4 @@ for step in range(5):
     base[al]=tt+1e-5; alive=al
 for k,v in sorted(hits.items(),key=lambda kv:-sum(x[1] for x in kv[1])):
     v=np.array(v); print(k,"area %.4f"%v[:,1].sum(),"height of other above: %.4f..%.4f"%(v[:,0].min(),v[:,0].max()),"box",v[:,2:5].min(0).round(3),v[:,2:5].max(0).round(3),"n",np.unique(v[:,5:].round(1),axis=0)[:4].tolist())
-import pickle; pickle.dump(dict(hits),open(H+"cop.pkl","wb"))
+

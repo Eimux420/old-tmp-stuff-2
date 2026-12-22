@@ -1,4 +1,4 @@
-import sys; sys.path.insert(0,"LAPTOP_SCRATCH/bodycheck2/tools")
+import os,sys; sys.path.insert(0,os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),'tools'))
 sys.dont_write_bytecode=True
 from fast import *
 def nrm(T):

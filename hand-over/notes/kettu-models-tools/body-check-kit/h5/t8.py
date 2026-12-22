@@ -1,5 +1,5 @@
-import sys,json; sys.dont_write_bytecode=True
-B="LAPTOP_SCRATCH/bodycheck2/"
+import os,sys,json; sys.dont_write_bytecode=True
+B=os.path.dirname(os.path.dirname(os.path.abspath(__file__))).replace(os.sep, '/') + '/'
 sys.path.insert(0,B+"frozen/assets/models/scripts")
 import kettu_shape as k
 a=json.load(open(B+"points_before.json")); b=json.load(open(B+"frozen/assets/models/upload/points.json")); w=json.load(open(B+"frozen/assets/models/scripts/wanted.json"))

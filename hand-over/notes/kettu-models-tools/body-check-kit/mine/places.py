@@ -1,7 +1,7 @@
 """Which room the places of later parts have in the body: each part is a plain block (low, high)."""
 import os, sys
 import numpy as np
-K = "LAPTOP_SCRATCH/bodycheck2/"
+K = os.path.dirname(os.path.dirname(os.path.abspath(__file__))).replace(os.sep, '/') + '/'
 sys.path.insert(0, K + "tools")
 from fast import cast
 z = np.load(K + "kettu_shell.npz"); p = np.load(K + "parts_closed.npz")

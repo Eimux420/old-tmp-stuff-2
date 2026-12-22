@@ -1,5 +1,6 @@
-import json,struct,numpy as np
-B="LAPTOP_SCRATCH/bodycheck2/"
+import json,os,struct,numpy as np
+# The folder of the kit
+B=os.path.dirname(os.path.dirname(os.path.abspath(__file__))).replace(os.sep, '/') + '/'
 T={5126:np.float32,5125:np.uint32,5123:np.uint16,5121:np.uint8}
 N={"SCALAR":1,"VEC2":2,"VEC3":3,"VEC4":4}
 def load(path=B+"kettu_shell.glb"):

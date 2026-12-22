@@ -1,5 +1,6 @@
-import sys, numpy as np
-K = "LAPTOP_SCRATCH/bodycheck2/"
+"""How thick the front spring may be: the room between the wheel, at each turn and height, and the body."""
+import os, sys, numpy as np
+K = os.path.dirname(os.path.dirname(os.path.abspath(__file__))).replace(os.sep, '/') + '/'
 z = np.load(K + "kettu_shell.npz"); p = np.load(K + "parts_closed.npz")
 def dots(tris, gap=0.015):
     rng = np.random.default_rng(3); out = []

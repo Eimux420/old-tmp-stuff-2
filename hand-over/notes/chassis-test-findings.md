@@ -29,7 +29,7 @@
   right, by about 1 degree for each pixel on the Galaxy A06.
 - **The simulated phone stays on after you stop Play.** Run
   `game:GetService("StudioDeviceSimulatorService"):StopSimulationAsync()` in Edit when you are done.
-- **The driving test is pull request 6**: https://github.com/Eimux420/cold-start/pull/6
+- **The driving test was pull request 6**, and it is merged.
 - **A test with two players ("Clients and Servers") opens three more Studio windows**, 2.4 to 2.8 GB
   each, about 8 GB together. On 22 December at 08:24 it ran beside two coder windows, and only 1.0 GB
   of commit was left on the whole PC. So close every other coder window first. Before you open your

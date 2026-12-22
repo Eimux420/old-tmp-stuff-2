@@ -18,4 +18,4 @@ for a,h,i,q,x in r: g[(L[i],L[q])].append((a,h,*x))
 print("SAME WAY within .015")
 for k,v in g.items(): v=np.array(v); print(k,len(v),"area %.4f"%v[:,0].sum(),"h",v[:,1].min().round(4),v[:,1].max().round(4),"box",v[:,2:].min(0).round(2),v[:,2:].max(0).round(2))
 # self crossing of the skin
-S=T[:1570]; h=[q for q in tri_hits(S,S)]; print("self crossings of the skin",len(h)//2,[x[1].round(3) for x in h[:6]])
+S=T[np.array([l.startswith("Shell/0/") for l in L])]; h=[q for q in tri_hits(S,S)]; print("self crossings of the skin",len(h)//2,[x[1].round(3) for x in h[:6]])

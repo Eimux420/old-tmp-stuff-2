@@ -26,12 +26,3 @@ for y0 in(.85,.95,1.036):
     for up in(-.347,0,.05,.1,.15,.2,.286,.35): S=cyl2((0,y0,-1.2),(0,1.036+up,4.1),.14); h=tri_hits(S,T0); row.append((up,"hit "+",".join(sorted({L0[b][8:] for (a_,b),_ in h})) if h else "free"))
     print("  front end y",y0,row)
 for z in(-1.0,0,1,2,3,3.5,3.7): r_=room((0,.9,z)); print("   tunnel hollow at z",z,"ceiling %.3f half width at y .9 %.3f"%(.9+r_["+y"][0],r_["+x"][0]), "at 1.15 %.3f"%room((0,1.15,z))["+x"][0])
-print("== near plane, fine")
-T,L=states["shut"]
-for e in eyes[1::2]:
-    best=(9,)
-    for yaw in np.arange(0,131,2.5):
-        for pit in np.arange(-40,41,5):
-            yy,pp=np.radians(yaw),np.radians(pit); f=np.array([np.sin(yy)*np.cos(pp),np.sin(pp),-np.cos(yy)*np.cos(pp)]); rr=np.array([np.cos(yy),0,np.sin(yy)]); u=np.cross(rr,f); hh=np.tan(np.radians(37.5)); K_=np.array([(x*hh*2.22,y*hh) for x in(-1,1) for y in(-1,-.5,0,.5,1)]); d=f+K_[:,:1]*rr+K_[:,1:]*u
-            t,I,F=(lambda r:(r[0],r[1],r[2]))(cast_np(T,e,d)); q=t.argmin(); best=min(best,(round(float(t[q]),3),yaw,pit,L[I[q]],(e+d[q]*t[q]).round(2).tolist()))
-    print("  ",e,best)

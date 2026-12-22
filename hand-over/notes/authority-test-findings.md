@@ -1,3 +1,63 @@
+# Pull requests 19 and 20 for the next coder (Coder A, 23 December 2026, 00:25)
+
+Everything is pushed. Both pull requests are out of draft, and all checks on GitHub pass. How to play them
+by script: `authority-test-studio-scripts/how-to-use.md`.
+
+## Pull request 20, `seat-exit`, last commit `5089de7`
+
+**Nobody has played this commit.** The specs pass (508 of 509 in Studio, one is left out there on purpose).
+`e9f3629`, two commits before it, was played, and the numbers in the pull request come from that one.
+
+- What is new since then: the car also hears `Humanoid.Sit`, but only when it turns true. Before, nothing
+  would have called the check if `Sit` had turned true last.
+- `1774642`, the commit between, heard every change of `Sit`. Don't go back to it. After X, `Sit` turns
+  false while `SeatPart` still names the seat and the state is still `Seated` (seen in Play). The car's code
+  would then put the player beside the car while they are still fastened to it, and that may pull the car
+  along. The spec "tells nil once the seat lets go of somebody who gets up, and not before" guards this.
+- Open: play it with `seat-exit-client` and `seat-exit-server`. Then put the result into the pull request, and
+  a line about `Sit` into `docs/specs/chassis-test.md`, under "The car goes by the seat".
+- Open: that page says a Galaxy A06 draws 109 draw calls and 65,585 triangles. Nobody knows which picture
+  quality Studio had then, and the light has changed since. Count again with
+  `seat-exit-phone-count-client`. A phone's own quality should draw less, not more.
+- Not tried: a real phone, a second player.
+
+## Pull request 19, `authority-test`, last commit `7629fb1`
+
+The code is final since `08a9803` and was played. After that only the page changed.
+
+- Open, because one PC can't answer it: crashes between two players' cars, a cheap phone, a real gamepad, and
+  three testers who don't know which way they drive.
+- Not built: taking the car away from a player after three cheats (the plan asks for it). There are no specs
+  for `VehicleClientService` and `PredictedDriving`.
+- Way A needs a patch in each new folder, see the guide. The page says that a sync server from this branch's
+  folder has it. That was true on the old PC only.
+- The switch has to stand on `Automatic` before anything is published.
+
+## Joining 19 with 12 (`season-test`)
+
+They clash in eight places of three files: `VehicleClientService`, `VehicleServerService` and
+`VehicleSharedService`. 19 goes first. The whole plan is in `joining-12-and-19.md`, by Coder B. I read it
+against `7629fb1`, and it fits:
+
+1. `IsHeld` goes into the type `ServerCar`, into `AddCar`, and into the specs that build one by hand.
+2. `wake` keeps the line from 12 that leaves out a held car.
+3. `LetGoOfCars` sets `car.Guard = nil` before `wake(car)`. `wake` calls `setOwner`, which makes the new guard.
+4. `guardCars` leaves out held cars, first thing in the loop.
+5. `freezeParkedCars` asks for `car.IsHeld` too.
+
+Then play the season test's whole run again. 19 and 20 join with each other and with `main` (`f11e249`)
+without a clash, and so do 12 and 20.
+
+## Studio's picture quality
+
+"Manual" in the device simulator stays for every window, also after Studio is closed. In that mode a
+simulated phone shows the PC's quality. Look with
+`StudioDeviceSimulatorService:GetSimulatorStateAsync("Performance").Values["graphics-mode"]`. It should say
+`Selected device`. Setting `graphics-play-quality` with `SetSimulatorControlAsync` switches to "Manual".
+Writing `settings().Rendering.QualityLevel` in Edit, with no device chosen, didn't.
+
+The parts below are older. Where a number differs, `docs/specs/authority-test.md` counts.
+
 # authority-test: numbers (Coder A, 22 December 2026, 19:45)
 
 My PC, Studio, one player, 15 or 16 cars (mine, 10 robot cars, 4 parked, one on a rope). A = the server owns the cars
