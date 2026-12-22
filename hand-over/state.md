@@ -33,6 +33,26 @@ At 00:10 three files of the season test were only on the laptop: `docs/specs/sea
 `git ls-tree origin/season-test docs/specs/season-test.md` prints nothing, ask the developer to write
 "commit and push everything" to the chat of Coder B on the laptop, before you start a new Coder B.
 
+## The chats to start on the PC
+
+On 23 December, still on the laptop, the developer said yes to moving Coder A and Coder B ("Yes, get it
+ready"), and wrote about the model maker: "and teh mooodle tell him to stop and  and start like on my pc
+too". So once the PC is set up, start these three with `start_session`, on Opus 5.6. Each one's first
+message says: read `CLAUDE.md`, then the notes named here
+(`git show origin/move-to-pc:hand-over/notes/<file>`), then go on.
+
+1. **The model maker.** Branch `kettu-body`, which exists already. Notes: `kettu-models-checkpoint.md`,
+   `kettu-models-handover.md`, `kettu-models-next.md`. First thing: show the developer the picture of the
+   grey body and ask whether the shape is right. Paint after a yes. Upload after a second yes.
+2. **Coder B.** Branch `season-test` until pull request 12 is merged. Notes: `season-test-findings.md`.
+   Then the real car models in the bolt test, on a new branch from `main`. Notes: `bolt-test-findings.md`,
+   and "For Coder B" in `kettu-models-handover.md`.
+3. **Coder A.** What your check of 19 and 20 finds, on their own branches. Notes:
+   `authority-test-findings.md`, `chassis-test-findings.md`. Then `van-body` of Phase 1, after the yes to
+   the plan. With nothing to fix, start Coder A only then.
+
+Coder C had nothing left to do on the laptop. Start one for `phase-1-shared`, after the yes to the plan.
+
 ## What the developer has to decide
 
 One at a time, in this order:
