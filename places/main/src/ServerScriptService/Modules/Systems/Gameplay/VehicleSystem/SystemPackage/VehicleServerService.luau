@@ -32,6 +32,8 @@ type Car = {
 	-- Holds the car up while nobody drives it
 	Runner: ChassisRunner.ChassisRunner,
 	StillSeconds: number,
+	-- Whether it stands still until it is let go, whoever sits in it
+	IsHeld: boolean,
 }
 
 local Module = setmetatable({}, VehicleSharedService)
@@ -54,7 +56,7 @@ end
 -- Lets the car move, for its driver only. Roblox forgets who owns a part when
 -- it is anchored, and gives it to the nearest player once it isn't.
 local function wake(car: Car)
-	if not car.Block:IsDescendantOf(workspace) then
+	if car.IsHeld or not car.Block:IsDescendantOf(workspace) then
 		return
 	end
 	car.StillSeconds = 0
@@ -127,6 +129,7 @@ function Module:AddCar(model: Model)
 		Driver = nil,
 		Runner = ChassisRunner.new(model, vehicle),
 		StillSeconds = 0,
+		IsHeld = false,
 	}
 	table.insert(cars, car)
 	for _, seat in model:GetChildren() do
@@ -146,6 +149,35 @@ function Module:AddCar(model: Model)
 	end)
 end
 
+-- Every car in the world that was taken into use.
+function Module:GetCars(): { Model }
+	local models: { Model } = {}
+	for _, car in cars do
+		table.insert(models, car.Model)
+	end
+	return models
+end
+
+--[[
+	Stops every car where it stands. Nobody can drive one, and the server may
+	move it, until LetGoOfCars hands them back at rest.
+]]
+function Module:HoldCars()
+	for _, car in cars do
+		car.IsHeld = true
+		car.Block.Anchored = true
+	end
+end
+
+function Module:LetGoOfCars()
+	for _, car in cars do
+		if car.IsHeld then
+			car.IsHeld = false
+			wake(car)
+		end
+	end
+end
+
 local function holdParkedCars(dt: number)
 	for _, car in cars do
 		if not car.Driver and not car.Block.Anchored then
@@ -156,7 +188,7 @@ end
 
 local function freezeParkedCars(dt: number)
 	for _, car in cars do
-		if car.Driver then
+		if car.Driver or car.IsHeld then
 			continue
 		end
 		if isAnyoneNear(car.Block.Position) then

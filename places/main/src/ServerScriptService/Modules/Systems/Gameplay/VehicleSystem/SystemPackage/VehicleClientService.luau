@@ -121,6 +121,11 @@ function Module:SetRoadFinder(finder: (position: Vector3) -> Vector3?)
 	findRoad = finder
 end
 
+-- What the wheels of the car this player drives do, or nil while they drive none.
+function Module:GetReadings(): VehicleTypes.Readings?
+	return if drive then drive.Runner:GetReadings() else nil
+end
+
 -- The chat window lies over the driving screen and takes its clicks. Answers
 -- whether it was open. Both calls fail in a game without Roblox's chat.
 local function closeChat(): boolean

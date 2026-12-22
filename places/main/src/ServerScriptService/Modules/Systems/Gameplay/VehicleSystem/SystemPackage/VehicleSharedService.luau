@@ -12,7 +12,10 @@ Module.__index = Module
 Module.NameAttribute = "VehicleName"
 Module.DriverSeat = "DriverSeat"
 
+type GroundReader = (result: RaycastResult) -> string?
+
 const vehicles: { [string]: VehicleTypes.Vehicle? } = {}
+local readGround: GroundReader? = nil
 
 function Module:RegisterVehicle(name: string, vehicle: VehicleTypes.Vehicle)
 	vehicles[name] = vehicle
@@ -22,6 +25,19 @@ end
 function Module:GetVehicle(model: Model): VehicleTypes.Vehicle?
 	local name = model:GetAttribute(Module.NameAttribute)
 	return if typeof(name) == "string" then vehicles[name] else nil
+end
+
+--[[
+	Tells the wheels what they stand on where the material alone can't: gravel
+	and peat are both Ground. The reader gets what a wheel's ray hit and answers
+	with the name of a surface in GripCatalog, or nil.
+]]
+function Module:SetGroundReader(reader: GroundReader)
+	readGround = reader
+end
+
+function Module:ReadGround(result: RaycastResult): string?
+	return if readGround then readGround(result) else nil
 end
 
 return Module

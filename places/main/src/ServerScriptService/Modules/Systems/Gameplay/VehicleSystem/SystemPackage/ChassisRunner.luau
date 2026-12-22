@@ -5,6 +5,7 @@ const DrivingAssists = require("./DrivingAssists")
 const EngineSim = require("@game/ServerScriptService/Modules/Shared/Sim/EngineSim")
 const GripCatalog = require("./GripCatalog")
 const Units = require("./Units")
+const VehicleSharedService = require("./VehicleSharedService")
 const VehicleSim = require("./VehicleSim")
 const VehicleTypes = require("./VehicleTypes")
 
@@ -150,7 +151,8 @@ local function castWheel(self: ChassisRunner, index: number, tyre: GripCatalog.T
 		return
 	end
 
-	local surface = GripCatalog.getSurface(result.Material, result.Instance:GetAttribute("Surface"))
+	local named = result.Instance:GetAttribute("Surface") or VehicleSharedService:ReadGround(result)
+	local surface = GripCatalog.getSurface(result.Material, named)
 	contact.Compression = atRest - result.Distance * METRES
 	contact.Point = (result.Position - frame.Position) * METRES
 	contact.Normal = result.Normal
