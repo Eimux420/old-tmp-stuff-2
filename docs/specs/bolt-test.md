@@ -147,48 +147,50 @@ of the screen and a real second player can't be tested like this, so I played th
 | Gamepad | Every button's action on the simulator's Xbox screen, set off by a script. I have no real controller |
 | Two players at one car | One server and two players on this PC, played by a script. Both grabbed at the same moment and one got the wheel. Then both turned bolts on it side by side, and each saw the other's name on the ring. A press on a bolt in use said "Someone else has that bolt". One player left in the middle of a bolt, and the other one finished it |
 
-I play in an empty Baseplate that Rojo keeps up to date with this branch. The file `game` in the
-steps below is built from the same files, but I did not open it myself. A script checked that it
-holds the ground, the spawn and all the code.
+I play in an empty Baseplate that Rojo keeps up to date with this branch. For the last round I gave
+it the settings of Cold Start Staging: no streaming, its flat light without a sky, and its player
+settings. Two of them can't be set by a script, the old kind of light and the old kind of chat, so
+those can look different there.
 
 ## Trying it in Studio
 
-### On your PC
+### With mouse and keyboard
 
-1. Open the folders `Desktop`, `roblox games`, `my roblox car` and `cold-start-bolt-test`.
-   Double-click the file `game`. Roblox Studio opens it.
-2. Press F5. You stand on grey ground. Shift + F5 stops the game again.
-3. Walk with W, A, S and D and look around with the mouse. Go left past the sign BOLT TEST, to the
+1. Open your place **Cold Start Staging** in Studio.
+2. Write "connect the bolts" to the main chat, and wait until it says ready.
+3. Click the blue triangle at the top left to play (or press F5). You stand on grey ground.
+4. Walk with W, A, S and D and look around with the mouse. Go left past the sign BOLT TEST, to the
    orange car.
-4. Look at a wheel on the bench and press E. Now you carry it.
-5. Carry it to the front of the car. A green wheel shows where it goes. Press E.
-6. The camera moves close. Hold the left mouse button on a ring until all its pieces are green. Do
+5. Look at a wheel on the bench and press E. Now you carry it.
+6. Carry it to the front of the car. A green wheel shows where it goes. Press E.
+7. The camera moves close. Hold the left mouse button on a ring until all its pieces are green. Do
    all four.
-7. Press 3 for the ratchet. Hold the right mouse button on a ring to loosen that bolt, then tighten
+8. Press 3 for the ratchet. Hold the right mouse button on a ring to loosen that bolt, then tighten
    it again. Do the same with 1 (wrench) and 2 (socket set), and feel the difference.
-8. Press Q to step back. On the other side of the car the front corner goes on first, and then the
+9. Press Q to step back. On the other side of the car the front corner goes on first, and then the
    second wheel. Bring the wheel first and its shape is orange.
-9. Take a wheel off again: loosen its four bolts and press E for Lift off. In the first 10 seconds
-   after you fit a part there is a red Undo button too. Z puts the part back in your hands.
-10. Fit a wheel and make it tight three times in all. From then on, hold F for one second and all
+10. Take a wheel off again: loosen its four bolts and press E for Lift off. In the first 10 seconds
+    after you fit a part there is a red Undo button too. Z puts the part back in your hands.
+11. Fit a wheel and make it tight three times in all. From then on, hold F for one second and all
     four bolts turn by themselves.
-11. Press V to see yourself from behind.
+12. Press V to see yourself from behind.
+13. Click the red square at the top left to stop. If Studio asks you to save, choose **Don't Save**.
 
 ### As a phone
 
-1. Press Shift + F5 if the game still runs.
-2. Click **Phone** in the bar above the 3D view. Click the name of the phone next to it and choose
-   **Samsung Galaxy A06** under **Entry level**.
-3. Press F5. The mouse is your thumb now. Drag in the left half of the screen to walk and in the
-   right half to look around.
-4. Tap **Pick up wheel**, walk to the car, and tap **Fit wheel**.
-5. Press on a ring and hold it. It jumps up, so your thumb doesn't hide it.
-6. Tap **Loosen** at the left and hold a ring to turn the other way.
-7. Hold Alt and drag to pinch, which moves the camera nearer or farther.
-8. To get your normal screen back, click **Desktop**, then **Current device**.
+1. Look right above the 3D view and click the small phone at the left. Click the phone's name
+   beside it and pick **Samsung Galaxy A06** under **Entry level**.
+2. Click the blue triangle to play. The mouse is your thumb now. Drag in the left half of the
+   screen to walk and in the right half to look around.
+3. Tap **Pick up wheel**, walk to the car, and tap **Fit wheel**.
+4. Press on a ring and hold it. It jumps up, so your thumb doesn't hide it.
+5. Tap **Loosen** at the left and hold a ring to turn the other way.
+6. Hold Alt and drag to pinch, which moves the camera nearer or farther.
+7. Click the red square to stop. Then click the small laptop beside the phone, and pick **Current
+   device** if your screen isn't back to normal.
 
-If there is no such bar, click **File**, **Beta Features**, tick **New Device Simulator**, and start
-Studio again.
+If there is no such bar above the 3D view, click **File**, **Beta Features**, tick **New Device
+Simulator**, and start Studio again.
 
 ### What I would like to hear
 

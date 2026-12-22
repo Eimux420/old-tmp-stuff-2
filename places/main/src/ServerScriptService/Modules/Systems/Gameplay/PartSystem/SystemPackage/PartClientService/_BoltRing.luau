@@ -5,20 +5,20 @@ const TweenService = game:GetService("TweenService")
 const Bolting = require("@game/ServerScriptService/Modules/Shared/Sim/Bolting")
 const Vide = require("@game/ReplicatedStorage/Packages/vide")
 
-const Screen = require("./Screen")
+const Palette = require("./_Palette")
+const Screen = require("./_Screen")
 
 const create = Vide.create
 
 --[[
 	One bolt's ring on the screen (file 01, section 5.2): 8 segments round a
-	bolt head that turns with them. It only draws. WorkMode says what it shows
+	bolt head that turns with them. It only draws. Targets says what it shows
 	and hears its button.
 ]]
+local Module = {}
+Module.__index = Module
 
 const EMPTY = Color3.fromRGB(98, 104, 116)
-const PARTLY = Color3.fromRGB(255, 205, 64)
-const TIGHT = Color3.fromRGB(94, 214, 112)
-const DISC = Color3.fromRGB(22, 26, 34)
 const HEAD = Color3.fromRGB(196, 201, 210)
 const WORDS = Color3.fromRGB(28, 32, 40)
 const LINE = Color3.fromRGB(240, 244, 250)
@@ -29,15 +29,12 @@ const THICKNESS = 0.12
 const HEAD_SIZE = 0.44
 -- The gap between two segments, in degrees.
 const GAP = 9
-const SEGMENT = 360 / Bolting.STEPS
+const SEGMENT = 360 / Bolting.StepsPerBolt
 -- A hexagon's side, for a hexagon that is 1 wide between two flat sides.
 const HEX_SIDE = 1 / math.sqrt(3)
 
 const KICK = TweenInfo.new(0.09, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, 0, true)
 const GROW = TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
-
-local Module = {}
-Module.__index = Module
 
 export type BoltRing = typeof(setmetatable(
 	{} :: {
@@ -84,7 +81,7 @@ end
 
 function Module.new(rings: GuiObject, lines: GuiObject): BoltRing
 	local segments: { Path2D } = {}
-	for segment = 1, Bolting.STEPS do
+	for segment = 1, Bolting.StepsPerBolt do
 		local path = create("Path2D")({ Name = `Segment{segment}`, Color3 = EMPTY }) :: Path2D
 		drawArc(path, segmentStart(segment), segmentStart(segment) + SEGMENT - GAP)
 		segments[segment] = path
@@ -121,7 +118,7 @@ function Module.new(rings: GuiObject, lines: GuiObject): BoltRing
 		Position = UDim2.fromScale(0.5, 0.5),
 		Size = UDim2.fromScale(0.3, 0.3),
 		BackgroundTransparency = 1,
-		Font = Enum.Font.GothamBold,
+		Font = Palette.Bold,
 		Text = "",
 		TextColor3 = WORDS,
 		TextScaled = true,
@@ -133,7 +130,7 @@ function Module.new(rings: GuiObject, lines: GuiObject): BoltRing
 		Position = UDim2.fromScale(0.5, 1.02),
 		Size = UDim2.new(2, 0, 0, 18),
 		BackgroundTransparency = 1,
-		Font = Enum.Font.GothamBold,
+		Font = Palette.Bold,
 		TextSize = 14,
 		TextStrokeTransparency = 0.4,
 		Text = "",
@@ -174,8 +171,8 @@ function Module.new(rings: GuiObject, lines: GuiObject): BoltRing
 		Name = "Ring",
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		AutoButtonColor = false,
-		BackgroundColor3 = DISC,
-		BackgroundTransparency = 0.25,
+		BackgroundColor3 = Palette.Panel,
+		BackgroundTransparency = Screen.seeThrough(0.25),
 		Text = "",
 		Parent = rings,
 		parts,
@@ -257,15 +254,15 @@ function Module.Show(self: BoltRing, level: number, headLevel: number)
 	self.Level = level
 	local done = math.floor(level + 1e-6)
 	local part = level - done
-	local color = if done >= Bolting.STEPS then TIGHT else PARTLY
+	local colour = if done >= Bolting.StepsPerBolt then Palette.Green else Palette.Yellow
 	for segment, path in self.Segments do
-		path.Color3 = if segment <= done then color else EMPTY
+		path.Color3 = if segment <= done then colour else EMPTY
 	end
-	local isGrowing = part > 0.02 and done < Bolting.STEPS
+	local isGrowing = part > 0.02 and done < Bolting.StepsPerBolt
 	self.Growing.Visible = isGrowing
 	if isGrowing then
 		local start = segmentStart(done + 1)
-		self.Growing.Color3 = PARTLY
+		self.Growing.Color3 = Palette.Yellow
 		drawArc(self.Growing, start, start + (SEGMENT - GAP) * part)
 	end
 	self.Head.Rotation = headLevel * SEGMENT
@@ -302,13 +299,13 @@ end
 --[[
 	Shows whose hands are on the bolt, in their colour, or nobody's.
 ]]
-function Module.ShowOwner(self: BoltRing, name: string?, color: Color3?)
-	local isOwned = name ~= nil and color ~= nil
+function Module.ShowOwner(self: BoltRing, name: string?, colour: Color3?)
+	local isOwned = name ~= nil and colour ~= nil
 	self.Outline.Enabled = isOwned
 	self.Owner.Text = name or ""
-	if color then
-		self.Outline.Color = color
-		self.Owner.TextColor3 = color
+	if colour then
+		self.Outline.Color = colour
+		self.Owner.TextColor3 = colour
 	end
 end
 

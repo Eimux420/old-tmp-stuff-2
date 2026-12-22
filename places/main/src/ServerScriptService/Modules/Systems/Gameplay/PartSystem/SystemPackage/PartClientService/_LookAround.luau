@@ -2,13 +2,14 @@
 
 const UserInputService = game:GetService("UserInputService")
 
-const Inputs = require("./Inputs")
-const WorkCamera = require("./WorkCamera")
+const Inputs = require("./_Inputs")
+const WorkCamera = require("./_WorkCamera")
 
 --[[
 	What moves the close camera: one finger or the mouse on empty space turns
 	it, two fingers zoom it, and so do the keys and the gamepad's stick.
 ]]
+local Module = {}
 
 -- A drag across the whole screen turns the camera this far, in radians.
 const DRAG_TURN = 2.6
@@ -16,11 +17,9 @@ const DRAG_TURN = 2.6
 const KEY_TURN = 1.8
 const KEY_ZOOM = 1.6
 
-local Module = {}
-
 local camera: WorkCamera.WorkCamera? = nil
 -- Where each finger on empty space is, and the mouse while it drags.
-const fingers: { [InputObject]: Vector3 } = {}
+const fingers: { [InputObject]: Vector3? } = {}
 local mouse: Vector3? = nil
 
 -- What is under the hand moves with it, so the camera goes the other way.
@@ -66,11 +65,19 @@ local function isMouse(input: InputObject): boolean
 		or input.UserInputType == Enum.UserInputType.MouseButton2
 end
 
+local function forgetDrags()
+	table.clear(fingers)
+	mouse = nil
+end
+
 --[[
 	Hears drags that begin on this, which fills the screen under the rings.
 ]]
-function Module.setUp(empty: GuiObject)
+function Module:SetUp(empty: GuiObject)
 	empty.InputBegan:Connect(function(input: InputObject)
+		if not Inputs.isPress(input) then
+			return
+		end
 		if input.UserInputType == Enum.UserInputType.Touch then
 			fingers[input] = input.Position
 		elseif isMouse(input) then
@@ -84,28 +91,30 @@ function Module.setUp(empty: GuiObject)
 			mouse = nil
 		end
 	end)
+	-- Another window hears where the hand lets go.
+	UserInputService.WindowFocusReleased:Connect(forgetDrags)
 end
 
 --[[
 	Sets the camera to move, or none.
 ]]
-function Module.use(newCamera: WorkCamera.WorkCamera?)
+function Module:Use(newCamera: WorkCamera.WorkCamera?)
 	camera = newCamera
-	table.clear(fingers)
-	mouse = nil
+	forgetDrags()
 end
 
 -- The keys and the stick, which move the camera for as long as they are held.
-function Module.step(dt: number)
+function Module:Step(dt: number)
 	local current = camera
 	if current == nil then
 		return
 	end
-	local orbit = Inputs.Orbit:GetState()
+	local actions = Inputs:Actions()
+	local orbit = actions.Orbit:GetState()
 	if typeof(orbit) == "Vector2" and orbit.Magnitude > 0.05 then
 		current:Turn(orbit.X * KEY_TURN * dt, orbit.Y * KEY_TURN * dt)
 	end
-	local zoom = Inputs.Zoom:GetState()
+	local zoom = actions.Zoom:GetState()
 	if typeof(zoom) == "number" and zoom ~= 0 then
 		current:Zoom(KEY_ZOOM ^ (-zoom * dt))
 	end

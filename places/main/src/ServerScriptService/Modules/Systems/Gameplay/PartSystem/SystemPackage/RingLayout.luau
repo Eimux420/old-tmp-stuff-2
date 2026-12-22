@@ -14,6 +14,8 @@ const ROUNDS = 24
 const PUSH = 0.6
 -- Two rings this close count as on the same spot.
 const SAME = 0.01
+-- An overlap of less than half a pixel shows on no screen.
+const HAIR = 0.5
 
 local Module = {}
 
@@ -30,8 +32,9 @@ function Module.spread(
 	places: { Vector2 }
 )
 	table.clear(places)
+	-- The edges come first: they can push rings together that were apart.
 	for index, bolt in bolts do
-		places[index] = bolt
+		places[index] = bolt:Max(low):Min(high)
 	end
 	local pushes = table.create(#bolts, Vector2.zero)
 	for _ = 1, ROUNDS do
@@ -40,7 +43,7 @@ function Module.spread(
 			for two = one + 1, #places do
 				local apart = places[two] - places[one]
 				local distance = apart.Magnitude
-				if distance < gap then
+				if gap - distance > HAIR then
 					isClear = false
 					local way = if distance > SAME
 						then apart / distance

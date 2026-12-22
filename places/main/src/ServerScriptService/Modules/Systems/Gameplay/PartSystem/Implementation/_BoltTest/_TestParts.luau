@@ -1,6 +1,6 @@
 --!strict
 
-const Shapes = require("./Shapes")
+const Shapes = require("./_Shapes")
 
 --[[
 	Stand-ins for loose parts, built like the model maker's: the same sizes,

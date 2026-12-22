@@ -2,9 +2,9 @@
 
 const PartServerService = require("../SystemPackage/PartServerService")
 const PartSharedService = require("../SystemPackage/PartSharedService")
-const Shapes = require("@self/Shapes")
-const TestCar = require("@self/TestCar")
-const TestParts = require("@self/TestParts")
+const Shapes = require("@self/_Shapes")
+const TestCar = require("@self/_TestCar")
+const TestParts = require("@self/_TestParts")
 
 --[[
 	The Phase 0 bolt test (docs/specs/bolt-test.md): a car on blocks without
@@ -99,7 +99,7 @@ local function addLoose(uid: string, partType: string, model: Model, x: number, 
 	local at = BENCH + Vector3.new(x, BENCH_TOP + height, 0)
 	model:PivotTo(CFrame.new(at) * CFrame.Angles(0, 0, math.pi / 2))
 	PartServerService:AddPart(
-		{ u = uid, t = partType, at = PartSharedService.IN_WORLD, c = 100 },
+		{ u = uid, t = partType, at = PartSharedService.InWorld, c = 100 },
 		model
 	)
 end

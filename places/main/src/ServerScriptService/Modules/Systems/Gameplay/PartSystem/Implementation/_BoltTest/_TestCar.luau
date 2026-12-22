@@ -1,7 +1,7 @@
 --!strict
 
-const Shapes = require("./Shapes")
-const TestParts = require("./TestParts")
+const Shapes = require("./_Shapes")
+const TestParts = require("./_TestParts")
 
 --[[
 	A stand-in for the Kettu, on wooden blocks and without its front wheels.

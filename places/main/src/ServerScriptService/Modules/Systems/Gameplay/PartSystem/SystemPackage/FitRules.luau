@@ -27,17 +27,17 @@ function Module.check(partType: string, slotId: string, isFilled: IsFilled): (An
 	local part = Parts.Types[partType]
 	local slot = Parts.Slots[slotId]
 	if part == nil or slot == nil or not table.find(part.Slots, slotId) then
-		return "Wrong"
+		return "Wrong", nil
 	end
 	if isFilled(slotId) then
-		return "Taken"
+		return "Taken", nil
 	end
 	for _, first in slot.FitFirst do
 		if not isFilled(first) then
 			return "Blocked", first
 		end
 	end
-	return "Fits"
+	return "Fits", nil
 end
 
 --[[

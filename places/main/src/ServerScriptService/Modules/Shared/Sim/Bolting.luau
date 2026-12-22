@@ -48,7 +48,7 @@ const MOST_JOBS = 2
 
 local Module = {}
 
-Module.STEPS = STEPS
+Module.StepsPerBolt = STEPS
 
 -- The bolts of a part that was just put in place.
 function Module.loose(count: number): string
@@ -106,6 +106,11 @@ function Module.begin(step: number, sign: number, boltSeconds: number, startsAt:
 		StepSeconds = boltSeconds / STEPS,
 		Steps = steps,
 	}
+end
+
+-- The step the bolt is at once the turn is over.
+function Module.endStep(turn: Turn): number
+	return turn.From + turn.Sign * turn.Steps
 end
 
 -- How many steps a turn has done, with the part of the step it is in.
@@ -167,7 +172,7 @@ function Module.push(
 		Module.stopAfter(last.Turn, Module.letGo(last.Turn, now), now)
 		startsAt = math.max(now, Module.endsAt(last.Turn))
 		if last.Uid == uid and last.Bolt == bolt then
-			from = last.Turn.From + last.Turn.Sign * last.Turn.Steps
+			from = Module.endStep(last.Turn)
 		end
 	end
 	local turn = Module.begin(from, sign, boltSeconds, startsAt)

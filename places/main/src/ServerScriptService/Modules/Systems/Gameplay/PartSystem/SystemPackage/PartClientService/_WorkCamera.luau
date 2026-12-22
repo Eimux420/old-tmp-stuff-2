@@ -1,11 +1,13 @@
 --!strict
 
-const Screen = require("./Screen")
+const Screen = require("./_Screen")
 
 --[[
 	The close camera of Work mode. It looks at one point and moves around it on
 	a ball, always from the side the bolts face.
 ]]
+local Module = {}
+Module.__index = Module
 
 -- A narrow view shows a small thing large without bending its edges.
 const FIELD_OF_VIEW = 45
@@ -20,14 +22,10 @@ const NEAREST, FARTHEST = 2, 9
 -- How quickly the camera follows the controls, per second.
 const FOLLOW = 14
 
-local Module = {}
-Module.__index = Module
-
 export type WorkCamera = typeof(setmetatable(
 	{} :: {
 		Target: Vector3,
 		Ahead: CFrame, -- looks out of the bolts, level with the ground
-		Lower: number,
 		-- Where the camera is, and where the controls want it.
 		Sideways: number,
 		Up: number,
@@ -46,10 +44,9 @@ export type WorkCamera = typeof(setmetatable(
 
 --[[
 	Takes over the camera. target is the point to look at, out the way the
-	bolts face, and distance how far away to start. lower is how far under the
-	middle of the screen the target is, in pixels at a scale of 1.
+	bolts face, and distance how far away to start.
 ]]
-function Module.open(target: Vector3, out: Vector3, distance: number, lower: number): WorkCamera
+function Module.new(target: Vector3, out: Vector3, distance: number): WorkCamera
 	local camera = workspace.CurrentCamera
 	local level = Vector3.new(out.X, 0, out.Z)
 	-- Bolts that look straight up have no side of their own, so the camera
@@ -67,7 +64,6 @@ function Module.open(target: Vector3, out: Vector3, distance: number, lower: num
 	return setmetatable({
 		Target = target,
 		Ahead = CFrame.lookAlong(target, level),
-		Lower = lower,
 		Sideways = FIRST_SIDEWAYS,
 		Up = FIRST_UP,
 		Distance = start,
@@ -91,7 +87,11 @@ function Module.Zoom(self: WorkCamera, factor: number)
 	self.WantDistance = math.clamp(self.WantDistance * factor, NEAREST, FARTHEST)
 end
 
-function Module.Step(self: WorkCamera, dt: number)
+--[[
+	Moves the camera on. lower is how far under the middle of the screen the
+	target shows, in pixels.
+]]
+function Module.Step(self: WorkCamera, dt: number, lower: number)
 	local camera = workspace.CurrentCamera
 	local follow = 1 - math.exp(-FOLLOW * dt)
 	self.Sideways += (self.WantSideways - self.Sideways) * follow
@@ -102,7 +102,7 @@ function Module.Step(self: WorkCamera, dt: number)
 	-- What a pixel is at the target. A camera that goes up sees it lower.
 	local pixel = 2 * math.tan(math.rad(FIELD_OF_VIEW / 2)) * self.Distance / camera.ViewportSize.Y
 	local place = CFrame.lookAt(turned * Vector3.new(0, 0, -self.Distance), self.Target)
-		* CFrame.new(0, self.Lower * Screen.scale() * pixel, 0)
+		* CFrame.new(0, lower * pixel, 0)
 	local opened = if Screen.isCalm()
 		then 1
 		else math.clamp((os.clock() - self.OpenedAt) / OPEN_TIME, 0, 1)

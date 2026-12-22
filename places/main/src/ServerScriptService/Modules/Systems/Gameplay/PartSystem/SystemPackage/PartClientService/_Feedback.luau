@@ -2,10 +2,13 @@
 
 const SoundService = game:GetService("SoundService")
 
+const HudState = require("./_HudState")
+
 --[[
 	What the player hears and feels: a click for every bolt step, and a light
 	buzz with it on phones and gamepads.
 ]]
+local Module = {}
 
 type SoundId = "Click" | "Tight" | "Done" | "Fitted" | "Denied" | "PickUp" | "Drop"
 
@@ -47,10 +50,9 @@ const SOUNDS: { [SoundId]: { Clip } } = {
 	},
 }
 
-local Module = {}
-
-const players: { [string]: { AudioPlayer } } = {}
-const turns: { [string]: number } = {}
+const players: { [string]: { AudioPlayer }? } = {}
+-- Which clip of a sound played last.
+const lastClips: { [string]: number? } = {}
 local buzz: HapticEffect? = nil
 local thump: HapticEffect? = nil
 
@@ -68,7 +70,7 @@ end
 --[[
 	Makes the sounds ready, so the first click is not late.
 ]]
-function Module.setUp()
+function Module:SetUp()
 	local folder = Instance.new("Folder")
 	folder.Name = "PartSounds"
 	local output = Instance.new("AudioDeviceOutput")
@@ -96,9 +98,13 @@ function Module.setUp()
 end
 
 local function play(id: SoundId, pitch: number)
-	local index = (turns[id] or 0) % #SOUNDS[id] + 1
-	turns[id] = index
-	local clip, player = SOUNDS[id][index], players[id][index]
+	local clips, ready = SOUNDS[id], players[id]
+	if ready == nil then
+		return
+	end
+	local index = (lastClips[id] or 0) % #clips + 1
+	lastClips[id] = index
+	local clip, player = clips[index], ready[index]
 	player.PlaybackSpeed = clip.Speed * pitch
 	player.TimePosition = clip.From
 	player:Play()
@@ -107,15 +113,15 @@ end
 --[[
 	One bolt step. The click gets higher as the bolt gets tighter.
 ]]
-function Module.click(step: number)
+function Module:Click(step: number)
 	play("Click", 0.86 + step * 0.045 + math.random() * 0.03)
 	if buzz then
 		buzz:Play()
 	end
 end
 
--- A bolt that is tight.
-function Module.tight()
+-- A bolt that is tight, on top of its last click.
+function Module:Tight()
 	play("Tight", 1)
 	if thump then
 		thump:Play()
@@ -123,26 +129,34 @@ function Module.tight()
 end
 
 -- A part whose bolts are all tight.
-function Module.done()
+function Module:Done()
 	play("Done", 1)
 end
 
-function Module.fitted()
+function Module:Fitted()
 	play("Fitted", 1)
 	if thump then
 		thump:Play()
 	end
 end
 
-function Module.denied()
+function Module:Denied()
 	play("Denied", 1)
 end
 
-function Module.pickUp()
+--[[
+	Answers a press that does nothing: the player hears that, and reads why.
+]]
+function Module:Refuse(why: string)
+	HudState:Say(why)
+	self:Denied()
+end
+
+function Module:PickUp()
 	play("PickUp", 1)
 end
 
-function Module.drop()
+function Module:Drop()
 	play("Drop", 1)
 end
 

@@ -4,12 +4,13 @@ const CollectionService = game:GetService("CollectionService")
 const TweenService = game:GetService("TweenService")
 
 const PartSharedService = require("../PartSharedService")
-const Screen = require("./Screen")
+const Screen = require("./_Screen")
 
 --[[
 	The see-through copy of a carried part that shows where it goes on the car.
 	There is one at a time.
 ]]
+local Module = {}
 
 const PULSE = TweenInfo.new(
 	0.7,
@@ -22,25 +23,28 @@ const PULSE = TweenInfo.new(
 -- this see-through while the ghost is there.
 const CARRIED_FADE = 0.6
 
-local Module = {}
+type Shown = {
+	Key: string,
+	Copy: Model,
+	Pulse: Tween?,
+	Carried: Model,
+}
 
-local shown: Model? = nil
-local shownKey = ""
-local carried: Model? = nil
+local shown: Shown? = nil
 
 local function fadeCarried(model: Model, fade: number)
-	for _, part in model:GetDescendants() do
-		if part:IsA("BasePart") then
-			part.LocalTransparencyModifier = fade
+	for _, piece in model:GetDescendants() do
+		if piece:IsA("BasePart") then
+			piece.LocalTransparencyModifier = fade
 		end
 	end
 end
 
 -- A copy of the part that nothing can touch and the game does not take for a
 -- real one.
-local function makeCopy(model: Model, color: Color3): Model
+local function newCopy(model: Model, colour: Color3): Model
 	local copy = model:Clone()
-	CollectionService:RemoveTag(copy, PartSharedService.ITEM_TAG)
+	CollectionService:RemoveTag(copy, PartSharedService.CarPartTag)
 	copy.Name = "Ghost"
 	for _, thing in copy:GetDescendants() do
 		if thing:IsA("BasePart") then
@@ -49,57 +53,65 @@ local function makeCopy(model: Model, color: Color3): Model
 			thing.CanQuery = false
 			thing.CanTouch = false
 			thing.CastShadow = false
-			thing.Color = color
+			thing.Color = colour
 			thing.Material = Enum.Material.SmoothPlastic
 			thing.Transparency = 0.72
 		elseif thing:IsA("JointInstance") or thing:IsA("WeldConstraint") then
 			thing:Destroy()
 		end
 	end
-	local outline = Instance.new("Highlight")
-	outline.FillColor = color
-	outline.OutlineColor = color
-	outline.FillTransparency = 0.55
-	outline.DepthMode = Enum.HighlightDepthMode.Occluded
-	outline.Parent = copy
-	if not Screen.isCalm() then
-		TweenService:Create(outline, PULSE, { FillTransparency = 0.85 }):Play()
-	end
 	return copy
 end
 
-function Module.hide()
-	if shown then
-		shown:Destroy()
-		shown = nil
+local function newOutline(copy: Model, colour: Color3): Highlight
+	local outline = Instance.new("Highlight")
+	outline.FillColor = colour
+	outline.OutlineColor = colour
+	outline.FillTransparency = 0.55
+	outline.DepthMode = Enum.HighlightDepthMode.Occluded
+	outline.Parent = copy
+	return outline
+end
+
+function Module:Hide()
+	local current = shown
+	if current == nil then
+		return
 	end
-	if carried then
-		fadeCarried(carried, 0)
-		carried = nil
+	shown = nil
+	-- A tween without an end keeps what it moves alive.
+	if current.Pulse then
+		current.Pulse:Cancel()
 	end
-	shownKey = ""
+	current.Copy:Destroy()
+	fadeCarried(current.Carried, 0)
 end
 
 --[[
 	Shows a part's ghost on a slot in a colour. key names what is shown, so
 	the same ghost is not built again while it stays.
 ]]
-function Module.show(key: string, model: Model, slot: Attachment, color: Color3)
-	if key == shownKey then
+function Module:Show(key: string, model: Model, slot: Attachment, colour: Color3)
+	if shown and shown.Key == key then
 		return
 	end
-	Module.hide()
+	self:Hide()
 	local root = model.PrimaryPart
 	local mount = if root then root:FindFirstChild("Mount") else nil
 	if mount == nil or not mount:IsA("Attachment") then
 		return
 	end
-	local copy = makeCopy(model, color)
+	local copy = newCopy(model, colour)
+	local outline = newOutline(copy, colour)
 	copy:PivotTo(slot.WorldCFrame * mount.CFrame:Inverse())
 	copy.Parent = workspace
-	shown = copy
-	shownKey = key
-	carried = model
+	local pulse: Tween? = nil
+	if not Screen.isCalm() then
+		local new = TweenService:Create(outline, PULSE, { FillTransparency = 0.85 })
+		new:Play()
+		pulse = new
+	end
+	shown = { Key = key, Copy = copy, Pulse = pulse, Carried = model }
 	fadeCarried(model, CARRIED_FADE)
 end
 

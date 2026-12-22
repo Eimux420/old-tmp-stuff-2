@@ -69,6 +69,11 @@ describe("RingLayout", function()
 			Case = "two bolts in a corner of the screen",
 			Bolts = { Vector2.new(152, 152), Vector2.new(160, 155) },
 		},
+		{
+			-- Far enough from each other, until the edge pushes them into a row.
+			Case = "three bolts over the top edge",
+			Bolts = { Vector2.new(433, 84), Vector2.new(365, 84), Vector2.new(400, 147) },
+		},
 	})("gives $Case rings that a finger can hit one by one", function(row)
 		local places = spread(row.Bolts)
 

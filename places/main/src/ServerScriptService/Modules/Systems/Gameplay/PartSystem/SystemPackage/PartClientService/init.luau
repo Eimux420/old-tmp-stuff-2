@@ -1,84 +1,62 @@
 --!strict
 
 const Players = game:GetService("Players")
-const UserInputService = game:GetService("UserInputService")
 
 const Bolting = require("@game/ServerScriptService/Modules/Shared/Sim/Bolting")
+const exhaustiveMatch = require("@game/ServerScriptService/Modules/Utilities/exhaustiveMatch")
 const NetClientService = require(
 	"@game/ServerScriptService/Modules/Systems/Core/NetSystem/SystemPackage/NetClientService"
 )
-const Parts = require("@game/ServerScriptService/Modules/Shared/Data/Parts")
 const SchedulerSharedService = require(
 	"@game/ServerScriptService/Modules/Systems/Core/SchedulerSystem/SystemPackage/SchedulerSharedService"
 )
 
-const Body = require("@self/Body")
-const Feedback = require("@self/Feedback")
-const FitRules = require("./FitRules")
-const Ghost = require("@self/Ghost")
-const Hud = require("@self/Hud")
-const Inputs = require("@self/Inputs")
-const Markers = require("@self/Markers")
+const ClearView = require("@self/_ClearView")
+const Feedback = require("@self/_Feedback")
+const Ghost = require("@self/_Ghost")
+const Hud = require("@self/_Hud")
+const HudState = require("@self/_HudState")
+const Inputs = require("@self/_Inputs")
+const Markers = require("@self/_Markers")
+const Offers = require("@self/_Offers")
+const Palette = require("@self/_Palette")
 const PartConfig = require("./PartConfig")
 const PartSharedService = require("./PartSharedService")
-const PartWorld = require("@self/PartWorld")
-const Screen = require("@self/Screen")
-const Turning = require("@self/Turning")
-const WalkView = require("@self/WalkView")
-const WorkMode = require("@self/WorkMode")
-
--- Times a second the client looks at what is in reach.
-const LOOK_HZ = 10
--- How much looking a quarter turn away from a thing counts against it, in
--- studs. At 10, the nearer of two parts side by side won while the player
--- looked straight at the other one.
-const LOOK_WEIGHT = 30
--- How near a slot must be to say that a part does not go there.
-const WRONG_REACH = 4
--- Seconds between two asks of the same kind, so a double tap is one ask.
-const ASK_GAP = 0.3
-
-const GREEN = Color3.fromRGB(94, 214, 112)
-const ORANGE = Color3.fromRGB(255, 160, 56)
-const RED = Color3.fromRGB(240, 84, 76)
-const BLUE = Color3.fromRGB(86, 156, 255)
-
---[[
-	Something the player can do right here, with its marker.
-]]
-type Offer = {
-	Key: string,
-	Place: Attachment | BasePart,
-	At: Vector3,
-	Text: string,
-	Color: Color3,
-	-- False for a spot that only says why the part does not go there.
-	IsPossible: boolean,
-	Act: () -> (),
-}
+const PartWorld = require("@self/_PartWorld")
+const TightenAll = require("@self/_TightenAll")
+const Turning = require("@self/_Turning")
+const WalkView = require("@self/_WalkView")
+const WorkMode = require("@self/_WorkMode")
 
 --[[
 	The player's side of parts: it finds what is in reach, shows it, and asks
 	the server. What it shows comes from the server's attributes, so it is
 	never ahead of the server except in Work mode's turning bolts.
 ]]
-local Module = {}
+local Module = setmetatable({}, PartSharedService)
+
+-- Times a second the client looks at what is in reach.
+const LOOK_HZ = 10
+-- Seconds between two asks, so a double tap is one ask.
+const ASK_GAP = 0.3
 
 const localPlayer = Players.LocalPlayer
 
-local offer: Offer? = nil
+-- What the key does right here.
+local offer: Offers.Offer? = nil
 local carriedUid: string? = nil
 local lastAsk = 0
--- The part this player just fitted, while it may be taken back.
-local undoUid: string? = nil
-local undoUntil = 0
 -- Hears the server's answer to the last ask to fit a part.
 local fitAnswer: RBXScriptConnection? = nil
--- The part Work mode showed last, and its bolt score.
-local shownUid = ""
-local scoreShown = 0
+-- The part this player fitted last, and until when they may take it back.
+local undoUid: string? = nil
+local undoUntil = 0
+-- The part that Undo would take back right now, and the one Work mode is on.
+local undoPart: PartWorld.CarPart? = nil
+local workPart: PartWorld.CarPart? = nil
 
-local function rootOfPlayer(): BasePart?
+-- A living player's root part.
+local function bodyOfPlayer(): BasePart?
 	local character = localPlayer.Character
 	local humanoid = if character then character:FindFirstChildOfClass("Humanoid") else nil
 	if humanoid == nil or humanoid.Health <= 0 then
@@ -87,433 +65,352 @@ local function rootOfPlayer(): BasePart?
 	return humanoid.RootPart
 end
 
+local function isInReach(carPart: PartWorld.CarPart, from: Vector3): boolean
+	return (carPart.Root.Position - from).Magnitude <= PartConfig.Reach
+end
+
+local function canAsk(): boolean
+	return os.clock() - lastAsk >= ASK_GAP
+end
+
 -- Sends a request, unless the last one just left.
 local function ask(name: string, ...: any)
-	local now = os.clock()
-	if now - lastAsk >= ASK_GAP then
-		lastAsk = now
+	if canAsk() then
+		lastAsk = os.clock()
 		NetClientService:Fire(name, ...)
 	end
 end
 
-local function findCarried(items: { PartWorld.Item }): PartWorld.Item?
-	local hands = PartSharedService:AtHands(localPlayer.UserId)
-	for _, item in items do
-		if item.At == hands then
-			return item
-		end
+local function setMode(mode: HudState.Mode)
+	if HudState.Mode() ~= mode then
+		HudState.Mode(mode)
+		Inputs:SetMode(mode)
 	end
-	return nil
 end
 
--- How far something is, as if things the player does not look at were
--- farther away.
-local function weigh(at: Vector3, from: Vector3): number
-	local view = workspace.CurrentCamera.CFrame
-	local way, look = at - view.Position, view.LookVector
-	if WalkView.isBehind() then
-		-- From behind, the player looks along the ground.
-		way = (at - from) * Vector3.new(1, 0, 1)
-		look *= Vector3.new(1, 0, 1)
-	end
-	local distance = (at - from).Magnitude
-	if way.Magnitude < 0.1 or look.Magnitude < 0.1 then
-		return distance
-	end
-	return distance + (1 - way.Unit:Dot(look.Unit)) * LOOK_WEIGHT
+local function stopOffering()
+	offer = nil
+	Markers:Show({})
+	Ghost:Hide()
 end
 
-local function setMode(mode: Hud.Mode)
-	if Hud.Mode() == mode then
+local function openWork(carPart: PartWorld.CarPart)
+	local body = bodyOfPlayer()
+	local carUid, slotId = carPart.CarUid, carPart.SlotId
+	if body == nil or carUid == nil or slotId == nil then
 		return
 	end
-	Hud.Mode(mode)
-	if mode == "Working" then
-		Inputs.use(Inputs.WorkMode)
-	elseif mode == "Carrying" then
-		Inputs.use(Inputs.Carrying)
-	else
-		Inputs.use(Inputs.OnFoot)
-	end
-end
-
-local function openWork(item: PartWorld.Item)
-	local carUid, slotId = item.CarUid, item.SlotId
-	if carUid == nil or slotId == nil then
-		return
-	end
-	-- The slots of one corner of the car, such as the wheel and what it sits
-	-- on, are one spot to work on.
-	local spot = { slotId }
-	local side = string.match(slotId, "_([fr][lr])$")
-	if side then
-		for _, slot in Parts.SlotList do
-			if slot.Id ~= slotId and string.match(slot.Id, `_{side}$`) then
-				table.insert(spot, slot.Id)
-			end
-		end
-	end
-	local isOpen = WorkMode.open(carUid, spot, function()
-		Body.letGo()
+	local carParts = PartWorld.carParts(body.Position)
+	local cars = PartWorld.cars(carParts, body.Position)
+	local spot = { CarUid = carUid, SlotIds = PartSharedService:AreaOf(slotId) }
+	local isOpen = WorkMode:Open(spot, carParts, cars, function()
+		workPart = nil
+		ClearView:LetGo()
 		setMode("OnFoot")
 	end)
 	if isOpen then
-		Markers.show({})
-		Ghost.hide()
-		offer = nil
+		stopOffering()
 		-- A tight part can only be loosened.
-		Hud.IsLoosening(Bolting.score(item.Bolts) == 1)
-		Body.hold()
+		HudState.Way(if Bolting.score(carPart.Bolts) == 1 then "Loosen" else "Tighten")
+		ClearView:Hold()
 		setMode("Working")
 	end
 end
 
 -- Asks to fit the part, and opens Work mode on it once the server has.
-local function fit(item: PartWorld.Item, slotId: string)
-	if os.clock() - lastAsk < ASK_GAP then
+local function fit(carPart: PartWorld.CarPart, slotId: string)
+	if not canAsk() then
 		return
 	end
 	if fitAnswer then
 		fitAnswer:Disconnect()
 	end
-	fitAnswer = item.Model:GetAttributeChangedSignal("At"):Once(function()
-		for _, now in PartWorld.items() do
-			if now.Uid == item.Uid and now.SlotId == slotId then
-				undoUid = now.Uid
-				undoUntil = os.clock() + PartConfig.UNDO_TIME
-				Feedback.fitted()
-				openWork(now)
-			end
+	fitAnswer = carPart.Model:GetAttributeChangedSignal("At"):Once(function()
+		local fitted = PartWorld.find(PartWorld.carParts(carPart.Root.Position), carPart.Uid)
+		if fitted and fitted.SlotId == slotId then
+			undoUid = fitted.Uid
+			undoUntil = os.clock() + PartConfig.UndoTime
+			Feedback:Fitted()
+			openWork(fitted)
 		end
 	end)
-	ask("FitPart", item.Uid, slotId)
+	ask("FitPart", carPart.Uid, slotId)
 end
 
-local function offersOnFoot(
-	items: { PartWorld.Item },
-	cars: { PartWorld.Car },
-	from: Vector3
-): { Offer }
-	local offers: { Offer } = {}
-	for _, item in items do
-		local at = item.Root.Position
-		if (at - from).Magnitude > PartConfig.OFFER_REACH then
-			continue
-		end
-		if item.At == PartSharedService.IN_WORLD then
-			table.insert(offers, {
-				Key = item.Uid,
-				Place = item.Root,
-				At = at,
-				Text = `Pick up {string.lower(PartSharedService:PartName(item.Type))}`,
-				Color = BLUE,
-				IsPossible = true,
-				Act = function()
-					ask("PickUp", item.Uid)
-				end,
-			})
-		elseif item.CarUid and item.SlotId then
-			local slotId = item.SlotId
-			for _, car in cars do
-				if car.Uid == item.CarUid and #FitRules.sitsOn(slotId, car.IsFilled) == 0 then
-					table.insert(offers, {
-						Key = item.Uid,
-						Place = item.Root,
-						At = at,
-						Text = `Work on {string.lower(PartSharedService:SlotName(slotId))}`,
-						Color = BLUE,
-						IsPossible = true,
-						Act = function()
-							openWork(item)
-						end,
-					})
-				end
-			end
-		end
-	end
-	return offers
-end
-
--- What a slot offers to the part in the player's hands.
-local function offerSlot(item: PartWorld.Item, car: PartWorld.Car, point: Attachment): Offer
-	local slotId = point.Name
-	local answer, first = FitRules.check(item.Type, slotId, car.IsFilled)
-	local name = PartSharedService:PartName(item.Type)
-	local new: Offer = {
-		Key = `{car.Uid}:{slotId}:{answer}`,
-		Place = point,
-		At = point.WorldPosition,
-		Text = "",
-		Color = RED,
-		IsPossible = false,
-		Act = Feedback.denied,
-	}
-	if answer == "Fits" then
-		new.Text = `Fit {string.lower(name)}`
-		new.Color = GREEN
-		new.IsPossible = true
-		new.Act = function()
-			fit(item, slotId)
-		end
-	elseif answer == "Blocked" and first then
-		new.Text = `{PartSharedService:SlotName(first)} goes on first`
-		new.Color = ORANGE
-	elseif answer == "Taken" then
-		new.Text = "This spot is taken"
+-- Asks for a part on a car, back in the hands.
+local function takeOff(carPart: PartWorld.CarPart)
+	local body = bodyOfPlayer()
+	if body == nil then
+		return
+	elseif isInReach(carPart, body.Position) then
+		ask("RemovePart", carPart.CarUid, carPart.SlotId)
 	else
-		new.Text = `{name} does not go here`
+		Feedback:Refuse("You are too far away from it")
 	end
-	return new
 end
 
--- The best slot near a carried part, with its ghost.
-local function offersCarrying(
-	item: PartWorld.Item,
-	cars: { PartWorld.Car },
-	from: Vector3
-): { Offer }
-	local best: { Point: Attachment, Car: PartWorld.Car, Weight: number }? = nil
-	local part = Parts.Types[item.Type]
-	for _, car in cars do
-		for _, point in car.Root:GetChildren() do
-			if not point:IsA("Attachment") or part == nil then
-				continue
-			end
-			local isOwn = table.find(part.Slots, point.Name) ~= nil
-			local distance = (point.WorldPosition - from).Magnitude
-			if distance > (if isOwn then PartConfig.GHOST_REACH else WRONG_REACH) then
-				continue
-			end
-			-- A slot the part goes in always comes before one it does not.
-			local weight = weigh(point.WorldPosition, from) + (if isOwn then 0 else 100)
-			if best == nil or weight < best.Weight then
-				best = { Point = point, Car = car, Weight = weight }
-			end
-		end
-	end
-	if best == nil then
-		Ghost.hide()
-		return {}
-	end
-	local new = offerSlot(item, best.Car, best.Point)
-	if new.Color == RED then
-		Ghost.hide()
+local function act(chosen: Offers.Offer)
+	local kind: Offers.Kind = chosen.Kind
+	if kind == "PickUp" then
+		ask("PickUp", chosen.CarPart.Uid)
+	elseif kind == "Work" then
+		openWork(chosen.CarPart)
+	elseif kind == "LiftOff" then
+		takeOff(chosen.CarPart)
+	elseif kind == "Fits" then
+		fit(chosen.CarPart, chosen.SlotId)
+	elseif kind == "Blocked" or kind == "Taken" or kind == "Wrong" then
+		-- Its marker says why already.
+		Feedback:Denied()
 	else
-		Ghost.show(new.Key, item.Model, best.Point, new.Color)
+		exhaustiveMatch(kind)
 	end
-	return { new }
 end
 
 -- Shows the offers, with words on the best one, which the key uses.
-local function showOffers(offers: { Offer }, from: Vector3)
-	local best: Offer? = nil
-	local bestWeight = math.huge
-	for _, new in offers do
-		local weight = weigh(new.At, from)
-		if weight < bestWeight then
-			best = new
-			bestWeight = weight
-		end
-	end
+local function showOffers(offers: { Offers.Offer }, from: Vector3)
+	local best = Offers.best(offers, from)
 	offer = best
-	local hint = if Inputs.isTouch() then "" elseif Inputs.isGamepad() then "X" else "E"
 	local markers: { Markers.Marker } = {}
-	for _, new in offers do
+	for _, each in offers do
 		table.insert(markers, {
-			Key = new.Key,
-			Place = new.Place,
-			Text = new.Text,
-			Hint = if new.IsPossible then hint else "",
-			Color = new.Color,
-			IsNear = new == best,
-			HasCross = new.Color == RED,
-			Tap = new.Act,
+			Key = each.Key,
+			Place = each.Place,
+			Text = each.Text,
+			Look = each.Look,
+			IsNear = each == best,
+			Tap = function()
+				act(each)
+			end,
 		})
 	end
-	Markers.show(markers)
+	Markers:Show(markers)
+end
+
+local function showCarrying(carPart: PartWorld.CarPart, cars: { PartWorld.Car }, from: Vector3)
+	local slotOffer = Offers.carrying(carPart, cars, from)
+	if slotOffer == nil or slotOffer.Look == "Refused" or not slotOffer.Place:IsA("Attachment") then
+		Ghost:Hide()
+	else
+		local colour = Palette.Looks[slotOffer.Look]
+		Ghost:Show(slotOffer.Key, carPart.Model, slotOffer.Place, colour)
+	end
+	showOffers(if slotOffer then { slotOffer } else {}, from)
 end
 
 -- Says what the player learned when a fit has counted (file 01, section 5.4).
-local function showKnowHow(fits: number)
-	if fits == PartConfig.FITS_FOR_SIZES then
-		Hud.say("New: the rings show the bolt sizes.")
-	elseif fits == PartConfig.FITS_FOR_ALL then
-		Hud.say("New: Tighten all works on this part.")
+local function announceKnowHow(fits: number)
+	if fits == PartConfig.FitsForSizes then
+		HudState:Announce("New: the rings show the bolt sizes.")
+	elseif fits == PartConfig.FitsForAll then
+		HudState:Announce("New: Tighten all works on this part.")
 	end
 end
 
 -- The title, bolt score and buttons of Work mode.
-local function updateWork(items: { PartWorld.Item })
-	local open = WorkMode.refresh()
-	local item = open[1]
-	if item == nil or findCarried(items) then
-		WorkMode.close()
+local function showWork(carPart: PartWorld.CarPart)
+	local score = Bolting.score(carPart.Bolts)
+	local fits = PartSharedService:FitsOf(localPlayer, carPart.Type)
+	if workPart and workPart.Uid == carPart.Uid then
+		if score == 1 and HudState.Score() < 1 then
+			Feedback:Done()
+		end
+		if fits > HudState.Fits() then
+			announceKnowHow(fits)
+		end
+	end
+	workPart = carPart
+	HudState.Title(PartSharedService:SlotName(carPart.SlotId or ""))
+	HudState.Score(score)
+	HudState.State(Bolting.state(carPart.Bolts))
+	HudState.CanLiftOff(score == 0)
+	HudState.Fits(fits)
+end
+
+local function updateWork(carParts: { PartWorld.CarPart }, cars: { PartWorld.Car }, from: Vector3)
+	local carPart = WorkMode:Refresh(carParts, cars)[1]
+	if carPart == nil or carriedUid then
+		WorkMode:Close()
+	elseif not isInReach(carPart, from) then
+		WorkMode:Close()
+		HudState:Say("You are too far away now")
+	else
+		showWork(carPart)
+	end
+end
+
+-- The part that Undo would take back. In Work mode it has to be the part that
+-- is open, as the buttons there are about that one.
+local function findUndoPart(carParts: { PartWorld.CarPart }, now: number): PartWorld.CarPart?
+	local carPart = if now < undoUntil then PartWorld.find(carParts, undoUid) else nil
+	if carPart == nil or carPart.SlotId == nil or carriedUid then
+		return nil
+	end
+	return if workPart == nil or workPart.Uid == carPart.Uid then carPart else nil
+end
+
+local function lookFrom(from: Vector3)
+	local carParts = PartWorld.carParts(from)
+	local cars = PartWorld.cars(carParts, from)
+	local carried: PartWorld.CarPart? = nil
+	for _, carPart in carParts do
+		if carPart.At == PartSharedService:AtHands(localPlayer.UserId) then
+			carried = carPart
+		end
+	end
+	if carried and carried.Uid ~= carriedUid then
+		Feedback:PickUp()
+	end
+	carriedUid = if carried then carried.Uid else nil
+
+	if WorkMode:IsOpen() then
+		updateWork(carParts, cars, from)
+	end
+	local now = os.clock()
+	undoPart = findUndoPart(carParts, now)
+	HudState.UndoLeft(if undoPart then math.ceil(undoUntil - now) else 0)
+	if WorkMode:IsOpen() then
 		return
+	elseif carried then
+		HudState.Title(PartSharedService:PartName(carried.Type))
+		setMode("Carrying")
+		showCarrying(carried, cars, from)
+	else
+		setMode("OnFoot")
+		Ghost:Hide()
+		showOffers(Offers.onFoot(carParts, cars, from), from)
 	end
-	local score = Bolting.score(item.Bolts)
-	Hud.Title(PartSharedService:SlotName(item.SlotId or ""))
-	Hud.Score(score)
-	Hud.State(Bolting.state(item.Bolts))
-	Hud.CanLiftOff(score == 0)
-	Hud.UndoLeft(if item.Uid == undoUid then math.max(0, math.ceil(undoUntil - os.clock())) else 0)
-	local fits = PartSharedService:FitsOf(localPlayer, item.Type)
-	if shownUid == item.Uid then
-		if score == 1 and scoreShown < 1 then
-			Feedback.done()
-		end
-		if fits > Hud.Fits() then
-			showKnowHow(fits)
-		end
-	end
-	Hud.Fits(fits)
-	shownUid, scoreShown = item.Uid, score
 end
 
 local function look()
 	debug.profilebegin("PartLook")
-	Hud.Scale(Screen.scale())
-	Hud.IsTouch(Inputs.isTouch())
-	Hud.IsGamepad(Inputs.isGamepad())
-	local items = PartWorld.items()
-	local root = rootOfPlayer()
-	if WorkMode.isOpen() then
-		if root then
-			updateWork(items)
-		else
-			WorkMode.close()
-		end
-	elseif root == nil then
-		Ghost.hide()
-		Markers.show({})
-		offer = nil
+	local body = bodyOfPlayer()
+	if body then
+		lookFrom(body.Position)
 	else
-		local carried = findCarried(items)
-		local from = root.Position
-		local uid = if carried then carried.Uid else nil
-		if uid ~= carriedUid then
-			if uid then
-				Feedback.pickUp()
-			end
-			carriedUid = uid
-		end
-		local cars = PartWorld.cars(items)
-		if carried then
-			Hud.Title(PartSharedService:PartName(carried.Type))
-			setMode("Carrying")
-			showOffers(offersCarrying(carried, cars, from), from)
-		else
-			setMode("OnFoot")
-			Ghost.hide()
-			showOffers(offersOnFoot(items, cars, from), from)
-		end
+		WorkMode:Close()
+		stopOffering()
+		HudState.UndoLeft(0)
 	end
 	debug.profileend()
 end
 
 local function useOffer()
 	if offer then
-		offer.Act()
-	end
-end
-
--- Asks for the open part back in the hands: right after fitting it, or when
--- all its bolts are loose.
-local function takeOff()
-	local item = WorkMode.refresh()[1]
-	if item and item.CarUid and item.SlotId then
-		ask("RemovePart", item.CarUid, item.SlotId)
+		act(offer)
 	end
 end
 
 local function undo()
-	if Hud.UndoLeft() > 0 then
-		takeOff()
+	if undoPart then
+		takeOff(undoPart)
+	else
+		Feedback:Refuse(`Undo works for {PartConfig.UndoTime} seconds after you fit a part`)
 	end
 end
 
+-- During the Undo time a second press on the key that fitted the part would
+-- take it off again.
 local function liftOff()
-	if Hud.CanLiftOff() then
-		takeOff()
+	if workPart == nil then
+		return
+	elseif undoPart then
+		Feedback:Refuse("Use Undo to take it off again")
+	elseif not HudState.CanLiftOff() then
+		Feedback:Refuse("Loosen all its bolts first")
+	else
+		takeOff(workPart)
 	end
 end
 
 local function drop()
 	if carriedUid then
-		Feedback.drop()
+		Feedback:Drop()
 		ask("Drop", false)
 	end
 end
 
 local function pickTool(toolId: string)
-	Hud.Tool(toolId)
-	Turning.useTool(toolId)
+	HudState.Tool(toolId)
+	Turning:UseTool(toolId)
 	NetClientService:Fire("PickUp", toolId)
 end
 
 local function pickNextTool()
 	for index, tool in PartConfig.Tools do
-		if tool.Id == Hud.Tool() then
+		if tool.Id == HudState.Tool() then
 			pickTool(PartConfig.Tools[index % #PartConfig.Tools + 1].Id)
 			return
 		end
 	end
 end
 
+local function leaveWork()
+	WorkMode:Close()
+end
+
 local function switchView()
-	WalkView.setBehind(not WalkView.isBehind())
+	WalkView:SetBehind(not WalkView:IsBehind())
 end
 
 local function connectInputs()
-	Inputs.SwitchView.Pressed:Connect(switchView)
-	Inputs.Use.Pressed:Connect(useOffer)
-	Inputs.Fit.Pressed:Connect(useOffer)
-	Inputs.Drop.Pressed:Connect(drop)
-	Inputs.Leave.Pressed:Connect(WorkMode.close)
-	Inputs.LiftOff.Pressed:Connect(liftOff)
-	Inputs.Undo.Pressed:Connect(undo)
-	Inputs.TightenAll.Pressed:Connect(function()
-		WorkMode.pressAll()
+	local actions = Inputs:Actions()
+	actions.SwitchView.Pressed:Connect(switchView)
+	actions.Use.Pressed:Connect(useOffer)
+	actions.UndoOnFoot.Pressed:Connect(undo)
+	actions.Fit.Pressed:Connect(useOffer)
+	actions.Drop.Pressed:Connect(drop)
+
+	actions.Leave.Pressed:Connect(leaveWork)
+	actions.LiftOff.Pressed:Connect(liftOff)
+	actions.Undo.Pressed:Connect(undo)
+	actions.TightenAll.Pressed:Connect(function()
+		TightenAll:Press()
 	end)
-	Inputs.TightenAll.Released:Connect(function()
-		if WorkMode.letGoAll() then
-			WorkMode.explainAll()
+	actions.TightenAll.Released:Connect(function()
+		if TightenAll:LetGo() then
+			TightenAll:Explain()
 		end
 	end)
-	Inputs.UndoOrAll.Pressed:Connect(function()
-		WorkMode.pressAll()
+	actions.UndoOrAll.Pressed:Connect(function()
+		TightenAll:Press()
 	end)
-	Inputs.UndoOrAll.Released:Connect(function()
-		if WorkMode.letGoAll() then
+	actions.UndoOrAll.Released:Connect(function()
+		if TightenAll:LetGo() then
 			undo()
 		end
 	end)
-	for index, action in Inputs.Tools do
+	for index, action in actions.Tools do
 		action.Pressed:Connect(function()
 			pickTool(PartConfig.Tools[index].Id)
 		end)
 	end
-	Inputs.NextTool.Pressed:Connect(pickNextTool)
+	actions.NextTool.Pressed:Connect(pickNextTool)
+end
+
+local function buildScreen(playerGui: Instance)
+	Hud:Mount(playerGui, {
+		Back = leaveWork,
+		Drop = drop,
+		Undo = undo,
+		LiftOff = liftOff,
+		PickTool = pickTool,
+		PressAll = function(input: InputObject)
+			TightenAll:Press(input)
+		end,
+		SwitchView = switchView,
+	})
+	Markers:SetUp(playerGui)
+	WorkMode:SetUp(playerGui)
 end
 
 function Module:Start()
-	Feedback.setUp()
+	Feedback:SetUp()
 	connectInputs()
 	task.spawn(function()
-		local playerGui = localPlayer:WaitForChild("PlayerGui")
-		Hud.mount(playerGui, {
-			Back = WorkMode.close,
-			Drop = drop,
-			Undo = undo,
-			LiftOff = liftOff,
-			PickTool = pickTool,
-			PressAll = WorkMode.pressAll,
-			SwitchView = switchView,
-		})
-		Markers.setUp(playerGui)
-		WorkMode.setUp(playerGui)
-		WalkView.setBehind(false)
-		Inputs.use(Inputs.OnFoot)
-		UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(look)
+		buildScreen(localPlayer:WaitForChild("PlayerGui"))
+		WalkView:SetBehind(false)
+		Inputs:SetMode("OnFoot")
 		SchedulerSharedService:Every("PartLook", LOOK_HZ, look)
 	end)
 end
