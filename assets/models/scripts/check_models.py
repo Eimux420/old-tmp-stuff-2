@@ -52,6 +52,8 @@ FEET, EYES, BODY_WIDE, BODY_DEEP = 3.0, 1.5, 1.9, 0.5
 # A part in the hands stays this far above the ground, and this many degrees around straight ahead
 # stay free, so that the player sees where to go.
 OVER_GROUND, VIEW_FREE = 0.3, 25
+# Its nearest place is at most this far from the HumanoidRootPart.
+IN_REACH = 2.5
 
 
 # ---------- one file ----------
@@ -345,10 +347,12 @@ def check_hands(held, part):
     low, high = ([side(p[k] for p in points) for k in range(3)] for side in (min, max))
     in_front, beside = high[2] < -BODY_DEEP, low[0] > BODY_WIDE or high[0] < -BODY_WIDE
     skin, ground = part.skin(place), FEET + low[1]
+    away = skin.find_nearest(Vector((0, 0, 0)))[3]
     free = next((aside for aside in range(90) if in_view(skin, aside)), 90)
     return [
         ("in the hands: straight", straight, ""),
         ("in the hands: in front of the player or beside them", in_front or beside, ""),
+        ("in the hands: near enough to hold", away <= IN_REACH, f"{away:.2f}"),
         ("in the hands: above the ground", ground >= OVER_GROUND, f"{ground:.2f}"),
         ("in the hands: the view ahead is free", free >= VIEW_FREE, f"{free} degrees around straight ahead"),
     ]

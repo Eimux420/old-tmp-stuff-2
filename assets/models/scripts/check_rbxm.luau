@@ -9,10 +9,17 @@ local serde = require("@lune/serde")
 -- numbers of the uploads (assets.json) and with the list (scripts/wanted.json). Run it from the top
 -- of the repo: lune run assets/models/scripts/check_rbxm.luau
 -- It can't read a mesh's collision shape. "studio.py part" says that one, in Studio.
+-- Everything else that "For the coders" in Models done.md promises about a file is asked here.
 
 local MODELS = "assets/models/"
 -- Roblox rounds sizes and turns a little.
 local CLOSE = 0.0006
+-- The looks that studio.py gives the meshes. White leaves a plain picture as it is.
+local FOX_ORANGE, WHITE, GLASS_COLOUR, GLASS_CLEAR = "D9641E", "FFFFFF", "9FB6C2", 0.65
+local MESH =
+	{ Anchored = false, CanCollide = true, CanTouch = true, CanQuery = true, CastShadow = true }
+local BELONGS =
+	{ MeshPart = true, SurfaceAppearance = true, WeldConstraint = true, Attachment = true }
 
 local points = serde.decode("json", fs.readFile(MODELS .. "upload/points.json"))
 local assets = serde.decode("json", fs.readFile(MODELS .. "assets.json"))
@@ -49,21 +56,38 @@ end
 
 local function checkMesh(name: string, about: any, part: any)
 	local what, mesh = `{name}, {part.Name}`, about.meshes[part.Name]
+	same(`{what} is in points.json`, mesh ~= nil, true)
+	if not mesh then
+		return
+	end
 	near(`{what}, middle`, part.CFrame.Position, vector(mesh.middle))
 	near(`{what}, size`, part.Size, vector(mesh.size))
 	-- Roblox turns a mesh half around when it comes in, and the part turns it back.
 	near(`{what}, right`, part.CFrame.RightVector, vector({ -1, 0, 0 }))
 	near(`{what}, up`, part.CFrame.UpVector, vector({ 0, 1, 0 }))
 	same(`{what}, mesh`, part.MeshContent.Uri, link((assets.meshes[name] or {})[part.Name]))
-	same(`{what}, anchored`, part.Anchored, false)
+	for property, value in MESH do
+		same(`{what}, {property}`, part[property], value)
+	end
+	-- Behind the material Glass everything see-through vanishes.
+	same(`{what}, material`, part.Material.Name, "SmoothPlastic")
 
 	local surface = part:FindFirstChildOfClass("SurfaceAppearance")
 	local isPaint = string.sub(about.sheet or "", 1, 4) == "body"
 	local picture = link(assets.pictures[about.sheet])
-	if part.Name == "Glass" then
+	local isGlass = part.Name == "Glass"
+	local colour = if isGlass then GLASS_COLOUR elseif isPaint then FOX_ORANGE else WHITE
+	same(`{what}, colour`, string.upper(part.Color:ToHex()), colour)
+	same(
+		`{what}, see-through`,
+		string.format("%.2f", part.Transparency),
+		string.format("%.2f", if isGlass then GLASS_CLEAR else 0)
+	)
+	if isGlass then
 		same(`{what}, has a picture`, surface ~= nil or part.TextureContent.Uri ~= nil, false)
 	elseif isPaint then
 		same(`{what}, picture under the paint`, surface and surface.ColorMapContent.Uri, picture)
+		same(`{what}, paint shows`, surface and surface.AlphaMode.Name, "Overlay")
 		same(`{what}, plain picture`, part.TextureContent.Uri, nil)
 	else
 		same(`{what}, picture`, part.TextureContent.Uri, picture)
@@ -145,8 +169,13 @@ for name, about in points.models do
 	same(`{name}, name`, model.Name, name)
 
 	local main = model.PrimaryPart
+	same(`{name}, has a PrimaryPart`, main ~= nil, true)
+	if not main then
+		continue
+	end
 	local meshes, welded = 0, 0
 	for _, thing in model:GetDescendants() do
+		same(`{name}, a {thing.ClassName} belongs in it`, BELONGS[thing.ClassName] == true, true)
 		if thing.ClassName == "MeshPart" then
 			meshes += 1
 			checkMesh(name, about, thing)
@@ -154,12 +183,16 @@ for name, about in points.models do
 			welded += 1
 			same(`{name}, {thing.Name} holds the main mesh`, thing.Part0, main)
 			same(`{name}, {thing.Name} holds`, `{thing.Part1.Name}Weld`, thing.Name)
+			same(`{name}, {thing.Name} holds two meshes`, thing.Part1 ~= main, true)
 		end
 	end
-	local count = 0
-	for _ in about.meshes do
+	local count, others = 0, 0
+	for mesh in about.meshes do
 		count += 1
+		others += if mesh == "Tyre" or mesh == "Glass" then 0 else 1
 	end
+	local isOther = main.Name ~= "Tyre" and main.Name ~= "Glass"
+	same(`{name}, {main.Name} may hold the bolts`, isOther or others == 0, true)
 	same(`{name}, number of meshes`, meshes, count)
 	same(`{name}, number of welds`, welded, count - 1)
 	checkPoints(name, about, main)

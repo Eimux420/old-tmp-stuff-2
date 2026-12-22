@@ -22,6 +22,8 @@ NAMES = {
     "wheel_steel": "Wheel", "battery_std": "Battery", "carb_single": "Carburettor",
     "door_l": "Door, left and right", "bonnet_steel": "Bonnet",
 }
+# The pictures get this name, so a new set needs a new one, or its pictures replace the old ones.
+SET = "Set 1"
 
 
 def font(size, bold=True):
@@ -108,7 +110,9 @@ def measured(model):
 def each_part(single, side=470):
     """Every part from three sides."""
     rows = [(model, NAMES[model]) for model in different()]
-    sheet, pen = paper(2 * (3 * (side + 6) + EDGE * 2), (len(rows) // 2 + 1) * (side + HEAD + EDGE) + EDGE)
+    table = max(side, 130 + 46 * len(rows))
+    above = len(rows) // 2 * (side + HEAD + EDGE) + EDGE
+    sheet, pen = paper(2 * (3 * (side + 6) + EDGE * 2), above + HEAD + table + EDGE)
     for k, (model, title) in enumerate(rows):
         left = EDGE + k % 2 * (3 * (side + 6) + EDGE * 2)
         top = EDGE + k // 2 * (side + HEAD + EDGE)
@@ -119,7 +123,7 @@ def each_part(single, side=470):
             field = Image.new("RGB", (side, side), FIELD)
             field.paste(picture, mask=picture.getchannel("A"))
             sheet.paste(field, (left + view * (side + 6), top + HEAD))
-    numbers(pen, sheet.width // 2 + EDGE + 30, sheet.height - side + 60)
+    numbers(pen, sheet.width // 2 + EDGE + 30, sheet.height - table + 60)
     return sheet
 
 
@@ -127,7 +131,7 @@ def main():
     single = sys.argv[1]
     out = sys.argv[2] if len(sys.argv) > 2 else os.path.join(MODELS, "pictures")
     os.makedirs(out, exist_ok=True)
-    sheets = {"Set 1, all parts": all_parts, "Set 1, on the car": on_the_car, "Set 1, each part": each_part}
+    sheets = {f"{SET}, all parts": all_parts, f"{SET}, on the car": on_the_car, f"{SET}, each part": each_part}
     for name, make in sheets.items():
         sheet = make(single)
         path = os.path.join(out, name + ".jpg")

@@ -245,8 +245,9 @@ def part(*names):
             "main": min(meshes, key=lambda mesh: mesh in ("Tyre", "Glass")),
             "meshes": meshes,
             "points": about["points"],
-            "picture": f"rbxassetid://{numbers['pictures'][about['sheet']]}",
-            "paint": FOX_ORANGE if about["sheet"].startswith("body") else None,
+            # A model of bare glass has no sheet.
+            "picture": about["sheet"] and f"rbxassetid://{numbers['pictures'][about['sheet']]}",
+            "paint": FOX_ORANGE if (about["sheet"] or "").startswith("body") else None,
             "glass": {"colour": GLASS_COLOUR, "clear": GLASS_CLEAR},
         })
     return PART % json.dumps(parts)
@@ -271,16 +272,21 @@ def pack(*names):
 
 def save(answers, *names):
     """A chat's log keeps every answer, so nobody has to type a file's text again. The newest one wins."""
-    found = {}
+    found, newest = {}, {}
     with open(answers, encoding="utf-8") as file:
         for line in file:
-            for name, size, total, text in re.findall(r"RBXM\|(\w+)\|(\d+)\|(\d+)\|([A-Za-z0-9+/=]+)\|END", line):
-                data = base64.b64decode(text)
-                assert (len(data), sum(data)) == (int(size), int(total)), f"{name} arrived broken"
-                found[name] = data
-    missing = [name for name in names if name not in found]
+            for name, size, total, text, end in re.findall(r"RBXM\|(\w+)\|(\d+)\|(\d+)\|([\w+/=]*)(\|END)?", line):
+                newest[name] = int(size), int(total)
+                try:
+                    data = base64.b64decode(text)
+                except ValueError:
+                    continue
+                if end and (len(data), sum(data)) == newest[name]:
+                    found[name] = data
+    # A log may show a part of an answer again. That does no harm, unless it is a newer answer.
+    missing = [name for name in names if name not in found or (len(found[name]), sum(found[name])) != newest[name]]
     if missing or not names:
-        why = f"no whole answer of pack for {', '.join(missing)}" if names else "say which models"
+        why = f"no whole newest answer of pack for {', '.join(missing)}" if names else "say which models"
         sys.exit(f"Nothing saved: {why}")
     os.makedirs(os.path.join(MODELS, "rbxm"), exist_ok=True)
     for name in names:

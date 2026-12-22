@@ -30,12 +30,15 @@ All parts of the set together, with four wheels and two doors, are 3,332 triangl
 
 Take the finished parts from `rbxm`. Each file is one Model with its pictures, paint, welds and points
 in it, so there is nothing to set up. Rojo carries them into the game whole, both with `rojo build`
-and with `rojo serve` (tried with 7.7.1). No place has them yet. In `places/main/default.project.json`
-this does it:
+and with `rojo serve` (tried with 7.7.1). No place has them yet. In `places/main/default.project.json`,
+one more line in the block `ReplicatedStorage`, beside `Packages`, does it:
 
 ```json
-"ServerStorage": { "KettuParts": { "$path": "../../assets/models/rbxm" } }
+"KettuParts": { "$path": "../../assets/models/rbxm" }
 ```
+
+In ServerStorage the players' devices couldn't see them. The ghost of a part is made on the player's
+own device, and for a door it may need the model of the other door.
 
 - **On the car.** The model's `PrimaryPart` has an attachment `Mount` that goes on the slot:
   `model:PivotTo(slot.WorldCFrame * mount.CFrame:Inverse())`. Always use `Mount`. The PrimaryPart's
@@ -55,17 +58,21 @@ this does it:
   the bonnet. The line lies on the outermost edge, so nothing turns into the body. The left door
   opens to -65 degrees, the right one to 65, the bonnet to 55. These angles were tried on the test
   car, together with the other parts.
-- **Hidden bolts.** The bolts of the doors and the bonnet can be seen only while they stand open, from
-  about 25 degrees on. The bolts of the battery and the carburettor need the bonnet fully open (55
-  degrees) or off. So Work mode has to open them, and its camera has to look from the right side. All
-  bolts of a part show from here, worked out on the grey test car with only the needed panel open:
-  - A wheel and the open bonnet: straight in front of the bolts, where the bolt test's camera starts.
+- **Hidden bolts.** The bolts of the doors and the bonnet can be seen only while the panel stands open.
+  Those of the carburettor need the bonnet fully open (55 degrees) or off, and those of the battery
+  need it open 25 degrees or more, or off. So Work mode has to open them, and its camera has to look
+  from a side where nothing hides the bolts. All bolts of a part show from here, worked out on the
+  grey test car with only the needed panel open:
+  - A wheel, and the bonnet from 20 degrees on: straight in front of the bolts, where the bolt test's
+    camera starts.
   - The battery: from the front of the car, 60 to 70 degrees up and at most 70 degrees to either side.
-  - The carburettor: from the front, 60 to 70 degrees up and 5 to 15 degrees to the right.
-  - An open door: from inside the cabin, behind the hinge and 35 to 70 degrees towards the middle of
-    the car, level to 30 degrees up. From outside only a strip 5 degrees wide is left, 20 degrees from
-    the front to the door's own side. The test car has no seats and no dashboard, so look at it again
-    when the Kettu gets them.
+  - The carburettor: from the front of the car, 60 to 70 degrees up and 5 to 15 degrees round towards
+    the car's own right side (plus x). From the car's left side none of its bolts can be seen.
+  - A door that is fully open (65 degrees): from inside the cabin, behind the hinge and 35 to 70
+    degrees towards the middle of the car, level to 30 degrees up. Half open isn't enough: at 30
+    degrees most of these views miss a bolt. From outside only a strip 5 degrees wide is left, 20
+    degrees from the front to the door's own side. The test car has no seats and no dashboard, so look
+    at it again when the Kettu gets them.
 - **Two door models.** Roblox can't mirror a mesh, so the part type `door` has two models, `door_l`
   and `door_r`. A door on the car and its ghost take the one with the name of the slot. A loose door
   has no side: its record doesn't say one, and any door fits both slots (file 01, section 5.7). So
@@ -147,15 +154,24 @@ To make a new part:
    points, so put the mesh with the bolts first.
 2. Look at it while you work: `bash blender.sh -b --factory-startup -P look.py -- <model> <folder>`.
    For both doors, `<model>` is `door`.
-3. Type its size, zero point, meshes, triangles, bolts, sheet and room into `wanted.json`. A new slot
-   goes into `wanted.json` and into `SLOTS` in `kettu_shape.py`. A second version of a part shares
-   the slot that is there: give it a line like `"try_in": "battery"`, and it is tried on the car too.
-   `held` says how a player holds it: where its middle is, and where its own right and up look. It
-   counts from the HumanoidRootPart, 3 studs above the ground: x is the player's right, y is up and
-   z is behind them. The checker wants the part straight, in front of the player or beside them, above
-   the ground, and out of the view ahead.
-4. Say in `VIEWS` in `pictures_01_kettu.py` from which three sides its pictures are taken. Give it a
-   place in `ROW` there and a name in `NAMES` in `sheet.py`.
+3. Type its size, zero point, meshes, triangles, bolts, sheet and room into `wanted.json`.
+   - `zero_point` is one of the five kinds in `zero_point()` in `check_models.py`. A new kind goes in
+     there first.
+   - A new slot goes into `wanted.json` and into `SLOTS` in `kettu_shape.py`. A second version of a
+     part shares the slot that is there: give it a line like `"try_in": "battery"`, and it is tried on
+     the car too.
+   - `held` says how a player holds it: where its middle is, and where its own right and up look. It
+     counts from the HumanoidRootPart, 3 studs above the ground: x is the player's right, y is up and
+     z is behind them. The checker wants the part straight, in front of the player or beside them, at
+     most 2.5 studs away, above the ground, and out of the view ahead.
+   - Raise `triangles_at_most` under `car` by the limit of the new part. It is the limit for all parts
+     together, and set 1 takes 3,332 of its 3,500. The whole Kettu may have about 12,000 (file 04,
+     section 13.1).
+4. Make room for it on the grey test car in `test_car.py`: a hole or a holder where it goes, and take
+   away the grey thing that stands there now, such as the bumpers.
+5. Say in `VIEWS` in `pictures_01_kettu.py` from which three sides its pictures are taken. Give it a
+   place in `ROW` there and a name in `NAMES` in `sheet.py`. For a new set, change `SET` in `sheet.py`
+   too, or its pictures take the place of the old ones.
 
 ## Getting a model into Roblox
 
@@ -191,11 +207,14 @@ To make a new part:
    `Workspace.Parts` says EMPTY. That is fine for the parts of older sets.
 6. Do the same with `studio.py pack <model> <model>`. Then `studio.py save <file> <model> <model>`
    writes the parts into `rbxm`, out of any file that holds the answer, such as the chat's own log. It
-   writes nothing when a part is missing in there.
+   takes the newest answer for each part, and writes nothing when one is missing or was cut off. Then
+   pack those parts again, fewer at a time.
 7. From the top of the repo, run `lune run assets/models/scripts/check_rbxm.luau`. It compares the
    saved files with `points.json`, `assets.json` and `wanted.json`. If it says NO about a number that
-   `assets.json` doesn't know, that is the texture pack of a new painted sheet. Add it under
-   `texture_packs`.
+   `assets.json` doesn't know, look at its other lines. When one of them names a mesh or a picture,
+   the number from step 2 or 4 is missing or wrong in `assets.json`. Without such a line, the number is
+   a texture pack: add it under `texture_packs`. A sheet whose old pack is still used by other saved
+   parts keeps both, as a list: `"body": [<old>, <new>]`.
 8. Close Studio without saving the place.
 
 ## Found out
@@ -254,5 +273,7 @@ About Blender:
 
 - File 01, section 14.1, says that the model of `door` is mirrored for the other side. Roblox can't
   do that, so there are two models. The front corners (`corner_front`) will need two as well.
+- File 04, section 2, puts templates in ServerStorage. For the parts ReplicatedStorage is the better
+  place, because the player's own device makes the ghosts ("For the coders" says how).
 - The driver sits on the left. The design files don't say it, so it belongs in
   `Questions to decide.md`.
