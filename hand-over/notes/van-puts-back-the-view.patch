@@ -1,0 +1,66 @@
+diff --git a/places/main/src/ServerScriptService/Modules/Systems/Gameplay/EngineSystem/Implementation/_EngineScreenSetup/Seating.luau b/places/main/src/ServerScriptService/Modules/Systems/Gameplay/EngineSystem/Implementation/_EngineScreenSetup/Seating.luau
+index e7264b6..a3ea889 100644
+--- a/places/main/src/ServerScriptService/Modules/Systems/Gameplay/EngineSystem/Implementation/_EngineScreenSetup/Seating.luau
++++ b/places/main/src/ServerScriptService/Modules/Systems/Gameplay/EngineSystem/Implementation/_EngineScreenSetup/Seating.luau
+@@ -16,8 +16,11 @@ const GET_OUT_AT = CFrame.new(-4.2, 1, 0)
+ type Sitting = {
+ 	Humanoid: Humanoid,
+ 	Seat: Seat,
+-	-- How far away the camera was before the driver sat down.
++	-- The view the driver walked up with: its mode, how far away the camera
++	-- was, and how near it may come.
++	CameraMode: Enum.CameraMode,
+ 	Zoom: number,
++	LeastZoom: number,
+ 	WasChatOpen: boolean,
+ }
+ 
+@@ -47,11 +50,11 @@ local function setChatOpen(isOpen: boolean)
+ end
+ 
+ -- The only way to move Roblox's own camera nearer or further is its limit.
+-local function zoomTo(distance: number)
++local function zoomTo(distance: number, leastZoom: number)
+ 	local player = Players.LocalPlayer
+ 	player.CameraMinZoomDistance = math.clamp(distance, 0.5, player.CameraMaxZoomDistance)
+ 	task.delay(ZOOM_SECONDS, function()
+-		player.CameraMinZoomDistance = StarterPlayer.CameraMinZoomDistance
++		player.CameraMinZoomDistance = leastZoom
+ 	end)
+ end
+ 
+@@ -67,7 +70,7 @@ local function setView(isFirst: boolean)
+ 		then Enum.CameraMode.LockFirstPerson
+ 		else Enum.CameraMode.Classic
+ 	if not isFirst then
+-		zoomTo(THIRD_PERSON_ZOOM)
++		zoomTo(THIRD_PERSON_ZOOM, StarterPlayer.CameraMinZoomDistance)
+ 	end
+ end
+ 
+@@ -79,11 +82,14 @@ function Module.sit(seat: Seat)
+ 	if humanoid == nil then
+ 		return
+ 	end
++	local player = Players.LocalPlayer
+ 	local camera = workspace.CurrentCamera
+ 	sitting = {
+ 		Humanoid = humanoid,
+ 		Seat = seat,
++		CameraMode = player.CameraMode,
+ 		Zoom = (camera.CFrame.Position - camera.Focus.Position).Magnitude,
++		LeastZoom = player.CameraMinZoomDistance,
+ 		WasChatOpen = isChatOpen(),
+ 	}
+ 	humanoid:SetStateEnabled(Enum.HumanoidStateType.Jumping, false)
+@@ -106,8 +112,8 @@ function Module.leave()
+ 	if old.WasChatOpen then
+ 		setChatOpen(true)
+ 	end
+-	Players.LocalPlayer.CameraMode = StarterPlayer.CameraMode
+-	zoomTo(old.Zoom)
++	Players.LocalPlayer.CameraMode = old.CameraMode
++	zoomTo(old.Zoom, old.LeastZoom)
+ 
+ 	local humanoid = old.Humanoid
+ 	local character = humanoid.Parent

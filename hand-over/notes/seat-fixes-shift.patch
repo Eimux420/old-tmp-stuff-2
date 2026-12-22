@@ -1,0 +1,60 @@
+diff --git a/places/main/src/ServerScriptService/Modules/Systems/Gameplay/EngineSystem/Implementation/_EngineScreenSetup/Inputs.luau b/places/main/src/ServerScriptService/Modules/Systems/Gameplay/EngineSystem/Implementation/_EngineScreenSetup/Inputs.luau
+index 0efc2e4..57abc0e 100644
+--- a/places/main/src/ServerScriptService/Modules/Systems/Gameplay/EngineSystem/Implementation/_EngineScreenSetup/Inputs.luau
++++ b/places/main/src/ServerScriptService/Modules/Systems/Gameplay/EngineSystem/Implementation/_EngineScreenSetup/Inputs.luau
+@@ -81,6 +81,10 @@ function Module.new(): Inputs
+ 	padKeys.Down = Enum.KeyCode.DPadDown
+ 	padKeys.Parent = pad
+ 
++	-- Shift goes with C. This context keeps it from Roblox's shift lock, which
++	-- listens to it from a lower one.
++	newAction(context, "Shift", button, { Enum.KeyCode.LeftShift, Enum.KeyCode.RightShift })
++
+ 	local inputs: Inputs = {
+ 		Context = context,
+ 		Crank = crank,
+diff --git a/places/main/src/ServerScriptService/Modules/Systems/Gameplay/EngineSystem/Implementation/_EngineScreenSetup/Seating.luau b/places/main/src/ServerScriptService/Modules/Systems/Gameplay/EngineSystem/Implementation/_EngineScreenSetup/Seating.luau
+index f8d3d34..848e585 100644
+--- a/places/main/src/ServerScriptService/Modules/Systems/Gameplay/EngineSystem/Implementation/_EngineScreenSetup/Seating.luau
++++ b/places/main/src/ServerScriptService/Modules/Systems/Gameplay/EngineSystem/Implementation/_EngineScreenSetup/Seating.luau
+@@ -24,14 +24,13 @@ type Sitting = {
+ 	CameraMode: Enum.CameraMode,
+ 	Zoom: number,
+ 	WasChatOpen: boolean,
+-	HadShiftLock: boolean,
+ }
+ 
+ --[[
+ 	What the driver's seat changes for this player: first person, no jumping out
+ 	by accident, no thumbstick under the controls and no chat window over them.
+-	The buttons of other cars' seats are gone, and the right trigger and Shift
+-	do only what the van does with them. All of it is set back when they get out.
++	The buttons of other cars' seats are gone, and the right trigger is only the
++	gas. All of it is set back when they get out.
+ ]]
+ local Module = {}
+ 
+@@ -111,15 +110,11 @@ function Module.sit(seat: Seat)
+ 		CameraMode = player.CameraMode,
+ 		Zoom = (camera.CFrame.Position - camera.Focus.Position).Magnitude,
+ 		WasChatOpen = isChatOpen(),
+-		HadShiftLock = player.DevEnableMouseLock,
+ 	}
+ 	humanoid:SetStateEnabled(Enum.HumanoidStateType.Jumping, false)
+ 	GuiService.TouchControlsEnabled = false
+ 	ProximityPromptService.Enabled = false
+ 	RightTrigger:Take(TRIGGER_TAKER)
+-	-- Shift + C pushes the choke in, and Shift alone would turn Roblox's shift
+-	-- lock on.
+-	player.DevEnableMouseLock = false
+ 	setChatOpen(false)
+ 	setView(true)
+ 	look(seat)
+@@ -138,7 +133,6 @@ function Module.leave()
+ 	GuiService.TouchControlsEnabled = true
+ 	ProximityPromptService.Enabled = true
+ 	RightTrigger:GiveBack(TRIGGER_TAKER)
+-	player.DevEnableMouseLock = old.HadShiftLock
+ 	if old.WasChatOpen then
+ 		setChatOpen(true)
+ 	end

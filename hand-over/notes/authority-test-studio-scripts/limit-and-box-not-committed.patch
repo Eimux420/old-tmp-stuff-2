@@ -1,0 +1,181 @@
+diff --git a/places/main/src/ServerScriptService/Modules/Systems/Gameplay/VehicleSystem/SystemPackage/ChassisRunner.luau b/places/main/src/ServerScriptService/Modules/Systems/Gameplay/VehicleSystem/SystemPackage/ChassisRunner.luau
+index b795e5a..814b38f 100644
+--- a/places/main/src/ServerScriptService/Modules/Systems/Gameplay/VehicleSystem/SystemPackage/ChassisRunner.luau
++++ b/places/main/src/ServerScriptService/Modules/Systems/Gameplay/VehicleSystem/SystemPackage/ChassisRunner.luau
+@@ -1,5 +1,6 @@
+ --!strict
+ 
++const CarBumper = require("./CarBumper")
+ const CarState = require("./CarState")
+ const Chassis = require("@game/ServerScriptService/Modules/Shared/Sim/Chassis")
+ const GripCatalog = require("./GripCatalog")
+@@ -19,6 +20,11 @@ const RAY_ABOVE = 0.6
+ -- Roblox units of force and of torque. The car weighs about 7,500 of them, so a
+ -- smaller change does nothing. The server would still send it to every player.
+ const LEAST_CHANGE = 0.5
++-- m/s and rad/s, more than any bump or slide needs. When two computers each
++-- move one car of a crash, the cars end up inside each other, and Roblox throws
++-- one of them 10 m up at 30 m/s.
++const MOST_RISE = 8e9
++const MOST_SPIN = 6e9
+ 
+ --[[
+ 	Drives one car model: casts its wheel rays, works out the vehicle, and puts
+@@ -66,6 +72,8 @@ function Module.new(model: Model, vehicle: VehicleTypes.Vehicle): ChassisRunner
+ 	rayParams.IgnoreWater = true
+ 	-- A wheel rolls through whatever the car itself can drive through.
+ 	rayParams.RespectCanCollide = true
++	-- Another car is no ground to drive on.
++	rayParams.CollisionGroup = CarBumper.CarGroup
+ 
+ 	local contacts: { Chassis.Contact } = table.create(4)
+ 	for index = 1, 4 do
+@@ -148,6 +156,18 @@ function Module.Reset(self: ChassisRunner)
+ 	keep(self, VehicleSim.newState(self._Vehicle))
+ end
+ 
++-- Keeps a crash from throwing the car.
++local function calm(block: BasePart)
++	local velocity, spin = block.AssemblyLinearVelocity, block.AssemblyAngularVelocity
++	local rise = MOST_RISE / METRES
++	if velocity.Y > rise then
++		block.AssemblyLinearVelocity = Vector3.new(velocity.X, rise, velocity.Z)
++	end
++	if spin.Magnitude > MOST_SPIN then
++		block.AssemblyAngularVelocity = spin.Unit * MOST_SPIN
++	end
++end
++
+ local function step(
+ 	self: ChassisRunner,
+ 	before: VehicleSim.State,
+@@ -155,11 +175,12 @@ local function step(
+ 	tyre: GripCatalog.Tyre,
+ 	dt: number
+ )
++	local block = self._Block
++	calm(block)
+ 	for index = 1, 4 do
+ 		castWheel(self, index, tyre)
+ 	end
+ 
+-	local block = self._Block
+ 	local velocity = block.AssemblyLinearVelocity * METRES
+ 	self._Speed = velocity:Dot(block.CFrame.LookVector)
+ 	local state, output = VehicleSim.step(before, driver, self._Vehicle, {
+diff --git a/places/main/src/ServerScriptService/Modules/Systems/Gameplay/VehicleSystem/SystemPackage/ServerAuthority/PredictedDriving.luau b/places/main/src/ServerScriptService/Modules/Systems/Gameplay/VehicleSystem/SystemPackage/ServerAuthority/PredictedDriving.luau
+index c59e234..03fa95c 100644
+--- a/places/main/src/ServerScriptService/Modules/Systems/Gameplay/VehicleSystem/SystemPackage/ServerAuthority/PredictedDriving.luau
++++ b/places/main/src/ServerScriptService/Modules/Systems/Gameplay/VehicleSystem/SystemPackage/ServerAuthority/PredictedDriving.luau
+@@ -18,6 +18,9 @@ const SETUP = "Setup"
+ const FOLLOWED = "Followed"
+ const UPRIGHT_AT = "UprightAt"
+ 
++-- In Studio the server and the device share one MicroProfiler.
++const PROFILE = if RunService:IsServer() then "VehicleServer" else "VehicleDevice"
++
+ const NOBODY = 0
+ const UPRIGHT_PAUSE = 2
+ 
+@@ -108,7 +111,7 @@ local function stepCar(model: Model, car: Car, dt: number)
+ end
+ 
+ local function step(dt: number)
+-	debug.profilebegin("VehicleSimulation")
++	debug.profilebegin(PROFILE)
+ 	for model, car in cars do
+ 		local isKnown = isServer
+ 			or RunService:GetPredictionStatus(car.Block) ~= Enum.PredictionStatus.None
+diff --git a/places/main/src/ServerScriptService/Modules/Systems/Gameplay/VehicleSystem/SystemPackage/VehicleClientService.luau b/places/main/src/ServerScriptService/Modules/Systems/Gameplay/VehicleSystem/SystemPackage/VehicleClientService.luau
+index eae2c07..d6af57e 100644
+--- a/places/main/src/ServerScriptService/Modules/Systems/Gameplay/VehicleSystem/SystemPackage/VehicleClientService.luau
++++ b/places/main/src/ServerScriptService/Modules/Systems/Gameplay/VehicleSystem/SystemPackage/VehicleClientService.luau
+@@ -256,7 +256,7 @@ local function step(dt: number)
+ 	if not current then
+ 		return
+ 	end
+-	debug.profilebegin("VehicleChassis")
++	debug.profilebegin("VehicleDriver")
+ 	local runner = current.Runner
+ 	local pressed = controls:Read()
+ 	if driverInput then
+diff --git a/places/main/src/ServerScriptService/Modules/Systems/Gameplay/VehicleSystem/SystemPackage/VehicleServerService.luau b/places/main/src/ServerScriptService/Modules/Systems/Gameplay/VehicleSystem/SystemPackage/VehicleServerService.luau
+index 3e9fb87..14ac0d7 100644
+--- a/places/main/src/ServerScriptService/Modules/Systems/Gameplay/VehicleSystem/SystemPackage/VehicleServerService.luau
++++ b/places/main/src/ServerScriptService/Modules/Systems/Gameplay/VehicleSystem/SystemPackage/VehicleServerService.luau
+@@ -3,6 +3,7 @@
+ const Players = game:GetService("Players")
+ const RunService = game:GetService("RunService")
+ 
++const CarBumper = require("./CarBumper")
+ const CarGuard = require("./CarGuard")
+ const ChassisRunner = require("./ChassisRunner")
+ const SchedulerSharedService = require(
+@@ -176,6 +177,7 @@ function Module:AddCar(model: Model)
+ 		HeldSeconds = 0,
+ 	}
+ 	car.Runner:Reset()
++	CarBumper.add(model, block)
+ 	table.insert(cars, car)
+ 	for _, seat in model:GetChildren() do
+ 		if seat:IsA("Seat") then
+@@ -213,11 +215,13 @@ function Module:Tow(tower: Model, towed: Model)
+ end
+ 
+ local function holdCars(dt: number)
++	debug.profilebegin("VehicleServer")
+ 	for _, car in cars do
+ 		if not getOwner(car) and not car.Block.Anchored then
+ 			car.Runner:Hold(dt)
+ 		end
+ 	end
++	debug.profileend()
+ end
+ 
+ -- Puts back a car that its driver's device moved in a way that no car can.
+@@ -289,6 +293,10 @@ local function letOut(player: Player)
+ 	end
+ end
+ 
++function Module:Init()
++	CarBumper.registerGroups()
++end
++
+ function Module:Start()
+ 	if Module.HasServerAuthority then
+ 		local function welcome(player: Player)
+diff --git a/places/main/src/ServerScriptService/Tests/Specs/Systems/Gameplay/VehicleSystem/SystemPackage/ChassisRunner.spec.luau b/places/main/src/ServerScriptService/Tests/Specs/Systems/Gameplay/VehicleSystem/SystemPackage/ChassisRunner.spec.luau
+index 8a730db..23d08df 100644
+--- a/places/main/src/ServerScriptService/Tests/Specs/Systems/Gameplay/VehicleSystem/SystemPackage/ChassisRunner.spec.luau
++++ b/places/main/src/ServerScriptService/Tests/Specs/Systems/Gameplay/VehicleSystem/SystemPackage/ChassisRunner.spec.luau
+@@ -128,4 +128,30 @@ describe("ChassisRunner", function()
+ 		runner:Hold(1 / 60)
+ 		expect(getForce().Y).toBeLessThan(held.Y - 50)
+ 	end)
++
++	-- 108 studs a second is what threw a parked car 30 studs up in a crash
++	-- between two computers.
++	it("holds down a car that a crash throws up and spins", function()
++		local block = car.PrimaryPart :: BasePart
++		block.AssemblyLinearVelocity = Vector3.new(40, 108, 0)
++		block.AssemblyAngularVelocity = Vector3.new(0, 0, 24)
++
++		runner:Hold(1 / 60)
++
++		-- 8 m/s, which is good for 2 studs
++		expect(block.AssemblyLinearVelocity.X).toBeCloseTo(40, 1)
++		expect(block.AssemblyLinearVelocity.Y).toBeCloseTo(8 / 0.28, 1)
++		expect(block.AssemblyAngularVelocity.Magnitude).toBeCloseTo(6, 1)
++	end)
++
++	it("lets a car jump and slide", function()
++		local block = car.PrimaryPart :: BasePart
++		block.AssemblyLinearVelocity = Vector3.new(40, 25, 0)
++		block.AssemblyAngularVelocity = Vector3.new(0, 5, 0)
++
++		runner:Hold(1 / 60)
++
++		expect(block.AssemblyLinearVelocity.Y).toBeCloseTo(25, 1)
++		expect(block.AssemblyAngularVelocity.Y).toBeCloseTo(5, 1)
++	end)
+ end)

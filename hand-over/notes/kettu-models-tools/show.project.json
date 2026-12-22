@@ -1,0 +1,11 @@
+{
+  "name": "show-the-kettu-parts",
+  "servePort": 34899,
+  "tree": {
+    "$className": "DataModel",
+    "Workspace": {
+      "$ignoreUnknownInstances": true,
+      "Parts": { "$path": "PROJECT_FOLDER/cold-start-models/assets/models/rbxm" }
+    }
+  }
+}

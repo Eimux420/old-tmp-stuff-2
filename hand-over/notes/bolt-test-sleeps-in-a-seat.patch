@@ -1,0 +1,119 @@
+diff --git a/places/main/src/ServerScriptService/Modules/Systems/Gameplay/PartSystem/SystemPackage/PartClientService/_Hud.luau b/places/main/src/ServerScriptService/Modules/Systems/Gameplay/PartSystem/SystemPackage/PartClientService/_Hud.luau
+index 17ccfc0..c839033 100644
+--- a/places/main/src/ServerScriptService/Modules/Systems/Gameplay/PartSystem/SystemPackage/PartClientService/_Hud.luau
++++ b/places/main/src/ServerScriptService/Modules/Systems/Gameplay/PartSystem/SystemPackage/PartClientService/_Hud.luau
+@@ -345,9 +345,7 @@ local function viewButton(handlers: Handlers): Instance
+ 		Colour = function()
+ 			return Palette.Panel
+ 		end,
+-		IsShown = function()
+-			return not isWorking()
+-		end,
++		IsShown = HudState.IsWalking,
+ 		Tap = handlers.SwitchView,
+ 	})
+ end
+diff --git a/places/main/src/ServerScriptService/Modules/Systems/Gameplay/PartSystem/SystemPackage/PartClientService/_HudState.luau b/places/main/src/ServerScriptService/Modules/Systems/Gameplay/PartSystem/SystemPackage/PartClientService/_HudState.luau
+index 874b68a..4219c9a 100644
+--- a/places/main/src/ServerScriptService/Modules/Systems/Gameplay/PartSystem/SystemPackage/PartClientService/_HudState.luau
++++ b/places/main/src/ServerScriptService/Modules/Systems/Gameplay/PartSystem/SystemPackage/PartClientService/_HudState.luau
+@@ -12,7 +12,8 @@ const source = Vide.source
+ ]]
+ local Module = {}
+ 
+-export type Mode = "OnFoot" | "Carrying" | "Working"
++-- In a seat, the car or the van has the screen, the keys and the camera.
++export type Mode = "OnFoot" | "Carrying" | "Working" | "Seated"
+ export type Way = "Tighten" | "Loosen"
+ 
+ -- Seconds the answer to a press stays: some to notice it, and more for each
+@@ -68,6 +69,13 @@ function Module:Announce(text: string)
+ 	show(text, NEWS_TIME)
+ end
+ 
++-- Read like the sources above. Whether the player walks, with a part in the
++-- hands or without one.
++function Module.IsWalking(): boolean
++	local mode = Module.Mode()
++	return mode == "OnFoot" or mode == "Carrying"
++end
++
+ -- Read like the sources above. It follows from Fits.
+ function Module.CanTightenAll(): boolean
+ 	return Module.Fits() >= PartConfig.FitsForAll
+diff --git a/places/main/src/ServerScriptService/Modules/Systems/Gameplay/PartSystem/SystemPackage/PartClientService/_Inputs.luau b/places/main/src/ServerScriptService/Modules/Systems/Gameplay/PartSystem/SystemPackage/PartClientService/_Inputs.luau
+index 4e13d03..b3cb985 100644
+--- a/places/main/src/ServerScriptService/Modules/Systems/Gameplay/PartSystem/SystemPackage/PartClientService/_Inputs.luau
++++ b/places/main/src/ServerScriptService/Modules/Systems/Gameplay/PartSystem/SystemPackage/PartClientService/_Inputs.luau
+@@ -38,7 +38,7 @@ export type Actions = {
+ }
+ 
+ local actions: Actions? = nil
+--- On whenever the player is not in Work mode, beside one of the others.
++-- On while the player walks, beside one of the others.
+ local walking: InputContext? = nil
+ const byMode: { [string]: InputContext? } = {}
+ 
+@@ -164,7 +164,7 @@ function Module:SetMode(mode: HudState.Mode)
+ 		end
+ 	end
+ 	if walking then
+-		walking.Enabled = mode ~= "Working"
++		walking.Enabled = mode == "OnFoot" or mode == "Carrying"
+ 	end
+ end
+ 
+diff --git a/places/main/src/ServerScriptService/Modules/Systems/Gameplay/PartSystem/SystemPackage/PartClientService/init.luau b/places/main/src/ServerScriptService/Modules/Systems/Gameplay/PartSystem/SystemPackage/PartClientService/init.luau
+index d9d2e77..ec5727b 100644
+--- a/places/main/src/ServerScriptService/Modules/Systems/Gameplay/PartSystem/SystemPackage/PartClientService/init.luau
++++ b/places/main/src/ServerScriptService/Modules/Systems/Gameplay/PartSystem/SystemPackage/PartClientService/init.luau
+@@ -1,6 +1,7 @@
+ --!strict
+ 
+ const Players = game:GetService("Players")
++const ProximityPromptService = game:GetService("ProximityPromptService")
+ 
+ const Bolting = require("@game/ServerScriptService/Modules/Shared/Sim/Bolting")
+ const exhaustiveMatch = require("@game/ServerScriptService/Modules/Utilities/exhaustiveMatch")
+@@ -68,6 +69,11 @@ local function bodyOfPlayer(): BasePart?
+ 	return humanoid.RootPart
+ end
+ 
++local function isSeated(body: BasePart): boolean
++	local humanoid = if body.Parent then body.Parent:FindFirstChildOfClass("Humanoid") else nil
++	return humanoid ~= nil and humanoid.SeatPart ~= nil
++end
++
+ local function isInReach(carPart: PartWorld.CarPart, from: Vector3): boolean
+ 	return (carPart.Root.Position - from).Magnitude <= PartConfig.Reach
+ end
+@@ -101,6 +107,11 @@ local function setMode(mode: HudState.Mode)
+ 	if HudState.Mode() ~= mode then
+ 		HudState.Mode(mode)
+ 		Inputs:SetMode(mode)
++		-- Nobody sits down with full hands or in the middle of a bolt. In a seat,
++		-- the prompts are up to the car.
++		if mode ~= "Seated" then
++			ProximityPromptService.Enabled = mode == "OnFoot"
++		end
+ 	end
+ end
+ 
+@@ -311,7 +322,7 @@ end
+ local function look()
+ 	debug.profilebegin("PartLook")
+ 	local body = bodyOfPlayer()
+-	if body then
++	if body and not isSeated(body) then
+ 		lookFrom(body.Position)
+ 	else
+ 		-- The server puts down what a dead player carries.
+@@ -319,7 +330,7 @@ local function look()
+ 		undoPart = nil
+ 		WorkMode:Close()
+ 		stopOffering()
+-		setMode("OnFoot")
++		setMode(if body then "Seated" else "OnFoot")
+ 		HudState.UndoLeft(0)
+ 	end
+ 	checkTool()
