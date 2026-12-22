@@ -1,5 +1,7 @@
 --!strict
 
+const ReplicatedStorage = game:GetService("ReplicatedStorage")
+
 const JestGlobals = require("@game/ServerScriptService/Tests/Packages/JestGlobals")
 const describe = JestGlobals.describe
 const expect = JestGlobals.expect
@@ -70,5 +72,29 @@ describe("DriverInput", function()
 		expect({ reading.Shifts, reading.Uprights }).toEqual({ 0, 0 })
 		local wishes = DriverInput.unpack(reading.Pedals, reading.Setup)
 		expect(table.find(GripCatalog.Tyres, wishes.Tyre)).never.toBe(nil)
+	end)
+end)
+
+describe("Leave", function()
+	it("lasts longer than the frame it began in, so the server can see it", function()
+		local folder = Instance.new("Folder")
+		folder.Parent = ReplicatedStorage
+		local player = (folder :: Instance) :: Player
+		local calls = 0
+		DriverInput.addPlayer(player, function()
+			calls += 1
+		end)
+		local input = DriverInput.newAsync(player)
+		local leave = folder:FindFirstChild("Leave", true) :: InputAction
+
+		input:Leave()
+		local isPressed = leave:GetState()
+		task.wait(0.4)
+		local isStillPressed = leave:GetState()
+		folder:Destroy()
+
+		expect(isPressed).toBe(true)
+		expect(isStillPressed).toBe(false)
+		expect(calls).toBe(1)
 	end)
 end)

@@ -22,6 +22,9 @@ const TYRE = 8
 const MOST_SETUP = 2 ^ 10 - 1
 -- Nobody presses a key this often. A larger number has no room for the ones.
 const MOST_PRESSES = 1e6
+-- The server looks at the actions once a step, so it misses a press that ends
+-- in the frame it began.
+const PRESS_SECONDS = 0.15
 
 --[[
 	Tells the server's simulation what a driver does. The server makes these
@@ -154,7 +157,9 @@ end
 
 function Module.Leave(self: DriverInput)
 	self._Leave:Fire(true)
-	self._Leave:Fire(false)
+	task.delay(PRESS_SECONDS, function()
+		self._Leave:Fire(false)
+	end)
 end
 
 -- Makes a reading of what came in. It comes from somebody's device, so it can

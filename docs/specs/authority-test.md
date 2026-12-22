@@ -10,9 +10,9 @@ picked by one switch, and measures every row of the pass table that one PC can a
 every line". B passes every line that a PC with one player can test. Its wheel turns 19 ms after the
 key on every network, it needs half the data, and it works with the rest of the game as it is.
 
-Way A passes most lines too, and no cheat can touch it. But its wheel gets slow when the device has
-many cars to compute, other cars jump on the screen now and then, and two parts of the game don't
-start in it.
+Way A passes most lines too, and no cheat can touch it. But on a slow network its wheel turns up to
+a third of a second late, other cars jump on the screen now and then, and two parts of the game
+don't start in it.
 
 Four things can still change the answer, because they need more than one PC: a cheap phone, crashes
 between two players' cars, the cars of other players, and three testers who don't know which way
@@ -41,7 +41,7 @@ else is said, the number is for Wi-Fi.
 |---|---|---|---|
 | Phone frame rate | Median 30 fps, 1% low 20 | Open: no cheap phone | Open: no cheap phone |
 | Phone memory | Under budget, under 5% growth | Open | Open |
-| Key to wheel turn | Under 100 ms | 38 ms, worst 75. On 4G 118, on 3G 295. My car alone: 35 on Wi-Fi and 4G. **Fails on slow networks with many cars** | 19 ms, worst 49. On 4G and 3G 19. **Passes** |
+| Key to wheel turn | Under 100 ms | 35 ms, worst 37. On 4G 85, worst 104. On 3G 335. My car alone: 35 on Wi-Fi and 4G. **Fails on 3G, and just about passes on 4G** | 19 ms, worst 49. On 4G and 3G 19. **Passes** |
 | Three blind testers | All say instant | Open | Open |
 | Snapping while driving | No jump over 1 stud | My car 0.7 studs at most. Other cars up to 3.5, in 14 of 10,940 frames. **Fails, but rarely** | 0.3 studs at most, for all cars. **Passes** |
 | Server load | Heartbeat 59 or more (A), scripts under 10 ms (B) | 59 in the slowest second. **Passes** | 0.8 ms a frame, worst 2.4. **Passes** |
@@ -72,9 +72,10 @@ Other numbers that say what each way costs, with 15 cars:
 ## Why A's wheel gets slow
 
 In way A the device works out the car ahead of the server, for as long as the news takes to come
-back. When it can't compute that far ahead, Roblox holds back what the player presses instead. The
-slow numbers come from a run where the PC also had two other Studio windows open and drew 45
-pictures a second. My car alone stayed at 35 ms. So the delay comes from what the device has to
+back. When it can't compute that far ahead, Roblox holds back what the player presses instead.
+
+On 4G the wheel took 35 ms with my car alone, 85 ms with 14 other cars, and 118 ms with those cars
+while the PC also drew two other Studio windows. So the delay grows with what the device has to
 compute, and a cheap phone has the least room for it.
 
 ## What way A costs
@@ -87,6 +88,8 @@ compute, and a cheap phone has the least room for it.
 - **All physics follows Roblox's rules for it.** Code that moves something runs in
   `RunService:BindToSimulation`, on both sides, and remembers nothing in a table. The car keeps its
   engine, gear and wheels in attributes for that.
+- **A short press gets lost.** The server looks at the keys once a step, so it never sees a press
+  that ends in the frame it began. Getting out of the car holds its press for 0.15 seconds.
 - **Forces are pushes.** Roblox compares each property digit by digit, and the forces of two
   computers differ by a hair. With a `VectorForce` the device had to work out its last steps again
   20 times a second. With pushes it is 3 times.
