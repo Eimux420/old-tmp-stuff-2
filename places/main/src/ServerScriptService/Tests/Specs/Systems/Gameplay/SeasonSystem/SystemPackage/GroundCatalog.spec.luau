@@ -87,6 +87,25 @@ describe("GroundCatalog", function()
 		expect(wrong).toEqual({})
 	end)
 
+	it("is drawn without pictures, so Studio has nothing to store in an account", function()
+		local withPictures: { string } = {}
+		for _, variant in MaterialService:GetDescendants() do
+			if variant:IsA("MaterialVariant") then
+				const PICTURES = {
+					variant.ColorMap,
+					variant.NormalMap,
+					variant.RoughnessMap,
+					variant.MetalnessMap,
+				}
+				if table.concat(PICTURES) ~= "" then
+					table.insert(withPictures, variant.Name)
+				end
+			end
+		end
+
+		expect(withPictures).toEqual({})
+	end)
+
 	it("turns a lane from packed snow to gravel", function()
 		expect(look("Lane", "Winter", 0).Surface).toBe("PackedSnow")
 		expect(look("Lane", "Summer", 0).Surface).toBe("Gravel")

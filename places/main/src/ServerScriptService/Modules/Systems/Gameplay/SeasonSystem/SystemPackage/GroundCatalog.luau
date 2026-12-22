@@ -8,8 +8,10 @@ export type Look = {
 	Colour: Color3,
 	-- What the wheels feel, by its name in GripCatalog
 	Surface: string,
-	-- The MaterialVariant that draws it. Without one the ground shows the
-	-- pattern of its own material.
+	-- The MaterialVariant that draws it, from src/MaterialService. Without one
+	-- the ground shows the pattern of its own material. Ours have no pictures
+	-- and draw one plain colour: for each set of pictures Studio stores a file
+	-- in the developer's account.
 	Variant: string?,
 }
 
@@ -27,8 +29,7 @@ const Material = Enum.Material
 const rgb = Color3.fromRGB
 
 const STREET: Look = { Colour = rgb(86, 88, 94), Surface = "DryAsphalt" }
-const CONCRETE: Look =
-	{ Colour = rgb(140, 138, 130), Surface = "DryAsphalt", Variant = "ConcreteOnAsphalt" }
+const CONCRETE: Look = { Colour = rgb(140, 138, 130), Surface = "DryAsphalt" }
 
 -- Slots 23 to 63 are free for our own, enough for two for each ground.
 const NEXT_SLOT = 20
@@ -65,8 +66,7 @@ end
 
 	The material has to be one that Roblox draws smooth. Concrete, Brick and
 	WoodPlanks stand in whole blocks of 4 studs, and Rock, Slate, Basalt,
-	Cobblestone, CrackedLava and Ice are rough. A variant can still draw their
-	pattern on a smooth one.
+	Cobblestone, CrackedLava and Ice are rough.
 ]]
 local Module = {}
 
