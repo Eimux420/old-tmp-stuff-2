@@ -1,0 +1,203 @@
+--!strict
+
+const Migration = require("./Migration")
+const SaveRules = require("./SaveRules")
+const SaveTypes = require("./SaveTypes")
+
+type RawSave = SaveTypes.RawSave
+type Save = SaveTypes.Save
+type Session = SaveTypes.Session
+
+export type Setup = {
+	Store: SaveTypes.Store,
+	Schema: SaveTypes.Schema,
+	-- Another server has taken this save over, or this one is closing. What
+	-- happens to it from now on is not saved.
+	OnLost: ((key: string) -> ())?,
+	-- Seconds an opening waits until this server has let go of the same save.
+	LongestWait: number?,
+}
+
+-- One save on this server, from the start of its opening until its last write
+-- is through.
+type Entry = {
+	Session: Session?,
+	-- The live save. nil while it opens, and once it closes.
+	Save: Save?,
+	IsLost: boolean,
+	-- Why the last write was skipped.
+	Problem: string?,
+}
+
+-- What the player reads when they are sent out. File 04, section 12.2 gives
+-- the first one.
+const COULD_NOT_LOAD = "Your save could not load, please rejoin."
+const IS_NEWER = "The game was just updated. Please rejoin to get your farm."
+const IS_NOT_OPEN = "it is not open on this server"
+const DEFAULT_LONGEST_WAIT = 60
+
+--[[
+	Opens saves, writes them and lets go of them, for one server. What Open
+	gives is the live save: the game changes it in place, and every write
+	stores a checked copy.
+
+	A save that can't be read is never replaced by a new one. Open then gives
+	no save at all, and what is stored stays as it is.
+]]
+local Module = {}
+Module.__index = Module
+
+export type SaveKeeper = typeof(setmetatable(
+	{} :: {
+		Setup: Setup,
+		Entries: { [string]: Entry? },
+	},
+	Module
+))
+
+function Module.new(setup: Setup): SaveKeeper
+	return setmetatable({ Setup = setup, Entries = {} }, Module)
+end
+
+-- What the store writes: a checked copy of the live save, or nil to keep the
+-- last good one.
+local function pack(key: string, entry: Entry): RawSave?
+	if entry.Save == nil then
+		return nil
+	end
+	local isDone, packed, problem = pcall(SaveRules.pack, entry.Save)
+	-- An error is a mistake the rules have no words for.
+	entry.Problem = if isDone then problem else tostring(packed)
+	if entry.Problem then
+		warn(`[Save] {key} was not saved: {entry.Problem}`)
+		return nil
+	end
+	return packed :: any
+end
+
+-- Turns what the store had into a save to play with, or says why not.
+local function read(self: SaveKeeper, key: string, raw: RawSave): (Save?, string?)
+	local store, schema = self.Setup.Store, self.Setup.Schema
+	if next(raw) == nil then
+		return schema.Blank(), nil
+	end
+	local result = Migration.run(raw, schema)
+	if result.Status == "Newer" then
+		return nil, IS_NEWER
+	elseif result.Status == "Broken" then
+		error(result.Reason, 0)
+	end
+	if result.IsOlder and not store.KeepOriginal(key, raw) then
+		error(`its copy of schema {raw.schema} could not be put away`, 0)
+	end
+	local save = result.Save :: any
+	for _, note in SaveRules.mend(save) do
+		warn(`[Save] {key}: {note}`)
+	end
+	local problem = SaveRules.problem(save)
+	if problem then
+		error(problem, 0)
+	end
+	return save, nil
+end
+
+-- The store took the save away. A player who already has it hears about it.
+local function lose(self: SaveKeeper, key: string, entry: Entry)
+	local wasOpen = entry.Save ~= nil
+	entry.IsLost = true
+	entry.Save = nil
+	if wasOpen and self.Setup.OnLost then
+		self.Setup.OnLost(key)
+	end
+end
+
+-- Waits until this server is done with the key, and says whether it is.
+local function waitForKey(self: SaveKeeper, key: string): boolean
+	local longest = self.Setup.LongestWait or DEFAULT_LONGEST_WAIT
+	local start = os.clock()
+	while self.Entries[key] do
+		if os.clock() - start >= longest then
+			return false
+		end
+		task.wait()
+	end
+	return true
+end
+
+--[[
+	Opens the save under a key, and gives it, or nil and the words for the
+	player. It waits for the store.
+
+	It also waits for this server's own last write of the same save. A player
+	who is back at once would otherwise get the save from before that write,
+	and the write would be lost (docs/specs/save-test.md, "The quick rejoin").
+	When the player has left by the time Open is done, the caller closes the
+	save again.
+]]
+function Module.Open(self: SaveKeeper, key: string): (Save?, string?)
+	if not waitForKey(self, key) then
+		warn(`[Save] {key} did not open: this server is not done with it yet`)
+		return nil, COULD_NOT_LOAD
+	end
+	local entry: Entry = { IsLost = false }
+	self.Entries[key] = entry
+	local session, raw = self.Setup.Store.Claim(key, {
+		Pack = function()
+			return pack(key, entry)
+		end,
+		Lost = function()
+			lose(self, key, entry)
+		end,
+		Over = function()
+			self.Entries[key] = nil
+		end,
+	})
+	if session == nil or raw == nil then
+		self.Entries[key] = nil
+		warn(`[Save] {key} did not open: the store did not answer`)
+		return nil, COULD_NOT_LOAD
+	end
+	entry.Session = session
+
+	local isRead, save, refusal = pcall(read, self, key, raw)
+	if not isRead then
+		warn(`[Save] {key} did not open: {save}`)
+		save, refusal = nil :: any, COULD_NOT_LOAD
+	end
+	if entry.IsLost then
+		return nil, COULD_NOT_LOAD
+	elseif save == nil then
+		-- entry.Save is still nil, so this leaves what is stored as it is.
+		session.Release()
+		return nil, refusal
+	end
+	entry.Save = save :: any
+	return entry.Save, nil
+end
+
+--[[
+	Writes an open save now, and says why it was skipped when it was. The
+	store also writes it by itself every minute.
+]]
+function Module.Write(self: SaveKeeper, key: string): string?
+	local entry = self.Entries[key]
+	if entry == nil or entry.Session == nil or entry.Save == nil then
+		return IS_NOT_OPEN
+	end
+	entry.Session.Write()
+	return entry.Problem
+end
+
+--[[
+	Writes a save a last time and lets go of it, when its player leaves. It
+	does not wait for the write.
+]]
+function Module.Close(self: SaveKeeper, key: string)
+	local entry = self.Entries[key]
+	if entry and entry.Session and entry.Save then
+		entry.Session.Release()
+		entry.Save = nil
+	end
+end
+
+return Module
