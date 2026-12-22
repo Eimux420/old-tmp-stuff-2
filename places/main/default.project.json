@@ -16,7 +16,10 @@
     },
     "ServerScriptService": {
       "$className": "ServerScriptService",
-      "$path": "src/ServerScriptService"
+      "$path": "src/ServerScriptService",
+      "Packages": {
+        "$path": "../../roblox_server_packages"
+      }
     },
     "StarterPlayer": {
       "$className": "StarterPlayer",

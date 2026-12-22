@@ -1,8 +1,8 @@
 --!strict
 
 --[[
-	The shape of a save, and what the save system asks of a store. The fake
-	cloud fits behind Store today, and ProfileStore goes behind it next.
+	The shape of a save, and what the save system asks of a store. Two things
+	fit behind Store: the fake cloud, and Roblox's data stores (RobloxStore).
 ]]
 
 const Types = require("@game/ServerScriptService/Modules/Shared/Types")
