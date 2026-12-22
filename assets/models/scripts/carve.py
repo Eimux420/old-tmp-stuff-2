@@ -1,0 +1,94 @@
+"""Joins closed shapes and cuts others out of them, for a model full of holes like the Kettu's shell.
+
+All shapes are for the right half of the car and reach over its middle, to x below 0. `faces` cuts
+there and adds the left half as a mirror image, so both halves share their piece of the texture.
+"""
+
+import sys
+
+sys.dont_write_bytecode = True
+
+import math
+
+import bmesh
+import bpy
+from mathutils import Vector
+
+from shared import Face, flat
+
+# Faces that bend less than this against each other become one.
+LEVEL = math.radians(1.2)
+
+
+def solid(shape):
+    """A Blender object in the car's axes, with one material for each surface."""
+    names = sorted({face.surface for face in shape})
+    bm, seen = bmesh.new(), {}
+    for face in shape:
+        corners = []
+        for p in face.points:
+            key = tuple(round(c, 5) for c in p)
+            if key not in seen:
+                seen[key] = bm.verts.new(p)
+            corners.append(seen[key])
+        bm.faces.new(corners).material_index = names.index(face.surface)
+    # A side with four corners can be twisted, and only triangles are always flat.
+    bmesh.ops.triangulate(bm, faces=bm.faces)
+    data = bpy.data.meshes.new("Carve")
+    bm.to_mesh(data)
+    bm.free()
+    for name in names:
+        data.materials.append(bpy.data.materials.get("carve " + name) or bpy.data.materials.new("carve " + name))
+    thing = bpy.data.objects.new("Carve", data)
+    bpy.context.scene.collection.objects.link(thing)
+    return thing
+
+
+class Carved:
+    def __init__(self, shape):
+        self.body = solid(shape)
+
+    def _change(self, how, shapes):
+        for shape in shapes:
+            tool = solid(shape)
+            change = self.body.modifiers.new("Carve", "BOOLEAN")
+            change.operation, change.solver, change.object = how, "EXACT", tool
+            change.material_mode = "TRANSFER"
+            with bpy.context.temp_override(object=self.body, active_object=self.body):
+                bpy.ops.object.modifier_apply(modifier=change.name)
+            bpy.data.objects.remove(tool)
+        return self
+
+    def join(self, *shapes):
+        return self._change("UNION", shapes)
+
+    def cut(self, *shapes):
+        """The walls of a hole get the surface of the shape that made it."""
+        return self._change("DIFFERENCE", shapes)
+
+    def faces(self):
+        """The whole thing as one closed shape: the right half and its mirror image."""
+        bm = bmesh.new()
+        bm.from_mesh(self.body.data)
+        names = [m.name.removeprefix("carve ") for m in self.body.data.materials]
+        everything = [*bm.verts, *bm.edges, *bm.faces]
+        bmesh.ops.bisect_plane(bm, geom=everything, plane_co=(0, 0, 0), plane_no=(1, 0, 0), clear_inner=True)
+        bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=2e-4)
+        for v in bm.verts:
+            if abs(v.co.x) < 2e-4:
+                v.co.x = 0.0
+        bmesh.ops.dissolve_limit(bm, angle_limit=LEVEL, use_dissolve_boundaries=True, verts=bm.verts,
+                                 edges=bm.edges, delimit={"MATERIAL"})
+        bmesh.ops.triangulate(bm, faces=bm.faces, quad_method="BEAUTY", ngon_method="BEAUTY")
+        shape = []
+        for face in bm.faces:
+            points, surface = [v.co.copy() for v in face.verts], names[face.material_index]
+            way = max(range(3), key=lambda k: abs(face.normal[k]))
+            chart = f"{surface}.{'xyz'[way]}{'+' if face.normal[way] > 0 else '-'}"
+            axis = Vector([math.copysign(1, face.normal[k]) if k == way else 0 for k in range(3)])
+            spots = flat(points, axis)
+            shape.append(Face(points, spots, chart, surface))
+            shape.append(Face([(-p.x, p.y, p.z) for p in points[::-1]], spots[::-1], chart, surface))
+        bm.free()
+        bpy.data.objects.remove(self.body)
+        return shape
