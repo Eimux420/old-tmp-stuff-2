@@ -1,0 +1,161 @@
+--!strict
+
+const ProfileStore = require("@game/ServerScriptService/Packages/ProfileStore")
+
+const SaveTypes = require("./SaveTypes")
+
+type Holder = SaveTypes.Holder
+type RawSave = SaveTypes.RawSave
+type Session = SaveTypes.Session
+
+export type Options = {
+	-- The name of the data store.
+	Name: string,
+	-- Keeps the saves in this server's memory, for specs.
+	IsMock: boolean?,
+}
+
+-- One store of ProfileStore's, real or mock.
+type Profiles = {
+	Name: string,
+	StartSessionAsync: (self: any, key: string, params: { Steal: boolean? }) -> any,
+}
+
+-- File 04, section 9.1.
+const AUTOSAVE_SECONDS = 60
+-- Where the originals of migrated saves go (file 04, section 9.4).
+const ORIGINALS = "PreMigration"
+-- Seconds to wait until an original is there.
+const LONGEST_COPY = 30
+
+--[[
+	Roblox's data stores as a Store. ProfileStore does the work: a save belongs
+	to one server at a time, is written by itself every minute, and is written
+	a last time when the server closes.
+
+	Keep it out of what runs in Studio against a place with saves in it. As
+	soon as Studio requires ProfileStore, it writes a key of its own to find
+	out whether it may use the data stores.
+]]
+local Module = {}
+
+ProfileStore.SetConstant("AUTO_SAVE_PERIOD", AUTOSAVE_SECONDS)
+
+-- ProfileStore puts an empty profile over a key that held something else.
+-- These are the keys it did that to, until their claim is through.
+const overwritten: { [string]: boolean? } = {}
+ProfileStore.OnOverwrite:Connect(function(storeName: string, key: string)
+	overwritten[`{storeName}/{key}`] = true
+end)
+
+local function claim(profiles: Profiles, key: string, holder: Holder): (Session?, RawSave?)
+	local profile = profiles:StartSessionAsync(key, {})
+	if profile == nil then
+		return nil, nil
+	end
+	if overwritten[`{profiles.Name}/{key}`] then
+		overwritten[`{profiles.Name}/{key}`] = nil
+		-- An empty save is a new player's. No schema can read this one, now or
+		-- the next time.
+		profile.Data = { overwritten = true }
+	end
+
+	-- ProfileStore says when a write is through, but not which one. So each
+	-- write carries a stamp in the key's metadata: its session and its number.
+	local writes, seen = 0, 0
+	local last: number? = nil
+	local hasLetGo, isOver = false, false
+
+	local function finish()
+		if not isOver then
+			isOver = true
+			holder.Over()
+		end
+	end
+
+	profile.OnSave:Connect(function()
+		writes += 1
+		profile.RobloxMetaData = { Session = profile.SessionLoadCount, Write = writes }
+		local packed = holder.Pack()
+		if packed then
+			profile.Data = packed
+		end
+	end)
+	profile.OnLastSave:Connect(function()
+		last = writes
+	end)
+	profile.OnSessionEnd:Connect(function()
+		if not hasLetGo then
+			holder.Lost()
+		end
+		if last == nil then
+			-- Another server has the save already, so no last write follows.
+			finish()
+		end
+	end)
+	profile.OnAfterSave:Connect(function()
+		local stamp = profile.KeyInfo:GetMetadata()
+		local isNew = stamp.Session == profile.SessionLoadCount and stamp.Write > seen
+		if isNew then
+			seen = stamp.Write
+		end
+		-- With the session at its end, a new stamp can still be an earlier
+		-- write's. No new stamp means that nothing was written: another session
+		-- has the save.
+		if last and (not isNew or seen == last) then
+			finish()
+		end
+	end)
+
+	local session: Session = {
+		Write = function()
+			profile:Save()
+		end,
+		Release = function()
+			hasLetGo = true
+			profile:EndSession()
+		end,
+	}
+	return session, profile.Data
+end
+
+local function keepOriginal(originals: Profiles, key: string, original: RawSave): boolean
+	local isThere = false
+	local session = claim(originals, `{key}/{original.schema}`, {
+		Pack = function()
+			return original
+		end,
+		Lost = function() end,
+		Over = function()
+			isThere = true
+		end,
+	})
+	if session == nil then
+		return false
+	end
+	session.Release()
+	local start = os.clock()
+	while not isThere and os.clock() - start < LONGEST_COPY do
+		task.wait()
+	end
+	return isThere
+end
+
+function Module.new(options: Options): SaveTypes.Store
+	local function open(name: string): Profiles
+		local profiles = ProfileStore.New(name) :: any
+		return if options.IsMock then profiles.Mock else profiles
+	end
+
+	local saves, originals = open(options.Name), open(ORIGINALS)
+	return {
+		Claim = function(key: string, holder: Holder): (Session?, RawSave?)
+			return claim(saves, key, holder)
+		end,
+		KeepOriginal = function(key: string, original: RawSave): boolean
+			return keepOriginal(originals, key, original)
+		end,
+	}
+end
+
+return Module
