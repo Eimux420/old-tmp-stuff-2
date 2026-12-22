@@ -418,7 +418,10 @@ About the parts:
 - A bolt that no player can reach is useless, so the checker looks at each one from 144 sides. The
   carburettor's bolts had to move outwards for it.
 - Both halves of the body share their pixels. So a part that is only on one side, like the petrol cap, must not
-  throw its painted shadow on the body, and spots near the middle of the roof make a butterfly.
+  throw its painted shadow on the body, and spots near the middle of the roof make a butterfly. Scratches in
+  the middle of the boot lid made a smiling face, so near the middle the photo's marks fade out.
+- The front of the nose's inner wall looks to the back like the tail does, and both lay on the same pixels.
+  It cut the boot's lock in half. So `carve.py` gives the front and the back of the car their own.
 - Text needs about 100 pixels for a stud before it can be read. On the bonnet, with 60, the badge
   gets a bigger scale (`sizes` in `build()`).
 - The grain of a photo has to be weak on cast metal. At full strength the manifold looked like

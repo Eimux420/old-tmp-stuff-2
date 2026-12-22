@@ -111,6 +111,9 @@ class Carved:
             points, surface = [v.co.copy() for v in face.verts], names[face.material_index]
             way = max(range(3), key=lambda k: abs(face.normal[k]))
             chart = f"{surface}.{'xyz'[way]}{'+' if face.normal[way] > 0 else '-'}"
+            if way == 2:
+                # The back of the car and the inside of its nose look the same way, and would share pixels.
+                chart += ".front" if points[0].z < 0 else ".rear"
             axis = Vector([math.copysign(1, face.normal[k]) if k == way else 0 for k in range(3)])
             spots = flat(points, axis)
             shape.append(Face(points, spots, chart, surface))

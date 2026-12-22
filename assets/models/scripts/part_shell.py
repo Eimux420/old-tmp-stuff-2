@@ -311,14 +311,14 @@ def paint_outside(some):
     """The outside: as worn as the doors and the bonnet, bleached on the roof, rust along the sills."""
     x, y, z = some.place.T
     # The petrol cap is only on the right, so its shadow may not go on the pixels that the left side shares.
-    some.light = np.where((np.hypot(y - 2.62, z - 5.95) < 0.65) * (some.normal[:, 0] > 0.7), 1.0, some.light)
+    some.light = np.where((np.hypot(y - 2.62, z - 5.95) < 0.33) * (some.normal[:, 0] > 0.7), 1.0, some.light)
     # On these big panels the round chips of the photo look like bullet holes, so they are smaller and weaker.
-    coat = car_paint(some, 12.8, rust=0.45, wide=6.5)
+    # Near the middle the two halves would join the marks into faces, so there are none.
+    coat = car_paint(some, 12.8, rust=0.45, wide=6.5, deep=0.15 * smooth(0.10, 1.0, np.abs(x)))
     side, top = np.abs(some.normal[:, 0]) > 0.7, some.normal[:, 1] > 0.6
     spots, fine = clouds(some.place, 0.35, 41), clouds(some.place, 0.15, 42)
     # The same light on the sides as on the doors, or they look like parts of another car.
-    low = y < 3.2
-    coat.add(rgb("#FFF6EA"), 0.14 * smooth(2.3, 3.0, y) * ~top * low)
+    coat.add(rgb("#FFF6EA"), 0.14 * smooth(2.3, 3.0, y) * smooth(4.6, 3.1, y) * ~top)
     coat.add(rgb("#1A1410"), 0.16 * smooth(2.1, 1.0, y) * ~top)
 
     # The sun bleached the roof most of all, in big soft patches down to the primer.
@@ -338,7 +338,7 @@ def paint_outside(some):
 
     # Water runs down from the windows and from the rubber strips.
     runs = smooth(0.50, 0.80, clouds(some.place * np.array([0.8, 0.10, 1]), 0.13, 61))
-    coat.add(rgb("#2A1C12"), 0.26 * runs * smooth(2.5, 3.04, y) * side * low)
+    coat.add(rgb("#2A1C12"), 0.26 * runs * smooth(2.5, 3.04, y) * smooth(3.26, 3.10, y) * side)
     coat.add(rgb("#2A1C12"), 0.32 * runs * smooth(1.5, k.WAIST, y) * (y < k.WAIST) * side)
 
     # Salt and slush from the road: a film below, thrown higher behind each wheel.
@@ -400,7 +400,7 @@ def paint_jamb(some):
 
 def paint_bay(some):
     """The engine bay: body colour gone dull, with oil below and acid under the battery."""
-    coat = car_paint(some, 31, rust=0.9)
+    coat = car_paint(some, 31, rust=0.9, deep=0.18)
     x, y, z = some.place.T
     x = np.abs(x)
     spots, fine = clouds(some.place, 0.45, 46), clouds(some.place, 0.14, 47)
@@ -427,20 +427,29 @@ def paint_cabin(some):
     spots, fine = clouds(some.place, 0.35, 48), clouds(some.place, 0.10, 49)
 
     # The side panels beside the rear seat, with the pleats and the strip of the doors.
-    panel = side * (z > 2.2) * (y > 1.0)
-    t = (z + 1.80) / 0.188 % 1
-    here = panel * smooth(1.795, 1.805, y) * smooth(2.505, 2.495, y)
+    # The front of the wheel box has them too.
+    front = (some.normal[:, 2] < -0.7) * (z > 2.5) * (z < 3.0) * (x > 1.68)
+    panel = side * (z > 2.0) * (y > 1.0)
+    t = (np.where(front, x, z) + 1.80) / 0.188 % 1
+    here = (panel + front) * smooth(1.795, 1.805, y) * smooth(2.505, 2.495, y)
     coat.add(rgb("#1A0F08"), 0.62 * here * smooth(0.20, 0.0, np.minimum(t, 1 - t)))
     coat.add(rgb("#D9A877"), 0.24 * here * smooth(0.34, 0.0, np.abs(t - 0.42)))
+    # The pleats end in a seam with pale stitches.
+    seam, stitch = np.abs(y - 1.80), np.abs((np.where(front, x, z) / 0.075) % 1 - 0.5)
+    coat.add(rgb("#120A05"), 0.75 * (panel + front) * smooth(0.030, 0.010, seam))
+    coat.add(rgb("#D8B98C"), 0.75 * (panel + front) * smooth(0.014, 0.006, np.abs(y - 1.755)) * (stitch < 0.30))
     strip = np.abs(y - 2.52) + np.where(panel, 0.0, 9.0)
     coat.add(rgb("#120D0A"), 0.55 * smooth(0.06, 0.03, strip))
     coat.add(rgb("#B5BCC0"), smooth(0.028, 0.020, strip))
 
     # The headlining and the inside of the posts: pale once, now yellow, darkest over the seats.
-    head = smooth(3.24, 3.30, y)
+    # A piped edge at the foot of the windows parts them from the vinyl.
+    head = smooth(3.215, 3.225, y)
     grain = np.clip(grey(some.photo(photo["leather"], 1.6)) / grey(photo["leather"].mean), 0.75, 1.25)
     coat.add(rgb("#B7A78C") * (grain * (0.86 + 0.24 * spots))[:, None], head)
     coat.add(rgb("#6E5A40"), 0.45 * head * smooth(0.55, 0.8, clouds(some.place, 0.8, 50)))
+    coat.add(rgb("#1A0F08"), 0.8 * smooth(0.035, 0.012, np.abs(y - 3.225)))
+    coat.add(rgb("#A98055"), 0.8 * smooth(0.014, 0.006, np.abs(y - 3.190)))
     bow = np.abs((z + 0.2) / 1.15 % 1 - 0.5) * 1.15
     coat.add(rgb("#5A4934"), 0.55 * (up < -0.7) * (y > 4.5) * smooth(0.025, 0.0, bow))
 
@@ -464,7 +473,10 @@ def paint_cabin(some):
     metal_.add(rgb("#3A2C20"), 0.22 + 0.4 * smooth(0.45, 0.8, spots))
     coat.colour = np.where(pan[:, None], metal_.colour, coat.colour)
     coat.cover = np.where(pan, metal_.cover, coat.cover)
-    return coat
+    # The vinyl of the rear wall ends in a hem above the bare metal.
+    hem = ~side * (z > 3.2) * (z < 3.95) * (x < 1.68)
+    coat.add(rgb("#1A0F08"), 0.8 * hem * smooth(0.035, 0.012, np.abs(y - 2.55)))
+    return coat.add(rgb("#A98055"), 0.7 * hem * smooth(0.016, 0.006, np.abs(y - 2.59)))
 
 
 def paint_under(some):
