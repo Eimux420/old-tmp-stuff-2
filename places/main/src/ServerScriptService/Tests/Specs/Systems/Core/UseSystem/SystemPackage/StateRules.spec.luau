@@ -15,6 +15,7 @@ const BUTTON: { { State: StateRules.State, Empty: boolean, Full: boolean } } = {
 	{ State = "Sitting", Empty = false, Full = false },
 	{ State = "Bolting", Empty = false, Full = false },
 	{ State = "Reading", Empty = false, Full = false },
+	{ State = "Down", Empty = false, Full = false },
 }
 
 describe("StateRules", function()
@@ -37,6 +38,8 @@ describe("StateRules", function()
 
 		states.Notes = "Reading"
 		expect(StateRules.strongest(states)).toBe("Reading")
+		expect(StateRules.stronger("Reading", "Down")).toBe("Down")
+		expect(StateRules.stronger("Reading", "Walking")).toBe("Reading")
 
 		states.Seat = nil
 		states.Notes = nil
