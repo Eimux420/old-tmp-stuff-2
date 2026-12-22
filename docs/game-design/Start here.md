@@ -1,6 +1,6 @@
 ---
-status: Phase 0, summer planned, first three tests passed on the PC (the phone is still open)
-updated: 2026-12-22
+status: Phase 1 has started, and the last three pull requests of Phase 0 wait for your yes (the phone is still open)
+updated: 2026-12-23
 ---
 # Cold Start: start here
 
@@ -34,6 +34,8 @@ file 06 says what is different in summer.
    GitHub, and Phase 0 piece by piece
 7. [06 Summer](06_summer.md): how the year turns, and what summer changes: light and weather, the
    open lake, mud, tyres, jobs, races, Halvor's winter list, and the season test
+8. [07 Phase 1](07_phase_1.md): the first 30 minutes piece by piece, who builds what, and what Phase 1 does
+   differently from the other files
 
 ## Other files
 
