@@ -71,6 +71,15 @@ _Avoid_: motorboat
 One day of the game's clock, 25 real minutes long.
 _Avoid_: day (when a real day could be meant)
 
+**Moment**:
+A time on the server's clock, counted in hours from the midnight before the server's first day.
+_Avoid_: timestamp, time (when real time could be meant)
+
+**Dusk**:
+From 15:30 to 17:00 in winter, when it gets dark and the street lamps go on. Dawn is from 07:00 to
+08:30, and the lamps go off at its end.
+_Avoid_: evening, sunset
+
 **Real day**:
 A calendar day, from 00:00 UTC.
 _Avoid_: day (when an in-game day could be meant)
