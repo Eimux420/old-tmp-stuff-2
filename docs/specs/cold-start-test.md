@@ -94,3 +94,36 @@ All are free sounds by ProSoundEffects in the Creator Store. Nothing was uploade
 
 The engine has a listener of its own on the camera, in the interaction group `Engine`. So it is
 heard exactly once, whatever listener the place already has.
+
+The engine gets louder with the gas, about twice as loud at full gas as when it barely turns. A
+limiter keeps a catch right in front of you from crackling.
+
+## What to listen for
+
+Pick each of these on the test panel, and leave the choke where the panel puts it.
+
+| Morning | What should happen |
+|---|---|
+| Easy, -5 °C | Turns fast and catches, most often within 2 seconds |
+| Normal, -20 °C | Turns a bit slower, coughs, and catches after about 2 seconds. One start in ten takes longer than 5 |
+| Hard, -30 °C, battery 65% | Turns at half speed. You have about 5 seconds before the battery is too weak, and one start in three fails |
+| Too slow, -20 °C, battery 30% | Turns slowly and never fires. The battery light is red |
+| Dead battery, -30 °C, 25% | One click, then a fast ticking. Nothing turns |
+| Floods, 0 °C, choke 100% | Gurgles more and more, and is flooded after about 8 seconds. Now and then it catches first |
+
+Two more to try:
+
+- Normal with summer oil turns half as fast. From about -24 °C it never fires, however full the
+  battery is.
+- Clear a flooded engine: push the choke all the way in, hold the gas and hold Start. It is dry
+  after about 5 seconds and can catch again.
+
+## Still needs a real phone
+
+Studio's Device Simulator shows the size of a phone's screen and takes touches. It says nothing
+about these:
+
+- Memory and frame rate on a cheap phone.
+- Whether the starter and the idle are heard well on a phone's small speaker.
+- Whether a real thumb hides the choke's number, and whether Start and the gas are in easy reach.
+- Vibration. This test has none yet. A short one when the engine catches is worth trying.

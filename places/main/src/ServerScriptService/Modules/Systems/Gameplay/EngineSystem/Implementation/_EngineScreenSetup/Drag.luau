@@ -8,9 +8,11 @@ const UserInputService = game:GetService("UserInputService")
 ]]
 local Module = {}
 
+-- A finger that looks around and slides onto a control does not press it.
 local function isPress(input: InputObject): boolean
-	return input.UserInputType == Enum.UserInputType.Touch
-		or input.UserInputType == Enum.UserInputType.MouseButton1
+	local kind = input.UserInputType
+	return input.UserInputState == Enum.UserInputState.Begin
+		and (kind == Enum.UserInputType.Touch or kind == Enum.UserInputType.MouseButton1)
 end
 
 --[[

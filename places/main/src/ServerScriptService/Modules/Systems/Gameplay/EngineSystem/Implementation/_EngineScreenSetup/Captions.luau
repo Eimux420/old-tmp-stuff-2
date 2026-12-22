@@ -6,6 +6,7 @@ const exhaustiveMatch = require("@game/ServerScriptService/Modules/Utilities/exh
 type Engine = EngineClientService.Engine
 
 const FLOODED = "Flooded! Push the choke in, press the gas all the way and hold Start"
+const TOO_SLOW = "It turns too slowly to fire in this cold"
 const EMPTY_CHARGE = 5
 
 --[[
@@ -16,12 +17,17 @@ local Module = {}
 
 Module.Welcome = "Pull the choke out, then hold Start"
 
+-- The first cold start works however slowly the engine turns.
+local function isTooSlow(engine: Engine): boolean
+	return engine.Readings.BatteryLight == "Red" and engine.State.FirstTry == 0
+end
+
 local function afterLettingGo(engine: Engine): string
 	local readings = engine.Readings
 	if engine.State.IsFlooded then
 		return FLOODED
-	elseif readings.BatteryLight == "Red" then
-		return "It turns too slowly to fire in this cold"
+	elseif isTooSlow(engine) then
+		return TOO_SLOW
 	elseif readings.ChokeHint == "More" then
 		return "No luck. Pull the choke out more"
 	elseif readings.ChokeHint == "Less" then
@@ -56,10 +62,7 @@ function Module.of(
 		if engine.State.IsFlooded then
 			return FLOODED
 		end
-		-- The first cold start works however slowly the engine turns.
-		return if engine.Readings.BatteryLight == "Red" and engine.State.FirstTry == 0
-			then "It turns too slowly to fire in this cold"
-			else "The engine turns over"
+		return if isTooSlow(engine) then TOO_SLOW else "The engine turns over"
 	elseif moment == "Cough" then
 		return "It coughs! Keep holding Start"
 	elseif moment == "Flood" then
