@@ -67,7 +67,7 @@ export type Oil = "Winter" | "Summer"
 
 --[[
 	Clicking: Start is held, but the battery is too weak to turn the engine.
-	Stalled: the engine died by itself and nobody has cranked it since.
+	Stalled: the engine stopped by itself and nobody has cranked it since.
 ]]
 export type Phase = "Off" | "Clicking" | "Cranking" | "Running" | "Stalled"
 
@@ -123,7 +123,7 @@ export type State = {
 	Choke: number,
 	Wetness: number,
 	IsFlooded: boolean,
-	-- The try, from 1 to 3, of the game's first start. 0 for every later one.
+	-- The try, from 1 to 3, of the first cold start. 0 for every later one.
 	FirstTry: number,
 	-- Start springs back when the engine catches, and does nothing more until
 	-- the driver lets go of it.
@@ -225,7 +225,7 @@ local function setWetness(state: State, wetness: number)
 end
 
 --[[
-	The first start of the game works within three tries, whatever the player
+	The first cold start works within three tries, whatever the player
 	does on the third: 2 seconds with the choke at least half out, then 1.5
 	seconds with some choke, then 1 second.
 ]]
@@ -342,7 +342,7 @@ local function run(state: State, input: Input, setup: Setup, dt: number)
 		state.Choke -= math.min(tooFarOut, HELPER_SPEED * dt)
 		tooFarOut = chokeError(state)
 	end
-	-- The third try of the first start can catch with the choke right in, and
+	-- The third try of the first cold start can catch with the choke right in, and
 	-- that engine has to keep running.
 	local canStall = state.RunTime <= STALL_WINDOW and state.FirstTry == 0
 	state.LeanTime = if canStall and tooFarOut < -STALL_MARGIN then state.LeanTime + dt else 0
@@ -384,14 +384,14 @@ end
 
 --[[
 	An engine that stands still, with its battery at the same temperature.
-	IsFirstStart gives it the easy tries of the game's first start.
+	IsFirstColdStart gives it the three easy tries of a crew's first start.
 ]]
 function Module.new(
 	temperature: number,
 	charge: number,
-	options: { Choke: number?, IsFirstStart: boolean? }?
+	options: { Choke: number?, IsFirstColdStart: boolean? }?
 ): State
-	local isFirstStart = options ~= nil and options.IsFirstStart == true
+	local isFirstColdStart = options ~= nil and options.IsFirstColdStart == true
 	return {
 		Phase = "Off",
 		Temperature = temperature,
@@ -399,7 +399,7 @@ function Module.new(
 		Choke = if options then options.Choke or 0 else 0,
 		Wetness = 0,
 		IsFlooded = false,
-		FirstTry = if isFirstStart then 1 else 0,
+		FirstTry = if isFirstColdStart then 1 else 0,
 		IsStartSpent = false,
 		RollTime = 0,
 		RollSpeed = 0,

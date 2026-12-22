@@ -26,6 +26,9 @@ const SECONDS_BEFORE_STOP = 1
 -- has let go of Start.
 const RELEASE_PATIENCE = 1
 const SECONDS_BETWEEN_LOOKS = 0.2
+-- The engine's dice roll every half second. Coughs that kept that beat would
+-- sound like a clock, so each comes up to this much later.
+const LATEST_COUGH = 0.35
 
 export type Engine = {
 	Model: Model,
@@ -39,8 +42,16 @@ export type Engine = {
 	Readings: ColdStart.Readings,
 	Throttle: number,
 	Rpm: number,
+	-- When the cough that is due comes.
+	CoughAt: number?,
+	-- Which of the engines the server has put in this model it is.
+	Version: number,
 }
 
+--[[
+	Something an engine just did. Clear: a flooded engine is dry enough again.
+	Renew: the server has put a fresh engine in the model.
+]]
 export type Moment =
 	"Click"
 	| "Crank"
@@ -51,6 +62,7 @@ export type Moment =
 	| "Catch"
 	| "Stall"
 	| "SwitchOff"
+	| "Renew"
 
 --[[
 	Something that follows one engine, such as its sound or its dashboard.
@@ -67,7 +79,6 @@ type Driving = {
 	Uid: string,
 	Twin: EngineTwin.Twin,
 	Dice: CrankDice.CrankDice,
-	Version: number,
 	IsStartHeld: boolean,
 	Throttle: number,
 	-- When the server hears at the latest that Start was let go.
@@ -98,7 +109,7 @@ end
 local function sendRelease(drive: Driving)
 	if drive.ReleaseBy ~= nil then
 		drive.ReleaseBy = nil
-		send(drive, Module.CRANK, 0)
+		send(drive, Module.CrankControl, 0)
 	end
 end
 
@@ -108,7 +119,6 @@ local function startDriving(engine: Engine): Driving
 		Uid = Module:GetUid(engine.Model),
 		Twin = EngineTwin.new(engine.State),
 		Dice = CrankDice.new(Module:ReadSeed(engine.Model)),
-		Version = Module:ReadVersion(engine.Model),
 		IsStartHeld = false,
 		Throttle = 0,
 		ReleaseBy = nil,
@@ -125,12 +135,6 @@ end
 
 local function stepDriving(drive: Driving, server: ColdStart.State, dt: number)
 	local engine = drive.Engine
-	local version = Module:ReadVersion(engine.Model)
-	if version ~= drive.Version then
-		drive.Version = version
-		drive.Twin = EngineTwin.new(server)
-		drive.IsStartHeld = false
-	end
 	drive.Twin = EngineTwin.step(
 		drive.Twin,
 		server,
@@ -189,9 +193,33 @@ local function tell(model: Model, moment: Moment)
 	end
 end
 
+-- Tells the followers what the engine has done since it was old.
+local function tellChanges(engine: Engine, old: ColdStart.State)
+	local model, state = engine.Model, engine.State
+	if state.Phase ~= "Cranking" then
+		engine.CoughAt = nil
+	elseif state.Coughs > old.Coughs then
+		engine.CoughAt = os.clock() + LATEST_COUGH * math.random()
+	end
+	if engine.CoughAt ~= nil and os.clock() >= engine.CoughAt then
+		engine.CoughAt = nil
+		tell(model, "Cough")
+	end
+	if state.IsFlooded ~= old.IsFlooded then
+		tell(model, if state.IsFlooded then "Flood" else "Clear")
+	end
+	local moment: Moment? = phaseMoment(old.Phase, state.Phase)
+	if moment ~= nil then
+		tell(model, moment)
+	end
+end
+
 local function stepEngine(engine: Engine, dt: number)
 	local model = engine.Model
 	local server = Module:ReadState(model)
+	local version = Module:ReadVersion(model)
+	local isFresh = version ~= engine.Version
+	engine.Version = version
 	engine.Setup = Module:ReadSetup(model)
 	engine.IsDriven = isDriver(engine.Seat)
 
@@ -206,6 +234,10 @@ local function stepEngine(engine: Engine, dt: number)
 
 	local old = engine.State
 	if drive ~= nil and drive.Engine == engine then
+		if isFresh then
+			drive.Twin = EngineTwin.new(server)
+			drive.IsStartHeld = false
+		end
 		stepDriving(drive, server, dt)
 		engine.State = drive.Twin.State
 		engine.Throttle = drive.Throttle
@@ -225,15 +257,10 @@ local function stepEngine(engine: Engine, dt: number)
 		dt
 	)
 
-	if state.Coughs > old.Coughs and state.Phase == "Cranking" then
-		tell(model, "Cough")
-	end
-	if state.IsFlooded ~= old.IsFlooded then
-		tell(model, if state.IsFlooded then "Flood" else "Clear")
-	end
-	local moment: Moment? = phaseMoment(old.Phase, state.Phase)
-	if moment ~= nil then
-		tell(model, moment)
+	if isFresh then
+		tell(model, "Renew")
+	else
+		tellChanges(engine, old)
 	end
 	for _, follower in followersOf(model) do
 		follower.Step(dt)
@@ -247,14 +274,14 @@ local function addFollower(engine: Engine, newFollower: (engine: Engine) -> Foll
 end
 
 local function findSeat(model: Model): Seat?
-	local seat = model:FindFirstChild(Module.SEAT_NAME, true)
+	local seat = model:FindFirstChild(Module.SeatName, true)
 	return if seat and seat:IsA("Seat") then seat else nil
 end
 
 -- With streaming, the parts of a model can come after its tag.
 local function waitForSeatAsync(model: Model): Seat?
 	local seat = findSeat(model)
-	while seat == nil and CollectionService:HasTag(model, Module.TAG) do
+	while seat == nil and CollectionService:HasTag(model, Module.Tag) do
 		task.wait(SECONDS_BETWEEN_LOOKS)
 		seat = findSeat(model)
 	end
@@ -277,6 +304,8 @@ local function addAsync(model: Model)
 		Readings = ColdStart.read(state, setup.Oil, setup.Weather),
 		Throttle = 0,
 		Rpm = Module:ReadRpm(model),
+		CoughAt = nil,
+		Version = Module:ReadVersion(model),
 	}
 	engines[model] = engine
 	for _, newFollower in makers do
@@ -333,14 +362,14 @@ function Module:PressStart()
 	if drive.Twin.State.Phase == "Running" then
 		if Module:CanStop() then
 			sendRelease(drive)
-			send(drive, Module.IGNITION, 0)
+			send(drive, Module.IgnitionControl, 0)
 			drive.Twin = EngineTwin.switchOff(drive.Twin)
 		end
 		return
 	end
 	sendRelease(drive)
 	flush(drive)
-	send(drive, Module.CRANK, 1)
+	send(drive, Module.CrankControl, 1)
 	drive.Dice:StartCrank()
 	drive.IsStartHeld = true
 end
@@ -361,7 +390,7 @@ function Module:SetChoke(choke: number)
 	local drive = driving
 	if drive ~= nil and drive.Twin.State.Choke ~= choke then
 		drive.Twin = EngineTwin.setChoke(drive.Twin, choke)
-		drive.Outbox[Module.CHOKE] = choke
+		drive.Outbox[Module.ChokeControl] = choke
 	end
 end
 
@@ -369,7 +398,7 @@ function Module:SetThrottle(throttle: number)
 	local drive = driving
 	if drive ~= nil and drive.Throttle ~= throttle then
 		drive.Throttle = throttle
-		drive.Outbox[Module.THROTTLE] = throttle
+		drive.Outbox[Module.ThrottleControl] = throttle
 	end
 end
 
@@ -384,17 +413,17 @@ function Module:SendControl(control: string, value: number)
 end
 
 function Module:Start()
-	CollectionService:GetInstanceAddedSignal(Module.TAG):Connect(function(instance: Instance)
+	CollectionService:GetInstanceAddedSignal(Module.Tag):Connect(function(instance: Instance)
 		if instance:IsA("Model") then
 			addAsync(instance)
 		end
 	end)
-	CollectionService:GetInstanceRemovedSignal(Module.TAG):Connect(function(instance: Instance)
+	CollectionService:GetInstanceRemovedSignal(Module.Tag):Connect(function(instance: Instance)
 		if instance:IsA("Model") then
 			remove(instance)
 		end
 	end)
-	for _, instance in CollectionService:GetTagged(Module.TAG) do
+	for _, instance in CollectionService:GetTagged(Module.Tag) do
 		if instance:IsA("Model") then
 			task.spawn(addAsync, instance)
 		end

@@ -357,9 +357,9 @@ describe("ColdStart", function()
 		end)
 	end)
 
-	describe("the first start of the game", function()
-		local function firstStart(choke: number): State
-			return ColdStart.new(-20, 60, { Choke = choke, IsFirstStart = true })
+	describe("the first cold start", function()
+		local function firstColdStart(choke: number): State
+			return ColdStart.new(-20, 60, { Choke = choke, IsFirstColdStart = true })
 		end
 
 		-- Cranks for this long, then lets go.
@@ -369,19 +369,19 @@ describe("ColdStart", function()
 		end
 
 		it("catches on try 1 after 2 seconds with the choke at least half out", function()
-			local state = firstStart(50)
+			local state = firstColdStart(50)
 			expect(ColdStart.step(state, HOLD, setupAt(-20), 1.9, never).Phase).toBe("Cranking")
 			expect(ColdStart.step(state, HOLD, setupAt(-20), 2, never).Phase).toBe("Running")
 		end)
 
 		it("catches on try 2 with only some choke", function()
-			local second = try(firstStart(21), 3)
+			local second = try(firstColdStart(21), 3)
 			expect(second.FirstTry).toBe(2)
 			expect(try(second, 1.5).Phase).toBe("Running")
 		end)
 
 		it("catches on try 3 with no choke at all, and keeps running", function()
-			local third = try(try(firstStart(0), 3), 3)
+			local third = try(try(firstColdStart(0), 3), 3)
 			local caught = try(third, 1)
 			expect(third.FirstTry).toBe(3)
 			expect(caught.Phase).toBe("Running")
@@ -390,7 +390,7 @@ describe("ColdStart", function()
 
 		it("holds the battery at 50% and never floods", function()
 			-- A warm engine needs no choke, so 49 would flood it in 10 seconds.
-			local warm = ColdStart.new(20, 30, { Choke = 49, IsFirstStart = true })
+			local warm = ColdStart.new(20, 30, { Choke = 49, IsFirstColdStart = true })
 			local cranked = ColdStart.step(warm, HOLD, setupAt(20), 30, never)
 			expect(cranked.Phase).toBe("Cranking")
 			expect(cranked.Charge).toBe(50)
@@ -398,7 +398,7 @@ describe("ColdStart", function()
 		end)
 
 		it("goes back to the normal rules once that engine is switched off", function()
-			local caught = try(firstStart(80), 2)
+			local caught = try(firstColdStart(80), 2)
 			expect(ColdStart.switchOff(caught).FirstTry).toBe(0)
 		end)
 	end)

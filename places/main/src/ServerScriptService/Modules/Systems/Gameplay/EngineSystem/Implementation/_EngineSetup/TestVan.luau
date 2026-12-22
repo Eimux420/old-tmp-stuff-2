@@ -202,8 +202,8 @@ local function buildEngine(van: Model, at: CFrame)
 	-- The fan faces the driver, who sees how fast the engine turns.
 	local engine = newModel("Engine", van)
 	local body = at * CFrame.new(0, 3.5, 0)
-	local block_ = block("Block", Vector3.new(1.6, 1.5, 2.2), body, iron, engine)
-	engine.PrimaryPart = block_
+	local engineBlock = block("Block", Vector3.new(1.6, 1.5, 2.2), body, iron, engine)
+	engine.PrimaryPart = engineBlock
 	block("Sump", Vector3.new(1.2, 0.5, 1.8), body * CFrame.new(0, -0.95, 0), rubber, engine)
 	block("Head", Vector3.new(1.3, 0.45, 2.2), body * CFrame.new(0, 0.95, 0), steel, engine)
 	block("Rocker cover", Vector3.new(0.8, 0.35, 2), body * CFrame.new(-0.15, 1.33, 0), red, engine)
@@ -349,10 +349,11 @@ end
 local function buildSign(van: Model, at: CFrame)
 	local sign = newModel("Sign", van)
 	local wood: Look = { Color = WOOD, Material = Enum.Material.WoodPlanks, IsSolid = true }
-	for _, x in { -9, 9 } do
-		block("Post", Vector3.new(0.7, 14, 0.7), at * CFrame.new(x, 7, -14), wood, sign)
+	-- On the roof, where the driver doesn't see it through the windscreen.
+	for _, x in { -2.6, 2.6 } do
+		block("Post", Vector3.new(0.4, 4, 0.4), at * CFrame.new(x, 8.7, -3.1), wood, sign)
 	end
-	local board = block("Board", Vector3.new(20, 5, 0.5), at * CFrame.new(0, 11.4, -13.6), {
+	local board = block("Board", Vector3.new(20, 5, 0.5), at * CFrame.new(0, 10, -2.7), {
 		Color = Color3.fromRGB(34, 58, 92),
 	}, sign)
 	writeOn(board, Enum.NormalId.Back, {

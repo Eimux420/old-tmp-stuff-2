@@ -19,7 +19,7 @@ local Module = {}
 
 -- What the panel has set last. A fresh engine starts from it.
 local charge = ColdStartTest.StartCharge
-local isFirstStart = false
+local isFirstColdStart = false
 
 -- A change of the morning always brings back a cold engine, so every start is
 -- a fair one to compare.
@@ -30,26 +30,29 @@ local function makeCold(engine: Engine, change: ((setup: ColdStart.Setup) -> ())
 	end
 	local state = ColdStart.new(setup.Air, charge, {
 		Choke = engine.State.Choke,
-		IsFirstStart = isFirstStart,
+		IsFirstColdStart = isFirstColdStart,
 	})
 	EngineServerService:Renew(engine, state, setup)
 end
 
 local function registerPanel()
-	EngineServerService:RegisterControl(ColdStartTest.AIR, function(engine: Engine, value: number)
-		makeCold(engine, function(setup)
-			setup.Air = math.clamp(value, ColdStartTest.ColdestAir, ColdStartTest.WarmestAir)
-		end)
-	end)
 	EngineServerService:RegisterControl(
-		ColdStartTest.CHARGE,
+		ColdStartTest.AirControl,
+		function(engine: Engine, value: number)
+			makeCold(engine, function(setup)
+				setup.Air = math.clamp(value, ColdStartTest.ColdestAir, ColdStartTest.WarmestAir)
+			end)
+		end
+	)
+	EngineServerService:RegisterControl(
+		ColdStartTest.ChargeControl,
 		function(engine: Engine, value: number)
 			charge = math.clamp(value, 0, 100)
 			makeCold(engine)
 		end
 	)
 	EngineServerService:RegisterControl(
-		ColdStartTest.SUMMER_OIL,
+		ColdStartTest.SummerOilControl,
 		function(engine: Engine, value: number)
 			makeCold(engine, function(setup)
 				setup.Oil = if value > 0 then "Summer" else "Winter"
@@ -57,15 +60,15 @@ local function registerPanel()
 		end
 	)
 	EngineServerService:RegisterControl(
-		ColdStartTest.FIRST_START,
+		ColdStartTest.FirstColdStartControl,
 		function(engine: Engine, value: number)
-			isFirstStart = value > 0
-			engine.Model:SetAttribute(ColdStartTest.FIRST_START, isFirstStart)
+			isFirstColdStart = value > 0
+			engine.Model:SetAttribute(ColdStartTest.FirstColdStartControl, isFirstColdStart)
 			makeCold(engine)
 		end
 	)
 	EngineServerService:RegisterControl(
-		ColdStartTest.CHOKE_HELPER,
+		ColdStartTest.ChokeHelperControl,
 		function(engine: Engine, value: number)
 			makeCold(engine, function(setup)
 				setup.HasChokeHelper = value > 0
@@ -73,14 +76,14 @@ local function registerPanel()
 		end
 	)
 	EngineServerService:RegisterControl(
-		ColdStartTest.SOONEST_CATCH,
+		ColdStartTest.SoonestCatchControl,
 		function(engine: Engine, value: number)
 			makeCold(engine, function(setup)
 				setup.SoonestCatch = math.clamp(value, 0, 3)
 			end)
 		end
 	)
-	EngineServerService:RegisterControl(ColdStartTest.MAKE_COLD, function(engine: Engine)
+	EngineServerService:RegisterControl(ColdStartTest.MakeColdControl, function(engine: Engine)
 		makeCold(engine)
 	end)
 end

@@ -33,7 +33,9 @@ local Module = {}
 
 local function find(model: Model, name: string): any
 	local found = model:FindFirstChild(name, true)
-	assert(found, `{model.Name} has no {name}`)
+	if found == nil then
+		error(`{model.Name} has no {name}`)
+	end
 	return found
 end
 

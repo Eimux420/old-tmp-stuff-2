@@ -2,6 +2,7 @@
 
 const EngineClientService = require("../../SystemPackage/EngineClientService")
 const EngineSounds = require("./EngineSounds")
+const wireTo = require("./wireTo")
 
 type Engine = EngineClientService.Engine
 type Follower = EngineClientService.Follower
@@ -41,17 +42,27 @@ const CATCH_FADE = 0.75
 -- Where one running loop hands over to the next, as a share of the way
 -- between their speeds.
 const HANDOVER = 0.5
--- A spluttering engine pops about this often.
+-- At its rev limit the engine is twice as loud as an engine that barely turns.
+const REV_LOUDNESS = 1
+const LOUDEST_RPM = 6000
+
+-- Seconds between two misfires, give or take half: while the engine splutters
+-- before a stall, while it is cold with the choke wrong, and while it is cold.
 const SPLUTTER_SECONDS = 0.16
+const WRONG_CHOKE_SECONDS = 0.7
+const COLD_SECONDS = 2.6
+-- Above this the engine runs evenly.
+const WARM_TEMPERATURE = 40
+
+-- A battery that can't turn the engine lets the starter's switch drop out and
+-- grab again, for as long as Start is held.
+const CHATTER_SECONDS = 0.13
+const CHATTER_PAUSE = 0.35
+
+-- The choke's knob ticks at every tenth of its way.
+const CHOKE_TICK = 10
 
 local Module = {}
-
-local function wireTo(from: Instance, to: Instance)
-	local wire = Instance.new("Wire")
-	wire.SourceInstance = from
-	wire.TargetInstance = to
-	wire.Parent = from
-end
 
 local function newPlayer(clip: Clip, isLooping: boolean, emitter: AudioEmitter): AudioPlayer
 	local player = Instance.new("AudioPlayer")
@@ -99,6 +110,7 @@ function Module.new(engine: Engine, group: string): Follower
 
 	local starter = newPlayer(EngineSounds.Starter, true, emitter)
 	local gurgle = newPlayer(EngineSounds.Gurgle, true, emitter)
+	local heater = newPlayer(EngineSounds.Heater, true, emitter)
 	local running = {}
 	for i, loop in EngineSounds.Running do
 		running[i] = newPlayer(loop, true, emitter)
@@ -118,6 +130,7 @@ function Module.new(engine: Engine, group: string): Follower
 		return shot
 	end
 	local relay = newShot(EngineSounds.Relay)
+	local knob = newShot(EngineSounds.Relay)
 	local catch = newShot(EngineSounds.Catch)
 	catch.FadeSeconds = CATCH_FADE
 	local stall = newShot(EngineSounds.Stall)
@@ -129,7 +142,9 @@ function Module.new(engine: Engine, group: string): Follower
 
 	local random = Random.new()
 	local kick = 0
-	local splutterIn = 0
+	local misfireIn = COLD_SECONDS
+	local chatterIn = 0
+	local chokeTick = math.round(engine.State.Choke / CHOKE_TICK)
 	-- Long ago for an engine that already ran when this player came near.
 	local sinceCatch = math.huge
 
@@ -147,7 +162,19 @@ function Module.new(engine: Engine, group: string): Follower
 
 	local function cough(volume: number)
 		local shot = coughs[random:NextInteger(1, #coughs)]
-		play(shot, volume * random:NextNumber(0.75, 1.1), random:NextNumber(0.85, 1.15))
+		local speed = EngineSounds.FiringSpeed * random:NextNumber(0.85, 1.2)
+		play(shot, volume * random:NextNumber(0.75, 1), speed)
+	end
+
+	-- Seconds until the engine misfires again, about.
+	local function misfireSeconds(): number
+		if engine.State.LeanTime > 0 then
+			return SPLUTTER_SECONDS
+		elseif engine.State.Temperature >= WARM_TEMPERATURE then
+			return math.huge
+		else
+			return if engine.Readings.ChokeHint == "OK" then COLD_SECONDS else WRONG_CHOKE_SECONDS
+		end
 	end
 
 	local function stepRunning(dt: number)
@@ -155,6 +182,7 @@ function Module.new(engine: Engine, group: string): Follower
 		sinceCatch += dt
 		local loudness = if isRunning then smoothstep(LOOPS_FROM, LOOPS_FULL, sinceCatch) else 0
 		local rpm = engine.Rpm
+		local revLoudness = loudness * (1 + REV_LOUDNESS * math.min(rpm / LOUDEST_RPM, 1))
 		for i, loop in EngineSounds.Running do
 			local below, above = EngineSounds.Running[i - 1], EngineSounds.Running[i + 1]
 			local share = 1
@@ -164,16 +192,33 @@ function Module.new(engine: Engine, group: string): Follower
 				share = 1 - smoothstep(loop.Rpm, above.Rpm, rpm)
 			end
 			-- The square root keeps the loudness even through the handover.
-			setLoop(running[i], loop, loudness * share ^ HANDOVER, dt)
-			running[i].PlaybackSpeed = math.max(rpm / loop.Rpm, 0.2)
+			setLoop(running[i], loop, revLoudness * share ^ HANDOVER, dt)
+			running[i].PlaybackSpeed = math.max(EngineSounds.FiringSpeed * rpm / loop.Rpm, 0.2)
 		end
+		setLoop(heater, EngineSounds.Heater, loudness, dt)
 
-		if isRunning and engine.State.LeanTime > 0 then
-			splutterIn -= dt
-			if splutterIn <= 0 then
-				splutterIn = SPLUTTER_SECONDS * random:NextNumber(0.6, 1.6)
-				cough(0.9)
+		if isRunning then
+			local seconds = misfireSeconds()
+			misfireIn = math.min(misfireIn - dt, 1.5 * seconds)
+			if misfireIn <= 0 then
+				misfireIn = seconds * random:NextNumber(0.5, 1.5)
+				cough(if engine.State.LeanTime > 0 then 0.9 else 0.35)
 			end
+		end
+	end
+
+	local function stepSwitches(dt: number)
+		if engine.State.Phase == "Clicking" then
+			chatterIn -= dt
+			if chatterIn <= 0 then
+				chatterIn = CHATTER_SECONDS * random:NextNumber(0.8, 1.25)
+				play(relay, random:NextNumber(0.35, 0.55), random:NextNumber(0.95, 1.1))
+			end
+		end
+		local tick = math.round(engine.State.Choke / CHOKE_TICK)
+		if tick ~= chokeTick then
+			chokeTick = tick
+			play(knob, 0.3, random:NextNumber(1.7, 1.9))
 		end
 	end
 
@@ -188,6 +233,7 @@ function Module.new(engine: Engine, group: string): Follower
 		gurgle.PlaybackSpeed = 0.7 + 0.5 * engine.Readings.CrankSpeed
 		setLoop(gurgle, EngineSounds.Gurgle, if isCranking then wetness else 0, dt)
 		stepRunning(dt)
+		stepSwitches(dt)
 
 		for _, shot in shots do
 			if shot.Left > 0 then
@@ -203,6 +249,7 @@ function Module.new(engine: Engine, group: string): Follower
 
 	local function happen(moment: Moment)
 		if moment == "Click" then
+			chatterIn = CHATTER_PAUSE
 			play(relay, 1, 1)
 		elseif moment == "Crank" then
 			play(relay, 0.45, 0.9)
@@ -213,13 +260,16 @@ function Module.new(engine: Engine, group: string): Follower
 			cough(1)
 		elseif moment == "Catch" then
 			sinceCatch = 0
-			play(catch, 1, 1)
+			misfireIn = COLD_SECONDS
+			play(catch, 1, EngineSounds.FiringSpeed)
 		elseif moment == "Stall" then
 			catch.Left = math.min(catch.Left, CUT)
-			play(stall, 1, 1)
+			play(stall, 1, EngineSounds.FiringSpeed)
 		elseif moment == "SwitchOff" then
 			catch.Left = math.min(catch.Left, CUT)
-			play(switchOff, 1, 1)
+			play(switchOff, 1, EngineSounds.FiringSpeed)
+		elseif moment == "Renew" then
+			catch.Left = math.min(catch.Left, CUT)
 		end
 	end
 

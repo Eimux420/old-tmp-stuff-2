@@ -7,22 +7,22 @@ const ColdStart = require("@game/ServerScriptService/Modules/Shared/Sim/ColdStar
 	it is in. Only the server writes them, and every client reads them, so a
 	player who joins late hears the same engine.
 
-	The model carries the tag TAG, the attribute Uid and one Seat with the name
-	SEAT_NAME, which holds the driver.
+	The model carries the tag Tag, the attribute Uid and one Seat with the name
+	SeatName, which holds the driver.
 ]]
 local Module = {}
 Module.__index = Module
 
-Module.TAG = "Engine"
-Module.SEAT_NAME = "DriverSeat"
+Module.Tag = "Engine"
+Module.SeatName = "DriverSeat"
 
 -- The controls of a CarControl message. Choke runs from 0 to 100 and throttle
 -- from 0 to 1. Crank is 1 while Start is held, and ignition 0 turns the engine
 -- off.
-Module.CHOKE = "choke"
-Module.CRANK = "crank"
-Module.THROTTLE = "throttle"
-Module.IGNITION = "ignition"
+Module.ChokeControl = "choke"
+Module.CrankControl = "crank"
+Module.ThrottleControl = "throttle"
+Module.IgnitionControl = "ignition"
 
 -- The steps the numbers are rounded to, so an attribute only travels when
 -- something worth showing has changed.
@@ -30,6 +30,11 @@ const TEMPERATURE_STEP = 0.2
 const CHARGE_STEP = 0.5
 const THROTTLE_STEP = 0.05
 const RPM_STEP = 50
+const LEAN_STEP = 0.5
+-- Nothing shows the exact time an engine has run, only its first minute's
+-- steam, stalls and smoke.
+const RUN_STEP = 5
+const LONGEST_RUN = 90
 
 const DEFAULT_SETUP: ColdStart.Setup = {
 	Air = 0,
@@ -95,6 +100,8 @@ function Module:ReadState(model: Model): ColdStart.State
 	state.FirstTry = readNumber(model, "FirstTry", 0)
 	state.Coughs = readNumber(model, "Coughs", 0)
 	state.RunTime = readNumber(model, "RunTime", 0)
+	state.LeanTime = readNumber(model, "LeanTime", 0)
+	state.RichTime = readNumber(model, "RichTime", 0)
 	return state
 end
 
@@ -120,8 +127,9 @@ function Module:WriteState(model: Model, state: ColdStart.State, throttle: numbe
 	model:SetAttribute("Flooded", state.IsFlooded)
 	model:SetAttribute("FirstTry", state.FirstTry)
 	model:SetAttribute("Coughs", state.Coughs)
-	-- Nothing shows the exact time, only the first minute's steam and stalls.
-	model:SetAttribute("RunTime", math.min(round(state.RunTime, 5), 90))
+	model:SetAttribute("RunTime", math.min(round(state.RunTime, RUN_STEP), LONGEST_RUN))
+	model:SetAttribute("LeanTime", round(state.LeanTime, LEAN_STEP))
+	model:SetAttribute("RichTime", math.min(round(state.RichTime, RUN_STEP), LONGEST_RUN))
 end
 
 function Module:WriteSetup(model: Model, setup: ColdStart.Setup)

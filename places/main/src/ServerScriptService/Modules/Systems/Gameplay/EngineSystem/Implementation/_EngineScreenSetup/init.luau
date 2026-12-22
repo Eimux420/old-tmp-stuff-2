@@ -42,7 +42,7 @@ local function setStart(isDown: boolean)
 end
 
 local function moveChoke(by: number)
-	const engine = EngineClientService:GetDriven()
+	local engine = EngineClientService:GetDriven()
 	if engine ~= nil then
 		EngineClientService:SetChoke(math.clamp(engine.State.Choke + by, 0, 100))
 	end
@@ -97,7 +97,7 @@ local function getUp()
 end
 
 local function show(engine: Engine)
-	const state, readings = engine.State, engine.Readings
+	local state, readings = engine.State, engine.Readings
 	if isChokeDragged then
 		-- Dragging to where the slider was last let go changes no state, so the
 		-- value is read here and not from an event.
@@ -141,7 +141,7 @@ local function followEngine(engine: Engine): Follower
 			if not wasDriven then
 				return
 			end
-			const caption = Captions.of(moment, lastMoment, engine)
+			local caption = Captions.of(moment, lastMoment, engine)
 			lastMoment = moment
 			if caption ~= nil then
 				Controls.Caption(caption)

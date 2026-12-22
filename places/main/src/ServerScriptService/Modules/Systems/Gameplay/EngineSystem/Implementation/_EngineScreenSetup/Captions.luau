@@ -17,7 +17,7 @@ local Module = {}
 Module.Welcome = "Pull the choke out, then hold Start"
 
 local function afterLettingGo(engine: Engine): string
-	const readings = engine.Readings
+	local readings = engine.Readings
 	if engine.State.IsFlooded then
 		return FLOODED
 	elseif readings.BatteryLight == "Red" then
@@ -33,7 +33,7 @@ end
 
 local function afterStalling(engine: Engine): string
 	if engine.State.Charge < EMPTY_CHARGE then
-		return "It died. The battery is empty"
+		return "It stalled. The battery is empty"
 	elseif engine.Readings.ChokeHint == "More" then
 		return "It stalled. Pull the choke out more"
 	else
@@ -56,7 +56,8 @@ function Module.of(
 		if engine.State.IsFlooded then
 			return FLOODED
 		end
-		return if engine.Readings.BatteryLight == "Red"
+		-- The first cold start works however slowly the engine turns.
+		return if engine.Readings.BatteryLight == "Red" and engine.State.FirstTry == 0
 			then "It turns too slowly to fire in this cold"
 			else "The engine turns over"
 	elseif moment == "Cough" then
@@ -68,6 +69,9 @@ function Module.of(
 	elseif moment == "LetGo" then
 		return if last == "Click" then nil else afterLettingGo(engine)
 	elseif moment == "Catch" then
+		if engine.State.Choke <= 0 then
+			return "It runs!"
+		end
 		return if engine.Setup.HasChokeHelper
 			then "It runs! The choke goes in by itself as it warms up"
 			else "It runs! Push the choke in as it warms up"
@@ -75,6 +79,8 @@ function Module.of(
 		return afterStalling(engine)
 	elseif moment == "SwitchOff" then
 		return "Engine off"
+	elseif moment == "Renew" then
+		return "The engine is cold again. Set the choke and hold Start"
 	else
 		return exhaustiveMatch(moment)
 	end

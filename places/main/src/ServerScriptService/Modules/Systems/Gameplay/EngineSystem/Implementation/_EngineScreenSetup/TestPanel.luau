@@ -37,7 +37,7 @@ Module.IsTapStart = source(false)
 local air = source(0)
 local charge = source(0)
 local isSummerOil = source(false)
-local isFirstStart = source(false)
+local isFirstColdStart = source(false)
 local hasChokeHelper = source(true)
 local soonestCatch = source(0)
 local numbers = source("")
@@ -56,9 +56,9 @@ local function closeOnPhone()
 end
 
 local function pickMorning(morning: Morning)
-	send(ColdStartTest.AIR, morning.Air)
-	send(ColdStartTest.CHARGE, morning.Charge)
-	send(ColdStartTest.SUMMER_OIL, if morning.Oil == "Summer" then 1 else 0)
+	send(ColdStartTest.AirControl, morning.Air)
+	send(ColdStartTest.ChargeControl, morning.Charge)
+	send(ColdStartTest.SummerOilControl, if morning.Oil == "Summer" then 1 else 0)
 	EngineClientService:SetChoke(morning.Choke)
 	chosenMorning(morning.Name)
 	closeOnPhone()
@@ -158,7 +158,7 @@ local function slider(spec: SliderSpec): Instance
 		return math.clamp((value() - spec.Left) / (spec.Right - spec.Left), 0, 1)
 	end
 	local function drag(position: Vector2)
-		const along = (position.X - track.AbsolutePosition.X) / track.AbsoluteSize.X
+		local along = (position.X - track.AbsolutePosition.X) / track.AbsoluteSize.X
 		dragged(math.round(spec.Left + (spec.Right - spec.Left) * math.clamp(along, 0, 1)))
 	end
 
@@ -177,7 +177,7 @@ local function slider(spec: SliderSpec): Instance
 		-- A finger on the slider moves the slider and not the list.
 		InputBegan = function(input: InputObject)
 			Drag.follow(input, drag, function()
-				const final = dragged()
+				local final = dragged()
 				if final ~= nil then
 					spec.Set(final)
 				end
@@ -284,7 +284,7 @@ local function soonestOptions(): { Option }
 				return soonestCatch() == seconds
 			end,
 			Pick = function()
-				send(ColdStartTest.SOONEST_CATCH, seconds)
+				send(ColdStartTest.SoonestCatchControl, seconds)
 			end,
 		}
 	end
@@ -301,7 +301,7 @@ local function rows(): { Instance }
 			Unit = "°C",
 			Read = air,
 			Set = function(value)
-				send(ColdStartTest.AIR, value)
+				send(ColdStartTest.AirControl, value)
 			end,
 		}),
 		slider({
@@ -311,7 +311,7 @@ local function rows(): { Instance }
 			Unit = "%",
 			Read = charge,
 			Set = function(value)
-				send(ColdStartTest.CHARGE, value)
+				send(ColdStartTest.ChargeControl, value)
 			end,
 		}),
 		choice("Oil", {
@@ -321,14 +321,14 @@ local function rows(): { Instance }
 					return not isSummerOil()
 				end,
 				Pick = function()
-					send(ColdStartTest.SUMMER_OIL, 0)
+					send(ColdStartTest.SummerOilControl, 0)
 				end,
 			},
 			{
 				Text = "Summer",
 				IsOn = isSummerOil,
 				Pick = function()
-					send(ColdStartTest.SUMMER_OIL, 1)
+					send(ColdStartTest.SummerOilControl, 1)
 				end,
 			},
 		}),
@@ -341,19 +341,19 @@ local function rows(): { Instance }
 			TextSize = 16,
 			Text = "Make it cold again",
 			Activated = function()
-				EngineClientService:SendControl(ColdStartTest.MAKE_COLD, 1)
+				EngineClientService:SendControl(ColdStartTest.MakeColdControl, 1)
 				closeOnPhone()
 			end,
 			corner(10),
 		} :: any),
-		switch("First start of the game", isFirstStart, function(isOn)
-			send(ColdStartTest.FIRST_START, if isOn then 1 else 0)
+		switch("First cold start", isFirstColdStart, function(isOn)
+			send(ColdStartTest.FirstColdStartControl, if isOn then 1 else 0)
 		end),
 		switch("Helper lights", Controls.HasHelper, function(isOn)
 			Controls.HasHelper(isOn)
 		end),
 		switch("Choke goes in by itself", hasChokeHelper, function(isOn)
-			send(ColdStartTest.CHOKE_HELPER, if isOn then 1 else 0)
+			send(ColdStartTest.ChokeHelperControl, if isOn then 1 else 0)
 		end),
 		choice("Start button", {
 			{
@@ -390,11 +390,11 @@ end
 	open.
 ]]
 function Module.show(engine: Engine)
-	const state, setup, readings = engine.State, engine.Setup, engine.Readings
+	local state, setup, readings = engine.State, engine.Setup, engine.Readings
 	air(setup.Air)
 	charge(math.round(state.Charge))
 	isSummerOil(setup.Oil == "Summer")
-	isFirstStart(engine.Model:GetAttribute(ColdStartTest.FIRST_START) == true)
+	isFirstColdStart(engine.Model:GetAttribute(ColdStartTest.FirstColdStartControl) == true)
 	hasChokeHelper(setup.HasChokeHelper)
 	soonestCatch(setup.SoonestCatch)
 	numbers(
@@ -435,7 +435,7 @@ function Module.new(): { Instance }
 			end,
 			-- On a phone it covers Start and the gas, and closes to try them.
 			Size = function()
-				const left = if Screen.isPhone() then EDGE else ABOVE + BELOW
+				local left = if Screen.isPhone() then EDGE else ABOVE + BELOW
 				return UDim2.new(0, WIDTH, 1, -left)
 			end,
 			BackgroundColor3 = Theme.Panel,

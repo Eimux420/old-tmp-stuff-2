@@ -382,7 +382,6 @@ local function helper(): Instance
 		Position = UDim2.new(0.5, 0, 0, 6),
 		AutomaticSize = Enum.AutomaticSize.XY,
 		BackgroundTransparency = 1,
-		Visible = Module.HasHelper,
 		create("UIListLayout")({
 			Padding = UDim.new(0, 6),
 			SortOrder = Enum.SortOrder.LayoutOrder,
@@ -393,6 +392,8 @@ local function helper(): Instance
 			LayoutOrder = 1,
 			AutomaticSize = Enum.AutomaticSize.XY,
 			BackgroundTransparency = 1,
+			-- The caption stays without them, for players who can't hear.
+			Visible = Module.HasHelper,
 			create("UIListLayout")({
 				Padding = UDim.new(0, 6),
 				FillDirection = Enum.FillDirection.Horizontal,

@@ -31,7 +31,7 @@ local isFirstPerson = true
 
 -- The only way to move Roblox's own camera nearer or further is its limit.
 local function zoomTo(distance: number)
-	const player = Players.LocalPlayer
+	local player = Players.LocalPlayer
 	player.CameraMinZoomDistance = math.clamp(distance, 0.5, player.CameraMaxZoomDistance)
 	task.delay(ZOOM_SECONDS, function()
 		player.CameraMinZoomDistance = StarterPlayer.CameraMinZoomDistance
@@ -39,8 +39,8 @@ local function zoomTo(distance: number)
 end
 
 local function look(seat: Seat)
-	const camera = workspace.CurrentCamera
-	const ahead = (seat.CFrame * CFrame.Angles(LOOK_DOWN, 0, 0)).LookVector
+	local camera = workspace.CurrentCamera
+	local ahead = (seat.CFrame * CFrame.Angles(LOOK_DOWN, 0, 0)).LookVector
 	camera.CFrame = CFrame.lookAlong(camera.CFrame.Position, ahead)
 end
 
@@ -58,11 +58,11 @@ end
 	Called once this player sits in the seat.
 ]]
 function Module.sit(seat: Seat)
-	const humanoid = seat.Occupant
+	local humanoid = seat.Occupant
 	if humanoid == nil then
 		return
 	end
-	const camera = workspace.CurrentCamera
+	local camera = workspace.CurrentCamera
 	sitting = {
 		Humanoid = humanoid,
 		Seat = seat,
@@ -78,7 +78,7 @@ end
 	Called once this player is out of the seat, however that happened.
 ]]
 function Module.leave()
-	const old = sitting
+	local old = sitting
 	if old == nil then
 		return
 	end
@@ -87,8 +87,8 @@ function Module.leave()
 	Players.LocalPlayer.CameraMode = StarterPlayer.CameraMode
 	zoomTo(old.Zoom)
 
-	const humanoid = old.Humanoid
-	const character = humanoid.Parent
+	local humanoid = old.Humanoid
+	local character = humanoid.Parent
 	humanoid:SetStateEnabled(Enum.HumanoidStateType.Jumping, true)
 	if humanoid.Health > 0 and character ~= nil and character:IsA("Model") then
 		-- Roblox leaves the character standing on the seat.

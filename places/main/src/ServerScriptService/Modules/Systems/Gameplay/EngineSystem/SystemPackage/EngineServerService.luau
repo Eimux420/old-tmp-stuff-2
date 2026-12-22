@@ -106,9 +106,9 @@ end
 ]]
 function Module:Add(model: Model, state: ColdStart.State, setup: ColdStart.Setup): Engine
 	local uid = Module:GetUid(model)
-	local seat = model:FindFirstChild(Module.SEAT_NAME, true)
-	assert(uid ~= "" and engines[uid] == nil, `Engine model {model.Name} needs its own Uid`)
-	assert(seat and seat:IsA("Seat"), `Engine model {model.Name} needs a Seat {Module.SEAT_NAME}`)
+	local seat = model:FindFirstChild(Module.SeatName, true)
+	assert(uid ~= "" and engines[uid] == nil, "An engine's model needs a Uid of its own")
+	assert(seat and seat:IsA("Seat"), "An engine's model needs a driver's seat")
 	local engine: Engine = {
 		Model = model,
 		Seat = seat,
@@ -127,7 +127,7 @@ function Module:Add(model: Model, state: ColdStart.State, setup: ColdStart.Setup
 		engines[uid] = nil
 	end)
 	Module:Renew(engine, state, setup)
-	CollectionService:AddTag(model, Module.TAG)
+	CollectionService:AddTag(model, Module.Tag)
 	return engine
 end
 
@@ -146,20 +146,20 @@ function Module:Renew(engine: Engine, state: ColdStart.State, setup: ColdStart.S
 end
 
 function Module:Init()
-	Module:RegisterControl(Module.CHOKE, function(engine: Engine, value: number)
+	Module:RegisterControl(Module.ChokeControl, function(engine: Engine, value: number)
 		engine.State.Choke = math.clamp(value, 0, 100)
 	end)
-	Module:RegisterControl(Module.THROTTLE, function(engine: Engine, value: number)
+	Module:RegisterControl(Module.ThrottleControl, function(engine: Engine, value: number)
 		engine.Throttle = math.clamp(value, 0, 1)
 	end)
-	Module:RegisterControl(Module.CRANK, function(engine: Engine, value: number)
+	Module:RegisterControl(Module.CrankControl, function(engine: Engine, value: number)
 		local isHeld = value > 0
 		if isHeld and not engine.IsStartHeld then
 			engine.Dice:StartCrank()
 		end
 		engine.IsStartHeld = isHeld
 	end)
-	Module:RegisterControl(Module.IGNITION, function(engine: Engine, value: number)
+	Module:RegisterControl(Module.IgnitionControl, function(engine: Engine, value: number)
 		if value <= 0 then
 			engine.State = ColdStart.switchOff(engine.State)
 		end

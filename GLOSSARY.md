@@ -229,6 +229,46 @@ _Avoid_: build mode, repair mode
 Starting a cold engine by hand: choke, crank and catch.
 _Avoid_: ignition, starting
 
+**Choke**:
+The knob that gives a cold engine extra petrol, from in (0%) to all the way out (100%).
+_Avoid_: mixture (what the engine makes of it)
+
+**Crank**:
+One go at starting an engine, from pressing Start until the driver lets go or it catches.
+_Avoid_: attempt, turnover
+
+**Catch**:
+The moment a cranked engine begins to run by itself.
+_Avoid_: ignite, fire up
+
+**Cough**:
+A cranked engine firing once without catching. The choke is close to right, so keep going.
+_Avoid_: backfire, misfire (a running engine does that)
+
+**Flooded**:
+An engine with too much petrol on its spark plugs to catch, until they are half dry again.
+_Avoid_: drowned, wet
+
+**Clear-flood trick**:
+Drying a flooded engine by cranking it with the choke in and the gas all the way down.
+_Avoid_: unflooding
+
+**Stall**:
+An engine stopping by itself, not because the driver turned it off.
+_Avoid_: die, cut out
+
+**Start helper**:
+The three lights that show the driver how the battery, the choke and the petrol are.
+_Avoid_: hints, start lights
+
+**Choke helper**:
+The driving assist that pushes the choke in by itself as a running engine warms up.
+_Avoid_: automatic choke
+
+**First cold start**:
+A crew's first start of the van, which always works within three tries.
+_Avoid_: first start, tutorial start
+
 **First spark**:
 The first time the Kettu's engine runs for 10 seconds.
 _Avoid_: first start

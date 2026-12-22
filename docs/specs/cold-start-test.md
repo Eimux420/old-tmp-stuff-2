@@ -1,0 +1,96 @@
+# Cold start test
+
+Branch `cold-start-test`. One of the small playable tests of Phase 0 (file 05, section 8). The
+question it answers: do the choke, the crank and the catch feel good, with sound?
+
+You sit in half a van in the snow, 60 studs ahead of the spawn. Its engine stands on a stand in
+front of you, so you see it shake. You pull the choke out and hold Start. The engine turns over,
+coughs, and catches or it doesn't, by the rules of file 01, section 7.3. The engine drives no
+wheels.
+
+## The controls
+
+| | Phone | Keyboard and mouse | Gamepad |
+|---|---|---|---|
+| Choke | Slider on the left | C pulls it out by 25%, Shift + C pushes it in, or drag the slider | D-pad up and down, 10% a press |
+| Start | Hold the round button | Hold F, or the button | Hold A |
+| Stop | Tap the same button, it now says STOP | F | A |
+| Gas | Hold the pedal on the right | W, or the pedal | Right trigger |
+| Get out | Button at the top left | X | Y |
+| First or third person | View | V | R3 |
+
+The van's seat is on the left, like the Kettu's. You sit down with a prompt (E or a tap) and not by
+touching the seat, so nobody gets caught in it by accident. While you sit, Space, A and the jump
+button don't throw you out.
+
+## What decides
+
+`Modules/Shared/Sim/ColdStart.luau` holds the rules: state, controls and time in, new state out. It
+brings no dice of its own, so the specs can read every chance and check it against the table and the
+worked example of section 7.3.
+
+The server runs those rules, owns the battery and has the last word. The driver's own device runs
+the same rules with the same dice, so the sound starts the moment you press and not a round trip
+later (file 04, section 5.4). When the two disagree for more than 1.5 seconds the engine stalls,
+which looks like a start that failed. Everybody else sees and hears what the server says.
+
+The system is `Modules/Systems/Gameplay/EngineSystem`. `SystemPackage` holds what any car with an
+engine needs. `Implementation` holds this test: the van, the sounds, the dials, the controls and the
+test panel.
+
+## What I picked, and why
+
+The design files leave these open, or the first try felt wrong.
+
+| Choice | Why |
+|---|---|
+| The engine never catches in the first second of cranking. A lucky roll before that waits | You always hear the engine turn over. The odds stay the same. The panel can set it to 0, 0.5, 1 or 1.5 seconds |
+| A cough on a roll that fails, but only with the choke close to right and not flooded | A cough means "close, keep going". Without one, look at the choke |
+| Coughs come up to 0.35 seconds late | The game rolls every half second, and coughs on that beat sound like a clock |
+| Start springs back when the engine catches | Holding on for too long can't harm anything |
+| Start reads STOP one second after the catch | A player who hasn't noticed the catch yet would turn the engine off again |
+| No separate key. Touching the choke or Start turns the dash lights on | One control less for two thumbs |
+| The battery light is green from start power 40, yellow while the engine can still fire, red below that | Green means full speed, yellow means hurry, red means don't bother |
+| Each light has its own shape and word as well as its colour | Some players can't tell red from green |
+| One line of plain words says what just happened | Nothing depends on hearing alone |
+| With far too little choke the engine splutters for one second before it stalls | The driver has a moment to save it |
+| The 10 second rest gives back at most what the cranks took | Otherwise short presses would charge the battery for free |
+| A battery that only clicks loses nothing by clicking | A flat battery would only get flatter |
+| The choke helper only ever pushes the choke in, by at most 10% a second | It must not fight the driver's hand |
+
+Left out, because this van has no parts to wear out yet: battery condition, spark plugs, timing,
+compression, a loose terminal, the petrol in the carburettor and fouled plugs. The factors of
+section 7.3 for them all count as 1. Halvor's checklist (section 8.7) and the block heater are out
+as well.
+
+## The test panel
+
+The button at the top right opens it. Every change brings back a cold engine, so each start is a
+fair one.
+
+- Six mornings to pick from, from easy to a dead battery.
+- Air from 0 to -35 °C, the battery's charge, and winter or summer oil.
+- First cold start: works within three tries (section 7.4).
+- Helper lights, and whether the choke goes in by itself.
+- Start button: hold it, or tap it once.
+- The seconds before the engine can start.
+- The numbers behind it: crank speed, the chance to catch, and the petrol on the plugs.
+
+## Sounds
+
+All are free sounds by ProSoundEffects in the Creator Store. Nothing was uploaded.
+
+| Sound | Asset id | Seconds used |
+|---|---|---|
+| Starter turning the engine | 9112931917 | 13.46 to 16.15 |
+| Switch of the starter: the click, and the ticks of the choke | 9118138693 | 0 to 0.3 |
+| Catch | 9112952489 | 1.46 to 3.25 |
+| Stall | 9112952489 | 3.15 to 4.4 |
+| Coughs and misfires | 9112952432, 9112952489, 9112952425 | Three short cuts |
+| Running | 9112952432 and 9112952425 | Two idles and one faster loop |
+| Turning it off | 9112952432 | 45.45 to 46.7 |
+| Petrol gurgling in a flooded engine | 9117644373 | 1.8 to 3.35 |
+| Heater fan | 9112855597 | 2 to 34 |
+
+The engine has a listener of its own on the camera, in the interaction group `Engine`. So it is
+heard exactly once, whatever listener the place already has.

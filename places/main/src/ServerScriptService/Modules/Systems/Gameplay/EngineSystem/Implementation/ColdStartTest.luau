@@ -9,13 +9,13 @@ const ColdStart = require("@game/ServerScriptService/Modules/Shared/Sim/ColdStar
 local Module = {}
 
 -- The panel's own CarControl controls. Flags are 0 or 1.
-Module.AIR = "testAir"
-Module.CHARGE = "testCharge"
-Module.SUMMER_OIL = "testSummerOil"
-Module.FIRST_START = "testFirstStart"
-Module.CHOKE_HELPER = "testHelper"
-Module.SOONEST_CATCH = "testSoonest"
-Module.MAKE_COLD = "testCold"
+Module.AirControl = "testAir"
+Module.ChargeControl = "testCharge"
+Module.SummerOilControl = "testSummerOil"
+Module.FirstColdStartControl = "testFirstCold"
+Module.ChokeHelperControl = "testHelper"
+Module.SoonestCatchControl = "testSoonest"
+Module.MakeColdControl = "testCold"
 
 Module.WarmestAir = 0
 Module.ColdestAir = -35
@@ -34,8 +34,6 @@ Module.StartSetup = {
 
 export type Morning = {
 	Name: string,
-	-- What to expect, in a few words.
-	Hint: string,
 	Air: number,
 	Charge: number,
 	Oil: ColdStart.Oil,
@@ -44,40 +42,12 @@ export type Morning = {
 
 -- One press on the panel for each kind of start that has to feel different.
 Module.Mornings = {
-	{ Name = "Easy", Hint = "Starts at once", Air = -5, Charge = 100, Oil = "Winter", Choke = 50 },
-	{
-		Name = "Normal",
-		Hint = "2 to 3 seconds",
-		Air = -20,
-		Charge = 100,
-		Oil = "Winter",
-		Choke = 80,
-	},
-	{ Name = "Hard", Hint = "Often fails", Air = -30, Charge = 65, Oil = "Winter", Choke = 100 },
-	{
-		Name = "Too slow",
-		Hint = "Turns, never fires",
-		Air = -20,
-		Charge = 30,
-		Oil = "Winter",
-		Choke = 80,
-	},
-	{
-		Name = "Dead battery",
-		Hint = "Only clicks",
-		Air = -30,
-		Charge = 25,
-		Oil = "Winter",
-		Choke = 100,
-	},
-	{
-		Name = "Floods",
-		Hint = "Too much choke",
-		Air = 0,
-		Charge = 100,
-		Oil = "Winter",
-		Choke = 100,
-	},
+	{ Name = "Easy", Air = -5, Charge = 100, Oil = "Winter", Choke = 50 },
+	{ Name = "Normal", Air = -20, Charge = 100, Oil = "Winter", Choke = 80 },
+	{ Name = "Hard", Air = -30, Charge = 65, Oil = "Winter", Choke = 100 },
+	{ Name = "Too slow", Air = -20, Charge = 30, Oil = "Winter", Choke = 80 },
+	{ Name = "Dead battery", Air = -30, Charge = 25, Oil = "Winter", Choke = 100 },
+	{ Name = "Floods", Air = 0, Charge = 100, Oil = "Winter", Choke = 100 },
 } :: { Morning }
 
 return Module
