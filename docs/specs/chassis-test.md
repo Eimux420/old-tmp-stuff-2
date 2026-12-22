@@ -84,7 +84,9 @@ The car used that event, so you sat at the wheel without controls, and X didn't 
 Roblox can also leave `SeatPart` on a seat that nobody sits in. Taking the seat's weld away as the
 player sits down does it every time: the player runs around, and `Seated` never comes. The car would
 then keep its camera and its keys, and X would do nothing. `Humanoid.Sit` is right all the while, so
-the car asks that too.
+the car asks that too. It looks again when `Sit` turns true, but not when it turns false: after X,
+`Sit` is false a moment before the seat lets go. Whoever moved the player in that moment would move
+the car along, 6.3 studs in a test.
 
 **The car lives in real gravity.** Roblox pulls 5.6 times harder than the real world, and file 01's
 numbers are real ones. While its wheels carry it, the chassis holds up the rest of that pull.
