@@ -14,6 +14,7 @@ const ID_LETTERS = "0123456789abcdefghijklmnopqrstuvwxyz"
 -- letters, as on a farm that has been played for a while.
 const FIRST_ID = 26_000
 const TIGHT = 8
+const PLACES = { "car", "stand", "box", "backpack", "yard", "lost" }
 const BOXES = 12
 -- Used, racing, and new, which a record leaves out.
 const QUALITIES: { [number]: number } = { 0, 2 }
@@ -73,40 +74,48 @@ local function extraOf(typeId: string, random: Random): { [string]: number }?
 	return if next(extra) then extra else nil
 end
 
--- Fitted parts have bolts, and parts in the world a position.
-local function place(part: PartRecord, slot: Parts.Slot, random: Random)
-	local kind = random:NextInteger(1, 8)
-	if kind <= 4 then
-		part.at = if slot.IsOnEngine and kind == 1 then `stand:s1:{slot.Id}` else `car:v1:{slot.Id}`
+-- Fitted parts have bolts, and parts in the yard a position.
+local function place(part: PartRecord, slot: Parts.Slot, kind: string, random: Random)
+	if kind == "car" or kind == "stand" then
+		local isOnStand = kind == "stand" and slot.IsOnEngine
+		part.at = if isOnStand then `stand:s1:{slot.Id}` else `car:v1:{slot.Id}`
 		part.b = boltsOf(part.t, random)
-	elseif kind == 5 then
+	elseif kind == "box" then
 		part.at = `box:c{random:NextInteger(1, BOXES)}`
-	elseif kind == 6 then
+	elseif kind == "backpack" then
 		part.at = `bp:{random:NextInteger(1, 10_000_000)}`
-	elseif kind == 7 then
-		part.at = "lost"
-	else
+	elseif kind == "yard" then
 		part.at = "world"
 		part.p = {
 			hundredths(random, -YARD, YARD),
 			hundredths(random, 0, 6),
 			hundredths(random, -YARD, YARD),
 		}
+	else
+		part.at = "lost"
 	end
 end
 
-local function randomPart(id: string, slot: Parts.Slot, random: Random): PartRecord
+local function randomPart(id: string, slot: Parts.Slot, kind: string, random: Random): PartRecord
 	local typeId = slot.Factory :: string
 	local part: PartRecord = {
 		u = id,
 		t = typeId,
-		at = "lost",
+		at = "",
 		c = hundredths(random, 0, 100),
 		q = QUALITIES[random:NextInteger(1, 3)],
 		x = extraOf(typeId, random),
 	}
-	place(part, slot, random)
+	place(part, slot, kind, random)
 	return part
+end
+
+-- Which kind of place each part gets. They take turns, so every kind is there.
+local function newKinds(random: Random): (number: number) -> string
+	local first = random:NextInteger(1, #PLACES)
+	return function(number: number): string
+		return PLACES[(first + number) % #PLACES + 1]
+	end
 end
 
 -- The Kettu's own slots, by their number from 1 to 55.
@@ -128,8 +137,9 @@ Module.Slots = kettuSlots()
 ]]
 function Module.build(random: Random): Farm
 	local parts = {}
+	local kindOf = newKinds(random)
 	for number, slot in Module.Slots do
-		table.insert(parts, randomPart(idOf(FIRST_ID + number), slot, random))
+		parts[number] = randomPart(idOf(FIRST_ID + number), slot, kindOf(number), random)
 	end
 	return {
 		parts = parts,
@@ -146,11 +156,12 @@ end
 -- Gives every part another place, condition and state. Only its id and its
 -- type stay.
 function Module.mixUp(farm: Farm, random: Random)
+	local kindOf = newKinds(random)
 	for number, slot in Module.Slots do
 		local old = farm.parts[number]
 		local new: PartRecord
 		repeat
-			new = randomPart(old.u, slot, random)
+			new = randomPart(old.u, slot, kindOf(number), random)
 		until new.c ~= old.c
 		farm.parts[number] = new
 	end
