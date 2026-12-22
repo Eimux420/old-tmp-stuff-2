@@ -10,6 +10,9 @@ Baseplate. Before "part", `insert_asset` has to put the uploaded models into Wor
 under the name of its file. ../assets.json has the numbers that Roblox gave the uploads. "save" reads
 the answer of "pack", from any file that holds it: the chat's own log (.jsonl) will do.
 `check_rbxm.luau` checks the saved files.
+
+Run "part" once for each upload, and not to look at finished parts. When it paints a part in a new
+window, Studio stores one more small file, a texture pack, in the account that is signed in.
 """
 
 import base64
@@ -287,11 +290,13 @@ def save(answers, *names):
 
 
 def main():
-    what, *rest = sys.argv[1:]
-    if what == "save":
+    what, *rest = sys.argv[1:] or [""]
+    if what == "save" and rest:
         save(*rest)
-    else:
+    elif what == "car" or what in ("part", "pack") and rest:
         print({"part": part, "car": car, "pack": pack}[what](*rest))
+    else:
+        sys.exit(__doc__)
 
 
 main()
