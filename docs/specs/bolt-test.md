@@ -157,8 +157,8 @@ of the screen and a real second player can't be tested like this, so I played th
 | Two players press the same bolt at the same moment | The slower one's ring lets go right away and says "Someone else has that bolt". I tried this one alone, with a script in place of the second player |
 
 I play in an empty Baseplate that Rojo keeps up to date with this branch. For the last round I gave
-it the settings of Cold Start Staging: no streaming, its flat light without a sky, and its player
-settings. Two of them can't be set by a script, the old kind of light and the old kind of chat, so
+it the settings of Cold Start Staging: no streaming, its flat light under Roblox's plain sky, and its
+player settings. Two of them can't be set by a script, the old kind of light and the old kind of chat, so
 those can look different there.
 
 ## Trying it in Studio
