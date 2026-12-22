@@ -59,7 +59,9 @@ The files every system builds on are in `places/main/src/ServerScriptService/Mod
 ### Working beside other chats
 
 Up to 3 coder chats work at once, each on its own branch, with its own Studio window, dev place
-and Rojo port (05, section 4). Use only your own Studio window.
+and Rojo port (05, section 4). Use only your own Studio window. Your dev place is a new Baseplate
+you open yourself, so it starts empty. The developer's other games and their own Studio window stay
+as they are.
 
 ### Rules
 
@@ -68,9 +70,6 @@ and Rojo port (05, section 4). Use only your own Studio window.
 - Comments, docs and names use British spelling, as the design files and the glossary do
   (`tyre`, `neighbour`, `carburettor`). This wins over the code-comments skill's American
   spelling.
-- The wash bay (`DirtSystem`, `SpraySystem` and `Workspace/WashBay`) came with the template and is
-  not part of Cold Start. The developer keeps it until our own dirt and washing replace it (06,
-  section 6.8).
 
 ## Commands
 
@@ -82,7 +81,8 @@ Run everything from the repo root.
   the packages CI installed for this branch or `main`.
 - `rojo serve places/main/default.project.json` syncs a place into Studio. Connect from the Rojo
   plugin in your own dev place for it.
-- Specs run in Studio against the dev place, once Rojo has synced the files.
+- Specs run in Studio against the dev place, once Rojo has synced the files. Run them in Edit mode:
+  they don't load during Play.
 
 A change is done when these all pass, for each place it touches (shown for `main`; use the place's
 folder name instead):
