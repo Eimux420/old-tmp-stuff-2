@@ -146,12 +146,12 @@ function Module.Open(self: SaveKeeper, key: string): (Save?, string?)
 		return self.Openings[key] == opening and os.clock() - opening.Start < longest
 	end
 
-	while self.Entries[key] do
-		if not isWanted() then
-			warn(`[Save] {key} did not open: this server is not done with it yet`)
-			return nil, COULD_NOT_LOAD
-		end
+	while self.Entries[key] and isWanted() do
 		task.wait()
+	end
+	if not isWanted() then
+		warn(`[Save] {key} did not open: this server is not done with it, or the player left`)
+		return nil, COULD_NOT_LOAD
 	end
 	local entry: Entry = { IsLost = false }
 	self.Entries[key] = entry

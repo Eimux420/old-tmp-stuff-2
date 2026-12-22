@@ -76,7 +76,7 @@ function Module.AddServer(self: FakeCloud): FakeServer
 	local server: FakeServer
 
 	local function claim(key: string, holder: Holder): (Session?, RawSave?)
-		if not isAnswered(self) then
+		if not holder.IsWanted() or not isAnswered(self) then
 			return nil, nil
 		end
 		local hold = self.Holds[key]
