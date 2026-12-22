@@ -324,4 +324,16 @@ describe("SaveRules.mend", function()
 		expect(#notes).toBe(4)
 		expect(SaveRules.problem(save)).toBeNil()
 	end)
+
+	it("does the same for the values of a vehicle", function()
+		local save = smallSave()
+		-- oil belongs to a part, and nobody set te half a second after another.
+		save.farms.main.vehicles[1].x = { te = 200, odo = -1, stk = 11, oil = 3, tet = 0.5 }
+
+		local notes = SaveRules.mend(save)
+
+		expect(save.farms.main.vehicles[1].x).toEqual({ te = 130, odo = 0, stk = 11 })
+		expect(#notes).toBe(4)
+		expect(SaveRules.problem(save)).toBeNil()
+	end)
 end)
