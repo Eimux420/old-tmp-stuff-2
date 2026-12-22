@@ -42,8 +42,9 @@ own device, and for a door it may need the model of the other door.
 `rojo build` carries the parts whole. `rojo serve` does too, but only when Studio connects after the
 line and the files are there (tried with Rojo 7.7.1). So there are two rules before the line goes in:
 
-1. **Disconnect Rojo in Studio first, then pull, then connect again.** On 22 December 2026 the line
-   arrived while Rojo was connected. Every mesh was empty, so the parts showed as boxes, and no
+1. **Disconnect Rojo in Studio first, then pull, then connect again.** Do the same when you merge
+   `main` into your branch or switch branches, because the line can arrive that way too. On 22 December
+   2026 it arrived while Rojo was connected. Every mesh was empty, so the parts showed as boxes, and no
    message said so. Disconnect and Connect made them whole. The doors and the bonnet had also lost the
    number of their texture pack, so Studio stored a new one by itself in the account that is signed
    in, and tried more until Roblox stopped it. All our windows are signed in to the developer's
