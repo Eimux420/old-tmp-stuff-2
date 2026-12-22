@@ -14,9 +14,9 @@ from PIL import Image
 from sheet import EDGE, HEAD, MODELS, paper, words
 
 TILES = (
-    ("front", "From the front"), ("back", "From the back"),
-    ("side", "From the side"), ("bay", "Through the open bonnet"),
-    ("cabin", "Inside, with the left door off"), ("later", "With simple lamps and bumpers, which come later"),
+    ("arrival", "On the first day, on its wooden blocks"), ("later", "With simple lamps and bumpers, which come later"),
+    ("back", "From the back"), ("side", "From the side"),
+    ("bay", "Through the open bonnet"), ("cabin", "Inside, with the left door off"),
 )
 WIDE = 1000
 

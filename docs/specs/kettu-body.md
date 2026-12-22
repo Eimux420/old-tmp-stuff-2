@@ -34,12 +34,15 @@ developer first.
 - At most 2,400 triangles, a fifth of the car's 12,000 (file 04, section 13.1). It is the biggest share,
   because players see the body from every side, also from inside.
 - The doors, the bonnet, the wheels, the battery and the carburettor of set 1 fit on it without a change,
-  and no slot moves. The gaps around the doors and the bonnet are 0.015 to 0.075 studs wide, and no panel
-  lies more than 0.06 deeper or higher than the body beside it.
+  and no slot moves. The gaps around the doors and the bonnet are 0.015 to 0.075 studs wide, no panel
+  lies more than 0.06 deeper or higher than the body beside it, and no light shines through a gap.
 - The doors and the bonnet open all the way without touching.
 - The wheels turn and move as far as the game moves them, without touching: 41 degrees for the front wheel
   on the inside of a bend and 30 for the other, 8 cm up, and down until the spring is loose.
-- The skin is closed: no open edges, no faces that look the wrong way, none that flicker.
+- The skin is closed: no open edges, no faces that look the wrong way, none that flicker. The big panels
+  have crisp edges and no dark wedges.
 - It looks finished from outside, from the driver's seat, from below and through the open bonnet, also
   before the parts are on it.
-- Each part that still comes has a free place and something to be bolted to.
+- On a small phone the driving camera shows a small boxy saloon, and the edge of the boot lid as a line.
+- Each part that still comes has a free place and something to be bolted to. The list with the numbers is
+  in `assets/models/Models done.md`, "Places on the body".

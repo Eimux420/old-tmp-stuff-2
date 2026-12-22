@@ -7,7 +7,7 @@ The finished models of Cold Start, how to use them in the game, and how to build
 | Set | Branch | Models | State |
 |---|---|---|---|
 | 1, first Kettu parts | `kettu-models-1` | wheel, battery, door (left and right), carburettor, bonnet | finished and uploaded, saved in `rbxm`. Not in the game yet |
-| 2, the bare body | `kettu-body` | the shell with its rear and side windows | the shape in grey, waits for the developer's yes. No paint yet |
+| 2, the bare body | `kettu-body` | the shell with its rear and side windows | the shape in grey, checked by fresh helpers. It waits for the developer's yes. No paint yet |
 
 What the developer decided for set 1 is in `docs/specs/kettu-models-1.md`, and the pictures are in
 `pictures`.
@@ -159,6 +159,61 @@ How the parts work:
   picture, or not at all, open the game in the Creator Dashboard, then **Configurations** and
   **Permissions**, and add the numbers under `meshes`, `pictures` and `texture_packs` in
   `assets.json`. Press **Add**, then **Save Changes**. The game keeps this permission for good.
+
+### When the body comes
+
+The body will take the place of the block car in `buildStandInKettu.luau`. It is a little different, so
+these things change with it:
+
+- **Seats.** Leave the block car's numbers behind. Its seats end at y 1.35, and the roof is at y 4.80
+  inside, so heads would go through it. A seat may end at y 1.10 at the most. A front seat has room from
+  x 0.60 to 2.15, so make it 1.5 wide around x 1.38. The rear places are at x 1.0 and z 2.4. In Roblox's
+  own sitting pose the arms go through the doors and the legs through the floor, so the car needs a pose
+  of its own. All of this counts on a head that ends 3.5 to 3.7 studs above the seat. Nobody has measured
+  that yet, so try it with a real player first.
+- **Wheels.** `WheelRig.Update` shows a wheel as high as its spring lets it go, also past the bump stop.
+  From 0.32 studs up the tyre is in the wheel arch. With `math.min(contacts[index].Compression, 0.088)`
+  there, the wheel you see stays out of it, and the car drives as before.
+- **Hulls.** The body reaches from z -6.74 to 7.35 and down to y 0.62. `HullLow` reaches from z -7.05 to
+  7.05 and down to y 0.80.
+- **Shadows.** `Shell`, the doors and the tyres throw the car's shadow. `Glass` and the small parts don't
+  (`docs/specs/light-settings.md`).
+
+## Places on the body
+
+Where the parts that still come go on it, in studs from the car's zero point. Of a pair it is the right
+one. All of it was measured with plain blocks, so try each finished part again.
+
+| Part | Its room | Its bolts |
+|---|---|---|
+| `corner_front` | The spring under the tower can be 0.40 thick, around x 1.68, between the arch and the wheel at full lock | On the tower, x 1.86, y 2.62, 0.30 around its middle. The two lower ones on the frame rail at y 0.8 |
+| `rack` | x -1.0 to 1.0, y 0.65 to 0.90, z -4.22 to -4.02, behind the beam. Its rods go through the rails, so it needs a rubber boot on each side to hide that | On the beam |
+| `axle_rear` | A tube 0.4 thick goes through the slots in the wheel arches and has room for its way up and down. Its middle can be 0.45 around when it stands still, and 0.38 when it moves with the wheels. The springs go at x 1.5, z 3.6 to 6.2 | At both ends of the springs |
+| `shocks_rear` | Up to y 1.72 | Under the floor there |
+| Engine | 0.70 is free on each side of a block that is 0.64 wide. The deep end of `oilpan` goes behind the beam, z -4.2 to -3.1 | Mounts on the rails, y 1.15, x 1.02 to 1.40, best at z -3.1 or -4.8. The third on the beam, y 0.86 |
+| `gearbox_4` | 0.64 wide and up to y 1.30, back to z -1.65. Behind that 0.4 wide and up to y 1.18 | On the engine |
+| `driveshaft` | 0.28 thick around y 1.0 | On the gearbox and the axle |
+| `radiator` | x -0.95 to 0.95, y 1.30 to 2.60, z -6.25 to -5.95 | On the ledge over the grille's window, y 2.46, z -6.42 to -6.30 |
+| `master_cyl` | x -1.38 to -0.95, y 2.0 to 2.45 on the wall behind the engine | On that wall |
+| `loom` | On the ledges beside the bay, y 2.46, x 1.40 to 2.24 | |
+| `heater` | x -0.60 to 0.60, y 1.65 to 2.30, z -2.0 to -1.4, over the tunnel | On the front wall |
+| `dash` | 4.6 wide, up to y 2.95 at z -2.0. With its lower edge at y 2.40 the legs have room | On the front wall |
+| `handbrake`, gear lever | On the tunnel, y 1.32, 0.88 wide | On the tunnel |
+| `seat_rear` | 3.36 wide, on the pan at y 0.95, z 2.47 to 3.45. The tunnel stands out of the pan by 0.37 between x -0.53 and 0.53, so the seat needs a hump there | On the pan |
+| `windscreen` | A hole from y 3.22 to 4.68, 4.76 wide below and 4.19 above, in a wall that is 0.13 thick | |
+| `wipers` | The strip under the windscreen, y 3.2, z -2.23 to -1.95. The open bonnet doesn't reach it | On the strip |
+| `headlights` | Holes of 0.385 around x 1.98, y 2.17, back to z -6.45 | In the corners of a square rim of at most 0.86 |
+| `rearlights` | A recess of 0.94 x 0.60 around x 1.93, y 2.25, 0.06 deep | In the recess |
+| `bumper_front` with the grille | y 1.02 to 1.36, at most 0.20 out from z -6.74. The grille goes into the recess, y 1.74 to 2.60 | On the flat front |
+| `bumper_rear` | y 1.02 to 1.36, at most 0.18 out from z 7.35 | On the flat back |
+| `tank_40` | x -0.92 to 1.68, y 0.74 to 1.16, z 5.20 to 6.95 | Under the floor of the boot |
+| `exhaust_stock` | The silencer beside the tank, x -1.60 to -1.10. The pipe under the floor, 0.17 thick, which leaves 0.44 to the ground | Under the floor |
+| `rollcage` | The hoop at z 2.0, its feet at x 2.0 on the floor, up to y 4.7. The rear feet on the wheel arches, y 2.48 | On the floor and the arches |
+| `lightbar` | The roof over the windscreen, 3.4 wide, z -0.6 to -0.2 | On the roof |
+| `skidplate`, `arb_front` | Under the rails, y 0.62. The plate from z -5.4 to -2.7, the bar at z -5.3 | On the rails |
+
+No part of the catalog has the pedals, the front indicators or the number plates. The body has flat room
+for all of them, so somebody has to decide which part brings them.
 
 ## The texture sheets
 
@@ -351,6 +406,13 @@ About the parts:
 - The rude check found two things that nobody had meant: a bolt that stood upright on a short wedge,
   and round chips in the paint that looked like bullet holes. Flat bolt heads and flakes without an
   even shape are fine.
+- Big flat panels need crisp edges. With soft edges up to 35 degrees, as the small parts have them, the
+  roof and the sides of the body got dark wedges that follow single triangles. So the body names its
+  round surfaces in `soft` (in `build()`), and all its other edges are crisp from 10 degrees on.
+- The driving camera on a small phone shows a gap of 0.03 studs as a row of dots. The gap around the boot
+  lid is 0.06 wide, and it shows as a line.
+- A body can look closed and still let light through beside a door, from one single side.
+  `check_models.py` measures how deep each gap goes in and says no from 0.7 on.
 
 About Blender:
 
