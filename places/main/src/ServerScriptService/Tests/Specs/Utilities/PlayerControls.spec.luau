@@ -36,6 +36,20 @@ describe("PlayerControls", function()
 		expect(ProximityPromptService.Enabled).toBe(true)
 	end)
 
+	it("keeps the camera when Roblox wants it back early", function()
+		local camera = workspace.CurrentCamera
+		PlayerControls:Borrow("Seat", { "Camera" })
+		expect(camera.CameraType).toBe(Enum.CameraType.Scriptable)
+
+		camera.CameraType = Enum.CameraType.Custom
+		task.wait()
+		expect(camera.CameraType).toBe(Enum.CameraType.Scriptable)
+
+		PlayerControls:GiveBack("Seat")
+		task.wait()
+		expect(camera.CameraType).toBe(Enum.CameraType.Custom)
+	end)
+
 	it("waits for the last one who has it", function()
 		PlayerControls:Borrow("Seat", { "SeatButtons" })
 		PlayerControls:Borrow("Work", { "SeatButtons" })

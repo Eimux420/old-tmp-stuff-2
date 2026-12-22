@@ -62,7 +62,8 @@ export type SaveKeeper = typeof(setmetatable(
 	{} :: {
 		Setup: Setup,
 		Entries: { [string]: Entry? },
-		-- The newest opening of each save, until its player leaves.
+		-- The newest opening of each save, until the save is open or its player
+		-- leaves.
 		Openings: { [string]: Opening? },
 	},
 	Module
@@ -193,6 +194,7 @@ function Module.Open(self: SaveKeeper, key: string): (Save?, string?)
 		return nil, refusal or COULD_NOT_LOAD
 	end
 	entry.Save = save :: any
+	self.Openings[key] = nil
 	return entry.Save, nil
 end
 

@@ -32,11 +32,28 @@ export type Control =
 	| "SeatButtons" -- every ProximityPrompt, such as those of the seats
 
 local function takeCamera(): () -> ()
-	local camera = workspace.CurrentCamera
-	if camera then
-		camera.CameraType = Enum.CameraType.Scriptable
+	-- Roblox takes the camera back with a new body, and may bring another one.
+	local typeConnection: RBXScriptConnection? = nil
+	local function hold()
+		if typeConnection then
+			typeConnection:Disconnect()
+			typeConnection = nil
+		end
+		local camera = workspace.CurrentCamera
+		if camera then
+			camera.CameraType = Enum.CameraType.Scriptable
+			typeConnection = camera:GetPropertyChangedSignal("CameraType"):Connect(function()
+				camera.CameraType = Enum.CameraType.Scriptable
+			end)
+		end
 	end
+	hold()
+	local cameraConnection = workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(hold)
 	return function()
+		cameraConnection:Disconnect()
+		if typeConnection then
+			typeConnection:Disconnect()
+		end
 		local current = workspace.CurrentCamera
 		if current then
 			current.CameraType = Enum.CameraType.Custom
@@ -94,14 +111,18 @@ end
 local function takeJump(): () -> ()
 	local player = Players.LocalPlayer
 	local isTaken = true
-	setJumping(player.Character, false)
-	-- A new body could jump again.
-	local connection = player.CharacterAdded:Connect(function(character: Model)
+	-- A body can come before its Humanoid does.
+	local function stopJumping(character: Model)
 		character:WaitForChild("Humanoid")
 		if isTaken then
 			setJumping(character, false)
 		end
-	end)
+	end
+	if player.Character then
+		task.spawn(stopJumping, player.Character)
+	end
+	-- A new body could jump again.
+	local connection = player.CharacterAdded:Connect(stopJumping)
 	return function()
 		isTaken = false
 		connection:Disconnect()

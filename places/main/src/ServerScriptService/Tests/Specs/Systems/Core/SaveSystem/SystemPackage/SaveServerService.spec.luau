@@ -176,6 +176,30 @@ describe("SaveServerService", function()
 		expect(service:FarmDrawer(ANNA_FARM, STOVE)).toEqual({ logs = 10 })
 	end)
 
+	it("opens a farm once for one visit", function()
+		local openings = 0
+		service.FarmOpened:Connect(function()
+			openings += 1
+		end)
+
+		service:OpenAsync(anna)
+		service:OpenAsync(anna)
+
+		expect(openings).toBe(1)
+		expect(kicks).toEqual({})
+	end)
+
+	it("turns down a question for the drawer of another record", function()
+		service:OpenAsync(anna)
+
+		expect(function()
+			service:FarmDrawer(ANNA_FARM, MONEY)
+		end).toThrow("money")
+		expect(function()
+			service:PlayerDrawer(anna, STOVE)
+		end).toThrow("stove")
+	end)
+
 	it("sends a player out whose save does not open, and opens no farm", function()
 		cloud.Failures = 1
 

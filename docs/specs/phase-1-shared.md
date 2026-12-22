@@ -35,9 +35,9 @@ local stove = SaveServerService:FarmDrawer(farmId, StoveDrawer)
 | `FarmDrawer(farmId, drawer)` | The live drawer, or nil while that farm isn't on this server |
 | `PlayerDrawer(player, drawer)` | The same for a player |
 | `NewId(farmId)` | An id for a new thing of that farm |
-| `FarmOpened(farmId, owner)` | The farm and all its drawers are there. Put out what is yours |
-| `FarmSaving(farmId)` | Write into your drawer what only the world knows, such as where a car stands. Don't wait |
-| `FarmClosed(farmId)` | The farm is saved and gone. Take away what is yours |
+| `FarmOpened(farmId, owner)` | The farm and all its drawers are there. Put out what is yours, and don't wait. Longer work goes in a thread that `FarmClosed` cancels |
+| `FarmSaving(farmId)` | Write into your drawer what only the world knows, such as where a loose part lies. Don't wait |
+| `FarmClosed(farmId)` | The farm is gone from this server. Take away what is yours |
 
 For everybody who joins, the save code of Phase 0 opens a save. It is in the server's memory only, so a farm
 is gone when you press Stop. `live-save` (order 7) puts Roblox's data stores there, in
@@ -53,8 +53,9 @@ was there before.
 - `cargo:<vehicle>:1` to `4`, the van's four cargo places
 - `ground`, loose on the map outside the farm. `world` is still loose in the farm's own yard. Both need a
   position
-- `hands:<user id>`. It is in the list, so code can say it, but a save with it is refused. Whoever saves
-  first puts the thing down
+- `hands:<user id>`, for messages only. A save with it is refused. A thing in somebody's hands keeps the
+  place where it was last in its record, so it is back there when the player leaves. Who holds what is up
+  to the carrying system
 
 ## Small helpers
 
@@ -80,6 +81,9 @@ was there before.
 - **An id has the farm in it.** The plan's example was `k3f`, which two farms could both have. The longest
   one has 15 characters, so messages to the server now let 16 through instead of 12. A part that goes over
   to another farm gets a new id there.
+- **For `live-save`:** when a system fails to load, its drawer is missing on that server, and new saves
+  are written without it. While saves are only in memory that harms nobody. Before they are real, the
+  server has to refuse to open any save without all the drawers it should have.
 - **Money has a system of its own**, `EconomySystem`, with only its drawer in it. `mirja-shop` goes on from
   there.
 - **The old screens keep their own colours and camera code tonight**, because others work in those folders.

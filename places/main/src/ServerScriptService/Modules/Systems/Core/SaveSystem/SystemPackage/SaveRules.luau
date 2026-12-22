@@ -77,7 +77,9 @@ local function unstorable(value: unknown, name: string): string?
 	end
 	local items = value :: { [any]: unknown }
 	local keyKind = if #items > 0 then "number" else "string"
+	local count = 0
 	for key, item in items do
+		count += 1
 		if typeof(key) ~= keyKind then
 			return `{name} is a list and a dictionary in one`
 		end
@@ -85,6 +87,10 @@ local function unstorable(value: unknown, name: string): string?
 		if problem then
 			return problem
 		end
+	end
+	-- JSON would leave out everything after the hole.
+	if keyKind == "number" and count ~= #items then
+		return `{name} is a list with a hole`
 	end
 	return nil
 end

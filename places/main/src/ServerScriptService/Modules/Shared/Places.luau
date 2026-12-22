@@ -3,13 +3,18 @@
 --[[
 	Every place where a thing can be: the word in the at of its record
 	(file 04, section 6). The save code refuses a place that is not in this
-	list, so a new one is a new line here.
+	list. A new one is a new line here, and a new schema once players have saves
+	(SaveSchema).
 
 	Two of them lie on the ground, and need the p of the record:
 	- "world" is loose in the yard of its farm. p counts from the middle of
 	  the farm, so it comes along when the farm loads on another plot.
 	- "ground" is loose anywhere else, such as in the village. p is the place
 	  on the map.
+
+	What somebody holds keeps the at and p of where it was last, because the
+	player may leave and never come back. Who holds what is up to the carrying
+	system. "hands" is for its messages, and no save takes a thing there.
 ]]
 local Module = {}
 
@@ -19,7 +24,7 @@ export type Kind =
 	| "cargo" -- held fast in the back of a van: "cargo:<vehicle>:<1 to 4>"
 	| "box" -- in a box, shelf or other container: "box:<container>"
 	| "bp" -- in a player's backpack: "bp:<user id>"
-	| "hands" -- in a player's hands, which no save keeps: "hands:<user id>"
+	| "hands" -- in a player's hands, never in a record: "hands:<user id>"
 	| "world"
 	| "ground"
 	| "lost" -- in the Lost and Found
@@ -76,8 +81,8 @@ function Module.read(at: unknown): Place?
 end
 
 --[[
-	Whether a save may hold a thing there. What somebody holds needs another
-	place first, because the player may never come back.
+	Whether a record may have a thing there. It may be anywhere in the list but
+	in somebody's hands.
 ]]
 function Module.canBeSaved(at: unknown): boolean
 	local place = Module.read(at)

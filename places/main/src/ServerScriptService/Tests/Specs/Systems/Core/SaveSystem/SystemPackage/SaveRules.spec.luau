@@ -413,6 +413,17 @@ describe("SaveRules.pack", function()
 		expect(packed[2].u).toBe("k03")
 	end)
 
+	it("refuses a drawer's list with a hole, which would lose what comes after it", function()
+		local save = smallSave()
+		save.farms.main.shelf = { items = { "axe", "matches", "lamp", "rope" } }
+		save.farms.main.shelf.items[2] = nil
+
+		local packed, problem = SaveRules.pack(save, DRAWERS)
+
+		expect(packed).toBeNil()
+		expect(problem).toContain("save.farms.main.shelf.items")
+	end)
+
 	it("turns down a save over 1 MB", function()
 		local save = smallSave()
 		save.farms.main.parts[1].at = "box:" .. string.rep("1", 1_000_000)

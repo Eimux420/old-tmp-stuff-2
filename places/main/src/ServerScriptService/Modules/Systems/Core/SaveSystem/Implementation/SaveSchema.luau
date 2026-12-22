@@ -8,8 +8,8 @@ const VehiclesDrawer = require("./VehiclesDrawer")
 --[[
 	The schema of the game's saves. It goes up by one with every change that
 	an older server could not read, or that gives a save another meaning:
-	another shape, a new or removed part type, a new slot or extra value, and
-	another Default of an extra value. For such a change:
+	another shape, a new or removed part type, a new slot, extra value or kind of
+	place (Shared/Places), and another Default of an extra value. For such a change:
 
 	1. Add 1 to Current.
 	2. Add Steps[n], which turns a save of schema n into one of schema n + 1.

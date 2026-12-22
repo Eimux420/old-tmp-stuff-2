@@ -11,7 +11,7 @@ const ThingId = require("@game/ServerScriptService/Modules/Shared/ThingId")
 type Drawer<T> = SaveTypes.Drawer<T>
 type Save = SaveTypes.Save
 
-const OPENED_ELSEWHERE = "Your farm was opened on another server. Please rejoin."
+const NO_LONGER_OPEN = "Your farm is not open on this server any more. Please rejoin."
 
 -- A save that is open on this server. For now everybody plays on their main
 -- farm.
@@ -25,20 +25,24 @@ type Open = {
 	Holds a record for every player on this server and one for every farm. Each
 	record has a drawer for each system.
 
-	A system hands its drawer over with AddDrawer in its Init. There it also
-	connects to the signals below, because the first farm may open as soon as
-	the systems start. A drawer that PlayerDrawer or FarmDrawer gives is the
+	A system hands its drawer over with AddDrawer in its Init, and connects to
+	the signals below in its Init or Start. This service has the lowest
+	LoaderPriority, so its own Start, which opens the first farm, comes after
+	all others. A drawer that PlayerDrawer or FarmDrawer gives is the
 	live one: the system changes it in place, and it is saved with the rest.
 	It asks again every time and keeps no drawer, because the player may leave.
 ]]
 local Module = {
 	-- A farm is there, with all its drawers. Now each system puts out what
-	-- belongs to it.
+	-- belongs to it. A listener must not wait, because the farm may close
+	-- meanwhile and even open again. What takes longer goes in a thread that
+	-- FarmClosed cancels.
 	FarmOpened = Signal.new() :: Signal.Signal<string, Player>,
 	-- A farm is about to be saved. A system writes into its drawer what only
-	-- the world knows, such as where a car stands. It must not wait.
+	-- the world knows, such as where a loose part lies. It must not wait.
 	FarmSaving = Signal.new() :: Signal.Signal<string>,
-	-- A farm is saved and gone. Now each system takes away what belongs to it.
+	-- A farm is gone from this server, though its last write may still be on its
+	-- way. Now each system takes away what belongs to it.
 	FarmClosed = Signal.new() :: Signal.Signal<string>,
 }
 
@@ -80,7 +84,7 @@ local function keeperOf(): SaveKeeper.SaveKeeper
 			local open = opens[key]
 			if open then
 				forget(key, open)
-				open.Owner:Kick(OPENED_ELSEWHERE)
+				open.Owner:Kick(NO_LONGER_OPEN)
 			end
 		end,
 	})
@@ -119,10 +123,13 @@ end
 
 --[[
 	Opens a player's save, or sends the player out with a reason. It waits for
-	the store.
+	the store. A second call in one visit does nothing.
 ]]
 function Module:OpenAsync(player: Player)
 	local key = keyOf(player)
+	if visitors[key] == player then
+		return
+	end
 	visitors[key] = player
 	local save, refusal = keeperOf():Open(key)
 	if save == nil then
@@ -164,6 +171,7 @@ end
 	A player's drawer, or nil while their save isn't open.
 ]]
 function Module:PlayerDrawer<T>(player: Player, drawer: Drawer<T>): T?
+	assert(drawer.Record == "Player", `{drawer.Name} is no drawer of a player`)
 	local open = opens[keyOf(player)]
 	return if open then open.Save.player[drawer.Name] else nil
 end
@@ -172,6 +180,7 @@ end
 	A farm's drawer, or nil while the farm isn't on this server.
 ]]
 function Module:FarmDrawer<T>(farmId: string, drawer: Drawer<T>): T?
+	assert(drawer.Record == "Farm", `{drawer.Name} is no drawer of a farm`)
 	local open = openOfFarm[farmId]
 	return if open then open.Save.farms.main[drawer.Name] else nil
 end
