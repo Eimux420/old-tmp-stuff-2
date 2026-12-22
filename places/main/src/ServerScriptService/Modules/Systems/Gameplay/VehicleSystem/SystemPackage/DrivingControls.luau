@@ -144,12 +144,20 @@ function Module.OnPressed(self: DrivingControls, event: Event, callback: () -> (
 	self._Events[event].Pressed:Connect(callback)
 end
 
--- Makes a button on the screen press an event or hold the handbrake.
-function Module.BindButton(self: DrivingControls, name: Event | "Handbrake", button: GuiButton)
+--[[
+	Makes a button on the screen press an event or hold the handbrake. Destroy
+	the binding it returns together with the button.
+]]
+function Module.BindButton(
+	self: DrivingControls,
+	name: Event | "Handbrake",
+	button: GuiButton
+): InputBinding
 	local binding = Instance.new("InputBinding")
 	binding.Name = "Button"
 	binding.UIButton = button
 	binding.Parent = if name == "Handbrake" then self._Handbrake else self._Events[name]
+	return binding
 end
 
 -- How far thumbs on the screen press the pedals, each from 0 to 1.

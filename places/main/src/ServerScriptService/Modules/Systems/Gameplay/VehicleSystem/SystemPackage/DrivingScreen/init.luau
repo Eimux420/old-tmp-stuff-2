@@ -17,6 +17,7 @@ const speedometer = require("@self/speedometer")
 const touchControls = require("@self/touchControls")
 const wheelPanel = require("@self/wheelPanel")
 
+const cleanup = Vide.cleanup
 const create = Vide.create
 const mount = Vide.mount
 const show = Vide.show
@@ -31,6 +32,8 @@ export type Props = {
 	IsDriving: () -> boolean,
 	Controls: DrivingControls.DrivingControls,
 	Readings: () -> VehicleTypes.Readings,
+	-- Metres that the last stop from 50 km/h took
+	LastStop: () -> number?,
 	Tyre: () -> GripCatalog.Tyre,
 	Settings: () -> DrivingAssists.Settings,
 	OnPickTyre: (tyre: GripCatalog.Tyre) -> (),
@@ -60,11 +63,11 @@ end
 
 local function topButtons(controls: DrivingControls.DrivingControls, setup: TextButton): Frame
 	local upright = topButton("PutUpright", "Upright", 2)
-	controls:BindButton("PutUpright", upright)
+	cleanup(controls:BindButton("PutUpright", upright))
 	local view = topButton("SwitchView", "View", 3)
-	controls:BindButton("SwitchView", view)
+	cleanup(controls:BindButton("SwitchView", view))
 	local leave = topButton("Leave", "Get out", 4)
-	controls:BindButton("Leave", leave)
+	cleanup(controls:BindButton("Leave", leave))
 
 	return create("Frame")({
 		Name = "TopButtons",
@@ -128,6 +131,7 @@ local function drivingScreen(props: Props): ScreenGui
 		wheelPanel({ Readings = props.Readings }),
 		speedometer({
 			Readings = props.Readings,
+			LastStop = props.LastStop,
 			HasAutomaticGearbox = hasAutomaticGearbox,
 		}),
 		topButtons(props.Controls, setup),

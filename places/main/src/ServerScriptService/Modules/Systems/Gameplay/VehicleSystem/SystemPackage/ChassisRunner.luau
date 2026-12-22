@@ -34,6 +34,7 @@ export type ChassisRunner = typeof(setmetatable(
 		Contacts: { Chassis.Contact },
 		Wheels: { Chassis.WheelReading },
 		Spins: { number },
+		_Model: Model,
 		_Vehicle: VehicleTypes.Vehicle,
 		_Block: BasePart,
 		_Force: VectorForce,
@@ -44,11 +45,26 @@ export type ChassisRunner = typeof(setmetatable(
 		_Surfaces: { GripCatalog.Surface? },
 		_Speed: number,
 		_Assists: DrivingAssists.State,
-		_Engine: EngineSim.State,
 		_Chassis: Chassis.State,
 	},
 	Module
 ))
+
+-- The engine's state lives on the car and not in here, so sounds and gauges can
+-- read it, and the car could run under Server Authority.
+local function writeEngine(model: Model, engine: EngineSim.State)
+	model:SetAttribute("Rpm", engine.Rpm)
+	model:SetAttribute("Gear", engine.Gear)
+	model:SetAttribute("ShiftLeft", engine.ShiftLeft)
+end
+
+local function readEngine(model: Model): EngineSim.State
+	return {
+		Rpm = model:GetAttribute("Rpm") :: number,
+		Gear = model:GetAttribute("Gear") :: number,
+		ShiftLeft = model:GetAttribute("ShiftLeft") :: number,
+	}
+end
 
 --[[
 	The model holds a MassBlock with the VectorForce and the Torque that the
@@ -84,10 +100,12 @@ function Module.new(model: Model, vehicle: VehicleTypes.Vehicle): ChassisRunner
 		wheels[index] = { Load = 0, SpinSpeed = 0, Slip = 0, SideSpeed = 0, Steer = 0 }
 	end
 
+	writeEngine(model, EngineSim.newState(vehicle.Engine))
 	return setmetatable({
 		Contacts = contacts,
 		Wheels = wheels,
 		Spins = table.create(4, 0),
+		_Model = model,
 		_Vehicle = vehicle,
 		_Block = block,
 		_Force = force,
@@ -97,7 +115,6 @@ function Module.new(model: Model, vehicle: VehicleTypes.Vehicle): ChassisRunner
 		_Surfaces = {},
 		_Speed = 0,
 		_Assists = DrivingAssists.newState(),
-		_Engine = EngineSim.newState(vehicle.Engine),
 		_Chassis = Chassis.newState(),
 	}, Module)
 end
@@ -184,7 +201,7 @@ function Module.Step(
 		Wheels = self.Wheels,
 	}, vehicle.Engine, definition, dt)
 
-	local engine, drive = EngineSim.step(self._Engine, {
+	local engine, drive = EngineSim.step(readEngine(self._Model), {
 		Throttle = assists.Throttle * (1 - assists.GripRelease),
 		Gear = assists.Gear,
 		IsClutchDown = controls.IsHandbrakeOn,
@@ -217,7 +234,7 @@ function Module.Step(
 
 	self._Speed = speed
 	self._Assists = assists
-	self._Engine = engine
+	writeEngine(self._Model, engine)
 	self._Chassis = chassis
 	self.Spins = chassis.Spins
 	self.Wheels = output.Wheels
@@ -238,10 +255,11 @@ function Module.GetReadings(self: ChassisRunner): VehicleTypes.Readings
 			Slide = slip / (contact.PeakSlip * math.max(math.abs(self._Speed), 1)),
 		}
 	end
+	local engine = readEngine(self._Model)
 	return {
 		Speed = self._Speed * 3.6,
-		Rpm = self._Engine.Rpm,
-		Gear = self._Engine.Gear,
+		Rpm = engine.Rpm,
+		Gear = engine.Gear,
 		Wheels = wheels,
 	}
 end

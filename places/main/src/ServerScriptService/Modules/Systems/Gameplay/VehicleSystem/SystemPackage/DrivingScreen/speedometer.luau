@@ -16,6 +16,7 @@ const TOP_GEAR = 4
 
 export type Props = {
 	Readings: () -> VehicleTypes.Readings,
+	LastStop: () -> number?,
 	HasAutomaticGearbox: () -> boolean,
 }
 
@@ -47,7 +48,8 @@ local function getShiftHint(readings: VehicleTypes.Readings): string
 end
 
 --[[
-	The car's speed, gear and engine speed, and when to shift by hand.
+	The car's speed, gear and engine speed, how far it needed to stop, and when
+	to shift by hand.
 ]]
 local function speedometer(props: Props): Frame
 	local function getHint(): string
@@ -58,7 +60,7 @@ local function speedometer(props: Props): Frame
 		Name = "Speedometer",
 		AnchorPoint = Vector2.new(0.5, 1),
 		Position = UDim2.new(0.5, 0, 1, -12),
-		Size = UDim2.fromOffset(212, 84),
+		Size = UDim2.fromOffset(212, 108),
 		BackgroundColor3 = Theme.Plate,
 		BackgroundTransparency = Theme.PlateTransparency,
 
@@ -105,7 +107,7 @@ local function speedometer(props: Props): Frame
 		create("Frame")({
 			Name = "Rpm",
 			AnchorPoint = Vector2.new(0.5, 1),
-			Position = UDim2.new(0.5, 0, 1, -10),
+			Position = UDim2.new(0.5, 0, 1, -34),
 			Size = UDim2.new(1, -20, 0, 8),
 			BackgroundColor3 = Theme.Button,
 
@@ -121,6 +123,22 @@ local function speedometer(props: Props): Frame
 
 				create("UICorner")({ CornerRadius = UDim.new(1, 0) }),
 			}),
+		}),
+		create("TextLabel")({
+			Name = "LastStop",
+			AnchorPoint = Vector2.new(0.5, 1),
+			Position = UDim2.new(0.5, 0, 1, -6),
+			Size = UDim2.new(1, -20, 0, 22),
+			BackgroundTransparency = 1,
+			Font = Theme.Font,
+			Text = function()
+				local metres = props.LastStop()
+				return if metres
+					then string.format("50 to 0 km/h in %.1f m", metres)
+					else "50 to 0 km/h in -- m"
+			end,
+			TextColor3 = Theme.QuietText,
+			TextSize = 16,
 		}),
 		create("TextLabel")({
 			Name = "ShiftHint",

@@ -6,6 +6,7 @@ const DrivingControls = require("../DrivingControls")
 const Theme = require("./Theme")
 const touchPad = require("./touchPad")
 
+const cleanup = Vide.cleanup
 const create = Vide.create
 const source = Vide.source
 
@@ -187,7 +188,7 @@ local function touchControls(props: Props): Frame
 		Position = UDim2.new(0, 16, 0.64, -20),
 		Size = UDim2.fromScale(0.36, 0.23),
 	})
-	props.Controls:BindButton("Handbrake", handbrake)
+	cleanup(props.Controls:BindButton("Handbrake", handbrake))
 	local gearDown = holdButton({
 		Name = "GearDown",
 		Text = "GEAR -",
@@ -195,7 +196,7 @@ local function touchControls(props: Props): Frame
 		Size = UDim2.fromScale(0.24, 0.24),
 		IsShown = props.HasGearButtons,
 	})
-	props.Controls:BindButton("ShiftDown", gearDown)
+	cleanup(props.Controls:BindButton("ShiftDown", gearDown))
 	local gearUp = holdButton({
 		Name = "GearUp",
 		Text = "GEAR +",
@@ -203,7 +204,7 @@ local function touchControls(props: Props): Frame
 		Size = UDim2.fromScale(0.24, 0.24),
 		IsShown = props.HasGearButtons,
 	})
-	props.Controls:BindButton("ShiftUp", gearUp)
+	cleanup(props.Controls:BindButton("ShiftUp", gearUp))
 
 	return create("Frame")({
 		Name = "TouchControls",

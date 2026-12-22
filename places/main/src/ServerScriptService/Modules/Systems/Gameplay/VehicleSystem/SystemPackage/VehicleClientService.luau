@@ -2,6 +2,7 @@
 
 const GuiService = game:GetService("GuiService")
 const Players = game:GetService("Players")
+const ProximityPromptService = game:GetService("ProximityPromptService")
 const RunService = game:GetService("RunService")
 
 const Vide = require("@game/ReplicatedStorage/Packages/vide")
@@ -16,6 +17,7 @@ const SchedulerSharedService = require(
 	"@game/ServerScriptService/Modules/Systems/Core/SchedulerSystem/SystemPackage/SchedulerSharedService"
 )
 const ScreenFacts = require("./ScreenFacts")
+const StopMeter = require("./StopMeter")
 const VehicleSharedService = require("./VehicleSharedService")
 const VehicleTypes = require("./VehicleTypes")
 const WheelRig = require("./WheelRig")
@@ -37,6 +39,7 @@ const DESK_SETTINGS: DrivingAssists.Settings = {
 const NO_READINGS: VehicleTypes.Readings = { Speed = 0, Rpm = 0, Gear = 0, Wheels = {} }
 
 const SCREEN_HZ = 15
+const KMH_PER_STUD = 0.28 * 3.6
 -- Studs the car is lifted when it is put back on its wheels
 const UPRIGHT_LIFT = 3
 
@@ -47,6 +50,7 @@ type Drive = {
 	Runner: ChassisRunner.ChassisRunner,
 	Rig: WheelRig.WheelRig,
 	Camera: DrivingCamera.DrivingCamera,
+	StopMeter: StopMeter.State,
 	HadTouchControls: boolean,
 }
 
@@ -59,9 +63,13 @@ local Module = setmetatable({}, VehicleSharedService)
 local controls: DrivingControls.DrivingControls
 local drive: Drive? = nil
 local findRoad: ((position: Vector3) -> Vector3?)? = nil
+-- Whether prompts were on when this player sat down, or nil outside a car.
+local hadPrompts: boolean? = nil
 
 const isDriving = source(false)
 const readings = source(NO_READINGS)
+-- Metres that the last stop from 50 km/h took
+const lastStop = source(nil :: number?)
 const tyre = source("Winter" :: GripCatalog.Tyre)
 -- What the player picked, or nil for what suits their controls.
 const pickedSettings = source(nil :: DrivingAssists.Settings?)
@@ -93,7 +101,6 @@ local function stopDriving()
 end
 
 local function startDriving(model: Model, humanoid: Humanoid)
-	stopDriving()
 	local block = model.PrimaryPart
 	assert(block, "A car needs its MassBlock as PrimaryPart")
 	local vehicle = Module:GetVehicle(model)
@@ -104,6 +111,7 @@ local function startDriving(model: Model, humanoid: Humanoid)
 		Runner = ChassisRunner.new(model, vehicle),
 		Rig = WheelRig.new(model),
 		Camera = DrivingCamera.new(model, block, vehicle),
+		StopMeter = StopMeter.newState(),
 		HadTouchControls = GuiService.TouchControlsEnabled,
 	}
 	-- A jump throws a seated player out of the seat.
@@ -113,17 +121,27 @@ local function startDriving(model: Model, humanoid: Humanoid)
 	isDriving(true)
 end
 
+local function leaveCar()
+	stopDriving()
+	if hadPrompts ~= nil then
+		ProximityPromptService.Enabled = hadPrompts
+		hadPrompts = nil
+	end
+end
+
 local function onSeated(humanoid: Humanoid, isSeated: boolean, seat: Instance?)
+	leaveCar()
 	local model = if isSeated and seat then seat:FindFirstAncestorOfClass("Model") else nil
-	if
-		seat
-		and model
-		and seat.Name == VehicleSharedService.DriverSeat
-		and model:HasTag(VehicleSharedService.Tag)
-	then
+	if not (seat and model and model:HasTag(VehicleSharedService.Tag)) then
+		return
+	end
+
+	-- The prompts of the car's other seats would cover the road, and they
+	-- take the key that shifts up.
+	hadPrompts = ProximityPromptService.Enabled
+	ProximityPromptService.Enabled = false
+	if seat.Name == VehicleSharedService.DriverSeat then
 		startDriving(model, humanoid)
-	else
-		stopDriving()
 	end
 end
 
@@ -133,7 +151,7 @@ local function watchCharacterAsync(character: Model)
 		humanoid.Seated:Connect(function(isSeated: boolean, seat: Instance?)
 			onSeated(humanoid, isSeated, seat)
 		end)
-		humanoid.Died:Connect(stopDriving)
+		humanoid.Died:Connect(leaveCar)
 	end
 end
 
@@ -142,10 +160,15 @@ local function step(dt: number)
 	if not current then
 		return
 	end
+	debug.profilebegin("VehicleChassis")
 	local runner = current.Runner
 	local road = if findRoad then findRoad(current.Block.Position) else nil
-	runner:Step(controls:Read(), getSettings(), tyre(), road, dt)
+	local driver = controls:Read()
+	runner:Step(driver, getSettings(), tyre(), road, dt)
 	current.Rig:Update(runner.Contacts, runner.Wheels, runner.Spins, dt)
+	local speed = current.Block.AssemblyLinearVelocity.Magnitude * KMH_PER_STUD
+	current.StopMeter = StopMeter.step(current.StopMeter, speed, driver.Brake > 0, dt)
+	debug.profileend()
 end
 
 -- Puts a car that lies on its side or its roof back on its wheels.
@@ -184,7 +207,7 @@ function Module:Start()
 
 	local player = Players.LocalPlayer
 	player.CharacterAdded:Connect(watchCharacterAsync)
-	player.CharacterRemoving:Connect(stopDriving)
+	player.CharacterRemoving:Connect(leaveCar)
 	if player.Character then
 		task.spawn(watchCharacterAsync, player.Character)
 	end
@@ -193,6 +216,7 @@ function Module:Start()
 		IsDriving = isDriving,
 		Controls = controls,
 		Readings = readings,
+		LastStop = lastStop,
 		Tyre = tyre,
 		Settings = getSettings,
 		OnPickTyre = function(picked: GripCatalog.Tyre)
@@ -207,6 +231,7 @@ function Module:Start()
 	SchedulerSharedService:Every("VehicleScreen", SCREEN_HZ, function()
 		if drive then
 			readings(drive.Runner:GetReadings())
+			lastStop(drive.StopMeter.LastStop)
 		end
 	end)
 end
