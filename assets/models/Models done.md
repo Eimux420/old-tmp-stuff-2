@@ -73,6 +73,13 @@ How the parts work:
   front of the car is at minus z. A slot is turned like the car itself. Only the slots of the two left
   wheels are turned half around (180 degrees around up), because left and right wheels are the same
   model.
+- **Wheels that roll.** That half turn is right for a wheel that is welded on. On the driving car each
+  wheel hangs on a `Motor6D`, and `WheelRig.luau` rolls all four the same way. With the half turn in
+  `C0` the two left wheels roll backwards while the car drives forwards. So leave `C0` as
+  `buildStandInKettu.luau` has it, the slot's place without the turn, and put the turn into `C1`:
+  `mount.CFrame` for the right wheels, `mount.CFrame * CFrame.Angles(0, math.pi, 0)` for the left
+  ones. `Part1` is the wheel's PrimaryPart. Then all four roll forwards, steer the same way and show
+  their bolts outside (worked out with the finished wheel).
 - **Bolts.** `Bolt1`, `Bolt2` and so on are attachments in the `PrimaryPart` too. Each one looks out of
   its bolt's head, for the ring in Work mode. On the battery, `Bolt1` is the plus terminal, `Bolt2` the
   minus terminal and `Bolt3` the clamp that holds it down.
@@ -83,26 +90,55 @@ How the parts work:
   the bonnet. The line lies on the outermost edge, so nothing turns into the body. The left door
   opens to -65 degrees, the right one to 65, the bonnet to 55. These angles were tried on the test
   car, together with the other parts.
-- **Hidden bolts.** The bolts of the doors and the bonnet can be seen only while the panel stands open.
-  Those of the carburettor need the bonnet fully open (55 degrees) or off, and those of the battery
-  need it open 25 degrees or more, or off. So Work mode has to open them, and its camera has to look
-  from a side where nothing hides the bolts. All bolts of a part show from here, worked out on the
-  grey test car with only the needed panel open:
-  - A wheel, and the bonnet from 20 degrees on: straight in front of the bolts, where the bolt test's
-    camera starts.
-  - The battery: from the front of the car, 60 to 70 degrees up and at most 70 degrees to either side.
-  - The carburettor: from the front of the car, 60 to 70 degrees up and 5 to 15 degrees round towards
-    the car's own right side (plus x). From the car's left side none of its bolts can be seen.
-  - A door that is fully open (65 degrees): from inside the cabin, behind the hinge and 35 to 70
-    degrees towards the middle of the car, level to 30 degrees up. Half open isn't enough: at 30
-    degrees most of these views miss a bolt. From outside only a strip 5 degrees wide is left, 20
-    degrees from the front to the door's own side. The test car has no seats and no dashboard, so look
-    at it again when the Kettu gets them.
+- **Hidden bolts.** The bolts of the doors and the bonnet can be seen only while the panel is open.
+  Those of the battery and the carburettor can be seen only while the bonnet is open or off. So Work
+  mode has to open them first.
+- **First views in Work mode.** `_WorkCamera.luau` always opens 16 degrees to the side and 12 degrees
+  up. From there you see all bolts of a wheel, and all of the bonnet's once it is open 25 degrees. You
+  see none of a door or the carburettor, and those of the battery only when the player comes from the
+  left side of the car. So these need a first view of their own. In degrees, as the camera counts them:
+
+  | Slot | What has to be open | First view: `Sideways`, `Up` | All bolts show in these ranges |
+  |---|---|---|---|
+  | `door_l` | the door, all the way (65) | -50, 15 | -75 to -45, 5 to 20 |
+  | `door_r` | the door, all the way (65) | 50, 15 | 45 to 75, 5 to 20 |
+  | `battery` | the bonnet, 25 or more | 0, 65 from the front of the car | -60 to 60, 60 to 70 |
+  | `carb` | the bonnet, all the way (55) | 75, 65 | 70 to 85, 64 to 67 |
+
+  - The battery's bolts look straight up, so the camera has no side to count from and takes the one
+    the player comes from. Give `WorkCamera.new` the car's `LookVector` as `out` there, and it counts
+    from the front of the car.
+  - The carburettor starts at the camera's limit of 75 (`MOST_SIDEWAYS`). Raise the limit to 85, and
+    the player can use the whole range.
+  - For a door the camera stands inside the cabin. It starts 5.3 studs away, and from more than 5.75
+    a bolt gets hidden.
+  - The numbers count for a small phone too, where the camera moves up the most (`Lower`). They come
+    from sums on the grey test car, which has no seats and no dashboard, so look at them again when
+    the Kettu gets those. Nobody has played them yet.
 - **Two door models.** Roblox can't mirror a mesh, so the part type `door` has two models, `door_l`
   and `door_r`. A door on the car and its ghost take the one with the name of the slot. A loose door
   has no side: its record doesn't say one, and any door fits both slots (file 01, section 5.7). So
-  either model will do for it, and it has to change its model when it goes on the other side.
-  `door_l` in the slot `door_r` sits inside out and 0.275 studs too far out.
+  either model will do for it, and it has to change when it goes on the other side. `door_l` in the
+  slot `door_r` sits inside out and 0.275 studs too far out.
+- **A door that changes sides** has to keep its Model, with the tag and the attributes. A part has one
+  Model for its whole life, and the player's device waits for `At` to change on that one (`fit` in
+  `PartClientService`). With a new Model the door goes on, but the player gets no sound and no Undo,
+  and Work mode doesn't open. So change what is inside the Model, in `PutInSlot` of `_CarPart.luau`,
+  between `breakJoint` and `setSolid`:
+  1. Put in copies of the other model's pieces with their points, and destroy the old ones. Make the
+     new `Door` the `PrimaryPart` and give it the old one's `Color`. Turn `CanTouch` off on the new
+     pieces, as `CarPart.new` does. Give the Model the other one's name, so the code can tell which
+     one it has.
+  2. Set `Root`, `Mount`, `Hold` and `Solids` again from the new pieces. With the old `Solids` the
+     fitted door would still collide.
+
+  `show` is the last line of `PutInSlot`, so `At` changes after all of that. `Spare` and `Home` can
+  stay: a lost door comes back loose, and a loose door may be either model.
+
+  This comes from reading the code in `main` (9617cc1). Nobody has tried it, so try it in Play, and
+  with streaming on too. Roblox promises only that the pieces a model starts with arrive together. New
+  ones may reach the player after `At`, and then `fit` finds no door. `MeshPart:ApplyMesh` may get
+  round that, because it changes the mesh and keeps the piece (not tried either).
 - **Paint.** The meshes `Door` and `Bonnet` get their colour from their `Color`. They come in fox
   orange, the factory colour, `#D9641E`. The rust, the scratches and everything that isn't painted
   stay as they are in any colour (tried with blue).
