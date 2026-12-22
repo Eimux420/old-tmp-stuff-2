@@ -127,15 +127,21 @@ describe("EngineSim", function()
 		expect(drive.Inertia).toBe(0)
 	end)
 
-	it("runs down to a stop once it is off", function()
-		local state = EngineSim.newState(STATS)
+	it.each({ { name = "standing", axleSpin = 0 }, { name = "rolling", axleSpin = 20 } })(
+		"runs down to a stop once it is off, $name",
+		function(row: { name: string, axleSpin: number })
+			local after = stepOff(EngineSim.newState(STATS), 0, 1, row.axleSpin, 0.1)
+			local later = stepOff(after, 0, 1, row.axleSpin, 1)
 
-		local after = stepOff(state, 0, 1, 0, 0.1)
-		local later = stepOff(after, 0, 1, 0, 1)
+			expect(after.Rpm).toBeCloseTo(600)
+			expect(later.Rpm).toBe(0)
+		end
+	)
 
-		expect(after.Rpm).toBeLessThan(state.Rpm)
-		expect(after.Rpm).toBeGreaterThan(0)
-		expect(later.Rpm).toBe(0)
+	it("still changes gears while it is off", function()
+		local state = stepOff(EngineSim.newState(STATS), 0, 2, 10)
+
+		expect(state.Gear).toBe(2)
 	end)
 
 	it("drives again once it runs again", function()
