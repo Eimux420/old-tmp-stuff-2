@@ -1,5 +1,7 @@
 --!strict
 
+const HttpService = game:GetService("HttpService")
+
 const JestGlobals = require("@game/ServerScriptService/Tests/Packages/JestGlobals")
 const afterEach = JestGlobals.afterEach
 const beforeEach = JestGlobals.beforeEach
@@ -162,8 +164,8 @@ describe("FakeCloud", function()
 		cloud.Failures = 1
 		expect(server.Store.KeepOriginal(KEY, { schema = 3 })).toBe(false)
 
-		expect(cloud.Originals[`{KEY}/2`]).never.toBeNil()
-		expect(cloud.Originals[`{KEY}/3`]).toBeNil()
+		local original = HttpService:JSONDecode(cloud.Originals[KEY] :: string)
+		expect(original).toEqual({ schema = 2, money = 300 })
 		expect(cloud.Texts[KEY]).toBeNil()
 	end)
 end)

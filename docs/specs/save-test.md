@@ -59,7 +59,8 @@ These are put right when a save loads, each with a line in the server's log:
 
 `SaveSchema` holds the number of the newest schema and one step for each older one. A migration works on
 a copy, so a step that breaks halfway changes nothing. Before a migrated save is handed out, its
-original is put away under its key and schema. When that fails, the save doesn't open.
+original is put away under the same key in a store of its own, "PreMigration". When that fails, the
+save doesn't open.
 
 A change needs a new schema when an older server could not read the result, because old and new servers
 run side by side during an update. That is every new shape, part type, slot and extra value, and every
@@ -93,6 +94,7 @@ having two servers write one save.
 |---|---|
 | `farms.main` beside `farms.hardcore` | File 04 writes `farm` in section 9.4 and `farms.hardcore` in 9.6. With both under `farms`, one piece of code goes through all of them |
 | No `Reconcile()` after the steps, though file 04, section 9.4 has it | It fills every hole with the save of a new player. A save that lost its farm would get an empty one, and nobody would notice. Here a step adds each new field, and a save with a hole is refused |
+| A player has one original, and the next migration replaces it | File 04, section 9.1 wants the pattern `User_{UserId}` for every store, because Roblox deletes a player's data by such patterns. With the schema in the key, every schema would need its own pattern. Roblox keeps the replaced one for 30 more days |
 | A part of an unknown type stops the load | Taking it out would lose it without a word. Once a type has a step, it is turned into another one or paid back |
 | The first part with an id stays, the second goes | Two parts with one id come from a copy, and the list keeps its order |
 | A bad save is skipped, and nothing is repaired by itself while playing | A repair would hide the mistake, and it could be the wrong one |

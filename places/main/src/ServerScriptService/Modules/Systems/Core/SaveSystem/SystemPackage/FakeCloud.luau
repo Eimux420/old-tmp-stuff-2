@@ -48,7 +48,7 @@ export type FakeCloud = typeof(setmetatable(
 	{} :: {
 		-- What is stored, as JSON text by key.
 		Texts: { [string]: string? },
-		-- The saves put away before a migration, by key and schema: "User_1/2".
+		-- The saves put away before their last migration, by key.
 		Originals: { [string]: string? },
 		Holds: { [string]: Hold? },
 		-- How many of the next calls fail. math.huge takes the cloud down.
@@ -153,7 +153,7 @@ function Module.AddServer(self: FakeCloud): FakeServer
 				if not isAnswered(self) then
 					return false
 				end
-				self.Originals[`{key}/{original.schema}`] = HttpService:JSONEncode(original)
+				self.Originals[key] = HttpService:JSONEncode(original)
 				return true
 			end,
 		},
