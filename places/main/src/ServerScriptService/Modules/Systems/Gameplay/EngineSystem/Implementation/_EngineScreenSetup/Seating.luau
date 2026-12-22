@@ -24,14 +24,13 @@ type Sitting = {
 	CameraMode: Enum.CameraMode,
 	Zoom: number,
 	WasChatOpen: boolean,
-	HadShiftLock: boolean,
 }
 
 --[[
 	What the driver's seat changes for this player: first person, no jumping out
 	by accident, no thumbstick under the controls and no chat window over them.
-	The buttons of other cars' seats are gone, and the right trigger and Shift
-	do only what the van does with them. All of it is set back when they get out.
+	The buttons of other cars' seats are gone, and the right trigger is only the
+	gas. All of it is set back when they get out.
 ]]
 local Module = {}
 
@@ -111,15 +110,11 @@ function Module.sit(seat: Seat)
 		CameraMode = player.CameraMode,
 		Zoom = (camera.CFrame.Position - camera.Focus.Position).Magnitude,
 		WasChatOpen = isChatOpen(),
-		HadShiftLock = player.DevEnableMouseLock,
 	}
 	humanoid:SetStateEnabled(Enum.HumanoidStateType.Jumping, false)
 	GuiService.TouchControlsEnabled = false
 	ProximityPromptService.Enabled = false
 	RightTrigger:Take(TRIGGER_TAKER)
-	-- Shift + C pushes the choke in, and Shift alone would turn Roblox's shift
-	-- lock on.
-	player.DevEnableMouseLock = false
 	setChatOpen(false)
 	setView(true)
 	look(seat)
@@ -138,7 +133,6 @@ function Module.leave()
 	GuiService.TouchControlsEnabled = true
 	ProximityPromptService.Enabled = true
 	RightTrigger:GiveBack(TRIGGER_TAKER)
-	player.DevEnableMouseLock = old.HadShiftLock
 	if old.WasChatOpen then
 		setChatOpen(true)
 	end
