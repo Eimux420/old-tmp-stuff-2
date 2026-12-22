@@ -88,8 +88,8 @@ compute, and a cheap phone has the least room for it.
   `RunService:BindToSimulation`, on both sides, and remembers nothing in a table. The car keeps its
   engine, gear and wheels in attributes for that.
 - **Forces are pushes.** Roblox compares each property digit by digit, and the forces of two
-  computers differ by a hair. With a `VectorForce` the device had to work out its last steps again 20
-  times a second. With pushes it is 3 times.
+  computers differ by a hair. With a `VectorForce` the device had to work out its last steps again
+  20 times a second. With pushes it is 3 times.
 
 ## What way B costs
 
@@ -116,9 +116,9 @@ compute, and a cheap phone has the least room for it.
   loop, or stands on its brakes. It needs no data from anywhere, so both sides come to the same.
 - The two posts and the sign belong to the test and go away with it.
 
-Tried and taken out again: a limit on how fast a car can rise and spin, and a tall box round each car
-that only other cars can touch. Neither changed the crashes enough (2 of 20 with jumps instead of
-3).
+Tried and taken out again: a limit on how fast a car can rise and spin, and a tall box round each
+car that only other cars can touch. No car was thrown without them either, and with the box the
+parked car still jumped in 2 of 20 crashes instead of 3.
 
 ## Still open
 
