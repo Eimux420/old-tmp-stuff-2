@@ -48,7 +48,7 @@ else is said, the number is for Wi-Fi.
 | Three blind testers | All say instant | Open | Open |
 | Snapping while driving | No jump over 1 stud | My car 0.7 studs at most. Other cars up to 3.5, in 14 of 10,940 frames. **Fails, but rarely** | 0.3 studs at most, for all cars. **Passes** |
 | Server load | Heartbeat 59 or more (A), scripts under 10 ms (B) | 59 in the slowest second. **Passes** | 0.8 ms a frame, worst 2.4. **Passes** |
-| Car crashes | 10 on purpose, no fling | 0 of 20 flung. **Passes** | 0 of 20 flung. **Passes** with a parked car, open between two players |
+| Car crashes | 10 on purpose, no fling | 0 of 20 flung. **Passes** | 0 of 32 flung. **Passes** with a parked car, open between two players |
 | Cheat: 200 studs at 1,000 studs/s | Back within 0.5 s | The server never sees it. **Passes** | The server let it go 8.5 studs, and it was back after 0.25 s. **Passes** |
 | Towing, 2 minutes | No break, no fling | 937 m at 28 km/h, rope 18.0 to 18.1 studs. **Passes** | 934 m at 28 km/h, rope 18.0 to 18.1 studs. **Passes** |
 
@@ -65,12 +65,13 @@ Other numbers that say what each way costs, with 15 cars:
 
 - A jump is how far a car is, in one picture, from where its speed should have brought it since the
   picture before. Pictures that took over 25 ms are left out, because they hide the car's own way.
-- The crashes were 10 at 50 km/h and 10 at 100 km/h into a parked car, from ten sides. A fling is a
-  car that goes 6 studs up, 1.3 times as fast as the crash, or spins over 12 rad/s.
+- The crashes were 10 at 50 km/h and 10 at 100 km/h into a parked car, from ten sides, and in B 12
+  more at 100 km/h with the final `CarGuard`. It put none of the cars back. A fling is a car that
+  goes 6 studs up, 1.3 times as fast as the crash, or spins over 12 rad/s.
 - How a crash looks differs. In B the parked car jumped 5 to 10 studs on the driver's screen in 3 of
-  20, because the server moves it and the news comes late. In A the driver's own car jumped 2 to 9
-  studs in 9 of 20. A part of that is the test: in A the server gives the push that starts a crash,
-  and the device can't see it coming.
+  the first 20, because the server moves it and the news comes late. In A the driver's own car
+  jumped 2 to 9 studs in 9 of 20. A part of that is the test: in A the server gives the push that
+  starts a crash, and the device can't see it coming.
 
 ## Why A's wheel gets slow
 
@@ -111,8 +112,9 @@ compute, and a cheap phone has the least room for it.
   server watched for half a second more.
 - **It must leave honest drivers alone.** Falling doesn't count, because a fall is faster than any
   car after a second. After a bad moment of the network a car may catch up half a second's worth of
-  its way, and up to 3 seconds more if its connection was gone that long. A cheat gets as much: 84
-  studs at once with the Kettu, but never more than 1.3 times its top speed for long.
+  its way, and up to 3 seconds more if its connection was gone that long. A cheat gets as much. With
+  the Kettu that is a jump of 84 studs, or more after a wait. It never gets further than the car
+  could have driven at 1.3 times its top speed.
 - **The server can't just move a driven car.** The check takes `PivotTo` on the server for a cheat
   too. The first system that has to do it, for a tow truck or a starting grid, needs a function in
   `VehicleServerService` that tells the check.
