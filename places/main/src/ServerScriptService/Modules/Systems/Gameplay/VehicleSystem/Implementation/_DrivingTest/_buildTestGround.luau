@@ -1,9 +1,9 @@
 --!strict
 
 const TestGroundCatalog = require("../TestGroundCatalog")
+const addSign = require("./_addSign")
 
 const SNOW = Color3.fromRGB(236, 241, 247)
-const BOARD = Color3.fromRGB(31, 58, 92)
 const POLE = Color3.fromRGB(226, 88, 34)
 const ICE = Color3.fromRGB(168, 204, 224)
 const POLE_GAP = 75
@@ -43,50 +43,6 @@ local function part(
 	return new
 end
 
-local function write(board: Part, face: Enum.NormalId, text: string)
-	local gui = Instance.new("SurfaceGui")
-	gui.Face = face
-	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
-	gui.PixelsPerStud = 20
-	gui.MaxDistance = 1500
-	local label = Instance.new("TextLabel")
-	label.Size = UDim2.fromScale(0.94, 0.88)
-	label.Position = UDim2.fromScale(0.5, 0.5)
-	label.AnchorPoint = Vector2.new(0.5, 0.5)
-	label.BackgroundTransparency = 1
-	label.Font = Enum.Font.GothamBold
-	label.TextColor3 = Color3.new(1, 1, 1)
-	label.TextScaled = true
-	label.Text = text
-	label.Parent = gui
-	gui.Parent = board
-end
-
--- A board on two legs that reads the same from both sides.
-local function sign(parent: Instance, text: string, frame: CFrame, size: Vector2)
-	local lift = size.Y / 2 + 5
-	local board = part(
-		parent,
-		"Sign",
-		Vector3.new(size.X, size.Y, 0.6),
-		frame * CFrame.new(0, lift, 0),
-		BOARD
-	)
-	board.CanCollide = false
-	write(board, Enum.NormalId.Front, text)
-	write(board, Enum.NormalId.Back, text)
-	for _, side in { -1, 1 } do
-		local leg = part(
-			parent,
-			"Leg",
-			Vector3.new(0.6, lift, 0.6),
-			frame * CFrame.new(side * size.X * 0.42, lift / 2, 0.6),
-			Color3.fromRGB(70, 70, 74)
-		)
-		leg.CanCollide = false
-	end
-end
-
 -- A sheet of ice. It is a part, because ice made of terrain has bumps up to
 -- half a stud high, and a lake is flat.
 local function layIce(parent: Instance, from: Vector2, to: Vector2)
@@ -117,7 +73,7 @@ local function buildLanes(parent: Instance)
 		end
 		local middle = (lane.From + lane.To) / 2
 		for _, z in { -reach - 20, -40, reach + 20 } do
-			sign(parent, string.upper(lane.Name), CFrame.new(middle, top, z), Vector2.new(30, 6))
+			addSign(parent, string.upper(lane.Name), CFrame.new(middle, top, z), Vector2.new(30, 6))
 		end
 		for _, x in { lane.From, lane.To } do
 			for z = -reach, reach, POLE_GAP do
@@ -223,14 +179,14 @@ local function buildTestGround(): Model
 
 	local pad = ground.IcePad
 	layIce(model, pad.From, pad.To)
-	sign(
+	addSign(
 		model,
 		"ICE TO SLIDE ON",
 		CFrame.new(pad.From.X, ground.Top, 0) * CFrame.Angles(0, math.rad(90), 0),
 		Vector2.new(40, 8)
 	)
 
-	sign(
+	addSign(
 		model,
 		"HILL AND JUMP",
 		CFrame.new(620, ground.Top, 480) * CFrame.Angles(0, math.rad(90), 0),
@@ -257,9 +213,9 @@ local function buildTestGround(): Model
 	)
 
 	-- The board that shows the way from the spawn.
-	sign(
+	addSign(
 		model,
-		"DRIVE THE KETTU",
+		"DRIVE THE KETTU AND THE VAN",
 		CFrame.new(ground.From.X - RAMP_LENGTH, 0, -RAMP_WIDTH / 2 - 34)
 			* CFrame.Angles(0, math.rad(90), 0),
 		Vector2.new(56, 14)

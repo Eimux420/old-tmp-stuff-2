@@ -10,9 +10,14 @@ const EngineSim = require("@game/ServerScriptService/Modules/Shared/Sim/EngineSi
 export type Vehicle = {
 	Definition: Chassis.Definition,
 	Engine: EngineSim.Stats,
+	-- m/s on a flat, dry road
+	TopSpeed: number,
 	CentreOfMass: Vector3,
 	-- Where the driver's eyes are
 	EyePoint: Vector3,
+	-- How far behind and above the car the chase camera is, and the height it
+	-- looks at
+	Chase: { Back: number, Up: number, LookUp: number },
 }
 
 -- What the driving screen shows about one wheel.

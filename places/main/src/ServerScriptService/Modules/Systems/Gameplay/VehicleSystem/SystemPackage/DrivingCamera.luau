@@ -19,10 +19,6 @@ const WALKING_FIELD_OF_VIEW = 70
 const HEAD_FOLLOWS = 0.6
 const TIPPING_UP = 0.7
 const TIPPED_UP = 0.2
--- Studs behind and above the car, and the height the camera looks at
-const CHASE_BACK = 21
-const CHASE_UP = 8
-const CHASE_LOOK_UP = 3.5
 -- How quickly the chase camera swings behind the car, a second
 const CHASE_TURN_RATE = 5
 -- Studs per second. Slower than this the chase camera looks where the nose
@@ -65,6 +61,7 @@ export type DrivingCamera = typeof(setmetatable(
 		_Seat: BasePart,
 		-- Where the eyes are, from the car's pivot
 		_EyePoint: Vector3,
+		_Vehicle: VehicleTypes.Vehicle,
 		_IsDriver: boolean,
 		_Yaw: number,
 		_Pitch: number,
@@ -129,11 +126,12 @@ local function getChaseFrame(self: DrivingCamera, dt: number): CFrame
 	local target = CFrame.lookAlong(Vector3.zero, ahead)
 	self._ChaseFrame = self._ChaseFrame:Lerp(target, 1 - math.exp(-CHASE_TURN_RATE * dt))
 
-	local middle = pivot.Position + Vector3.new(0, CHASE_LOOK_UP, 0)
+	local chase = self._Vehicle.Chase
+	local middle = pivot.Position + Vector3.new(0, chase.LookUp, 0)
 	local swing = self._ChaseFrame.Rotation
 		* CFrame.Angles(0, -self._Yaw, 0)
 		* CFrame.Angles(self._Pitch, 0, 0)
-	local eye = middle + swing * Vector3.new(0, CHASE_UP - CHASE_LOOK_UP, CHASE_BACK)
+	local eye = middle + swing * Vector3.new(0, chase.Up - chase.LookUp, chase.Back)
 	return CFrame.lookAt(eye, middle)
 end
 
@@ -206,6 +204,7 @@ function Module.new(model: Model, seat: BasePart, vehicle: VehicleTypes.Vehicle)
 		_Model = model,
 		_Seat = seat,
 		_EyePoint = VehicleSharedService:GetEyePoint(model, seat, vehicle),
+		_Vehicle = vehicle,
 		_IsDriver = seat.Name == VehicleSharedService.DriverSeat,
 		_Yaw = 0,
 		_Pitch = 0,

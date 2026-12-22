@@ -34,6 +34,27 @@ The house, barn, shed, sauna, yard and everything on them, saved with its owner 
 free plot.
 _Avoid_: base, home (for the whole farm)
 
+**Yard**:
+The cleared ground in the middle of a plot.
+_Avoid_: farmyard, courtyard
+
+**Loop road**:
+The main road of Frostvik. It leaves the village in the west and comes back to it from the east.
+_Avoid_: highway, ring road
+
+**Lane**:
+A narrow road from the loop road to one farm or one house.
+_Avoid_: driveway (the piece of ground a player clears for a job)
+
+**Piece of road**:
+A stretch of road with an id, such as V1, W5 or F1. Each knows its name, its surface and which way
+it goes, and will have a snow level of its own.
+_Avoid_: section (of a road)
+
+**Snow wall**:
+The high bank of snow that closes a road where the built land ends.
+_Avoid_: snowbank (the low ones beside a road), barrier
+
 **Season**:
 The time of year on a server: winter or summer, 7 in-game days each. Everyone on the server shares
 it.
@@ -42,6 +63,10 @@ _Avoid_: weather (weather changes within a season)
 **The turn**:
 The moment a server's season changes. It is always midnight, and the next day is a Monday.
 _Avoid_: season change, switch, reset
+
+**Fade**:
+The 3 seconds in which every screen goes dark and comes back. It hides the turn.
+_Avoid_: loading screen, blackout
 
 **Soft ice**:
 The ice of Lake Valkea on the last evening of winter, from 18:00 until the turn, too weak for a car.
@@ -58,6 +83,15 @@ _Avoid_: storm for plain snowfall or rain
 **Heatwave**:
 The one very hot day of most summers, as the cold snap is the one very cold night of most winters.
 _Avoid_: hot day (any day of 25 °C or more)
+
+**Ground**:
+One kind of land, such as the loop road, a field or the bog. Each kind has a terrain slot of its
+own, and the season decides how it looks and which surface a wheel meets on it.
+_Avoid_: surface (what a wheel meets), slot (a place on the car)
+
+**Snow cap**:
+The snow on one roof. It is a thing of its own, so the house under it stays the same all year.
+_Avoid_: roof snow
 
 **Mud level**:
 How deep the mud on a stretch of road is, from 0 to 3. In winter the same stretch has a snow level.
@@ -172,6 +206,23 @@ _Avoid_: the car (when another vehicle could be meant)
 **Valko**:
 The Valko 1800, the farm's work van.
 _Avoid_: truck, car
+
+**Cargo bay**:
+The space behind the Valko's front seats, where cargo and the box are.
+_Avoid_: boot (the Kettu has one), trunk, loading area
+
+**Cargo place**:
+One of the 4 places in the Valko's cargo bay where a thing can lie, numbered 1 to 4.
+_Avoid_: slot (a place on the car for a part), cargo slot
+
+**Box seat**:
+The Valko's fourth seat, a wooden box in the cargo bay.
+_Avoid_: back seat, cargo seat (for players)
+
+**Named point**:
+A place on a vehicle with a name that stays the same in every model of it, such as `cargo_1` or
+`headlight_l`. Things find their place by it.
+_Avoid_: anchor, socket, marker
 
 **Tuisku**:
 The farm tractor.
@@ -378,9 +429,9 @@ numbers out. A vehicle's own numbers make it a Kettu or a lorry.
 _Avoid_: car controller, vehicle physics, suspension (for the whole)
 
 **Surface**:
-What a wheel stands on, which sets how well it grips: dry asphalt, packed snow, fresh snow, slush
-or ice.
-_Avoid_: ground type, terrain (for the grip)
+What a wheel stands on, which sets how well it grips: dry asphalt, gravel, loose gravel, grass or
+earth, mud, packed snow, fresh snow, slush or ice.
+_Avoid_: ground (the kind of land), terrain (for the grip)
 
 **Grip**:
 How hard a tyre can hold on a surface, as a part of the weight on the wheel. 0.45 means a wheel with
@@ -404,6 +455,15 @@ _Avoid_: drift, skid
 Help with driving that a player can switch on and off: the steering assist, the automatic gearbox,
 the grip helper and the brake helper.
 _Avoid_: driving aid, cheat
+
+**Tow rope**:
+The rope between two cars, from the tail of the first one to the nose of the second. A car hangs on
+one tow rope at most.
+_Avoid_: tow bar, cable, hitch
+
+**Tow car**:
+The car in front on a tow rope, which pulls the other one: the towed car.
+_Avoid_: tower, tow truck (Bengt's lorry)
 
 ### Money and work
 
