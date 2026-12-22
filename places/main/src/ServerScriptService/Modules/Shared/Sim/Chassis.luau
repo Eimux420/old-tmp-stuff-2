@@ -28,6 +28,8 @@ const BUMP_STIFFNESS = 10
 const BUMP_REBOUND = 0.3
 -- In loads at rest, so a deep hit never launches the car.
 const MOST_LOAD = 10
+-- Times each spring is worked out against the other three. More change nothing.
+const LOAD_STEPS = 3
 -- In weights of the car. Wheels that carry this much hold the car up fully.
 const FULL_LIFT_LOAD = 0.5
 
@@ -232,23 +234,18 @@ function Module.newState(): State
 end
 
 --[[
-	How hard the ground pushes a wheel up, in N at real gravity. The spring is
-	worked out for where it ends up after the step, so it stays calm at a low
-	frame rate.
+	How hard a wheel's spring pushes where it is now, in N at real gravity, and
+	how much harder for each m/s it closes in during the step.
 ]]
-local function getLoad(
+local function getSpring(
 	definition: Definition,
 	index: WheelIndex,
 	contacts: { Contact },
 	closingSpeed: number,
 	dt: number
-): number
+): (number, number)
 	local droop = Module.getDroop(definition, index)
 	local compression = contacts[index].Compression
-	if compression <= -droop then
-		return 0
-	end
-
 	local restMass = getRestMass(definition, index)
 	local rate = getSpringRate(definition, index)
 	local stiffness = restMass * rate ^ 2
@@ -268,48 +265,107 @@ local function getLoad(
 		force += stop * overrun
 		stiffness += stop
 	end
+	return force, damping + stiffness * dt
+end
 
-	local drag = damping + stiffness * dt
-	force = (force + drag * (closingSpeed + REAL_GRAVITY * dt)) / (1 + drag * dt / restMass)
-	return math.clamp(force, 0, MOST_LOAD * restMass * REAL_GRAVITY)
+--[[
+	How hard the ground pushes each wheel up, in N at real gravity. The springs
+	are worked out for where they end up after the step, all four together and
+	against the tyres' force and torque on the car. So the car leans the same at
+	every frame rate, and a long frame in a bend does not tip it over.
+]]
+local function getLoads(
+	definition: Definition,
+	body: Body,
+	contacts: { Contact },
+	tyreForce: Vector3,
+	tyreTorque: Vector3,
+	dt: number
+): { number }
+	local rotation, inertia = body.Rotation, definition.Inertia
+	local drift = Vector3.new(0, -REAL_GRAVITY, 0) + tyreForce / definition.Mass
+	local turn = rotation:VectorToObjectSpace(tyreTorque) / inertia
+
+	local loads = table.create(4, 0)
+	local mostLoads = table.create(4, 0)
+	local springs, drags = table.create(4, 0), table.create(4, 0)
+	local closings = table.create(4, 0)
+	local levers = table.create(4, Vector3.zero)
+	for index, contact in contacts do
+		if not contact.IsTouching then
+			continue
+		end
+		local lever = rotation:VectorToObjectSpace(contact.Point:Cross(contact.Normal))
+		local velocity = body.Velocity + body.AngularVelocity:Cross(contact.Point)
+		local closing = -velocity:Dot(contact.Normal)
+		springs[index], drags[index] = getSpring(definition, index, contacts, closing, dt)
+		closings[index] = closing - dt * (drift:Dot(contact.Normal) + lever:Dot(turn))
+		levers[index] = lever
+		mostLoads[index] = MOST_LOAD * getRestMass(definition, index) * REAL_GRAVITY
+		loads[index] = math.clamp(springs[index], 0, mostLoads[index])
+	end
+
+	-- What one wheel's spring does moves the car, and so the other wheels too.
+	for _ = 1, LOAD_STEPS do
+		for index, contact in contacts do
+			if not contact.IsTouching then
+				continue
+			end
+			local closing = closings[index]
+			local lever = levers[index] / inertia
+			local ownGive = 0
+			for other, load in loads do
+				local give = dt
+					* (
+						contact.Normal:Dot(contacts[other].Normal) / definition.Mass
+						+ lever:Dot(levers[other])
+					)
+				if other == index then
+					ownGive = give
+				else
+					closing -= give * load
+				end
+			end
+			local load = (springs[index] + drags[index] * closing) / (1 + drags[index] * ownGive)
+			loads[index] = math.clamp(load, 0, mostLoads[index])
+		end
+	end
+	return loads
 end
 
 --[[
 	How hard a tyre pulls for each m/s it still slips at the end of the step.
-	slipX and slipY are the slip if it did not pull at all, and the gives are
-	how much of it one N takes away.
+	The slips are what it would slip if it did not pull at all, and forwardGive
+	is how much of that one N forwards takes away.
 
 	Working backwards from the end of the step keeps a stiff tyre calm: it can
 	stop its own slip within a step, and never throw the car the other way.
 ]]
 local function getPull(
-	slipX: number,
-	slipY: number,
-	giveX: number,
-	giveY: number,
-	largestForce: number,
-	peakSpeed: number,
-	slideGrip: number
+	wheel: Wheel,
+	forwardSlip: number,
+	sideSlip: number,
+	forwardGive: number
 ): number
-	local give = math.max(giveX, giveY)
+	local give = math.max(forwardGive, wheel.SideGive)
 	local low, high = 0, 1
 	local pull = 0
 	for _ = 1, SLIP_STEPS do
 		-- The part of the slip that is left at the end of the step.
 		local left = (low + high) / 2
 		pull = (1 - left) / (left * give)
-		local endX = slipX / (1 + giveX * pull)
-		local endY = slipY / (1 + giveY * pull)
-		local slip = math.sqrt(endX * endX + endY * endY)
+		local endForward = forwardSlip / (1 + forwardGive * pull)
+		local endSide = sideSlip / (1 + wheel.SideGive * pull)
+		local slip = math.sqrt(endForward * endForward + endSide * endSide)
 
 		-- Rises to 1 at the peak, then falls to the sliding grip.
-		local reach = slip / peakSpeed
+		local reach = slip / wheel.PeakSpeed
 		local part = 2 * reach / (1 + reach * reach)
 		if reach > 1 then
-			part = slideGrip + (1 - slideGrip) * part
+			part = wheel.SlideGrip + (1 - wheel.SlideGrip) * part
 		end
 
-		if pull * slip < largestForce * part then
+		if pull * slip < wheel.LargestForce * part then
 			high = left
 		else
 			low = left
@@ -338,15 +394,7 @@ local function turnWheel(
 	if wheel.BrakeTorque > 0 then
 		local forwardForce, sideForce = 0, 0
 		if isLoaded then
-			local pull = getPull(
-				heldSlip,
-				sideSlip,
-				wheel.ForwardGive,
-				wheel.SideGive,
-				wheel.LargestForce,
-				wheel.PeakSpeed,
-				wheel.SlideGrip
-			)
+			local pull = getPull(wheel, heldSlip, sideSlip, wheel.ForwardGive)
 			forwardForce = pull * heldSlip / (1 + wheel.ForwardGive * pull)
 			sideForce = pull * sideSlip / (1 + wheel.SideGive * pull)
 		end
@@ -364,15 +412,7 @@ local function turnWheel(
 
 	local forwardSlip = freeSpin * radius + heldSlip
 	local forwardGive = wheel.ForwardGive + radius * radius * dt / inertia
-	local pull = getPull(
-		forwardSlip,
-		sideSlip,
-		forwardGive,
-		wheel.SideGive,
-		wheel.LargestForce,
-		wheel.PeakSpeed,
-		wheel.SlideGrip
-	)
+	local pull = getPull(wheel, forwardSlip, sideSlip, forwardGive)
 	local forwardForce = pull * forwardSlip / (1 + forwardGive * pull)
 	local sideForce = pull * sideSlip / (1 + wheel.SideGive * pull)
 	return forwardForce, sideForce, freeSpin - radius * forwardForce * dt / inertia
@@ -450,19 +490,9 @@ function Module.step(
 	local weight = mass * REAL_GRAVITY
 	local speed = body.Velocity.Magnitude
 
-	local loads = table.create(4, 0)
-	local frontLoad, totalLoad = 0, 0
-	for index, contact in contacts do
-		if contact.IsTouching then
-			local pointVelocity = body.Velocity + body.AngularVelocity:Cross(contact.Point)
-			local closingSpeed = -pointVelocity:Dot(contact.Normal)
-			loads[index] = getLoad(definition, index, contacts, closingSpeed, dt)
-		end
-		totalLoad += loads[index]
-		if isFront(index) then
-			frontLoad += loads[index]
-		end
-	end
+	local loads = getLoads(definition, body, contacts, Vector3.zero, Vector3.zero, dt)
+	local frontLoad = loads[1] + loads[2]
+	local totalLoad = frontLoad + loads[3] + loads[4]
 	local frontLoadShare = if totalLoad > 0 then frontLoad / totalLoad else 0
 
 	local brakeTorques = table.create(4, 0)
@@ -558,15 +588,22 @@ function Module.step(
 	local force, torque = Vector3.zero, Vector3.zero
 	local snowDrag = 0
 	for index, wheel in wheels do
+		local tyreForce = wheel.Forward * forwardForces[index] + wheel.Side * sideForces[index]
+		force += tyreForce
+		torque += contacts[index].Point:Cross(tyreForce)
+		snowDrag += wheel.Load * contacts[index].Drag
+	end
+
+	-- The tyres lean the car over, and that moves its weight between them.
+	loads = getLoads(definition, body, contacts, force, torque, dt)
+	totalLoad = 0
+	for index, wheel in wheels do
 		local contact = contacts[index]
-		if wheel.Load > 0 then
-			local wheelForce = contact.Normal * wheel.Load
-				+ wheel.Forward * forwardForces[index]
-				+ wheel.Side * sideForces[index]
-			force += wheelForce
-			torque += contact.Point:Cross(wheelForce)
-			snowDrag += wheel.Load * contact.Drag
-		end
+		local lift = contact.Normal * loads[index]
+		force += lift
+		torque += contact.Point:Cross(lift)
+		totalLoad += loads[index]
+		readings[index].Load = loads[index]
 		local spinSpeed = spins[index] * definition.WheelRadius - wheel.ForwardSpeed
 		readings[index].SpinSpeed = spinSpeed
 		readings[index].Slip = spinSpeed / math.max(math.abs(wheel.ForwardSpeed), SLOWEST_SPEED)

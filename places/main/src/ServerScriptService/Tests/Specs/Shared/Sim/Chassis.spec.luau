@@ -130,6 +130,27 @@ describe("Chassis", function()
 		expect(bounce).toBeLessThan(0.1)
 	end)
 
+	-- A small car leans 5 to 8 degrees in the hardest bend it can take.
+	it("stays on its wheels in a hitch of 0.2 s at any moment of a hard bend", function()
+		local mostLean = 0
+		for framesIntoBend = 0, 60, 5 do
+			local car = TestCar.new({
+				Surface = SURFACES.DryAsphalt,
+				Tyre = "Summer",
+				Speed = 50,
+			})
+			car.Controls.Steer = 1
+			car:Drive(framesIntoBend / 60, 60)
+
+			car:Step(0.2)
+			car:Drive(2, 60, function()
+				mostLean = math.max(mostLean, car:GetLean())
+			end)
+		end
+
+		expect(mostLean).toBeLessThan(10)
+	end)
+
 	it("never brakes itself backwards in a hitch of 0.2 s", function()
 		local car = TestCar.new({ Surface = SURFACES.DryAsphalt, Tyre = "Winter", Speed = 30 })
 		car.Controls.Brake = 1

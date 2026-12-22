@@ -235,6 +235,11 @@ function Module.GetHeading(self: TestCar): number
 	return math.deg(math.atan2(ahead.X, -ahead.Z))
 end
 
+-- Degrees that the car leans to one side of the road, whichever side that is.
+function Module.GetLean(self: TestCar): number
+	return math.deg(math.asin(math.min(math.abs(self.Rotation.RightVector:Dot(self._Normal)), 1)))
+end
+
 -- Metres above where the car stands at rest.
 function Module.GetHeight(self: TestCar): number
 	return self.Position:Dot(self._Normal) - KETTU.Definition.CentreHeight
