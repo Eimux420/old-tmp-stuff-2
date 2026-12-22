@@ -41,7 +41,7 @@ local function wheelCell(props: {
 			end,
 			TextColor3 = Theme.Text,
 			TextSize = function()
-				return if ScreenFacts.isSmall() then 15 else 19
+				return if ScreenFacts.isRoomy() then 19 else 15
 			end,
 			TextXAlignment = Enum.TextXAlignment.Left,
 		}),
@@ -60,7 +60,7 @@ local function wheelCell(props: {
 			end,
 			TextColor3 = Theme.QuietText,
 			TextSize = function()
-				return if ScreenFacts.isSmall() then 13 else 16
+				return if ScreenFacts.isRoomy() then 16 else 13
 			end,
 			TextXAlignment = Enum.TextXAlignment.Left,
 		}),
@@ -98,17 +98,18 @@ local function wheelPanel(props: { Readings: () -> VehicleTypes.Readings }): Fra
 	return create("Frame")({
 		Name = "Wheels",
 		AnchorPoint = function()
-			return if ScreenFacts.isSmall() then Vector2.zero else Vector2.new(0.5, 0)
+			return if ScreenFacts.isRoomy() then Vector2.new(0.5, 0) else Vector2.zero
 		end,
 		Position = function()
-			return if ScreenFacts.isSmall()
-				then UDim2.fromOffset(16, 6)
-				else UDim2.new(0.5, 0, 0, 8)
+			return if ScreenFacts.isRoomy()
+				then UDim2.new(0.5, 0, 0, 8)
+				else UDim2.fromOffset(16, 6)
 		end,
 		Size = function()
-			return if ScreenFacts.isSmall()
-				then UDim2.fromOffset(292, 90)
-				else UDim2.fromOffset(400, 122)
+			if ScreenFacts.isRoomy() then
+				return UDim2.fromOffset(400, 122)
+			end
+			return UDim2.fromOffset(if ScreenFacts.isNarrow() then 264 else 292, 86)
 		end,
 		BackgroundTransparency = 1,
 

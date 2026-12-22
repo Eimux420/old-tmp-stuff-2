@@ -23,10 +23,18 @@ const speedometer = require("@self/speedometer")
 const touchControls = require("@self/touchControls")
 const wheelPanel = require("@self/wheelPanel")
 
-const KEYS = "W gas    S brake    A D steer    Space handbrake\n"
-	.. "E Q gears    V view    R upright    X get out"
-const GAMEPAD_KEYS = "RT gas    LT brake    Left stick steer    B handbrake\n"
-	.. "RB LB gears    R3 view    View button upright    Y get out"
+const KEYS = {
+	"W gas    S brake",
+	"A D steer    Space handbrake",
+	"E Q gears    V view",
+	"R upright    X get out",
+}
+const GAMEPAD_KEYS = {
+	"RT gas    LT brake",
+	"Left stick steer    B handbrake",
+	"RB LB gears    R3 view",
+	"View button upright    Y get out",
+}
 
 export type Props = {
 	IsDriving: () -> boolean,
@@ -108,17 +116,24 @@ local function topButtons(props: {
 	})
 end
 
+-- What the keys do, in four short lines or in two long ones.
 local function keyHints(): TextLabel
 	return create("TextLabel")({
 		Name = "KeyHints",
 		AnchorPoint = Vector2.new(1, 1),
 		Position = UDim2.new(1, -16, 1, -12),
-		Size = UDim2.fromOffset(410, 54),
+		Size = function()
+			return if ScreenFacts.isRoomy()
+				then UDim2.fromOffset(410, 54)
+				else UDim2.fromOffset(204, 80)
+		end,
 		BackgroundColor3 = Theme.Plate,
 		BackgroundTransparency = Theme.PlateTransparency,
 		Font = Theme.Font,
 		Text = function()
-			return if ScreenFacts.isGamepad() then GAMEPAD_KEYS else KEYS
+			local keys = if ScreenFacts.isGamepad() then GAMEPAD_KEYS else KEYS
+			local between = if ScreenFacts.isRoomy() then "    " else "\n"
+			return `{keys[1]}{between}{keys[2]}\n{keys[3]}{between}{keys[4]}`
 		end,
 		TextColor3 = Theme.Text,
 		TextSize = 16,
@@ -132,10 +147,11 @@ local function drivingScreen(props: Props): ScreenGui
 		return props.Settings().HasAutomaticGearbox
 	end
 
-	-- The panel would hide the road on a phone, so there it opens on a tap.
+	-- The panel would hide the road on a small screen, so there it opens on a
+	-- tap.
 	local isSetupOpen = source(false)
-	local function isRoomy(): boolean
-		return not (ScreenFacts.isTouch() or ScreenFacts.isSmall())
+	local function isSetupFixed(): boolean
+		return ScreenFacts.isRoomy() and not ScreenFacts.isTouch()
 	end
 	-- On a touch screen the panel lies over the steering, so a pick closes it.
 	local function onPicked()
@@ -159,7 +175,7 @@ local function drivingScreen(props: Props): ScreenGui
 		topButtons({
 			Controls = props.Controls,
 			HasSetupButton = function()
-				return not isRoomy()
+				return not isSetupFixed()
 			end,
 			OnSetup = function()
 				isSetupOpen(not isSetupOpen())
@@ -167,7 +183,7 @@ local function drivingScreen(props: Props): ScreenGui
 		}),
 		setupPanel({
 			IsShown = function()
-				return isRoomy() or isSetupOpen()
+				return isSetupFixed() or isSetupOpen()
 			end,
 			Tyre = props.Tyre,
 			Settings = props.Settings,
@@ -181,7 +197,7 @@ local function drivingScreen(props: Props): ScreenGui
 			end,
 		}),
 		show(function()
-			return ScreenFacts.isWide() and not ScreenFacts.isTouch()
+			return not ScreenFacts.isTouch()
 		end, keyHints),
 		show(function()
 			return props.IsDriving() and ScreenFacts.isTouch()

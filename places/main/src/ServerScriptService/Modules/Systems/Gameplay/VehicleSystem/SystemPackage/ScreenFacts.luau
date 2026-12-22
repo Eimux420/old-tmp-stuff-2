@@ -14,9 +14,8 @@ const REFERENCE_SHORT_SIDE = 1080
 const MOST_SCALE = 3
 -- A TV is looked at from a couch.
 const TV_SCALE = 1.25
-const SMALL_SHORT_SIDE = 600
 const NARROW_WIDTH = 740
-const WIDE_WIDTH = 1080
+const ROOMY_SIZE = Vector2.new(1080, 600)
 
 --[[
 	What screen the player has, as Vide sources, so every screen of the driving
@@ -67,20 +66,16 @@ function Module.isGamepad(): boolean
 	return input() == Enum.PreferredInput.Gamepad
 end
 
--- Whether the screen is a phone's size, or a window that small.
-function Module.isSmall(): boolean
-	local size = viewport()
-	return math.min(size.X, size.Y) < SMALL_SHORT_SIDE
-end
-
 -- Whether the screen is as narrow as the smallest phones held sideways.
 function Module.isNarrow(): boolean
 	return viewport().X < NARROW_WIDTH
 end
 
--- Whether there is room for more beside what is in the middle of the screen.
-function Module.isWide(): boolean
-	return viewport().X >= WIDE_WIDTH
+-- Whether there is room for panels beside the road. Phones, small windows and
+-- most tablets have none.
+function Module.isRoomy(): boolean
+	local size = viewport()
+	return size.X >= ROOMY_SIZE.X and size.Y >= ROOMY_SIZE.Y
 end
 
 if RunService:IsRunning() then
