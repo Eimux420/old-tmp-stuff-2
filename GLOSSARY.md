@@ -174,6 +174,27 @@ A part's tightened steps divided by all its steps. Resting is 0%, loose 1 to 49%
 and tight 100%.
 _Avoid_: tightness
 
+**Ring**:
+The circle on the screen that stands for one bolt in Work mode. A player holds it to turn the bolt.
+_Avoid_: bolt button, bolt icon, marker
+
+**Ghost**:
+The see-through shape of the part in a player's hands, shown at its slot: green when it fits, orange
+when another part goes first, and with a red X when it is the wrong part or the slot is taken.
+_Avoid_: outline, preview, hologram
+
+**Lift off**:
+Taking a part off the car into the hands, once all its bolts are loose.
+_Avoid_: remove, detach, unmount
+
+**Undo**:
+Taking a part back within 10 seconds of fitting it, whatever its bolts are.
+_Avoid_: cancel, revert
+
+**Tighten all**:
+Tightening every bolt of a part with one button. It comes at Know-how 2.
+_Avoid_: auto-bolt, quick bolt
+
 **Condition**:
 How good a part still is, from 0 to 100.
 _Avoid_: health, durability, HP
@@ -229,6 +250,46 @@ _Avoid_: build mode, repair mode
 Starting a cold engine by hand: choke, crank and catch.
 _Avoid_: ignition, starting
 
+**Choke**:
+The knob that gives a cold engine extra petrol, from in (0%) to all the way out (100%).
+_Avoid_: mixture (what the engine makes of it)
+
+**Crank**:
+One go at starting an engine, from pressing Start until the driver lets go or it catches.
+_Avoid_: attempt, turnover
+
+**Catch**:
+The moment a cranked engine begins to run by itself.
+_Avoid_: ignite, fire up
+
+**Cough**:
+A cranked engine firing once without catching. The choke is close to right, so keep going.
+_Avoid_: backfire, misfire (a running engine does that)
+
+**Flooded**:
+An engine with too much petrol on its spark plugs to catch, until they are half dry again.
+_Avoid_: drowned, wet
+
+**Clear-flood trick**:
+Drying a flooded engine by cranking it with the choke in and the gas all the way down.
+_Avoid_: unflooding
+
+**Stall**:
+An engine stopping by itself, not because the driver turned it off.
+_Avoid_: die, cut out
+
+**Start helper**:
+The three lights that show the driver how the battery, the choke and the petrol are.
+_Avoid_: hints, start lights
+
+**Choke helper**:
+The driving assist that pushes the choke in by itself as a running engine warms up.
+_Avoid_: automatic choke
+
+**First cold start**:
+A crew's first start of the van, which always works within three tries.
+_Avoid_: first start, tutorial start
+
 **First spark**:
 The first time the Kettu's engine runs for 10 seconds.
 _Avoid_: first start
@@ -244,6 +305,41 @@ _Avoid_: licence (Greta's card), registration
 **Road legal**:
 Having a sticker that is still good.
 _Avoid_: street legal
+
+### Driving
+
+**Chassis**:
+The driving physics that every vehicle shares: springs, tyres, brakes and weight, as numbers in and
+numbers out. A vehicle's own numbers make it a Kettu or a lorry.
+_Avoid_: car controller, vehicle physics, suspension (for the whole)
+
+**Surface**:
+What a wheel stands on, which sets how well it grips: dry asphalt, packed snow, fresh snow, slush
+or ice.
+_Avoid_: ground type, terrain (for the grip)
+
+**Grip**:
+How hard a tyre can hold on a surface, as a part of the weight on the wheel. 0.45 means a wheel with
+200 kg on it holds with 90 kg.
+_Avoid_: friction, traction
+
+**Load**:
+The weight on one wheel at this moment. It moves forwards when the car brakes and outwards in a bend.
+_Avoid_: pressure, weight (for one wheel)
+
+**Slip**:
+How fast a tyre rubs over the surface, as a part of the car's speed. Every tyre that pulls, brakes
+or steers slips a little, and it holds best at a small slip.
+_Avoid_: wheelspin (for the number)
+
+**Slide**:
+When a tyre slips more than it can hold, so it loses part of its grip.
+_Avoid_: drift, skid
+
+**Assist**:
+Help with driving that a player can switch on and off: the steering assist, the automatic gearbox,
+the grip helper and the brake helper.
+_Avoid_: driving aid, cheat
 
 ### Money and work
 

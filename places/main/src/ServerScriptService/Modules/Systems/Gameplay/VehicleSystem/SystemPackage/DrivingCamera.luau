@@ -1,0 +1,254 @@
+--!strict
+
+const Players = game:GetService("Players")
+const RunService = game:GetService("RunService")
+const UserInputService = game:GetService("UserInputService")
+
+const VehicleTypes = require("./VehicleTypes")
+
+const RENDER_NAME = "VehicleCamera"
+
+const SEAT_FIELD_OF_VIEW = 75
+const CHASE_FIELD_OF_VIEW = 70
+const WALKING_FIELD_OF_VIEW = 70
+-- The part of the car's nodding and leaning that the driver's head follows. It
+-- grows to all of it for a car that goes over, between these two heights of
+-- the car's up direction, because nothing is halfway between level and on the
+-- roof.
+const HEAD_FOLLOWS = 0.6
+const TIPPING_UP = 0.7
+const TIPPED_UP = 0.2
+-- Studs behind and above the car, and the height the camera looks at
+const CHASE_BACK = 21
+const CHASE_UP = 8
+const CHASE_LOOK_UP = 3.5
+-- How quickly the chase camera swings behind the car, a second
+const CHASE_TURN_RATE = 5
+-- Studs per second. Slower than this the chase camera looks where the nose
+-- points, because the car is not going anywhere.
+const CHASE_LEAST_SPEED = 6
+
+-- Radians for each pixel of a dragged mouse or finger
+const LOOK_RATE = 0.005
+const MOST_YAW = math.rad(130)
+const MOST_PITCH = math.rad(40)
+-- How quickly the view turns back to the road once it is let go, a second
+const LOOK_RETURN_RATE = 3
+const LOOK_HOLD_SECONDS = 1
+
+const LEVEL = Vector3.new(1, 0, 1)
+-- A nose that points this steeply up or down has no heading.
+const LEAST_HEADING = 0.1
+
+export type View = "Seat" | "Chase"
+
+--[[
+	The driver's two views: from the seat, and from behind the car. It moves the
+	camera only while it is on, and then gives it back to Roblox's own walking
+	camera.
+]]
+local Module = {}
+Module.__index = Module
+
+export type DrivingCamera = typeof(setmetatable(
+	{} :: {
+		_View: View,
+		_Model: Model,
+		_Block: BasePart,
+		_Vehicle: VehicleTypes.Vehicle,
+		_Yaw: number,
+		_Pitch: number,
+		_LookedAt: number,
+		-- The finger that looks around
+		_Finger: InputObject?,
+		_ChaseFrame: CFrame,
+		_Hidden: { BasePart },
+		_Connections: { RBXScriptConnection },
+	},
+	Module
+))
+
+local function showDriver(self: DrivingCamera)
+	for _, part in self._Hidden do
+		part.LocalTransparencyModifier = 0
+	end
+	table.clear(self._Hidden)
+end
+
+local function hideDriver(self: DrivingCamera)
+	showDriver(self)
+	local character = Players.LocalPlayer.Character
+	if not character then
+		return
+	end
+	for _, part in character:GetDescendants() do
+		if part:IsA("BasePart") then
+			part.LocalTransparencyModifier = 1
+			table.insert(self._Hidden, part)
+		end
+	end
+end
+
+local function getSeatFrame(self: DrivingCamera): CFrame
+	local pivot = self._Model:GetPivot()
+	local rotation = pivot.Rotation
+	local heading = pivot.LookVector * LEVEL
+	if heading.Magnitude > LEAST_HEADING then
+		local over = (TIPPING_UP - pivot.UpVector.Y) / (TIPPING_UP - TIPPED_UP)
+		local follows = HEAD_FOLLOWS + (1 - HEAD_FOLLOWS) * math.clamp(over, 0, 1)
+		rotation = CFrame.lookAlong(Vector3.zero, heading):Lerp(rotation, follows)
+	end
+	return CFrame.new(pivot * self._Vehicle.EyePoint)
+		* rotation
+		* CFrame.Angles(0, -self._Yaw, 0)
+		* CFrame.Angles(self._Pitch, 0, 0)
+end
+
+local function getChaseFrame(self: DrivingCamera, dt: number): CFrame
+	local pivot = self._Model:GetPivot()
+	local velocity = self._Block.AssemblyLinearVelocity * LEVEL
+	local heading = pivot.LookVector * LEVEL
+	local ahead = if heading.Magnitude > LEAST_HEADING
+		then heading.Unit
+		else self._ChaseFrame.LookVector
+	-- In a slide the camera looks where the car goes, halfway to its nose.
+	if velocity.Magnitude > CHASE_LEAST_SPEED and velocity:Dot(ahead) > 0 then
+		ahead = (ahead + velocity.Unit).Unit
+	end
+	local target = CFrame.lookAlong(Vector3.zero, ahead)
+	self._ChaseFrame = self._ChaseFrame:Lerp(target, 1 - math.exp(-CHASE_TURN_RATE * dt))
+
+	local middle = pivot.Position + Vector3.new(0, CHASE_LOOK_UP, 0)
+	local swing = self._ChaseFrame.Rotation
+		* CFrame.Angles(0, -self._Yaw, 0)
+		* CFrame.Angles(self._Pitch, 0, 0)
+	local eye = middle + swing * Vector3.new(0, CHASE_UP - CHASE_LOOK_UP, CHASE_BACK)
+	return CFrame.lookAt(eye, middle)
+end
+
+local function update(self: DrivingCamera, dt: number)
+	local camera = workspace.CurrentCamera
+	if not camera then
+		return
+	end
+	if os.clock() - self._LookedAt > LOOK_HOLD_SECONDS then
+		local left = math.exp(-LOOK_RETURN_RATE * dt)
+		self._Yaw *= left
+		self._Pitch *= left
+	end
+	local isSeat = self._View == "Seat"
+	camera.CameraType = Enum.CameraType.Scriptable
+	camera.FieldOfView = if isSeat then SEAT_FIELD_OF_VIEW else CHASE_FIELD_OF_VIEW
+	camera.CFrame = if isSeat then getSeatFrame(self) else getChaseFrame(self, dt)
+	camera.Focus = self._Block.CFrame
+end
+
+-- Dragging with the right mouse button looks around, and so does a finger that
+-- came down beside the controls.
+local function onInputBegan(self: DrivingCamera, input: InputObject, isOnControls: boolean)
+	if isOnControls then
+		return
+	end
+	if input.UserInputType == Enum.UserInputType.MouseButton2 then
+		-- Roblox reports how far the mouse moves only while it is locked.
+		UserInputService.MouseBehavior = Enum.MouseBehavior.LockCurrentPosition
+	elseif input.UserInputType == Enum.UserInputType.Touch then
+		self._Finger = input
+	end
+end
+
+local function onInputChanged(self: DrivingCamera, input: InputObject)
+	local isMouse = input.UserInputType == Enum.UserInputType.MouseMovement
+		and UserInputService.MouseBehavior == Enum.MouseBehavior.LockCurrentPosition
+	if isMouse or input == self._Finger then
+		self:Look(input.Delta.X * LOOK_RATE, -input.Delta.Y * LOOK_RATE)
+	end
+end
+
+local function stopLooking(self: DrivingCamera)
+	UserInputService.MouseBehavior = Enum.MouseBehavior.Default
+	self._Finger = nil
+end
+
+local function onInputEnded(self: DrivingCamera, input: InputObject)
+	if input.UserInputType == Enum.UserInputType.MouseButton2 or input == self._Finger then
+		stopLooking(self)
+	end
+end
+
+function Module.new(model: Model, block: BasePart, vehicle: VehicleTypes.Vehicle): DrivingCamera
+	local self = setmetatable({
+		_View = "Seat" :: View,
+		_Model = model,
+		_Block = block,
+		_Vehicle = vehicle,
+		_Yaw = 0,
+		_Pitch = 0,
+		_LookedAt = 0,
+		_Finger = nil,
+		_ChaseFrame = model:GetPivot().Rotation,
+		_Hidden = {},
+		_Connections = {},
+	}, Module) :: DrivingCamera
+
+	hideDriver(self)
+	self._Connections = {
+		UserInputService.InputBegan:Connect(function(input: InputObject, isOnControls: boolean)
+			onInputBegan(self, input, isOnControls)
+		end),
+		UserInputService.InputChanged:Connect(function(input: InputObject)
+			onInputChanged(self, input)
+		end),
+		UserInputService.InputEnded:Connect(function(input: InputObject)
+			onInputEnded(self, input)
+		end),
+		-- A button that comes up in another window never comes up in this one.
+		UserInputService.WindowFocusReleased:Connect(function()
+			stopLooking(self)
+		end),
+	}
+	RunService:BindToRenderStep(
+		RENDER_NAME,
+		Enum.RenderPriority.Camera.Value + 1,
+		function(dt: number)
+			update(self, dt)
+		end
+	)
+	return self
+end
+
+-- Turns the driver's head, in radians to the right and up.
+function Module.Look(self: DrivingCamera, right: number, up: number)
+	self._Yaw = math.clamp(self._Yaw + right, -MOST_YAW, MOST_YAW)
+	self._Pitch = math.clamp(self._Pitch + up, -MOST_PITCH, MOST_PITCH)
+	self._LookedAt = os.clock()
+end
+
+function Module.SwitchView(self: DrivingCamera)
+	self._View = if self._View == "Seat" then "Chase" else "Seat"
+	self._Yaw, self._Pitch = 0, 0
+	self._ChaseFrame = self._Model:GetPivot().Rotation
+	if self._View == "Seat" then
+		hideDriver(self)
+	else
+		showDriver(self)
+	end
+end
+
+function Module.Destroy(self: DrivingCamera)
+	RunService:UnbindFromRenderStep(RENDER_NAME)
+	for _, connection in self._Connections do
+		connection:Disconnect()
+	end
+	showDriver(self)
+	stopLooking(self)
+	local camera = workspace.CurrentCamera
+	if camera then
+		-- Not what it had before the drive: another system may have held the
+		-- camera at that moment, and the player could never look around again.
+		camera.CameraType = Enum.CameraType.Custom
+		camera.FieldOfView = WALKING_FIELD_OF_VIEW
+	end
+end
+
+return Module
