@@ -1,5 +1,6 @@
 --!strict
 
+const GuiService = game:GetService("GuiService")
 const RunService = game:GetService("RunService")
 const UserInputService = game:GetService("UserInputService")
 
@@ -18,6 +19,10 @@ local Module = {}
 
 local viewport = Vide.source(Vector2.new(1920, DESIGN_HEIGHT))
 Module.Input = Vide.source(UserInputService.PreferredInput)
+-- Whether the player has asked Roblox for less movement, and what they want
+-- every see-through background multiplied by.
+Module.IsCalm = Vide.source(GuiService.ReducedMotionEnabled)
+Module.Transparency = Vide.source(GuiService.PreferredTransparency)
 
 --[[
 	How many pixels one unit of the layout is.
@@ -71,6 +76,12 @@ if RunService:IsRunning() then
 	workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(watchCamera)
 	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(function()
 		Module.Input(UserInputService.PreferredInput)
+	end)
+	GuiService:GetPropertyChangedSignal("ReducedMotionEnabled"):Connect(function()
+		Module.IsCalm(GuiService.ReducedMotionEnabled)
+	end)
+	GuiService:GetPropertyChangedSignal("PreferredTransparency"):Connect(function()
+		Module.Transparency(GuiService.PreferredTransparency)
 	end)
 end
 

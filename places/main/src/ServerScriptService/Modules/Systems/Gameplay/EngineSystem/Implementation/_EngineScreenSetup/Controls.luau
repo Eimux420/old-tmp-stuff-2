@@ -1,15 +1,17 @@
 --!strict
 
 const ColdStart = require("@game/ServerScriptService/Modules/Shared/Sim/ColdStart")
+const exhaustiveMatch = require("@game/ServerScriptService/Modules/Utilities/exhaustiveMatch")
+const Vide = require("@game/ReplicatedStorage/Packages/vide")
+
 const Drag = require("./Drag")
 const Screen = require("./Screen")
 const Theme = require("./Theme")
-const Vide = require("@game/ReplicatedStorage/Packages/vide")
 const Widgets = require("./Widgets")
-const exhaustiveMatch = require("@game/ServerScriptService/Modules/Utilities/exhaustiveMatch")
 
 const create, source, spring = Vide.create, Vide.source, Vide.spring
 const corner, outline, words = Widgets.corner, Widgets.outline, Widgets.words
+const glass, textSize = Widgets.glass, Widgets.textSize
 
 const EDGE = 16
 -- Room above and below the choke's slot, for its number and its name.
@@ -32,6 +34,24 @@ export type Actions = {
 	SwitchView: () -> (),
 }
 
+type Light = { Shape: string, Word: string, Color: Color3 }
+
+type LightSpec = {
+	Name: string,
+	LayoutOrder: number,
+	Look: () -> Light,
+}
+
+type SmallButton = {
+	Name: string,
+	Pc: string,
+	Gamepad: string,
+	AnchorPoint: Vector2,
+	Position: () -> UDim2,
+	Width: number,
+	Tap: () -> (),
+}
+
 --[[
 	The controls of the driver's seat: the choke on the left, Start and the gas
 	on the right, and the start helper's lights at the top.
@@ -45,11 +65,9 @@ Module.IsStartHeld = source(false)
 Module.CanStop = source(false)
 Module.HasHelper = source(true)
 Module.BatteryLight = source("Green" :: ColdStart.BatteryLight)
-Module.ChokeHint = source("OK" :: ColdStart.ChokeHint)
+Module.ChokeArrow = source("OK" :: ColdStart.ChokeArrow)
 Module.FuelLight = source("Dry" :: ColdStart.FuelLight)
 Module.Caption = source("")
-
-type Light = { Shape: string, Word: string, Color: Color3 }
 
 local function batteryLook(light: ColdStart.BatteryLight): Light
 	if light == "Green" then
@@ -63,15 +81,15 @@ local function batteryLook(light: ColdStart.BatteryLight): Light
 	end
 end
 
-local function chokeLook(hint: ColdStart.ChokeHint): Light
-	if hint == "OK" then
+local function chokeLook(arrow: ColdStart.ChokeArrow): Light
+	if arrow == "OK" then
 		return { Shape = "●", Word = "Right", Color = Theme.Green }
-	elseif hint == "More" then
+	elseif arrow == "More" then
 		return { Shape = "▲", Word = "More", Color = Theme.Yellow }
-	elseif hint == "Less" then
+	elseif arrow == "Less" then
 		return { Shape = "▼", Word = "Less", Color = Theme.Yellow }
 	else
-		return exhaustiveMatch(hint)
+		return exhaustiveMatch(arrow)
 	end
 end
 
@@ -116,12 +134,12 @@ local function chokeSlider(actions: Actions): Instance
 		AnchorPoint = Vector2.new(0, 1),
 		Position = UDim2.new(0, EDGE, 1, -EDGE),
 		Size = function()
-			return UDim2.fromOffset(96, height())
+			return UDim2.fromOffset(if Screen.isPhone() then 96 else 124, height())
 		end,
 		AutoButtonColor = false,
 		Text = "",
 		BackgroundColor3 = Theme.Panel,
-		BackgroundTransparency = 0.2,
+		BackgroundTransparency = glass(0.2),
 		InputBegan = function(input: InputObject)
 			Drag.follow(input, function(position)
 				isHeld(true)
@@ -199,9 +217,13 @@ local function chokeSlider(actions: Actions): Instance
 end
 
 local function startButton(actions: Actions): Instance
-	local size = spring(function()
+	local springy = spring(function()
 		return if Module.IsStartHeld() then 122 else 132
 	end, 0.14, 0.7)
+	local function size(): number
+		return if Screen.IsCalm() then 132 else springy()
+	end
+	local seeThrough = glass(0.1)
 	return create("TextButton")({
 		Name = "Start",
 		AnchorPoint = Vector2.new(0.5, 0.5),
@@ -219,7 +241,7 @@ local function startButton(actions: Actions): Instance
 			return if Module.IsStartHeld() then Theme.Amber else Theme.Panel
 		end,
 		BackgroundTransparency = function()
-			return if Module.CanStop() or Module.IsStartHeld() then 0 else 0.1
+			return if Module.CanStop() or Module.IsStartHeld() then 0 else seeThrough()
 		end,
 		InputBegan = function(input: InputObject)
 			Drag.follow(input, function()
@@ -295,7 +317,7 @@ local function gasPedal(actions: Actions): Instance
 		BackgroundColor3 = function()
 			return if Module.Throttle() > 0.05 then Theme.Pressed else Theme.Panel
 		end,
-		BackgroundTransparency = 0.1,
+		BackgroundTransparency = glass(0.1),
 		InputBegan = function(input: InputObject)
 			Drag.follow(input, press, function()
 				actions.PressGas(0)
@@ -338,15 +360,16 @@ local function gasPedal(actions: Actions): Instance
 	} :: any)
 end
 
-local function light(name: string, order: number, look: () -> Light): Instance
+local function light(spec: LightSpec): Instance
+	local look = spec.Look
 	return create("Frame")({
-		Name = name,
-		LayoutOrder = order,
+		Name = spec.Name,
+		LayoutOrder = spec.LayoutOrder,
 		Size = function()
-			return UDim2.fromOffset(if Screen.isPhone() then 98 else 136, 48)
+			return if Screen.isPhone() then UDim2.fromOffset(98, 48) else UDim2.fromOffset(142, 56)
 		end,
 		BackgroundColor3 = Theme.Panel,
-		BackgroundTransparency = 0.15,
+		BackgroundTransparency = glass(0.15),
 		corner(12),
 		create("UIStroke")({
 			Thickness = 2,
@@ -368,21 +391,19 @@ local function light(name: string, order: number, look: () -> Light): Instance
 		}),
 		words({
 			Name = "Title",
-			Position = UDim2.fromOffset(32, 5),
-			Size = UDim2.new(1, -34, 0, 17),
+			Position = UDim2.new(0, 32, 0.1, 0),
+			Size = UDim2.new(1, -34, 0.4, 0),
 			TextXAlignment = Enum.TextXAlignment.Left,
 			TextColor3 = Theme.Quiet,
-			TextSize = 14,
-			Text = name,
+			TextSize = textSize(14),
+			Text = spec.Name,
 		}),
 		words({
 			Name = "Word",
-			Position = UDim2.fromOffset(32, 22),
-			Size = UDim2.new(1, -34, 0, 20),
+			Position = UDim2.new(0, 32, 0.5, 0),
+			Size = UDim2.new(1, -34, 0.4, 0),
 			TextXAlignment = Enum.TextXAlignment.Left,
-			TextSize = function()
-				return if Screen.isPhone() then 14 else 17
-			end,
+			TextSize = textSize(14),
 			Text = function()
 				return look().Word
 			end,
@@ -414,15 +435,27 @@ local function helper(): Instance
 				FillDirection = Enum.FillDirection.Horizontal,
 				SortOrder = Enum.SortOrder.LayoutOrder,
 			}),
-			light("Battery", 1, function()
-				return batteryLook(Module.BatteryLight())
-			end),
-			light("Choke", 2, function()
-				return chokeLook(Module.ChokeHint())
-			end),
-			light("Fuel", 3, function()
-				return fuelLook(Module.FuelLight())
-			end),
+			light({
+				Name = "Battery",
+				LayoutOrder = 1,
+				Look = function()
+					return batteryLook(Module.BatteryLight())
+				end,
+			}),
+			light({
+				Name = "Choke",
+				LayoutOrder = 2,
+				Look = function()
+					return chokeLook(Module.ChokeArrow())
+				end,
+			}),
+			light({
+				Name = "Fuel",
+				LayoutOrder = 3,
+				Look = function()
+					return fuelLook(Module.FuelLight())
+				end,
+			}),
 		} :: any),
 		create("TextLabel")({
 			Name = "Caption",
@@ -430,10 +463,10 @@ local function helper(): Instance
 			AutomaticSize = Enum.AutomaticSize.X,
 			Size = UDim2.fromOffset(0, 30),
 			BackgroundColor3 = Theme.Panel,
-			BackgroundTransparency = 0.25,
+			BackgroundTransparency = glass(0.25),
 			FontFace = Theme.Bold,
 			TextColor3 = Theme.Words,
-			TextSize = 17,
+			TextSize = textSize(17),
 			Text = Module.Caption,
 			Visible = function()
 				return Module.Caption() ~= ""
@@ -447,16 +480,6 @@ local function helper(): Instance
 	} :: any)
 end
 
-type SmallButton = {
-	Name: string,
-	Pc: string,
-	Gamepad: string,
-	AnchorPoint: Vector2,
-	Position: () -> UDim2,
-	Width: number,
-	Tap: () -> (),
-}
-
 local function smallButton(spec: SmallButton): Instance
 	return create("TextButton")({
 		Name = spec.Name,
@@ -464,10 +487,10 @@ local function smallButton(spec: SmallButton): Instance
 		Position = spec.Position,
 		Size = UDim2.fromOffset(spec.Width, Theme.Finger),
 		BackgroundColor3 = Theme.Panel,
-		BackgroundTransparency = 0.15,
+		BackgroundTransparency = glass(0.15),
 		FontFace = Theme.Bold,
 		TextColor3 = Theme.Words,
-		TextSize = 17,
+		TextSize = textSize(17),
 		Text = function()
 			local key = Screen.keyHint(spec.Pc, spec.Gamepad)
 			return if key == "" then spec.Name else `{spec.Name} [{key}]`

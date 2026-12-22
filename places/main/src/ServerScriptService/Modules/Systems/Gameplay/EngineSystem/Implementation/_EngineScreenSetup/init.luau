@@ -4,6 +4,8 @@ const Players = game:GetService("Players")
 const RunService = game:GetService("RunService")
 const UserInputService = game:GetService("UserInputService")
 
+const Vide = require("@game/ReplicatedStorage/Packages/vide")
+
 const Captions = require("@self/Captions")
 const ColdStartTest = require("./ColdStartTest")
 const Controls = require("@self/Controls")
@@ -12,14 +14,14 @@ const Inputs = require("@self/Inputs")
 const Screen = require("@self/Screen")
 const Seating = require("@self/Seating")
 const TestPanel = require("@self/TestPanel")
-const Vide = require("@game/ReplicatedStorage/Packages/vide")
 
 type Engine = EngineClientService.Engine
 type Follower = EngineClientService.Follower
 type Moment = EngineClientService.Moment
 
-const KEY_CHOKE = 25
-const PAD_CHOKE = 10
+-- How far one press moves the choke.
+const CHOKE_A_KEY_PRESS = 25
+const CHOKE_A_PAD_PRESS = 10
 
 --[[
 	The driver's screen: while this player sits in a van's seat they get its
@@ -64,11 +66,11 @@ local function connectInputs()
 		end
 	end)
 	inputs.ChokeKey.Pressed:Connect(function()
-		moveChoke(if isShiftDown() then -KEY_CHOKE else KEY_CHOKE)
+		moveChoke(if isShiftDown() then -CHOKE_A_KEY_PRESS else CHOKE_A_KEY_PRESS)
 	end)
 	inputs.ChokePad.StateChanged:Connect(function(direction: number)
 		if direction ~= 0 then
-			moveChoke(PAD_CHOKE * math.sign(direction))
+			moveChoke(CHOKE_A_PAD_PRESS * math.sign(direction))
 		end
 	end)
 	inputs.Throttle.StateChanged:Connect(function(throttle: number)
@@ -115,7 +117,7 @@ local function show(engine: Engine)
 	-- Start springs back once the engine catches.
 	Controls.IsStartHeld(isStartDown and state.Phase ~= "Running")
 	Controls.BatteryLight(readings.BatteryLight)
-	Controls.ChokeHint(readings.ChokeHint)
+	Controls.ChokeArrow(readings.ChokeArrow)
 	Controls.FuelLight(readings.FuelLight)
 	if TestPanel.IsOpen() then
 		TestPanel.show(engine)

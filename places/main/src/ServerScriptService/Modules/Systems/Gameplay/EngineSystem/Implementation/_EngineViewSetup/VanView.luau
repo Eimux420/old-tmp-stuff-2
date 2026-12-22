@@ -1,8 +1,10 @@
 --!strict
 
 const ColdStart = require("@game/ServerScriptService/Modules/Shared/Sim/ColdStart")
+
 const Dials = require("./Dials")
 const EngineClientService = require("../../SystemPackage/EngineClientService")
+const EngineRevs = require("../../SystemPackage/EngineRevs")
 
 type Engine = EngineClientService.Engine
 type Follower = EngineClientService.Follower
@@ -11,7 +13,8 @@ type Follower = EngineClientService.Follower
 const CHOKE_TRAVEL = 0.75
 const KEY_ANGLE = math.rad(55)
 const PEDAL_ANGLE = math.rad(22)
--- How quickly the hand-moved parts follow, as the share of the gap a second.
+-- How quickly the hand-moved parts follow. After 1 / HAND_SPEED seconds a third
+-- of the way is left.
 const HAND_SPEED = 18
 
 -- The rock of the engine on its mounts, in degrees: with each stroke of the
@@ -66,7 +69,7 @@ function Module.new(engine: Engine): Follower
 	local function moveHandParts(dt: number)
 		local state = engine.State
 		local share = 1 - math.exp(-HAND_SPEED * dt)
-		local isOn = state.Phase ~= "Off" or state.Choke > 0
+		local isOn = EngineClientService:IsIgnitionOn(engine)
 		choke += (state.Choke / 100 - choke) * share
 		throttle += (engine.Throttle - throttle) * share
 		local isStarting = state.Phase == "Cranking" or state.Phase == "Clicking"
@@ -87,8 +90,11 @@ function Module.new(engine: Engine): Follower
 		if state.Phase == "Cranking" then
 			rock = CRANK_ROCK * math.sin(2 * math.pi * STROKES_PER_TURN * turns)
 		elseif engine.Rpm > 60 then
-			local isRough = state.LeanTime > 0 or engine.Readings.ChokeHint ~= "OK"
-			local size = RUN_ROCK + if isRough and state.Temperature < 40 then ROUGH_ROCK else 0
+			local isRough = state.LeanTime > 0 or engine.Readings.ChokeArrow ~= "OK"
+			local size = RUN_ROCK
+				+ if isRough and state.Temperature < EngineRevs.SmoothTemperature
+					then ROUGH_ROCK
+					else 0
 			rock = size * 2 * math.noise(os.clock() * 11, engine.Rpm / 900)
 		end
 		rock += kick * CATCH_ROCK * math.sin(os.clock() * 34)

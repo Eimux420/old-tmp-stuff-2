@@ -132,6 +132,14 @@ function Module:WriteState(model: Model, state: ColdStart.State, throttle: numbe
 	model:SetAttribute("RichTime", math.min(round(state.RichTime, RUN_STEP), LONGEST_RUN))
 end
 
+function Module:WriteSeed(model: Model, seed: number)
+	model:SetAttribute("Seed", seed)
+end
+
+function Module:WriteVersion(model: Model, version: number)
+	model:SetAttribute("Version", version)
+end
+
 function Module:WriteSetup(model: Model, setup: ColdStart.Setup)
 	model:SetAttribute("Air", setup.Air)
 	model:SetAttribute("Oil", setup.Oil)

@@ -1,6 +1,7 @@
 --!strict
 
 const EngineClientService = require("../../SystemPackage/EngineClientService")
+const EngineRevs = require("../../SystemPackage/EngineRevs")
 const EngineSounds = require("./EngineSounds")
 const wireTo = require("./wireTo")
 
@@ -39,9 +40,6 @@ const COUGH_FADE = 7
 const LOOPS_FROM = 0.45
 const LOOPS_FULL = 1.3
 const CATCH_FADE = 0.75
--- Where one running loop hands over to the next, as a share of the way
--- between their speeds.
-const HANDOVER = 0.5
 -- At its rev limit the engine is twice as loud as an engine that barely turns.
 const REV_LOUDNESS = 1
 const LOUDEST_RPM = 6000
@@ -51,8 +49,6 @@ const LOUDEST_RPM = 6000
 const SPLUTTER_SECONDS = 0.16
 const WRONG_CHOKE_SECONDS = 0.7
 const COLD_SECONDS = 2.6
--- Above this the engine runs evenly.
-const WARM_TEMPERATURE = 40
 
 -- A battery that can't turn the engine lets the starter's switch drop out and
 -- grab again, for as long as Start is held.
@@ -64,17 +60,20 @@ const CHOKE_TICK = 10
 
 local Module = {}
 
-local function newPlayer(clip: Clip, isLooping: boolean, emitter: AudioEmitter): AudioPlayer
+local function newPlayer(clip: Clip, emitter: AudioEmitter): AudioPlayer
 	local player = Instance.new("AudioPlayer")
 	player.Asset = `rbxassetid://{clip.Id}`
 	player.Volume = 0
 	player.TimePosition = clip.From
-	if isLooping then
-		player.Looping = true
-		player.LoopRegion = NumberRange.new(clip.From, clip.To)
-	end
 	player.Parent = emitter
 	wireTo(player, emitter)
+	return player
+end
+
+local function newLoop(clip: Clip, emitter: AudioEmitter): AudioPlayer
+	local player = newPlayer(clip, emitter)
+	player.Looping = true
+	player.LoopRegion = NumberRange.new(clip.From, clip.To)
 	return player
 end
 
@@ -108,18 +107,18 @@ function Module.new(engine: Engine, group: string): Follower
 	emitter:SetDistanceAttenuation(LOUDNESS)
 	emitter.Parent = source.PrimaryPart
 
-	local starter = newPlayer(EngineSounds.Starter, true, emitter)
-	local gurgle = newPlayer(EngineSounds.Gurgle, true, emitter)
-	local heater = newPlayer(EngineSounds.Heater, true, emitter)
+	local starter = newLoop(EngineSounds.Starter, emitter)
+	local gurgle = newLoop(EngineSounds.Gurgle, emitter)
+	local heater = newLoop(EngineSounds.Heater, emitter)
 	local running = {}
 	for i, loop in EngineSounds.Running do
-		running[i] = newPlayer(loop, true, emitter)
+		running[i] = newLoop(loop, emitter)
 	end
 
 	local shots: { Shot } = {}
 	local function newShot(clip: Clip): Shot
 		local shot: Shot = {
-			Player = newPlayer(clip, false, emitter),
+			Player = newPlayer(clip, emitter),
 			Clip = clip,
 			Volume = 1,
 			Speed = 1,
@@ -170,10 +169,10 @@ function Module.new(engine: Engine, group: string): Follower
 	local function misfireSeconds(): number
 		if engine.State.LeanTime > 0 then
 			return SPLUTTER_SECONDS
-		elseif engine.State.Temperature >= WARM_TEMPERATURE then
+		elseif engine.State.Temperature >= EngineRevs.SmoothTemperature then
 			return math.huge
 		else
-			return if engine.Readings.ChokeHint == "OK" then COLD_SECONDS else WRONG_CHOKE_SECONDS
+			return if engine.Readings.ChokeArrow == "OK" then COLD_SECONDS else WRONG_CHOKE_SECONDS
 		end
 	end
 
@@ -192,7 +191,7 @@ function Module.new(engine: Engine, group: string): Follower
 				share = 1 - smoothstep(loop.Rpm, above.Rpm, rpm)
 			end
 			-- The square root keeps the loudness even through the handover.
-			setLoop(running[i], loop, revLoudness * share ^ HANDOVER, dt)
+			setLoop(running[i], loop, revLoudness * math.sqrt(share), dt)
 			running[i].PlaybackSpeed = math.max(EngineSounds.FiringSpeed * rpm / loop.Rpm, 0.2)
 		end
 		setLoop(heater, EngineSounds.Heater, loudness, dt)

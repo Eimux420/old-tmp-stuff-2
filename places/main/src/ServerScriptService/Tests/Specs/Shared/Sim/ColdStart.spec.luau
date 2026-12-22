@@ -130,7 +130,6 @@ describe("ColdStart", function()
 
 	it("cranks at 0.9 and catches 0.4 times a second at -20 with a full battery", function()
 		local readings = ColdStart.read(engineAt(-20, 100, 80), "Winter", 1)
-		expect(readings.CanTurn).toBe(true)
 		expect(readings.CrankSpeed).toBeCloseTo(0.9)
 		expect(readings.CatchChance).toBeCloseTo(0.405)
 	end)
@@ -255,7 +254,7 @@ describe("ColdStart", function()
 			expect(revved.Charge).toBeCloseTo(55)
 		end)
 
-		it("lets a running engine die below 5%", function()
+		it("can't keep an engine running below 5%", function()
 			local caught = runningAt(0, setupAt(0))
 			caught.Charge = 4
 			expect(ColdStart.step(caught, LET_GO, setupAt(0), 0.1, never).Phase).toBe("Stalled")
@@ -433,7 +432,6 @@ describe("ColdStart", function()
 
 		it("never show yellow for a battery that only clicks", function()
 			local readings = ColdStart.read(engineAt(20, 9, 0), "Winter", 1)
-			expect(readings.CanTurn).toBe(false)
 			expect(readings.BatteryLight).toBe("Red")
 		end)
 
@@ -441,7 +439,7 @@ describe("ColdStart", function()
 			local hints = {}
 			for _, choke in { 64, 65, 95, 96 } do
 				local readings = ColdStart.read(engineAt(-20, 100, choke), "Winter", 1)
-				table.insert(hints, readings.ChokeHint)
+				table.insert(hints, readings.ChokeArrow)
 			end
 			expect(hints).toEqual({ "More", "OK", "OK", "Less" })
 		end)

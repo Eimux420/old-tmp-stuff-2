@@ -3,15 +3,16 @@
 const CollectionService = game:GetService("CollectionService")
 
 const ColdStart = require("@game/ServerScriptService/Modules/Shared/Sim/ColdStart")
-const CrankDice = require("./CrankDice")
-const EngineRevs = require("./EngineRevs")
-const EngineSharedService = require("./EngineSharedService")
 const NetServerService = require(
 	"@game/ServerScriptService/Modules/Systems/Core/NetSystem/SystemPackage/NetServerService"
 )
 const SchedulerSharedService = require(
 	"@game/ServerScriptService/Modules/Systems/Core/SchedulerSystem/SystemPackage/SchedulerSharedService"
 )
+
+const CrankDice = require("./CrankDice")
+const EngineRevs = require("./EngineRevs")
+const EngineSharedService = require("./EngineSharedService")
 
 const STEPS_A_SECOND = 10
 -- The longest an engine is caught up after a pause of the server.
@@ -48,7 +49,7 @@ end
 
 local function publish(engine: Engine)
 	Module:WriteState(engine.Model, engine.State, engine.Throttle, rpmOf(engine))
-	engine.Model:SetAttribute("Seed", engine.Dice.Seed)
+	Module:WriteSeed(engine.Model, engine.Dice.Seed)
 end
 
 -- Brings an engine up to this moment. Every change of its controls does so
@@ -142,7 +143,7 @@ function Module:Renew(engine: Engine, state: ColdStart.State, setup: ColdStart.S
 	engine.SteppedAt = os.clock()
 	Module:WriteSetup(engine.Model, setup)
 	publish(engine)
-	engine.Model:SetAttribute("Version", Module:ReadVersion(engine.Model) + 1)
+	Module:WriteVersion(engine.Model, Module:ReadVersion(engine.Model) + 1)
 end
 
 function Module:Init()

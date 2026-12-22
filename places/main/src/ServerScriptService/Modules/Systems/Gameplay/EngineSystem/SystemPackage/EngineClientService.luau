@@ -4,16 +4,17 @@ const CollectionService = game:GetService("CollectionService")
 const Players = game:GetService("Players")
 
 const ColdStart = require("@game/ServerScriptService/Modules/Shared/Sim/ColdStart")
-const CrankDice = require("./CrankDice")
-const EngineRevs = require("./EngineRevs")
-const EngineSharedService = require("./EngineSharedService")
-const EngineTwin = require("./EngineTwin")
 const NetClientService = require(
 	"@game/ServerScriptService/Modules/Systems/Core/NetSystem/SystemPackage/NetClientService"
 )
 const SchedulerSharedService = require(
 	"@game/ServerScriptService/Modules/Systems/Core/SchedulerSystem/SystemPackage/SchedulerSharedService"
 )
+
+const CrankDice = require("./CrankDice")
+const EngineRevs = require("./EngineRevs")
+const EngineSharedService = require("./EngineSharedService")
+const EngineTwin = require("./EngineTwin")
 
 const FRAMES_A_SECOND = 60
 -- A slider or a trigger moves every frame. All controls together may send 20
@@ -347,6 +348,15 @@ end
 ]]
 function Module:GetDriven(): Engine?
 	return if driving then driving.Engine else nil
+end
+
+--[[
+	Whether the ignition is on. It has no key of its own: a driver who touches
+	the choke or Start has turned it.
+]]
+function Module:IsIgnitionOn(engine: Engine): boolean
+	local isTouched = engine.Seat.Occupant ~= nil and engine.State.Choke > 0
+	return engine.State.Phase ~= "Off" or isTouched
 end
 
 --[[

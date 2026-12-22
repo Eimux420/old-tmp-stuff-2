@@ -22,7 +22,6 @@ const CRANK_DRAIN = 2
 const IDLE_CHARGING = 2 / 60
 const FAST_CHARGING = 5 / 60
 const FAST_RPM = 2000
-const LEAST_RUNNING_CHARGE = 5
 -- Seconds without a crank before the battery gets charge back, and the most
 -- it gets.
 const REST_SECONDS = 10
@@ -76,7 +75,7 @@ export type Phase = "Off" | "Clicking" | "Cranking" | "Running" | "Stalled"
 	but the engine can still fire. Red: too slow to fire, or it only clicks.
 ]]
 export type BatteryLight = "Green" | "Yellow" | "Red"
-export type ChokeHint = "More" | "Less" | "OK"
+export type ChokeArrow = "More" | "Less" | "OK"
 export type FuelLight = "Dry" | "Wet" | "Flooded"
 export type Smoke = "None" | "White" | "Black"
 
@@ -149,14 +148,12 @@ export type State = {
 }
 
 export type Readings = {
-	-- False when the starter only clicks.
-	CanTurn: boolean,
 	-- 0 to 1. Below 0.4 the engine turns but never fires.
 	CrankSpeed: number,
 	-- For each second of cranking, 0 to 1.
 	CatchChance: number,
 	BatteryLight: BatteryLight,
-	ChokeHint: ChokeHint,
+	ChokeArrow: ChokeArrow,
 	FuelLight: FuelLight,
 }
 
@@ -169,6 +166,9 @@ export type Readings = {
 	Temperatures are in °C. Charge, choke and wetness run from 0 to 100.
 ]]
 local Module = {}
+
+-- The battery charge, in %, below which a running engine stalls.
+Module.LeastRunningCharge = 5
 
 local function startPower(state: Vitals): number
 	return state.Charge * math.clamp(0.8 + 0.015 * state.Temperature, 0.2, 1)
@@ -346,7 +346,7 @@ local function run(state: State, input: Input, setup: Setup, dt: number)
 	local canStall = state.RunTime <= STALL_WINDOW and state.FirstTry == 0
 	state.LeanTime = if canStall and tooFarOut < -STALL_MARGIN then state.LeanTime + dt else 0
 	state.RichTime = if tooFarOut > SMOKE_MARGIN then state.RichTime + dt else 0
-	if state.LeanTime >= STALL_SECONDS or state.Charge < LEAST_RUNNING_CHARGE then
+	if state.LeanTime >= STALL_SECONDS or state.Charge < Module.LeastRunningCharge then
 		stop(state, "Stalled")
 	end
 end
@@ -361,7 +361,7 @@ local function batteryLight(power: number, speed: number): BatteryLight
 	end
 end
 
-local function chokeHint(tooFarOut: number): ChokeHint
+local function chokeArrow(tooFarOut: number): ChokeArrow
 	if tooFarOut > CHOKE_MARGIN then
 		return "Less"
 	elseif tooFarOut < -CHOKE_MARGIN then
@@ -455,11 +455,10 @@ function Module.read(state: Vitals, oil: Oil, weather: number): Readings
 	local power = startPower(state)
 	local speed = crankSpeed(state, oil)
 	return {
-		CanTurn = power >= LEAST_POWER,
 		CrankSpeed = speed,
 		CatchChance = catchChance(state, weather, speed),
 		BatteryLight = batteryLight(power, speed),
-		ChokeHint = chokeHint(chokeError(state)),
+		ChokeArrow = chokeArrow(chokeError(state)),
 		FuelLight = fuelLight(state),
 	}
 end

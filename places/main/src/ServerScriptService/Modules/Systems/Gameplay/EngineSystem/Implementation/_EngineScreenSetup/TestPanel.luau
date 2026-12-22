@@ -1,21 +1,40 @@
 --!strict
 
+const Vide = require("@game/ReplicatedStorage/Packages/vide")
+
 const ColdStartTest = require("../ColdStartTest")
 const Controls = require("./Controls")
 const Drag = require("./Drag")
 const EngineClientService = require("../../SystemPackage/EngineClientService")
 const Screen = require("./Screen")
 const Theme = require("./Theme")
-const Vide = require("@game/ReplicatedStorage/Packages/vide")
 const Widgets = require("./Widgets")
 
-const create, source, effect = Vide.create, Vide.source, Vide.effect
+const create, source = Vide.create, Vide.source
 const corner, outline, words = Widgets.corner, Widgets.outline, Widgets.words
+const glass, textSize = Widgets.glass, Widgets.textSize
 
 type Engine = EngineClientService.Engine
 type Morning = ColdStartTest.Morning
 
-const WIDTH = 344
+type Option = { Text: string, IsOn: () -> boolean, Pick: () -> () }
+
+type ChoiceSpec = { Title: string, Options: { Option } }
+
+type SwitchSpec = { Title: string, IsOn: () -> boolean, Set: (isOn: boolean) -> () }
+
+type SliderSpec = {
+	Title: string,
+	Left: number,
+	Right: number,
+	Unit: string,
+	Read: () -> number,
+	Set: (value: number) -> (),
+}
+
+const PHONE_WIDTH = 344
+const MONITOR_WIDTH = 400
+const SCROLL_BAR = 6
 const EDGE = 16
 const INSET = 12
 const GAP = 6
@@ -64,6 +83,10 @@ local function pickMorning(morning: Morning)
 	closeOnPhone()
 end
 
+local function width(): number
+	return if Screen.isPhone() then PHONE_WIDTH else MONITOR_WIDTH
+end
+
 local function rowTitle(text: string): Instance
 	return words({
 		Name = "Title",
@@ -75,15 +98,13 @@ local function rowTitle(text: string): Instance
 	})
 end
 
-type Option = { Text: string, IsOn: () -> boolean, Pick: () -> () }
-
-local function choice(title: string, options: { Option }): Instance
+local function choice(spec: ChoiceSpec): Instance
 	local buttons = {}
-	for i, option in options do
+	for i, option in spec.Options do
 		buttons[i] = create("TextButton")({
 			Name = option.Text,
 			LayoutOrder = i,
-			Size = UDim2.new(1 / #options, -GAP, 1, 0),
+			Size = UDim2.new(1 / #spec.Options, -GAP, 1, 0),
 			BackgroundColor3 = function()
 				return if option.IsOn() then Theme.Amber else Theme.Raised
 			end,
@@ -91,17 +112,17 @@ local function choice(title: string, options: { Option }): Instance
 			TextColor3 = function()
 				return if option.IsOn() then Theme.Dark else Theme.Words
 			end,
-			TextSize = 16,
+			TextSize = textSize(16),
 			Text = option.Text,
 			Activated = option.Pick,
 			corner(10),
 		} :: any)
 	end
 	return create("Frame")({
-		Name = title,
+		Name = spec.Title,
 		Size = UDim2.new(1, 0, 0, Theme.Finger),
 		BackgroundTransparency = 1,
-		rowTitle(title),
+		rowTitle(spec.Title),
 		create("Frame")({
 			Name = "Options",
 			Position = UDim2.fromScale(0.5, 0),
@@ -117,37 +138,32 @@ local function choice(title: string, options: { Option }): Instance
 	} :: any)
 end
 
-local function switch(title: string, isOn: () -> boolean, set: (isOn: boolean) -> ()): Instance
-	return choice(title, {
-		{
-			Text = "Off",
-			IsOn = function()
-				return not isOn()
-			end,
-			Pick = function()
-				set(false)
-			end,
-		},
-		{
-			Text = "On",
-			IsOn = isOn,
-			Pick = function()
-				set(true)
-			end,
+local function switch(spec: SwitchSpec): Instance
+	return choice({
+		Title = spec.Title,
+		Options = {
+			{
+				Text = "Off",
+				IsOn = function()
+					return not spec.IsOn()
+				end,
+				Pick = function()
+					spec.Set(false)
+				end,
+			},
+			{
+				Text = "On",
+				IsOn = spec.IsOn,
+				Pick = function()
+					spec.Set(true)
+				end,
+			},
 		},
 	})
 end
 
-type SliderSpec = {
-	Title: string,
-	Left: number,
-	Right: number,
-	Unit: string,
-	Read: () -> number,
-	Set: (value: number) -> (),
-}
-
 local function slider(spec: SliderSpec): Instance
+	-- Where a finger holds the slider, until it lets go.
 	local dragged = source(nil :: number?)
 	local track: Frame
 
@@ -162,12 +178,6 @@ local function slider(spec: SliderSpec): Instance
 		dragged(math.round(spec.Left + (spec.Right - spec.Left) * math.clamp(along, 0, 1)))
 	end
 
-	-- What the server says takes over from the finger again.
-	effect(function()
-		spec.Read()
-		dragged(nil)
-	end)
-
 	return create("TextButton")({
 		Name = spec.Title,
 		Size = UDim2.new(1, 0, 0, 56),
@@ -180,6 +190,7 @@ local function slider(spec: SliderSpec): Instance
 				local final = dragged()
 				if final ~= nil then
 					spec.Set(final)
+					dragged(nil)
 				end
 			end)
 		end,
@@ -242,8 +253,8 @@ local function mornings(): Instance
 			corner(10),
 			words({
 				Name = "Title",
-				Position = UDim2.fromOffset(0, 6),
-				Size = UDim2.new(1, 0, 0, 20),
+				Position = UDim2.fromScale(0, 0.08),
+				Size = UDim2.fromScale(1, 0.44),
 				TextColor3 = function()
 					return if isChosen() then Theme.Dark else Theme.Words
 				end,
@@ -251,10 +262,10 @@ local function mornings(): Instance
 			}),
 			words({
 				Name = "Hint",
-				Position = UDim2.fromOffset(0, 27),
-				Size = UDim2.new(1, 0, 0, 16),
+				Position = UDim2.fromScale(0, 0.5),
+				Size = UDim2.fromScale(1, 0.4),
 				FontFace = Theme.Plain,
-				TextSize = 14,
+				TextSize = textSize(14),
 				TextColor3 = function()
 					return if isChosen() then Theme.Dark else Theme.Quiet
 				end,
@@ -314,22 +325,25 @@ local function rows(): { Instance }
 				send(ColdStartTest.ChargeControl, value)
 			end,
 		}),
-		choice("Oil", {
-			{
-				Text = "Winter",
-				IsOn = function()
-					return not isSummerOil()
-				end,
-				Pick = function()
-					send(ColdStartTest.SummerOilControl, 0)
-				end,
-			},
-			{
-				Text = "Summer",
-				IsOn = isSummerOil,
-				Pick = function()
-					send(ColdStartTest.SummerOilControl, 1)
-				end,
+		choice({
+			Title = "Oil",
+			Options = {
+				{
+					Text = "Winter",
+					IsOn = function()
+						return not isSummerOil()
+					end,
+					Pick = function()
+						send(ColdStartTest.SummerOilControl, 0)
+					end,
+				},
+				{
+					Text = "Summer",
+					IsOn = isSummerOil,
+					Pick = function()
+						send(ColdStartTest.SummerOilControl, 1)
+					end,
+				},
 			},
 		}),
 		create("TextButton")({
@@ -338,7 +352,7 @@ local function rows(): { Instance }
 			BackgroundColor3 = Theme.Raised,
 			FontFace = Theme.Bold,
 			TextColor3 = Theme.Words,
-			TextSize = 16,
+			TextSize = textSize(16),
 			Text = "Make it cold again",
 			Activated = function()
 				EngineClientService:SendControl(ColdStartTest.MakeColdControl, 1)
@@ -346,37 +360,52 @@ local function rows(): { Instance }
 			end,
 			corner(10),
 		} :: any),
-		switch("First cold start", isFirstColdStart, function(isOn)
-			send(ColdStartTest.FirstColdStartControl, if isOn then 1 else 0)
-		end),
-		switch("Helper lights", Controls.HasHelper, function(isOn)
-			Controls.HasHelper(isOn)
-		end),
-		switch("Choke goes in by itself", hasChokeHelper, function(isOn)
-			send(ColdStartTest.ChokeHelperControl, if isOn then 1 else 0)
-		end),
-		choice("Start button", {
-			{
-				Text = "Hold",
-				IsOn = function()
-					return not Module.IsTapStart()
-				end,
-				Pick = function()
-					Module.IsTapStart(false)
-				end,
-			},
-			{
-				Text = "Tap",
-				IsOn = Module.IsTapStart,
-				Pick = function()
-					Module.IsTapStart(true)
-				end,
+		switch({
+			Title = "First cold start",
+			IsOn = isFirstColdStart,
+			Set = function(isOn)
+				send(ColdStartTest.FirstColdStartControl, if isOn then 1 else 0)
+			end,
+		}),
+		switch({
+			Title = "Helper lights",
+			IsOn = Controls.HasHelper,
+			Set = function(isOn)
+				Controls.HasHelper(isOn)
+			end,
+		}),
+		switch({
+			Title = "Choke goes in by itself",
+			IsOn = hasChokeHelper,
+			Set = function(isOn)
+				send(ColdStartTest.ChokeHelperControl, if isOn then 1 else 0)
+			end,
+		}),
+		choice({
+			Title = "Start button",
+			Options = {
+				{
+					Text = "Hold",
+					IsOn = function()
+						return not Module.IsTapStart()
+					end,
+					Pick = function()
+						Module.IsTapStart(false)
+					end,
+				},
+				{
+					Text = "Tap",
+					IsOn = Module.IsTapStart,
+					Pick = function()
+						Module.IsTapStart(true)
+					end,
+				},
 			},
 		}),
-		choice("Seconds before it can start", soonestOptions()),
+		choice({ Title = "Seconds before it can start", Options = soonestOptions() }),
 		words({
 			Name = "Numbers",
-			Size = UDim2.new(1, 0, 0, 62),
+			Size = UDim2.new(1, 0, 0, 70),
 			FontFace = Theme.Plain,
 			TextColor3 = Theme.Quiet,
 			TextXAlignment = Enum.TextXAlignment.Left,
@@ -416,10 +445,10 @@ function Module.new(): { Instance }
 			Position = UDim2.new(1, -EDGE, 0, 6),
 			Size = UDim2.fromOffset(104, Theme.Finger),
 			BackgroundColor3 = Theme.Panel,
-			BackgroundTransparency = 0.15,
+			BackgroundTransparency = glass(0.15),
 			FontFace = Theme.Bold,
 			TextColor3 = Theme.Amber,
-			TextSize = 17,
+			TextSize = textSize(17),
 			Text = "Test panel",
 			Activated = function()
 				Module.IsOpen(not Module.IsOpen())
@@ -436,12 +465,12 @@ function Module.new(): { Instance }
 			-- On a phone it covers Start and the gas, and closes to try them.
 			Size = function()
 				local left = if Screen.isPhone() then EDGE else ABOVE + BELOW
-				return UDim2.new(0, WIDTH, 1, -left)
+				return UDim2.new(0, width(), 1, -left)
 			end,
 			BackgroundColor3 = Theme.Panel,
 			Visible = Module.IsOpen,
 			ZIndex = 5,
-			create("UISizeConstraint")({ MaxSize = Vector2.new(WIDTH, 880) }),
+			create("UISizeConstraint")({ MaxSize = Vector2.new(MONITOR_WIDTH, 880) }),
 			corner(16),
 			outline(),
 			words({
@@ -475,8 +504,9 @@ function Module.new(): { Instance }
 				CanvasSize = UDim2.new(),
 				AutomaticCanvasSize = Enum.AutomaticSize.Y,
 				ScrollingDirection = Enum.ScrollingDirection.Y,
-				ScrollBarThickness = 6,
-				VerticalScrollBarInset = Enum.ScrollBarInset.ScrollBar,
+				ScrollBarThickness = SCROLL_BAR,
+				VerticalScrollBarInset = Enum.ScrollBarInset.None,
+				create("UIPadding")({ PaddingRight = UDim.new(0, SCROLL_BAR + GAP) }),
 				create("UIListLayout")({
 					Padding = UDim.new(0, GAP),
 					SortOrder = Enum.SortOrder.LayoutOrder,

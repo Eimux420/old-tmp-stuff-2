@@ -2,8 +2,9 @@
 
 const Players = game:GetService("Players")
 
-const EngineClientService = require("../../SystemPackage/EngineClientService")
 const Vide = require("@game/ReplicatedStorage/Packages/vide")
+
+const EngineClientService = require("../../SystemPackage/EngineClientService")
 
 const create, source = Vide.create, Vide.source
 
@@ -12,6 +13,23 @@ type Engine = EngineClientService.Engine
 export type Dials = {
 	Step: (engine: Engine) -> (),
 	Destroy: () -> (),
+}
+
+type Mark = { Share: number, Text: string?, IsRed: boolean? }
+
+type DialSpec = {
+	Name: string,
+	Position: UDim2,
+	Marks: { Mark },
+	-- Where the needle points, from 0 to 1.
+	Share: () -> number,
+}
+
+type LampSpec = {
+	Name: string,
+	LayoutOrder: number,
+	Colour: Color3,
+	IsOn: () -> boolean,
 }
 
 const PIXELS_PER_STUD = 200
@@ -40,20 +58,18 @@ local function angleAt(share: number): number
 	return FIRST_ANGLE + (LAST_ANGLE - FIRST_ANGLE) * math.clamp(share, 0, 1)
 end
 
-type Mark = { Share: number, Text: string?, IsRed: boolean? }
-
 local function mark(spec: Mark): Instance
 	local angle = angleAt(spec.Share)
 	local radians = math.rad(angle)
 	local direction = Vector2.new(math.sin(radians), -math.cos(radians))
-	local color = if spec.IsRed then RED_INK else INK
+	local colour = if spec.IsRed then RED_INK else INK
 	return create("Folder")({
 		create("Frame")({
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.fromScale(0.5 + 0.44 * direction.X, 0.5 + 0.44 * direction.Y),
 			Size = UDim2.fromScale(if spec.Text then 0.022 else 0.012, 0.075),
 			Rotation = angle,
-			BackgroundColor3 = color,
+			BackgroundColor3 = colour,
 			BorderSizePixel = 0,
 		} :: any),
 		create("TextLabel")({
@@ -62,20 +78,12 @@ local function mark(spec: Mark): Instance
 			Size = UDim2.fromScale(0.24, 0.13),
 			BackgroundTransparency = 1,
 			FontFace = FONT,
-			TextColor3 = color,
+			TextColor3 = colour,
 			TextScaled = true,
 			Text = spec.Text or "",
 		} :: any),
 	})
 end
-
-type DialSpec = {
-	Name: string,
-	Position: UDim2,
-	Marks: { Mark },
-	-- Where the needle points, from 0 to 1.
-	Share: () -> number,
-}
 
 local function dial(spec: DialSpec): Instance
 	local marks = {}
@@ -129,10 +137,10 @@ local function dial(spec: DialSpec): Instance
 	} :: any)
 end
 
-local function lamp(name: string, order: number, color: Color3, isOn: () -> boolean): Instance
+local function lamp(spec: LampSpec): Instance
 	return create("Frame")({
-		Name = name,
-		LayoutOrder = order,
+		Name = spec.Name,
+		LayoutOrder = spec.LayoutOrder,
 		Size = UDim2.fromScale(1, 0.26),
 		BackgroundTransparency = 1,
 		create("Frame")({
@@ -142,7 +150,7 @@ local function lamp(name: string, order: number, color: Color3, isOn: () -> bool
 			Size = UDim2.fromScale(0.56, 0.56),
 			SizeConstraint = Enum.SizeConstraint.RelativeYY,
 			BackgroundColor3 = function()
-				return if isOn() then color else LAMP_OFF
+				return if spec.IsOn() then spec.Colour else LAMP_OFF
 			end,
 			create("UICorner")({ CornerRadius = UDim.new(0.5, 0) }),
 		} :: any),
@@ -152,10 +160,10 @@ local function lamp(name: string, order: number, color: Color3, isOn: () -> bool
 			BackgroundTransparency = 1,
 			FontFace = FONT,
 			TextColor3 = function()
-				return if isOn() then INK else QUIET_INK
+				return if spec.IsOn() then INK else QUIET_INK
 			end,
 			TextScaled = true,
-			Text = name,
+			Text = spec.Name,
 		} :: any),
 	} :: any)
 end
@@ -240,16 +248,28 @@ function Module.new(panel: BasePart): Dials
 						SortOrder = Enum.SortOrder.LayoutOrder,
 						VerticalAlignment = Enum.VerticalAlignment.Center,
 					}),
-					lamp("IGNITION", 1, AMBER, isOn),
-					lamp("BATTERY", 2, RED, function()
-						return isOn() and not isCharging()
-					end),
-					lamp("CHOKE", 3, AMBER, function()
-						return isOn() and isChokeOut()
-					end),
+					lamp({ Name = "IGNITION", LayoutOrder = 1, Colour = AMBER, IsOn = isOn }),
+					lamp({
+						Name = "BATTERY",
+						LayoutOrder = 2,
+						Colour = RED,
+						IsOn = function()
+							return isOn() and not isCharging()
+						end,
+					}),
+					lamp({
+						Name = "CHOKE",
+						LayoutOrder = 3,
+						Colour = AMBER,
+						IsOn = function()
+							return isOn() and isChokeOut()
+						end,
+					}),
 				} :: any),
 			} :: any),
 		} :: any) :: SurfaceGui
+		-- Unmounting alone would leave it in the PlayerGui.
+		Vide.cleanup(gui)
 		return gui
 	end, Players.LocalPlayer:WaitForChild("PlayerGui"))
 
@@ -260,7 +280,7 @@ function Module.new(panel: BasePart): Dials
 			rpm(math.round(engine.Rpm / 10) * 10)
 			temperature(math.round(state.Temperature))
 			isStarting(state.Phase == "Cranking" or state.Phase == "Clicking")
-			isOn(state.Phase ~= "Off" or (engine.IsDriven and state.Choke > 0))
+			isOn(EngineClientService:IsIgnitionOn(engine))
 			isCharging(state.Phase == "Running")
 			isChokeOut(state.Choke > 0)
 			-- A battery that turns the starter fast has more left for the lamps.

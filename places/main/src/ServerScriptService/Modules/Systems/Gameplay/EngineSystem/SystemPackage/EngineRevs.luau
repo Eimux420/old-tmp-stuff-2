@@ -12,14 +12,13 @@ const CRANK_RPM = 250
 const FLARE_RPM = 1100
 const FLARE_SECONDS = 0.6
 
--- How quickly the revs move, as the share of the gap that closes in a second.
+-- How quickly the revs reach a new speed. After 1 / RISE seconds a third of the
+-- way is left.
 const RISE = 7
 const FALL = 3.5
 const STOPPING = 5
 
--- A cold engine idles unevenly until it is this warm, and one with the choke
--- wrong hunts up and down.
-const SMOOTH_TEMPERATURE = 40
+-- A cold engine idles unevenly, and one with the choke wrong hunts up and down.
 const COLD_WOBBLE = 70
 const CHOKE_WOBBLE = 260
 const SPLUTTER_WOBBLE = 500
@@ -29,6 +28,9 @@ const SPLUTTER_WOBBLE = 500
 	its sound. The engine that drives the wheels is a separate simulation.
 ]]
 local Module = {}
+
+-- From this temperature on, in °C, the engine runs evenly.
+Module.SmoothTemperature = 40
 
 --[[
 	The speed a running engine settles at. The choke, 0 to 100, raises the idle,
@@ -43,12 +45,13 @@ end
 	How unevenly the engine runs, in rpm either way: a little while it is cold,
 	more with the choke wrong, and most while it splutters before a stall.
 ]]
-function Module.unevenness(state: ColdStart.State, hint: ColdStart.ChokeHint): number
+function Module.unevenness(state: ColdStart.State, arrow: ColdStart.ChokeArrow): number
 	if state.LeanTime > 0 then
 		return SPLUTTER_WOBBLE
 	end
-	local cold = math.clamp((SMOOTH_TEMPERATURE - state.Temperature) / SMOOTH_TEMPERATURE, 0, 1)
-	return COLD_WOBBLE * cold + if hint == "OK" then 0 else CHOKE_WOBBLE * cold
+	local smooth = Module.SmoothTemperature
+	local cold = math.clamp((smooth - state.Temperature) / smooth, 0, 1)
+	return COLD_WOBBLE * cold + if arrow == "OK" then 0 else CHOKE_WOBBLE * cold
 end
 
 --[[
@@ -70,7 +73,7 @@ function Module.step(
 	if state.Phase == "Running" then
 		target = Module.steady(state.Choke, throttle)
 			+ FLARE_RPM * math.exp(-state.RunTime / FLARE_SECONDS)
-			+ wobble * Module.unevenness(state, readings.ChokeHint)
+			+ wobble * Module.unevenness(state, readings.ChokeArrow)
 		rate = if target > rpm then RISE else FALL
 	end
 	return math.max(target + (rpm - target) * math.exp(-rate * dt), 0)

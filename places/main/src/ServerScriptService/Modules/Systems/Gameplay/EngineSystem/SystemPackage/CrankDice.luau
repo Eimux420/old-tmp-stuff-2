@@ -16,13 +16,13 @@ export type CrankDice = typeof(setmetatable(
 	{} :: {
 		-- What the next crank rolls from.
 		Seed: number,
-		_random: Random,
+		_Random: Random,
 	},
 	Dice
 ))
 
 function Module.new(seed: number): CrankDice
-	return setmetatable({ Seed = seed, _random = Random.new(seed) }, Dice)
+	return setmetatable({ Seed = seed, _Random = Random.new(seed) }, Dice)
 end
 
 --[[
@@ -31,12 +31,12 @@ end
 	takes.
 ]]
 function Dice.StartCrank(self: CrankDice)
-	self._random = Random.new(self.Seed)
-	self.Seed = self._random:NextInteger(1, LAST_SEED)
+	self._Random = Random.new(self.Seed)
+	self.Seed = self._Random:NextInteger(1, LAST_SEED)
 end
 
 function Dice.Roll(self: CrankDice, chance: number): boolean
-	return self._random:NextNumber() < chance
+	return self._Random:NextNumber() < chance
 end
 
 return Module

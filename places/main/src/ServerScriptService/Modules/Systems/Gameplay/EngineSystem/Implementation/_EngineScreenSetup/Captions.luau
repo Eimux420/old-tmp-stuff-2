@@ -1,13 +1,14 @@
 --!strict
 
-const EngineClientService = require("../../SystemPackage/EngineClientService")
+const ColdStart = require("@game/ServerScriptService/Modules/Shared/Sim/ColdStart")
 const exhaustiveMatch = require("@game/ServerScriptService/Modules/Utilities/exhaustiveMatch")
+
+const EngineClientService = require("../../SystemPackage/EngineClientService")
 
 type Engine = EngineClientService.Engine
 
 const FLOODED = "Flooded! Push the choke in, press the gas all the way and hold Start"
 const TOO_SLOW = "It turns too slowly to fire in this cold"
-const EMPTY_CHARGE = 5
 
 --[[
 	One line in plain words for each thing the engine does, so nothing is told
@@ -28,9 +29,9 @@ local function afterLettingGo(engine: Engine): string
 		return FLOODED
 	elseif isTooSlow(engine) then
 		return TOO_SLOW
-	elseif readings.ChokeHint == "More" then
+	elseif readings.ChokeArrow == "More" then
 		return "No luck. Pull the choke out more"
-	elseif readings.ChokeHint == "Less" then
+	elseif readings.ChokeArrow == "Less" then
 		return "No luck. Push the choke in a bit"
 	else
 		return "That was close. Try again and hold it longer"
@@ -38,9 +39,9 @@ local function afterLettingGo(engine: Engine): string
 end
 
 local function afterStalling(engine: Engine): string
-	if engine.State.Charge < EMPTY_CHARGE then
+	if engine.State.Charge < ColdStart.LeastRunningCharge then
 		return "It stalled. The battery is empty"
-	elseif engine.Readings.ChokeHint == "More" then
+	elseif engine.Readings.ChokeArrow == "More" then
 		return "It stalled. Pull the choke out more"
 	else
 		return "It stalled. Try again"
@@ -73,11 +74,11 @@ function Module.of(
 		return if last == "Click" then nil else afterLettingGo(engine)
 	elseif moment == "Catch" then
 		if engine.State.Choke <= 0 then
-			return "It runs!"
+			return "The engine runs!"
 		end
 		return if engine.Setup.HasChokeHelper
-			then "It runs! The choke goes in by itself as it warms up"
-			else "It runs! Push the choke in as it warms up"
+			then "The engine runs! The choke goes in by itself as it warms up"
+			else "The engine runs! Push the choke in as it warms up"
 	elseif moment == "Stall" then
 		return afterStalling(engine)
 	elseif moment == "SwitchOff" then
