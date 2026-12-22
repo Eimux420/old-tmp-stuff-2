@@ -6,6 +6,8 @@ type Season = SeasonSharedService.Season
 
 export type Look = {
 	Colour: Color3,
+	-- Drawn in this colour alone, without the pattern of the ground's material
+	IsPlain: boolean?,
 	-- What the wheels feel, by its name in GripCatalog
 	Surface: string,
 }
@@ -23,8 +25,8 @@ export type Ground = {
 const Material = Enum.Material
 const rgb = Color3.fromRGB
 
-const FRESH_SNOW: Look = { Colour = rgb(238, 243, 250), Surface = "FreshSnow" }
-const PACKED_SNOW: Look = { Colour = rgb(206, 218, 232), Surface = "PackedSnow" }
+const FRESH_SNOW: Look = { Colour = rgb(238, 243, 250), IsPlain = true, Surface = "FreshSnow" }
+const PACKED_SNOW: Look = { Colour = rgb(206, 218, 232), IsPlain = true, Surface = "PackedSnow" }
 const STREET: Look = { Colour = rgb(86, 88, 94), Surface = "DryAsphalt" }
 const CONCRETE: Look = { Colour = rgb(140, 138, 130), Surface = "DryAsphalt" }
 
@@ -40,9 +42,9 @@ const MUD: { Look } = {
 	Each has a terrain slot of its own, also where two look the same in one
 	season: the turn paints the slots and never the terrain.
 
-	A ground keeps its material all year, and only its colour turns. Roblox can
-	crash when a slot gets another material while the ground is being drawn
-	(docs/specs/season-test.md).
+	A ground keeps its material all year, and only what is painted on it turns.
+	Roblox can crash when a slot gets another material while the ground is being
+	drawn (docs/specs/season-test.md).
 
 	The material has to be one that Roblox draws smooth. Concrete, Brick and
 	WoodPlanks stand in whole blocks of 4 studs, and Rock, Slate, Basalt,

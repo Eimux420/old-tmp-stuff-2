@@ -1,5 +1,7 @@
 --!strict
 
+const MaterialService = game:GetService("MaterialService")
+
 const GroundCatalog = require("./GroundCatalog")
 const SeasonSharedService = require("./SeasonSharedService")
 
@@ -10,9 +12,30 @@ const VOXEL = 4
 -- ground is made of lies this many studs under what a ray hits.
 const UNDER = Vector3.new(0, 3, 0)
 
--- The terrain's slots, one for each kind of ground: gives them the look of a
--- season, and reads which ground a wheel stands on.
+--[[
+	The terrain's slots, one for each kind of ground: gives them the look of a
+	season, and reads which ground a wheel stands on.
+]]
 local Module = {}
+
+-- The name of the variant that a look needs. A slot without one is drawn with
+-- the pattern of its material.
+local function getVariantName(ground: GroundCatalog.Ground, look: GroundCatalog.Look): string
+	return if look.IsPlain then `Plain{ground.Material.Name}` else ""
+end
+
+-- A variant that names no picture is drawn in one colour.
+local function addPlainVariants()
+	for _, ground in GroundCatalog.List do
+		local name = `Plain{ground.Material.Name}`
+		if not MaterialService:FindFirstChild(name) then
+			local variant = Instance.new("MaterialVariant")
+			variant.Name = name
+			variant.BaseMaterial = ground.Material
+			variant.Parent = MaterialService
+		end
+	end
+end
 
 local function lookOf(ground: GroundCatalog.Ground, season: Season): GroundCatalog.Look
 	return GroundCatalog.getLook(ground, season, SeasonSharedService:GetMud(ground.Id))
@@ -29,10 +52,12 @@ end
 	device has changed by itself.
 ]]
 function Module.restyle(season: Season)
+	addPlainVariants()
 	workspace.Terrain.Decoration = hasBlades(season)
 	for _, ground in GroundCatalog.List do
-		local colour = lookOf(ground, season).Colour
-		workspace.Terrain:SetMaterialSlot(ground.Slot, ground.Material, "", colour)
+		local look = lookOf(ground, season)
+		local variant = getVariantName(ground, look)
+		workspace.Terrain:SetMaterialSlot(ground.Slot, ground.Material, variant, look.Colour)
 	end
 end
 
@@ -42,11 +67,15 @@ function Module.isStyled(season: Season): boolean
 		return false
 	end
 	for _, ground in GroundCatalog.List do
-		local material: Enum.Material?, _, colour: Color3? =
+		local material: Enum.Material?, variant: string?, colour: Color3? =
 			workspace.Terrain:GetMaterialSlot(ground.Slot)
+		local look = lookOf(ground, season)
 		-- A slot stores its colour in whole steps of 1/255.
-		local wanted = lookOf(ground, season).Colour:ToHex()
-		if material ~= ground.Material or not colour or colour:ToHex() ~= wanted then
+		local isRight = material == ground.Material
+			and (variant or "") == getVariantName(ground, look)
+			and colour ~= nil
+			and colour:ToHex() == look.Colour:ToHex()
+		if not isRight then
 			return false
 		end
 	end

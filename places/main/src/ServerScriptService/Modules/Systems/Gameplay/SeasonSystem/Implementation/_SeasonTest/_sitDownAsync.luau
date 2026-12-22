@@ -3,13 +3,13 @@
 -- Seconds
 const MOST_WAITING = 5
 
--- Written twice because the type check can't call Sit on either of two classes.
+-- The type check can't call Sit on either of two classes at once.
 local function sit(humanoid: Humanoid, seat: Seat | VehicleSeat)
 	if seat:IsA("VehicleSeat") then
 		seat:Sit(humanoid)
-	elseif seat:IsA("Seat") then
-		seat:Sit(humanoid)
+		return
 	end
+	seat:Sit(humanoid)
 end
 
 --[[
