@@ -20,6 +20,8 @@ All on 22 December 2026.
 | Where is the bonnet's hinge? | at the windscreen, so it opens at the front |
 | Is the list below right? | yes |
 | Is the wheel's style right for all parts? | yes, like this |
+| Are the finished parts right, from the pictures? | yes, all good |
+| Upload the six models and three texture sheets to Roblox? | yes, all 9 |
 
 ## The models
 
@@ -70,3 +72,5 @@ slopes down to the front, and that makes 0.55.
 - The same scripts give the same files again, byte for byte.
 - Fresh helpers find nothing rude, no weapon and no real brand in the pictures.
 - The developer says yes to the pictures before anything goes to Roblox.
+- In Roblox each mesh has the size of its file, and each part fits its slot. The finished parts are
+  saved as `.rbxm` files in `assets/models/rbxm`.
