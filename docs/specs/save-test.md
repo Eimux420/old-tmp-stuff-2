@@ -47,8 +47,8 @@ These stop a save from being written (file 04, sections 6 and 9.5):
   quality other than 0, 1 or 2
 - a part without a place we know, or one in the yard without a position
 - an extra value that `PartValues` turns down, on a part or on a vehicle
-- a field nobody knows. Roblox refuses every write of the whole save for one value it can't store, such
-  as a Vector3 somebody put on a part
+- a value Roblox can't store, such as a Vector3 somebody put on a part. Roblox would refuse every write of
+  the whole save and not say why. Our log says where the value is
 - more than 1,000,000 characters
 
 The stored copy is made small. Numbers in the records get two decimals. Quality 1 and extra values that

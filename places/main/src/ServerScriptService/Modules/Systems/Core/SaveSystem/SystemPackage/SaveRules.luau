@@ -23,16 +23,6 @@ const ROUNDING = 100
 const NEW_QUALITY = 1
 const BEST_QUALITY = 2
 
--- The fields of each record (SaveTypes and Shared/Types). For one value it
--- can't store, Roblox refuses every write of the whole save. So a field
--- nobody knows is found here, where it gets a name.
-const SAVE_FIELDS = { schema = true, cash = true, farms = true }
-const FARMS_FIELDS = { main = true, hardcore = true }
-const FARM_FIELDS = { parts = true, vehicles = true }
-const PART_FIELDS =
-	{ u = true, t = true, at = true, b = true, c = true, q = true, x = true, p = true }
-const VEHICLE_FIELDS = { v = true, k = true, x = true }
-
 -- What a part's "at" can say.
 const PLACES = {
 	"^car:[^:]+:[^:]+$",
@@ -84,24 +74,12 @@ local function isPlace(at: unknown): boolean
 	return false
 end
 
-local function unknownField(record: any, fields: { [string]: boolean }): string?
-	for field in record do
-		if not fields[field] then
-			return `the unknown field {field}`
-		end
-	end
-	return nil
-end
-
 local function isVehicleValue(rule: PartValues.VehicleValue, value: unknown): boolean
 	return isBetween(value, rule.Min, rule.Max) and (not rule.IsWhole or isWhole(value :: number))
 end
 
 local function partProblem(part: PartRecord): string?
-	local unknown = unknownField(part, PART_FIELDS)
-	if unknown then
-		return `has {unknown}`
-	elseif Parts.Types[part.t] == nil then
+	if Parts.Types[part.t] == nil then
 		return `is of the unknown type {part.t}`
 	elseif not isPlace(part.at) then
 		return `is at "{part.at}"`
@@ -137,10 +115,7 @@ local function partProblem(part: PartRecord): string?
 end
 
 local function vehicleProblem(vehicle: VehicleRecord): string?
-	local unknown = unknownField(vehicle, VEHICLE_FIELDS)
-	if unknown then
-		return `has {unknown}`
-	elseif typeof(vehicle.k) ~= "string" then
+	if typeof(vehicle.k) ~= "string" then
 		return "is of no kind"
 	end
 	for key, value in vehicle.x do
@@ -153,10 +128,6 @@ local function vehicleProblem(vehicle: VehicleRecord): string?
 end
 
 local function farmProblem(farm: Farm): string?
-	local unknown = unknownField(farm, FARM_FIELDS)
-	if unknown then
-		return `it has {unknown}`
-	end
 	local seen: { [string]: boolean? } = {}
 	for _, part in farm.parts do
 		if typeof(part.u) ~= "string" then
@@ -198,6 +169,34 @@ local function withoutHoles<T>(list: { T }): { T }
 		table.insert(dense, item)
 	end
 	return dense
+end
+
+--[[
+	Names the first value that Roblox can't store, or gives nil. For one of
+	them it refuses every write of the whole save, and doesn't say where it is.
+	A field the rules above don't know is fine as long as it can be stored.
+]]
+local function unstorable(value: unknown, name: string): string?
+	local kind = typeof(value)
+	if kind == "boolean" or isFinite(value) then
+		return nil
+	elseif kind == "string" then
+		return if utf8.len(value :: string) then nil else `{name} is no readable text`
+	elseif kind ~= "table" then
+		return `{name} is {if kind == "number" then value else `a {kind}`}`
+	end
+	local items = value :: { [any]: unknown }
+	local keyKind = if #items > 0 then "number" else "string"
+	for key, item in items do
+		if typeof(key) ~= keyKind then
+			return `{name} is a list and a dictionary in one`
+		end
+		local problem = unstorable(item, `{name}.{key}`)
+		if problem then
+			return problem
+		end
+	end
+	return nil
 end
 
 local function shortenPart(part: PartRecord)
@@ -321,19 +320,12 @@ end
 ]]
 function Module.problem(save: Save): string?
 	local schema = save.schema
-	local unknown = unknownField(save, SAVE_FIELDS)
-	if unknown then
-		return `it has {unknown}`
-	elseif typeof(schema) ~= "number" or not isWhole(schema) or schema < 1 then
+	if typeof(schema) ~= "number" or not isWhole(schema) or schema < 1 then
 		return `its schema is {schema}`
 	elseif not isFinite(save.cash) or save.cash < 0 then
 		return `its cash is {save.cash}`
 	elseif typeof(save.farms) ~= "table" or typeof(save.farms.main) ~= "table" then
 		return "it has no main farm"
-	end
-	local unknownFarm = unknownField(save.farms, FARMS_FIELDS)
-	if unknownFarm then
-		return `its farms have {unknownFarm}`
 	end
 	for name, farm in farmsOf(save) do
 		local problem = farmProblem(farm)
@@ -364,6 +356,10 @@ function Module.pack(save: Save): (Save?, string?)
 		for _, vehicle in farm.vehicles do
 			shortenVehicle(vehicle)
 		end
+	end
+	local mistake = unstorable(packed, "save")
+	if mistake then
+		return nil, mistake
 	end
 	local characters = #HttpService:JSONEncode(packed)
 	if characters > MOST_CHARACTERS then
