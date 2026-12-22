@@ -7,7 +7,7 @@ game has one, `places/main`. pesde installs packages from `pesde.toml` into `rob
 (`ServerScriptService.Packages`), and Jest from `test_packages/pesde.toml` into
 `ServerScriptService.Tests.Packages`. The Module Loader runs every system: the two `Start` scripts
 turn on its tag discovery and start it, and the `LOAD_MODULE` tag on `Modules/Systems` marks what
-it loads. `SaveSystem` shows the layout a system follows: `SystemPackage` knows nothing of this
+it loads. `NetSystem` shows the layout a system follows: `SystemPackage` knows nothing of this
 game, and `Implementation` hands it the game's own data from a `_…Setup` module.
 
 The `roblox-dev` plugin's skills hold this project's conventions: Luau style, comments,
@@ -82,9 +82,10 @@ as they are.
 - A system keeps its things by farm: its drawer in the farm's record, and a table by farm id for
   what is in the world. Two farms on one server never share anything.
 - A system can take one farm away again. On `SaveServerService.FarmClosed` everything it put out for
-  that farm goes, and nothing of the others.
+  that farm goes, and nothing of the others. The drawer is gone by then, so a system writes into it
+  on `FarmSaving`.
 - A system shows what happens, such as "stove lit", "bought" or "door opened", with a
-  `Utilities/Signal` on its service. Others listen there, and never touch its folder.
+  `Utilities/Signal` on its service. Others listen there, and never change its files.
 - Every name in the game is our own, and never one from My Summer Car or My Winter Car (main plan,
   section 12). The content rating stays Mild: no alcohol, smoking or gambling.
 - Comments, docs and names use British spelling, as the design files and the glossary do

@@ -13,9 +13,14 @@ local stove = Models:Get("stove", function()
 end)
 ```
 
-So nobody waits for the model maker. Once the file is there, the model shows up without a change in the
-system. Two things have to be the same in the blocks and in the finished model: the pivot is the point it
-stands or is fitted on, and it faces the same way.
+So nobody waits for the model maker. Once the file is in the game, the model shows up without a change in the
+system, as long as three things hold:
+
+- The pivot is the point the thing stands on, in the blocks and in the finished model, and both face the same
+  way. **For the model maker:** the stove, the houses and everything else that stands in the world need this.
+- The system anchors the model it gets back, and not only its own blocks.
+- Car parts are different. They go by the attachment `Mount`, as `assets/models/Models done.md` says, and
+  their pivot is not that point.
 
 The names are those of the files in `assets/models/rbxm`, such as `battery_std` or `door_l`.
 
@@ -28,8 +33,9 @@ block `ReplicatedStorage`, brings them in:
 
 I left it out on purpose. With it, every Studio window that is connected gets the doors and the bonnet, and
 Studio may then store more small files in the developer's account (`assets/models/Models done.md`, "For the
-coders"). That is an upload, so it waits for the developer's yes. That page calls the folder `KettuParts`.
-The name is `Models` now, because houses, trees and the van go in there too.
+coders"). That is an upload, so it waits for the developer's yes. That page still calls the folder
+`KettuParts` in two places. It has to be `Models`, or the game goes on showing blocks. The new name is
+because houses, trees and the van go in there too.
 
 ## A map that loads around the player
 
@@ -41,20 +47,28 @@ and makes joining faster. The numbers are those of file 04, section 8.1.
 | `StreamingEnabled` | on | |
 | `StreamingMinRadius` | 128 studs | This much around the player loads first |
 | `StreamingTargetRadius` | 1,024 studs | This much is loaded when there is time. 287 metres |
-| `StreamOutBehavior` | Opportunistic | What is farther away than that goes again |
+| `StreamOutBehavior` | Opportunistic | What is farther away than that goes again. On a phone with little memory, nearer things go too, down to 128 studs |
 | `StreamingIntegrityMode` | PauseOutsideLoadedArea | A player who gets ahead of the map stands still until it is there |
 | `ModelStreamingBehavior` | Improved | An empty model isn't sent before its parts |
 
 These come with the published file. No script and no sync can switch streaming on in a window that is
-open, so it shows only in a place that was opened from the file or published.
+open. So a coder's Baseplate runs without it, unless somebody sets these values by hand in the properties of
+Workspace.
 
-The test Kettu, the test van and every loose part already come as a whole or not at all (`Atomic`), and the
-code on the player's device already hears when they come and go. So nothing in the vehicle, engine and part
-folders had to change.
+The driving Kettu, the test van and every loose part already come as a whole or not at all (`Atomic`), and
+the code on the player's device already hears when they come and go. The car of the bolt test did not. It got
+one line for that, in `PartSystem/Implementation/_BoltTest/_TestCar.luau`.
+
+Two weak spots are in the engine's folder, where others work tonight. Both are for `van-cold-start`:
+
+- `VanView` takes the choke knob, the key and the pedal as they stand for their rest places. If the van
+  goes away and comes back with the choke out, the knob may end up too far out. Nobody has tried it.
+- `EngineClientService` waits for a seat without an end when a van goes away before its seat was there. It
+  can't happen while every van is `Atomic`.
 
 ## The example system is out
 
-The template's `ExampleSystem` printed a welcome line in the Output. `CLAUDE.md` now points to `SaveSystem`
+The template's `ExampleSystem` printed a welcome line in the Output. `CLAUDE.md` now points to `NetSystem`
 for the layout of a system.
 
 ## The three rules
@@ -74,4 +88,6 @@ And it shows what happens, so others can listen without touching its folder.
 
 - Specs for the models: a finished one, a missing one, and where a block stands.
 - A place built from this branch has all the streaming settings in its file.
-- Streaming itself has not been tried. It needs a published place.
+- Streaming itself has not been tried. For that, open a place built from this branch, press Play, drive
+  the test Kettu to the far end of the ice and come back. How it runs on a phone with little memory shows
+  only in the published place.

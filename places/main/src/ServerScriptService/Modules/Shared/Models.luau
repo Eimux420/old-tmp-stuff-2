@@ -7,19 +7,21 @@ const ReplicatedStorage = game:GetService("ReplicatedStorage")
 const FOLDER = "Models"
 
 --[[
-	Hands out the finished models by name, such as "battery_std", and plain
-	blocks for one that isn't finished:
+	Hands out the finished models by name, such as "stove", and plain blocks for
+	one that isn't finished:
 
 		Models:Get("stove", function()
 			return Models.block(Vector3.new(3, 4, 3), Color3.fromRGB(60, 60, 64))
 		end)
 
-	So a system can be built before its models are, and a model shows up in the
-	game as soon as its file is in assets/models/rbxm.
+	So a system can be built before its models are. A finished one shows up by
+	itself once it is in the game (docs/specs/phase-1-shared-2.md).
 
-	A finished model's pivot is the point it stands or is fitted on, and it
-	faces the way it is used. Plain blocks have to do the same, or things move
-	when the finished model comes.
+	A thing that stands in the world has its pivot where it stands, in the
+	blocks and in the finished model, or it moves when that one comes. A car part
+	is different: its place is the attachment Mount in its PrimaryPart, and its
+	pivot is just that part's own (assets/models/Models done.md). So block is not
+	for car parts.
 ]]
 local Module = {}
 
@@ -38,7 +40,11 @@ end
 
 --[[
 	A new model with this name, which belongs to the caller. It isn't in the
-	world yet.
+	world yet, and nothing in it is anchored. Anchor what comes back and not only
+	the plain blocks, or the finished model falls over.
+
+	name is a model's and not a part type's: the part type door has the models
+	door_l and door_r.
 ]]
 function Module:Get(name: string, buildPlain: () -> Model): Model
 	local finished = find(name)
