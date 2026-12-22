@@ -17,6 +17,7 @@ local seated: BindableEvent
 local seatPartChanged: BindableEvent
 -- Stands in for a Humanoid, because nobody can sit down while no game runs
 local humanoid: {
+	Sit: boolean,
 	SeatPart: BasePart?,
 	Seated: RBXScriptSignal,
 	GetPropertyChangedSignal: (self: any, property: string) -> RBXScriptSignal,
@@ -31,8 +32,15 @@ local function watch()
 end
 
 local function change(now: BasePart?)
+	humanoid.Sit = now ~= nil
 	humanoid.SeatPart = now
 	seatPartChanged:Fire()
+	task.wait()
+end
+
+local function sit(isSeated: boolean, now: BasePart?)
+	humanoid.Sit = isSeated
+	seated:Fire(isSeated, now)
 	task.wait()
 end
 
@@ -43,6 +51,7 @@ describe("watchSeat", function()
 		seated = Instance.new("BindableEvent")
 		seatPartChanged = Instance.new("BindableEvent")
 		humanoid = {
+			Sit = false,
 			SeatPart = nil,
 			Seated = seated.Event,
 			GetPropertyChangedSignal = function()
@@ -61,14 +70,14 @@ describe("watchSeat", function()
 	it("tells the seat that comes a frame after the news that somebody sits", function()
 		watch()
 
-		seated:Fire(true, nil)
-		task.wait()
+		sit(true, nil)
 		change(seat)
 
 		expect(told).toEqual({ seat })
 	end)
 
 	it("tells the seat somebody sits in already", function()
+		humanoid.Sit = true
 		humanoid.SeatPart = seat
 
 		watch()
@@ -85,5 +94,38 @@ describe("watchSeat", function()
 		change(nil)
 
 		expect(told).toEqual({ seat, otherSeat, "none" } :: { any })
+	end)
+
+	it("tells nil once for somebody who got up while SeatPart stays", function()
+		watch()
+		change(seat)
+
+		sit(false, nil)
+		change(nil)
+
+		expect(told).toEqual({ seat, "none" } :: { any })
+	end)
+
+	it("tells the same seat again when SeatPart stayed in between", function()
+		watch()
+		change(seat)
+
+		sit(false, nil)
+		sit(true, seat)
+
+		expect(told).toEqual({ seat, "none", seat } :: { any })
+	end)
+
+	it("tells no nil on the way from one seat to the next", function()
+		watch()
+		change(seat)
+
+		-- The events come late, when the humanoid sits in the next seat already.
+		humanoid.SeatPart = otherSeat
+		seated:Fire(false, nil)
+		seated:Fire(true, otherSeat)
+		task.wait()
+
+		expect(told).toEqual({ seat, otherSeat })
 	end)
 end)
