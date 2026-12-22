@@ -418,6 +418,72 @@ describe("SaveKeeper", function()
 		end)
 	end)
 
+	describe("a player who leaves while the save opens", function()
+		it("gets nothing opened behind them", function()
+			local server = addServer()
+			openAt(server).cash = 450
+			cloud.Failures = 3
+			server.Keeper:Close(KEY)
+			-- They are back while that last write is tried again, and leave.
+			local save: Save?, refusal: string? = nil, nil
+			task.spawn(function()
+				save, refusal = server.Keeper:Open(KEY)
+			end)
+			server.Keeper:Close(KEY)
+
+			while refusal == nil and save == nil do
+				task.wait()
+			end
+
+			expect(save).toBeNil()
+			-- That last write still gets through, and nobody holds the save then.
+			while cloud.Holds[KEY] do
+				task.wait()
+			end
+			expect(openAt(addServer()).cash).toBe(450)
+			expect(server.Lost).toEqual({})
+		end)
+
+		it("leaves the save free when it comes too late", function()
+			local saved = storeFullFarm()
+			local server = cloud:AddServer()
+			local keeper: SaveKeeper.SaveKeeper
+			keeper = SaveKeeper.new({
+				Schema = SCHEMA,
+				Store = {
+					Claim = function(key: string, holder: SaveTypes.Holder)
+						local session, raw = server.Store.Claim(key, holder)
+						keeper:Close(KEY)
+						return session, raw
+					end,
+					KeepOriginal = server.Store.KeepOriginal,
+				},
+			})
+
+			expect((keeper:Open(KEY))).toBeNil()
+
+			expect(cloud.Holds[KEY]).toBeNil()
+			expect(openAt(addServer())).toEqual(saved)
+		end)
+
+		it("can be back before the server knows that they left", function()
+			local server = addServer()
+			openAt(server).cash = 450
+			local save: Save? = nil
+			task.spawn(function()
+				save = server.Keeper:Open(KEY)
+			end)
+
+			-- This is about their first visit, whose save is still open.
+			server.Keeper:Close(KEY)
+
+			while save == nil do
+				task.wait()
+			end
+			expect((save :: Save).cash).toBe(450)
+		end)
+	end)
+
 	-- ProfileStore's issue 25: without the wait, the player would get the save
 	-- from before the last write, and that write would be lost.
 	describe("the quick rejoin", function()

@@ -26,9 +26,12 @@ type Player = {
 	Raw: SaveTypes.RawSave?,
 }
 
-local function claim(server: FakeCloud.FakeServer, cash: number): Player
+local function claim(server: FakeCloud.FakeServer, cash: number, hasLeft: boolean?): Player
 	local player: Player = { Cash = cash, IsLost = false, IsOver = false }
 	player.Session, player.Raw = server.Store.Claim(KEY, {
+		IsWanted = function()
+			return not hasLeft
+		end,
 		Pack = function()
 			if player.WhenPacked then
 				player.WhenPacked()
@@ -125,6 +128,12 @@ describe("FakeCloud", function()
 		end
 
 		expect(claim(otherServer, 0).Raw).toEqual({ cash = 300 })
+	end)
+
+	it("gives nothing to a player who has left", function()
+		expect(claim(server, 300, true).Session).toBeNil()
+
+		expect(cloud.Holds[KEY]).toBeNil()
 	end)
 
 	it("tries a last write again until it is through", function()
