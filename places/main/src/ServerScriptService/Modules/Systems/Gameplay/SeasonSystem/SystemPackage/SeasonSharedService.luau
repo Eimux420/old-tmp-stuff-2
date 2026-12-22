@@ -82,7 +82,8 @@ function Module:FollowClock(getHour: () -> number)
 	getClockHour = getHour
 end
 
--- The hour that the sky shows, from 0 to 24.
+-- The hour that the sky shows, from 0 to 24. Ask on a player's device: the
+-- server draws no sky, so it knows only an hour that a test holds.
 function Module:GetHour(): number
 	local held = workspace:GetAttribute(HOUR) :: number?
 	if held then
