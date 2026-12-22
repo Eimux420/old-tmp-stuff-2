@@ -1,0 +1,52 @@
+{
+ "car": {"triangles_at_most": 3500, "sheets": {"wheel": 256, "engine": 512, "body": 512}},
+ "slots": {
+  "wheel_fl": {"model": "wheel_steel", "at": [-2.357, 1.036, -4.286], "turn": 180},
+  "wheel_fr": {"model": "wheel_steel", "at": [2.357, 1.036, -4.286], "turn": 0},
+  "wheel_rl": {"model": "wheel_steel", "at": [-2.357, 1.036, 4.286], "turn": 180},
+  "wheel_rr": {"model": "wheel_steel", "at": [2.357, 1.036, 4.286], "turn": 0},
+  "battery": {"model": "battery_std", "at": [1.75, 1.95, -5.8], "turn": 0},
+  "carb": {"model": "carb_single", "at": [0.34, 2.1, -4.0], "turn": 0},
+  "door_l": {"model": "door_l", "at": [-2.8, 2.0, -1.97], "turn": 0, "opens": {"around": [0, 1, 0], "to": -65}},
+  "door_r": {"model": "door_r", "at": [2.8, 2.0, -1.97], "turn": 0, "opens": {"around": [0, 1, 0], "to": 65}},
+  "bonnet": {"model": "bonnet_steel", "at": [0, 3.22, -2.26], "turn": 0, "opens": {"around": [1, 0, 0], "to": 55}}
+ },
+ "models": {
+  "wheel_steel": {
+   "size": [0.58, 2.07, 2.07], "zero_point": "middle",
+   "meshes": ["Rim", "Tyre"], "triangles_at_most": 450, "bolts": 4,
+   "sheet": "wheel", "room": [0, 0, 256, 256],
+   "held": {"middle": [0, -0.80, -1.80], "right": [0, 0, 1], "up": [0, 1, 0]}
+  },
+  "battery_std": {
+   "size": [0.76, 0.70, 0.64], "zero_point": "middle of the bottom",
+   "meshes": ["Battery"], "triangles_at_most": 150, "bolts": 3,
+   "sheet": "engine", "room": [0, 0, 216, 232],
+   "held": {"middle": [0, -0.80, -1.50], "right": [-1, 0, 0], "up": [0, 1, 0]}
+  },
+  "carb_single": {
+   "size": [1.15, 0.92, 1.50], "zero_point": "left side", "above_at_most": 0.80,
+   "meshes": ["Carburettor"], "triangles_at_most": 450, "bolts": 4,
+   "sheet": "engine", "room": [216, 0, 296, 312],
+   "held": {"middle": [0, -0.80, -1.70], "right": [1, 0, 0], "up": [0, 1, 0]}
+  },
+  "door_l": {
+   "size": [0.98, 3.70, 4.12], "zero_point": "front edge",
+   "meshes": ["Door", "Glass"], "triangles_at_most": 450, "bolts": 4,
+   "sheet": "body", "room": [0, 0, 512, 232],
+   "held": {"middle": [2.50, -0.70, -0.40], "right": [-1, 0, 0], "up": [0, 1, 0]}
+  },
+  "door_r": {
+   "size": [0.98, 3.70, 4.12], "zero_point": "front edge", "mirror_of": "door_l",
+   "meshes": ["Door", "Glass"], "triangles_at_most": 450, "bolts": 4,
+   "sheet": "body", "room": [0, 0, 512, 232],
+   "held": {"middle": [2.50, -0.70, -0.40], "right": [1, 0, 0], "up": [0, 1, 0]}
+  },
+  "bonnet_steel": {
+   "size": [5.00, 0.55, 4.30], "zero_point": "rear edge",
+   "meshes": ["Bonnet"], "triangles_at_most": 200, "bolts": 4,
+   "sheet": "body", "room": [0, 232, 512, 280],
+   "held": {"middle": [2.40, -0.45, -0.30], "right": [0, 0, 1], "up": [1, 0, 0]}
+  }
+ }
+}
