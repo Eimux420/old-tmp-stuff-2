@@ -5,10 +5,13 @@ stand-in Kettu made of simple parts, which you drive on asphalt, snow and ice.
 
 ## The two questions
 
-**Does the raycast car drive well on asphalt, snow and ice, by touch too?** It works on all five
-surfaces with keys, and by touch in Studio's simulator: it pulls away, steers, brakes straight and
-lands softly. Whether it feels good is for the developer to say, and they have not driven it yet.
-Two thumbs at once need a real phone, because the simulator has one.
+**Does the raycast car drive well on asphalt, snow and ice, by touch too?** As far as I can measure,
+yes. On all five surfaces it pulls away, steers and stops straight, and it lands softly after a
+jump. The keys work, and so does a finger on the pedals and arrows in Studio's phone simulator. On
+ice with studded tyres it stops from 50 km/h in 25 m, as file 01 asks. Whether it feels good is for
+the developer to say, and they have not driven it yet. With the assists off, full gas in a bend on
+snow spins the car round, as it does with a real car that drives its rear wheels. My advice on that
+is under "Which assists should be on".
 
 **Which material does each wheel's ray see?** The one it stands on: Asphalt, Glacier (packed snow),
 Snow (fresh snow), Mud (slush) or Ice, and the screen shows it for each wheel. On a custom terrain
@@ -29,9 +32,9 @@ fills it, and Ice terrain is bumpy (up to 0.55 studs, 15 cm). Ice here is a flat
   sees, the grip it gets, and a bar that shows how much of that grip it uses. A wheel that slides
   gets an orange frame. After a stop from 50 km/h or more you see how many metres it took. With the
   gears by hand, a hint says when to shift and how to back up.
-- **The Setup panel**: summer, winter or studded tyres, and every driving assist, to switch while
-  you drive. By touch the assists start switched on, and with keys or a gamepad switched off (file
-  01, section 12.7).
+- **The Setup list**: summer, winter or studded tyres, and every driving assist, to switch while you
+  drive. By touch the assists start switched on, and with keys or a gamepad switched off (file 01,
+  section 12.7). On a phone and in a small window the Setup button opens and closes the list.
 - **Two views**: from the driver's seat, and from behind the car.
 
 | | Keys | Gamepad | Touch |
@@ -97,29 +100,60 @@ of their forces. With every assist on, a stop from 50 km/h on packed snow takes 
 | Prompts of other things | Hidden while you sit in the car | E is gear up, and it would also pick something up |
 | Getting out | You stand beside the car on your own side. With something in the way there, you stand on the other side, and else on the roof | Your body would get stuck in the car, and a rolling car would trip you |
 | Upright | Works for a car that leans far over or nearly stands still | It would otherwise stop a car that drives fast |
-| A pick in the Setup panel on a phone | Closes the panel | It covers the steering |
+| A pick in the Setup list on a phone | Closes the list | It covers the steering |
+| The chat window | Closes while you drive, and opens again when you get out | It lies over the wheels' panel and takes the clicks of the Setup list |
 | Space and the jump button | The driving keys come before Roblox's own (priority 1000, file 04, section 10.1), and the driver can't jump | A jump would throw you out of the seat |
 | Ice | A flat part, and not terrain | Ice made of terrain is bumpy, and a lake is flat |
 | Look around | Drag with the right mouse button, or with a finger beside the buttons | The view turns back to the road by itself |
 
 ## Numbers
 
-Measured in Studio in Play on 22 December 2026, on the developer's PC, at 26 to 57 frames a second.
+Measured in Studio in Play on 22 December 2026, on the developer's PC, at 47 to 60 frames a second.
+The car always stopped straight. "Assists on" is every assist, as a phone starts.
 
-| From 50 km/h to a standstill | Winter tyres | Studded tyres |
-|---|---|---|
-| Ice | 51.1 m | **24.9 m** (01, section 12.1 asks for about 25 m) |
-| Packed snow | 21.4 m | 19.4 m |
-| Fresh snow | 23.6 m | not measured |
-| Slush | 19.5 m | not measured |
-| Dry asphalt | 12.9 m | not measured |
+| From 50 km/h to a standstill | Winter tyres | Winter, assists on | Studded tyres | Studded, assists on |
+|---|---|---|---|---|
+| Ice | 51.3 m | 48.4 m | **25.1 m** | **24.8 m** |
+| Packed snow | 21.5 m | 21.8 m | 19.2 m | 19.5 m |
+| Fresh snow | 24.2 m | 27.1 m | 21.5 m | 24.5 m |
+| Slush | 19.4 m | 19.6 m | 19.2 m | 19.3 m |
+| Dry asphalt | 12.7 m | 11.9 m | 13.7 m | 12.5 m |
 
-- **Hard landing**: after the jump at 60 km/h, 1.5 m above the road, the car bounces 46 mm. After a
-  3 m drop at 40 km/h it bounces 47 mm.
-- **Parked car**: with a player beside it, it moved 0.0000 studs in 2 seconds, and the server sent
-  no force changes.
-- **Cost**, one sample as a Galaxy A06 in the simulator, on the PC's own processor: 109 draw calls,
-  65,585 triangles, 0.55 ms physics. The script time of the chassis is not measured yet.
+- **Ice with studs**: file 01, section 12.1 asks for about 25 m.
+- **Fresh snow**: the brake helper makes the stop 3 m longer. It lets go of a wheel that starts to
+  lock, and in loose snow a locked wheel holds almost as well as a rolling one. Real ABS stops later
+  there too.
+- **Hard landing**: after the jump at 60 km/h, 1.4 m above the road, and after a 3 m drop at 40
+  km/h, the car bounces 42 mm.
+- **Parked car**: on the flat, with a player beside it, it moved 0.0000 studs in 2 seconds, and the
+  server sent no force changes. On the hill it settled by 9 mm in 8 seconds and then stood still.
+- **Time**: at 60 frames a second on this PC the driving code takes 0.34 ms a frame, at most 0.48
+  ms, and the screen 0.07 ms. Physics takes 0.80 ms for server and client together. File 04, section
+  13.1 allows 2 ms for scripts and 2 ms for physics on a PC. The 0.34 ms are spread over the rays,
+  the physics step, the attributes and the forces, so there is no cheap win in it.
+- **What the screen draws**: as a Galaxy A06 in the simulator 109 draw calls and 65,585 triangles.
+  The low phone may have 600 and 500,000.
+
+## Which assists should be on
+
+File 01, section 12.7 starts keys and gamepads with every assist off, and so does this test. **My
+advice: start keys with the grip helper on.** A key is full gas or none, and the Kettu drives its
+rear wheels.
+
+I let a simulated beginner weave from side to side for 30 seconds with the gas key held down, 12
+times for each box, with automatic gears. This is how often the car spun round:
+
+| | Assists off | Only the light steering assist | Only the grip helper |
+|---|---|---|---|
+| Dry asphalt, winter tyres | 3 of 12 | 12 of 12 | 0 of 12 |
+| Slush, winter tyres | 11 of 12 | 12 of 12 | 0 of 12 |
+| Packed snow, winter tyres | 12 of 12 | 12 of 12 | 0 of 12 |
+| Ice, studded tyres | 12 of 12 | 12 of 12 | 0 of 12 |
+| Fresh snow, winter tyres | 0 of 12, but only 9 m driven | 0 of 12, 9 m | 0 of 12, 46 m |
+| Ice, winter tyres | 0 of 12, but only 5 m driven | 0 of 12, 5 m | 0 of 12, 44 m |
+
+The steering assist alone does not help, because it is the gas that throws the back of the car out.
+The developer decides after driving it both ways.
 
 ## What the specs check
 
@@ -157,6 +191,21 @@ The pull request has the exact clicks, once with mouse and keyboard and once as 
 | Slowly across all the lanes | Each wheel shows the new material as it gets there |
 | The jump at about 60 km/h | The car lands and stays down |
 | Get out halfway up the hill | The car stays where it is, and you stand beside it |
+
+## The place it was tested in
+
+A new Baseplate, set like Cold Start Staging: no streaming, the lighting of a Rojo build, and the
+same jumping and camera settings. No script can set two things. `Lighting.Technology` stayed as it
+was, so the light can look a bit different in Cold Start Staging. `Workspace.SignalBehavior` can't
+be read either, but a test showed that events run deferred there too.
+
+## Not tried yet
+
+- Cold Start Staging itself.
+- Two players at once.
+- A gamepad. Its buttons are set and the screen names them, but nobody has pressed one. With only a
+  gamepad you can't reach the Setup list.
+- Looking around with the right mouse button. It needs a real mouse.
 
 ## Still needs a real phone
 
