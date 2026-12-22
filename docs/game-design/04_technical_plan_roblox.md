@@ -757,7 +757,7 @@ Every phase ends with a pass on the low phone.
 | The Character Controller Library is a beta | Not usable at launch | WalkSpeed set in one function |
 | VectorForce floating bug under Server Authority | Our chassis uses VectorForce | Test in the A copy. `ApplyImpulseAtPosition` as plan B |
 | Streaming pauses at race speed on 4G | Pauses during races | Test at 170 km/h. Larger minimum radius, stream ahead of fast cars |
-| The turn of the year on a cheap phone | A long hang or a memory crash when the whole map changes | Season test in week 2, and two ways out (file 06, section 13.5) |
+| The turn of the year on a cheap phone | A long hang or a memory crash when the whole map changes | The season test, on the PC in week 2 and on a real phone before summer is built, and two ways out (file 06, sections 13.2 and 13.5) |
 | Unknown memory limit of 2 to 3 GB phones | Crashes on the most common devices | Find the crash point. Budget at 70% |
 | Towing between players under option B | The towed car's driver loses control | Accepted by design |
 | Built-in leaderboard sort order, week-long funnel sessions | Wrong lap order, missing build funnel data | Test both. In-game boards and custom events as backup |

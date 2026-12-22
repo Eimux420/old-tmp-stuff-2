@@ -30,8 +30,8 @@ which settles the answers that clashed.
 
 You answered rows 14 to 19 on 21 December and the rest on 22 December, with yes to every one. File
 06 is the plan made from them. Some answers clashed when they were worked out in numbers. Section 17
-of file 06 lists those points, and there the chats build what section 17 says until you change it.
-Everywhere else this file wins.
+of file 06 lists those 17 points and what the plan does about each. You said yes to all 17 on 22
+December, so there section 17 wins. Everywhere else this file wins.
 
 | # | Question | Answer |
 |---|---|---|
@@ -54,7 +54,7 @@ Everywhere else this file wins.
 | 30 | How do you get around without a car? | the kick-sled gets four little wheels, 14 km/h on roads, and Mrs Aho rides hers too. The rowboat has two seats, goes as fast as walking, can't sink, and returns to its jetty when you leave it for 5 minutes |
 | 31 | Is there a goal for summer? | Halvor's winter list, which you can skip: antifreeze in your cars, winter tyres in the barn, 40 logs in the woodshed and a warm jacket. Finished before the snow, it gives the farm 100 D, and the first time also the badge "Ready for winter" |
 | 32 | When do we build summer? | Phase 1 is winter only, but all the code already asks which season it is. Phase 2 brings how summer looks, weather, mud, tyres, swimming, the rowboat and the summer jobs. Phase 3 brings the gravel track and the Gravel Cup, then dirt and washing last. Both phases get longer, by how much we know after the season test. If time gets short, dirt and washing move to an update first, then the heatwave and the winter list |
-| 33 | What counts as a pass for the season test (row 11)? | the eight lines in file 06, section 13.2, all true after 6 turns in a row. It runs in two parts: 8 players in Studio on your PC, then your phone in the online test place with 7 robot players |
+| 33 | What counts as a pass for the season test (row 11)? | the eight lines in file 06, section 13.2, all true after 6 turns in a row. It runs in two parts: 8 players in Studio on your PC, then your phone in the online test place with 7 robot players. You had no cheap phone yet on 22 December, so the first six lines are judged on the PC and the last two wait for a phone |
 | 34 | What if the cheap phone can't do it? | first a loading screen of up to 10 seconds instead of the 3-second fade. If that still fails, each server keeps one season and never turns. The chat asks you before it uses the second one |
 | 35 | And the nine small things? | Eino moves his huts to the beach by the harbour. The grandstand moves to the gravel track overnight, with the tape and the helmet hidden in it. Tuisku's snow blade and the snow blower become mowers. Fish prices stay the same, zander replace burbot at night, and Big Mauno bites at dawn in a heatwave. Eino's lost auger and Nyberg's lost thermos are winter only. A car driven into the lake comes home the next morning for 350 D. You can chop up the fallen tree yourself or wait for Pekka. Greta's races run until 19:30. Food never spoils in any season |
 

@@ -113,7 +113,8 @@ A Blender MCP, a plugin that lets Claude move things in an open Blender window, 
 | 3 | `save-test` | Coder C, after the cold start | Does a farm with 55 part records save and load back exactly, with schema versions and test saves? |
 | 4, week 2 | `authority-test` | Coder A | Server Authority or driver-owned cars, with the pass table in file 04, section 4.4 |
 | 4, week 2 | Phone memory test | You, with the Main Tester | Where the cheap phone runs out of memory, so the budget can be set at 70% of that |
-| 5, week 2 | `season-test` | One coder | Can a server with 8 players turn from winter to summer and back, on the cheap phone? The pass table, the test map and the steps are in file 06, section 13 |
+| 4, week 2 | `season-test` | One coder | Can a server with 8 players turn from winter to summer and back? The PC list, the test map and the steps are in file 06, section 13 |
+| 5, once there is a cheap phone | The season test on the phone | You, with the coder | Does the phone keep its picture and its memory through 6 turns? It runs after the phone memory test and before any summer work (the phone list in file 06, section 13.2) |
 
 The pieces in order 2 run at the same time. Phase 0 ends when you tag `phase-0`. Phase 1 gets the same kind of table, made from the roadmap in the main plan.
 

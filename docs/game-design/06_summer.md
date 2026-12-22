@@ -2,7 +2,7 @@
 
 File 06 of the design plan. Version 1, 22 December 2026. On every server the year turns: a week of winter, a week of summer, and round again. Files 00 to 05 describe the game in winter. This file says what is different in summer and how the change happens. **Where this file says nothing about a rule, the winter rule holds all year.**
 
-The developer's answers behind it are rows 14 to 35 of `Questions to decide.md`, and they are settled. The other numbers here are starting values for playtests. Section 16 lists the ones to tune, and section 17 says where two answers clashed and what this file does about it.
+The developer's answers behind it are rows 14 to 35 of `Questions to decide.md`, and they are settled. The other numbers here are starting values for playtests. Section 16 lists the ones to tune, and section 17 says where two answers clashed and what this file does about it. The developer said yes to those choices too.
 
 Words used here: the turn is the moment the season changes. Clock times are in-game times. Minutes and seconds are real time unless the text says in-game. An in-game hour lasts 75 s from 06:00 to 22:00 and 37.5 s from 22:00 to 06:00 (file 02, section 2.1). D is dalers. A storm is a blizzard in winter and a thunderstorm in summer.
 
@@ -765,7 +765,7 @@ A vehicle's engine temperature is worked out from the air of the server it loads
 
 ## 13. The season test
 
-This is `season-test` in file 05, section 8. It runs in week 2 of Phase 0, after the chassis test and the phone memory test, which sets the memory budget.
+This is `season-test` in file 05, section 8. It has two lists of pass lines (13.2), because the developer had no cheap phone yet on 22 December 2026. The PC list runs in week 2 of Phase 0, after the chassis test. The phone list waits for a real phone, and for the phone memory test, which sets the memory budget.
 
 ### 13.1 The question
 
@@ -773,48 +773,64 @@ Can a server with 8 players turn the year, on the cheap phone, without anyone lo
 
 ### 13.2 What counts as a pass
 
-The test map has a button that turns the year. The test passes when all eight lines are true after 6 turns in a row.
+The test map has a button that turns the year. A list passes when all its lines are true after 6 turns in a row.
+
+**The PC list: 8 players in a Studio test server.** It can be judged as soon as the test is built.
 
 | # | Passes when | How it is measured |
 |---|---|---|
-| 1 | All 8 players see the new season when the fade ends | Each device reports when its ground, ice, trees and sky have changed. Nobody on the server may be missing, at any turn. Only the player who arrives with the third fade does not count here: line 5 checks that one |
-| 2 | On the cheap phone the picture never hangs for more than 1 second, and it is back at 30 fps within 10 seconds | The longest time between two frames from the start of the fade until 10 s after it, and the moment the average of the last 3 seconds is 30 fps again. Before the first turn, while its player still stands on land, the phone has to hold 30 fps too. If it does not, the test map is too heavy and gets lighter first |
-| 3 | After turn 6 the phone uses at most 5% more memory than after turn 2 | `Stats:GetTotalMemoryUsageMb()`, 20 s after both turns, before the next season starts to load, standing in the same place. Both turns end in winter |
-| 4 | Everyone who was on the lake is safe on the shore: no knock-out, no bill and no lost car | Before each turn some robot players, moved by the test itself, stand on the ice, sit in a car on it, swim or row. Before each turn to summer the test also puts the phone's player on the ice, at least 1,100 studs from the shore. From the end of the fade until 10 s later the panel checks that nobody swims, no car is under water, everyone from the lake stands on the shore and their cars stand at the farm. On every device the picture is back at most 5 s after the fade should have ended |
-| 5 | Someone who joins during or after the change sees the right season | One player leaves before the third turn, and that fade starts the moment a new player arrives. After the fourth turn one leaves and another joins |
-| 6 | The wheels feel the right ground: asphalt, gravel and mud in summer, snow and ice in winter | After every turn a car drives over each ground, the lane once dry and once muddy. The panel compares the surface each wheel gets its grip from with the tables in 4.1 and 6.2 |
-| 7 | No snow is left in summer, and there are no red errors | A count of things from the other season that are still on the map, and of errors on the server and every device. Both are 0 |
-| 8 | You look at both and say "that is summer" and "that is winter" | You, on foot and in the car |
+| 1 | All 8 players see the new season when the fade ends | Each device reports when its ground, ice, trees and sky have changed. Nobody on the server may be missing, at any turn. Only the player who arrives with the third fade does not count here: line 3 checks that one |
+| 2 | Everyone who was on the lake is safe on the shore: no knock-out, no bill and no lost car | Before each turn the test puts some players on the lake: on the ice and in a car in winter, in the water and in the rowboat in summer. Before each turn to summer one of them stands on the ice at least 1,100 studs from the shore. From the end of the fade until 10 s later the panel checks that nobody swims, no car is under water, everyone from the lake stands on the shore and their cars stand at the farm. On every device the picture is back at most 5 s after the fade should have ended |
+| 3 | Someone who joins during or after the change sees the right season | One player leaves before the third turn, and that fade starts the moment a new player arrives. After the fourth turn one leaves and another joins |
+| 4 | The wheels feel the right ground: asphalt, gravel and mud in summer, snow and ice in winter | After every turn a car drives over each ground, the lane once dry and once muddy. The panel compares the surface each wheel gets its grip from with the tables in 4.1 and 6.2 |
+| 5 | No snow is left in summer, and there are no red errors | A count of things from the other season that are still on the map, and of errors on the server and every device. Both are 0 |
+| 6 | You look at both and say "that is summer" and "that is winter" | You, on foot and in the car |
+
+**The phone list: a real Android phone with 2 to 4 GB of memory, in the online test place.** File 04, section 1.2, names two such phones. Studio's phone simulator cannot stand in for one, because it is not accurate for memory (file 04, section 13.2).
+
+| # | Passes when | How it is measured |
+|---|---|---|
+| 7 | The picture never hangs for more than 1 second, and it is back at 30 fps within 10 seconds | The longest time between two frames from the start of the fade until 10 s after it, and the moment the average of the last 3 seconds is 30 fps again. Before the first turn, while its player still stands on land, the phone has to hold 30 fps too. If it does not, the test map is too heavy and gets lighter first |
+| 8 | After turn 6 the phone uses at most 5% more memory than after turn 2 | `Stats:GetTotalMemoryUsageMb()`, 20 s after both turns, before the next season starts to load, standing in the same place. Both turns end in winter |
+| 1, 2, 5 and 6 | The same as on the PC, once more on the phone | As above. The player who stands far out on the ice is the phone's own |
+
+- The PC list belongs to Phase 0. Phase 1 builds winter only, so it does not wait for the phone.
+- No summer work of Phase 2 begins before the phone list has passed. If there is still no phone by then, the chat asks the developer what to do.
+- Until the phone is there, the coder runs the whole test once on the PC with a single player and reads lines 7 and 8 there. Red on the PC is a bug to fix now, because a cheap phone will not do better. Green on the PC says nothing about the phone.
 
 ### 13.3 The test map
 
 - 2,400 x 2,400 studs with the real streaming settings (file 04, section 8.1), so a whole streaming circle of 1,024 studs fits round the middle.
 - A piece of lake of 1,200 x 2,400 studs: terrain water with 1,800 LakeIce parts of 40 x 40 studs over it, a ramp, a jetty and a rowboat.
 - 1,500 studs of loop road, 600 of farm lane and 300 of Bog Track, each with its own terrain slot. Some of the lane can be set to every mud level.
-- One farm yard with its buildings, 12 houses with snow caps of their own, forests in both copies as far models, snowbanks, and a grandstand that moves. The real models do not exist yet, so the coder builds simple stand-ins and saves them in the test place, because Roblox makes no far models of things that a script builds during the game. Their shapes may be plain. The ground textures are as many and as big as in the real game, for both seasons, because lines 2 and 3 measure them.
+- One farm yard with its buildings, 12 houses with snow caps of their own, forests in both copies as far models, snowbanks, and a grandstand that moves. The real models do not exist yet, so the coder builds simple stand-ins and saves them in the test place, because Roblox makes no far models of things that a script builds during the game. Their shapes may be plain. The ground textures are as many and as big as in the real game, for both seasons, because lines 7 and 8 measure them.
 - Two cars from `chassis-test`, and both seasons' light and weather.
 - The coder sets up streaming and Team Create, which far models need, and checks that the far models show before you test.
 - For part 2, filled with simple models until the cheap phone has about 48,000 instances streamed in, 80% of its budget (file 04, section 13.1), with textures of 512 and 256. An empty map would pass and prove nothing.
-- No jobs, money, needs or saving. On the lake only a fall into the water knocks people out, and only a sunk car costs money, so the panel looks for those two (line 4).
+- No jobs, money, needs or saving. On the lake only a fall into the water knocks people out, and only a sunk car costs money, so the panel looks for those two (line 2).
 
 ### 13.4 How to run it
 
-You can do both parts alone. One run takes about 15 minutes: 6 turns, two and a half minutes apart, because every device loads the next season's textures in the two minutes before a turn (12.2).
+You can do both parts alone, and part 1 needs only your PC. One run takes about 15 minutes: 6 turns, two and a half minutes apart, because every device loads the next season's textures in the two minutes before a turn (12.2).
 
-Part 1, on your PC, with 8 players in Studio (lines 1, 4, 5, 6 and 7):
+Part 1, on your PC (the PC list):
 
 1. Close other programs and every Studio window you do not need. The test opens nine more, one for each player and one for the server, and they need a lot of memory.
 2. Open the test place in Studio and connect Rojo, as the pull request says.
 3. In the bar at the top of Studio, open the list of test modes and choose "Server & Clients". Set 8 clients and press Play (or F7).
 4. Press "Start season test" in the server window. All the players walk, swim and drive by themselves.
-5. Read the panel at the end. Each line is green or red.
-6. Press "End Session" in any of the windows. That closes them all. If the PC gets very slow or a window closes by itself, stop and tell the chat.
+5. Read the panel at the end. Lines 1 to 5 are green or red.
+6. Press "End Session" in any of the windows. That closes them all.
+7. Press F5 to play alone. Press "Turn the year", walk and drive in both seasons, and decide line 6.
 
-Part 2, on the cheap phone, in the online test place (lines 1, 2, 3, 4, 7 and 8):
+Nine windows may be too many for your PC. It has 31 GB of memory, and one Studio window took 4 to 5 GB of it on 22 December 2026. If it gets very slow or a window closes by itself, stop and set 4 clients in step 3. The test then puts 4 robot players in the empty places, so the server still turns the year for 8, and line 1 counts the 4 real ones. The coder tries this first and tells you which number to set.
 
-1. The chat puts the test place online after your yes and sends you the link. Open it on the phone. 7 robot players are already there. They walk and drive.
-2. Press "Start season test" and put the phone down. The test moves your player by itself. Do not touch the phone until the panel shows the result.
-3. Then press "Turn the year" yourself. Walk and drive in both seasons, and decide line 8.
+Part 2, on the cheap phone, in the online test place (the phone list):
+
+1. The phone memory test comes first (file 05, section 8). The coder then fills the test map as 13.3 says.
+2. The chat puts the test place online after your yes and sends you the link. Open it on the phone. 7 robot players are already there. They walk and drive.
+3. Press "Start season test" and put the phone down. The test moves your player by itself. Do not touch the phone until the panel shows the result.
+4. Then press "Turn the year" yourself. Walk and drive in both seasons, and decide line 6 for the phone.
 
 A full server with 8 real people comes later: from Phase 2 on, the Team Test at the end of each phase (file 04, section 15) includes one turn.
 
@@ -822,30 +838,30 @@ A full server with 8 real people comes later: from Phase 2 on, the Team Test at 
 
 | What fails | What we do |
 |---|---|
-| Lines 1, 4, 5, 6 or 7 | It is a bug: fix it and run the test again. If Roblox itself cannot do it, take the other way that 13.6 names |
-| Line 2: the picture hangs or stays slow | First the usual work on speed: spread the change over more frames and load textures earlier. If the phone still cannot do it, a loading screen of up to 10 seconds takes the place of the 3-second fade, and line 2 counts from the moment it goes away |
-| Line 3: memory grows | Find what stays behind after a turn |
-| Line 2 or 3 still fails with the loading screen | Each server keeps one season and never turns. **The chat asks the developer before it does this.** New public servers would then start half in winter and half in summer, or nobody would ever see summer, and that is part of the question |
-| Line 8 | Change the look together with the developer |
+| Lines 1 to 5 | It is a bug: fix it and run the test again. If Roblox itself cannot do it, take the other way that 13.6 names |
+| Line 6 | Change the look together with the developer |
+| Line 7: the picture hangs or stays slow | First the usual work on speed: spread the change over more frames and load textures earlier. If the phone still cannot do it, a loading screen of up to 10 seconds takes the place of the 3-second fade, and line 7 counts from the moment it goes away |
+| Line 8: memory grows | Find what stays behind after a turn |
+| Line 7 or 8 still fails with the loading screen | Each server keeps one season and never turns. **The chat asks the developer before it does this.** New public servers would then start half in winter and half in summer, or nobody would ever see summer, and that is part of the question |
 
 ### 13.6 What the coder also finds out
 
 - Does `SetMaterialSlot` called on one client change only that client, and does a player who joins later need it again? If a client cannot do it, the server restyles the slots for everybody.
 - What does `RaycastResult.Material` return on a custom slot, before and after it is restyled? If it cannot tell two slots apart, `Terrain:ReadVoxelChannels` gives the slot's number at any spot.
-- Does Studio let a new player join after one has left? Its docs allow up to 8 simulated players in one test. If it does not, the test starts with 6, and the other two join during and after the first turn.
+- Does Studio let a new player join after one has left? Its docs allow up to 8 simulated players in one test. If it does not, the test starts with two players fewer, and those two join during and after the first turn.
 - Do grass blades show on a custom slot that is made from Grass?
 - Can `Lighting.ClockTime` and `GeographicLatitude` keep the sun low over the trees from 23:00 to 03:00, without moonlight or stars? If they cannot, the sun stands still at its 23:00 place and moves to the morning side at 03:00, hidden by the mist.
 - Do SLIM models keep their light version after `PivotTo` moves them away and back? And when they leave the world?
 - How long does the server need to take out and put back 1,800 LakeIce parts? The real lake has about 8,500.
-- How much memory do both seasons' textures need for the two minutes before the turn? The highest number has to stay under the budget in file 04, section 1.2.
+- How much memory do both seasons' textures need on the phone for the two minutes before the turn? The highest number has to stay under the budget in file 04, section 1.2.
 
 ## 14. Build order
 
 | Phase | Summer work |
 |---|---|
-| 0 | The season test (section 13) |
+| 0 | The season test: its PC list in week 2, its phone list as soon as there is a phone (13.2) |
 | 1 | Winter only. Every system asks the one season answer (12.1). Every kind of ground gets its own terrain slot (12.3). Buildings are made without snow, and their snow caps are models of their own (12.4). Analytics record the season |
-| 2 | 1. The calendar, the turn and the private server record. 2. How summer looks: ground, trees, light. 3. Weather, the thunderstorm and the heatwave. 4. The body, new clothes and food. 5. The car: tyres, grip, mud, starting, engine heat and the Road Check. 6. Swimming, jetties, the rowboat and cars in the lake. 7. Grass cutting with the mowers, lake fishing, Mrs Aho's garden and the kick-sled's wheels. 8. Prices, fines, the winter list and matchmaking |
+| 2 | Begins when the phone list of the season test has passed. 1. The calendar, the turn and the private server record. 2. How summer looks: ground, trees, light. 3. Weather, the thunderstorm and the heatwave. 4. The body, new clothes and food. 5. The car: tyres, grip, mud, starting, engine heat and the Road Check. 6. Swimming, jetties, the rowboat and cars in the lake. 7. Grass cutting with the mowers, lake fishing, Mrs Aho's garden and the kick-sled's wheels. 8. Prices, fines, the winter list and matchmaking |
 | 3 | The gravel track and the Gravel Cup. Then dirt and washing, last |
 
 - Ice fishing moves from Phase 3 to Phase 2, so ice and lake fishing are built once, as one job.
@@ -899,7 +915,7 @@ The developer said yes to the numbers marked (decided), so only the developer ch
 
 ## 17. Where answers clashed
 
-Some of the 22 answers did not fit together, or did not fit a winter rule, when they were worked out in numbers. This is what the plan does, and what the chats build until the developer changes it.
+Some of the 22 answers did not fit together, or did not fit a winter rule, when they were worked out in numbers. This is what the plan does about each of the 17 points. The developer said yes to all of them on 22 December 2026, so they are settled like the answers themselves.
 
 | What clashed | What this file does |
 |---|---|
