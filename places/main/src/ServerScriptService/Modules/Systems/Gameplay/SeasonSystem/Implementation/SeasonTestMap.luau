@@ -26,6 +26,8 @@ export type Plan = {
 }
 
 const VOXEL = 4
+-- The ground lies this far under the top of the ramp's slabs.
+const RAMP_BED = 0.7
 -- Roblox's own slots, for the bottom of the lake
 const SAND_SLOT = 6
 const MUD_SLOT = 12
@@ -77,6 +79,12 @@ Module.Paths = {
 			Vector2.new(228, -500),
 			Vector2.new(330, -505),
 		},
+	},
+	-- From the yard to the top of the ramp
+	RampDrive = {
+		Ground = "Lane",
+		Width = 18,
+		Points = { Vector2.new(42, 21), Vector2.new(74, 21) },
 	},
 	YardDrive = {
 		Ground = "Lane",
@@ -138,8 +146,15 @@ Module.MuddyFrom = 0.3
 Module.MuddyTo = 0.55
 
 Module.Yard = { From = Vector2.new(66, -56), To = Vector2.new(196, 66) }
-Module.Jetty = { From = Vector2.new(-62, -36), To = Vector2.new(6, -28), Top = 3 }
-Module.Ramp = { From = Vector2.new(-52, 12), To = Vector2.new(40, 30) }
+Module.Jetty = { From = Vector2.new(-62, -36), To = Vector2.new(18, -28), Top = 3 }
+-- Down from the yard onto the ice, and on under the water
+Module.Ramp = {
+	From = Vector2.new(-52, 12),
+	To = Vector2.new(40, 30),
+	-- Where it comes out at the top of the ice
+	Edge = -8,
+	Foot = -5,
+}
 const BOG = { Middle = Vector2.new(545, -640), Radius = Vector2.new(185, 118) }
 const FORESTS = {
 	{ Middle = Vector2.new(570, -330), Radius = Vector2.new(170, 120) },
@@ -171,6 +186,17 @@ function Module.getShore(south: number): number
 	return -16 + 14 * math.clamp(2 * math.noise(south / 150, 3.7), -1, 0.7)
 end
 
+-- The top of the ramp at a place along it.
+function Module.getRampHeight(east: number): number
+	local ramp = Module.Ramp
+	if east < ramp.Edge then
+		local part = (east - ramp.From.X) / (ramp.Edge - ramp.From.X)
+		return ramp.Foot + (Module.Ice - ramp.Foot) * part
+	end
+	local part = (east - ramp.Edge) / (ramp.To.X - ramp.Edge)
+	return Module.Ice + (Module.Land - Module.Ice) * part
+end
+
 local function getHeight(east: number, south: number): number
 	local inland = east - Module.getShore(south)
 	local height: number
@@ -184,6 +210,15 @@ local function getHeight(east: number, south: number): number
 		if rise > 0 then
 			height += rise * (22 + 34 * (0.5 + math.noise(east / 190, south / 190, 7.3)))
 		end
+	end
+	local ramp = Module.Ramp
+	if
+		east > ramp.From.X - 4
+		and east < ramp.To.X
+		and south > ramp.From.Y - 4
+		and south < ramp.To.Y + 4
+	then
+		height = math.min(height, Module.getRampHeight(east) - RAMP_BED)
 	end
 	-- The ridge starts under the outermost ice, so no gap is left beside it.
 	local outside = math.max(math.abs(east), math.abs(south)) - (Module.Half - 24)
@@ -377,6 +412,7 @@ function Module.plan(): Plan
 			"DerelictLane",
 			"BogTrack",
 			"TrackDrive",
+			"RampDrive",
 			"GravelTrack",
 			"FarmLane",
 			"YardDrive",

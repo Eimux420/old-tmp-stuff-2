@@ -12,6 +12,7 @@ const SeasonWeather = require("./SeasonWeather")
 const getDarkness = require("./getDarkness")
 
 type Season = SeasonSharedService.Season
+type Weather = SeasonSharedService.Weather
 
 -- What this device had when its picture came back after a turn.
 export type Shown = {
@@ -80,7 +81,7 @@ end
 
 -- What each check says right now.
 function Module:RunChecks(): { [string]: boolean }
-	local season = SeasonSharedService:GetSeason()
+	local season: Season = SeasonSharedService:GetSeason()
 	local answers: { [string]: boolean } = { Ground = SeasonGround.isStyled(season) }
 	for name, check in checks do
 		answers[name] = check(season)
@@ -204,7 +205,8 @@ local function step(dt: number)
 		return
 	end
 	stepFade()
-	local season, weather = SeasonSharedService:GetSeason(), SeasonSharedService:GetWeather()
+	local season: Season = SeasonSharedService:GetSeason()
+	local weather: Weather = SeasonSharedService:GetWeather()
 	SeasonSky.step(season, SeasonSharedService:GetHour(), weather, dt)
 	SeasonWeather.step(season, weather, dt)
 end
