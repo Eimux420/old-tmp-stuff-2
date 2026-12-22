@@ -141,15 +141,29 @@ local function panel(props: Props, isOpen: () -> boolean): Frame
 	})
 end
 
+-- Whether a panel is open, and a function that switches it. It is open while
+-- the screen has room for it, until the player decides.
+local function newOpener(): (() -> boolean, () -> ())
+	local choice = source(nil :: boolean?)
+	local function isOpen(): boolean
+		local chosen = choice()
+		return if chosen == nil then ScreenFacts.isRoomy() else chosen
+	end
+	return isOpen, function()
+		choice(not isOpen())
+	end
+end
+
 --[[
 	The season test's screen: its buttons at the top left, and the pass list at
-	the top right once the whole test has started. On a small screen the buttons
-	hide behind one button.
+	the top right once the whole test has started. On a small screen each hides
+	behind one button.
 ]]
 local function mountAsync(props: Props)
 	local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
 	mount(function()
-		local isOpen = source(ScreenFacts.isRoomy())
+		local isOpen, switchButtons = newOpener()
+		local isListOpen, switchList = newOpener()
 		return create("ScreenGui")({
 			Name = "SeasonTestScreen",
 			ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets,
@@ -182,15 +196,17 @@ local function mountAsync(props: Props)
 					-- In first person the mouse is locked, and a visible Modal
 					-- button frees it.
 					Modal = true,
-					Activated = function()
-						isOpen(not isOpen())
-					end,
+					Activated = switchButtons,
 
 					create("UICorner")({ CornerRadius = Theme.Corner }),
 				}),
 				panel(props, isOpen),
 			}),
-			resultsPanel({ Results = props.Results, IsOpenAtFirst = ScreenFacts.isRoomy() }),
+			resultsPanel({
+				Results = props.Results,
+				IsOpen = isListOpen,
+				OnHeadline = switchList,
+			}),
 		})
 	end, playerGui)
 end

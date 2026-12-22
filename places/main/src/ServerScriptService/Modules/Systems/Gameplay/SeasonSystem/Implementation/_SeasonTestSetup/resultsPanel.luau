@@ -1,15 +1,19 @@
 --!strict
 
+const ScreenFacts = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/VehicleSystem/SystemPackage/ScreenFacts"
+)
 const SeasonTest = require("../SeasonTest")
 const Theme = require("./Theme")
 const Vide = require("@game/ReplicatedStorage/Packages/vide")
 
 const create = Vide.create
 const indexes = Vide.indexes
-const source = Vide.source
 
 const WIDTH = 330
 const DOT = 14
+-- Under the "View" button of the bolt test
+const TOP = 66
 -- Green and orange have a different brightness too, for people who can't tell
 -- green from red.
 const COLOURS: { [string]: Color3 } = {
@@ -21,10 +25,17 @@ const COLOURS: { [string]: Color3 } = {
 
 type Row = SeasonTest.Line
 
+-- On a phone held sideways, everything a little smaller, so all lines fit.
+local function sized(roomy: number, small: number): () -> number
+	return function()
+		return if ScreenFacts.isRoomy() then roomy else small
+	end
+end
+
 local function label(props: {
 	LayoutOrder: number,
 	Text: string | () -> string,
-	Size: number,
+	Size: () -> number,
 	IsBold: boolean?,
 	Colour: Color3?,
 }): TextLabel
@@ -70,7 +81,7 @@ local function line(row: () -> Row, index: number): Frame
 			create("UIListLayout")({ SortOrder = Enum.SortOrder.LayoutOrder }),
 			label({
 				LayoutOrder = 1,
-				Size = 17,
+				Size = sized(17, 15),
 				IsBold = true,
 				Text = function()
 					return `{index}. {row().Title}`
@@ -78,7 +89,7 @@ local function line(row: () -> Row, index: number): Frame
 			}),
 			label({
 				LayoutOrder = 2,
-				Size = 14,
+				Size = sized(14, 12),
 				Colour = Theme.QuietText,
 				Text = function()
 					return row().Text
@@ -89,15 +100,18 @@ local function line(row: () -> Row, index: number): Frame
 end
 
 --[[
-	The pass list of the season test, at the top right. On a small screen it
-	starts closed, behind its headline.
+	The pass list of the season test, at the top right. On a small screen only
+	its headline shows, until somebody presses that.
 ]]
 local function resultsPanel(props: {
 	Results: () -> SeasonTest.Results?,
-	IsOpenAtFirst: boolean,
+	IsOpen: () -> boolean,
+	OnHeadline: () -> (),
 }): Frame
-	local isOpen = source(props.IsOpenAtFirst)
-
+	local spacing = sized(8, 4)
+	local function gap(): UDim
+		return UDim.new(0, spacing())
+	end
 	local function lines(): { Row }
 		local results = props.Results()
 		return if results then results.Lines else {}
@@ -110,7 +124,7 @@ local function resultsPanel(props: {
 	return create("Frame")({
 		Name = "Results",
 		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -16, 0, 96),
+		Position = UDim2.new(1, -16, 0, TOP),
 		Size = UDim2.fromOffset(WIDTH, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
 		BackgroundColor3 = Theme.Plate,
@@ -126,10 +140,7 @@ local function resultsPanel(props: {
 			PaddingLeft = UDim.new(0, 12),
 			PaddingRight = UDim.new(0, 12),
 		}),
-		create("UIListLayout")({
-			Padding = UDim.new(0, 8),
-			SortOrder = Enum.SortOrder.LayoutOrder,
-		}),
+		create("UIListLayout")({ Padding = gap, SortOrder = Enum.SortOrder.LayoutOrder }),
 		create("TextButton")({
 			Name = "Headline",
 			LayoutOrder = 1,
@@ -149,9 +160,7 @@ local function resultsPanel(props: {
 			TextColor3 = Theme.Text,
 			TextSize = 18,
 			TextXAlignment = Enum.TextXAlignment.Left,
-			Activated = function()
-				isOpen(not isOpen())
-			end,
+			Activated = props.OnHeadline,
 		}),
 		create("Frame")({
 			Name = "Lines",
@@ -159,14 +168,16 @@ local function resultsPanel(props: {
 			Size = UDim2.fromScale(1, 0),
 			AutomaticSize = Enum.AutomaticSize.Y,
 			BackgroundTransparency = 1,
-			Visible = isOpen,
+			Visible = props.IsOpen,
 
-			create("UIListLayout")({
-				Padding = UDim.new(0, 8),
-				SortOrder = Enum.SortOrder.LayoutOrder,
-			}),
+			create("UIListLayout")({ Padding = gap, SortOrder = Enum.SortOrder.LayoutOrder }),
 			indexes(lines, line),
-			label({ LayoutOrder = 20, Size = 14, Colour = Theme.QuietText, Text = extras }),
+			label({
+				LayoutOrder = 20,
+				Size = sized(14, 12),
+				Colour = Theme.QuietText,
+				Text = extras,
+			}),
 		}),
 	})
 end
