@@ -60,6 +60,84 @@ describe("CarGuard", function()
 		expect(go(TOP_STUDS * CHECK)).toBe(true)
 	end)
 
+	it("lets a car go on after the server itself stood still", function()
+		local seconds = 0.85
+		local isFine = guard:Check(
+			CFrame.new(TOP_STUDS * seconds, 0, 0),
+			Vector3.new(TOP_STUDS, 0, 0),
+			Vector3.zero,
+			seconds
+		)
+
+		expect(isFine).toBe(true)
+	end)
+
+	it("lets a car catch up after its connection was gone for 3 seconds", function()
+		go(TOP_STUDS * CHECK)
+		for _ = 1, 30 do
+			go(0, 0)
+		end
+
+		local answers = {}
+		for _ = 1, 3 do
+			table.insert(answers, go(TOP_STUDS * 11 * CHECK, 0))
+		end
+
+		expect(answers).toEqual({ true, true, true })
+	end)
+
+	it("lets nobody save up a jump by standing still", function()
+		for _ = 1, 100 do
+			go(0, 0)
+		end
+
+		expect(go(200, 0)).toBe(false)
+	end)
+
+	it("lets nobody save up more than 3 seconds by cutting the connection", function()
+		go(TOP_STUDS * CHECK)
+		for _ = 1, 100 do
+			go(0, 0)
+		end
+
+		expect(go(700, 0)).toBe(false)
+	end)
+
+	it("forgets a lost connection once the car has gone on for a while", function()
+		go(TOP_STUDS * CHECK)
+		for _ = 1, 30 do
+			go(0, 0)
+		end
+		for _ = 1, 40 do
+			go(TOP_STUDS * CHECK)
+		end
+
+		expect(go(200, TOP_STUDS)).toBe(false)
+	end)
+
+	it("lets a car fall as far as it likes", function()
+		local isFine = true
+		local height, speed = 0, 0
+		for _ = 1, 30 do
+			speed += workspace.Gravity * CHECK
+			height -= speed * CHECK
+			isFine = guard:Check(
+				CFrame.new(0, height, 0),
+				Vector3.new(0, -speed, 0),
+				Vector3.zero,
+				CHECK
+			) and isFine
+		end
+
+		expect(isFine).toBe(true)
+	end)
+
+	it("stops a car that flies up", function()
+		expect(guard:Check(CFrame.new(0, 90, 0), Vector3.new(0, 900, 0), Vector3.zero, CHECK)).toBe(
+			false
+		)
+	end)
+
 	-- 200 studs at 1,000 studs a second, but with a harmless speed on show
 	it("stops a car that jumps, and knows where it was before", function()
 		go(5)
@@ -81,6 +159,10 @@ describe("CarGuard", function()
 		expect({ go(1, 10, 15), go(1, 10, 15) }).toEqual({ true, true })
 		expect(go(1, 10, 15)).toBe(false)
 		expect(guard.GoodFrame.Position.X).toBe(5)
+	end)
+
+	it("stops a car at once that spins as no crash can make it", function()
+		expect(go(1, 10, 31)).toBe(false)
 	end)
 
 	it("lets a car swing round in a slide now and then", function()

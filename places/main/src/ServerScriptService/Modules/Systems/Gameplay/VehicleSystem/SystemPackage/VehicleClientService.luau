@@ -57,7 +57,6 @@ const NO_READINGS: VehicleTypes.Readings = {
 
 const SCREEN_HZ = 15
 const KMH_PER_STUD = Units.MetresPerStud * 3.6
-const UPRIGHT_PAUSE = 2
 -- The server needs a moment to take the car over from its driver.
 const HAND_OVER_SECONDS = 1
 
@@ -278,7 +277,7 @@ end
 
 local function onPutUpright()
 	local current = drive
-	if not current or os.clock() - current.UprightAt < UPRIGHT_PAUSE then
+	if not current or os.clock() - current.UprightAt < Upright.PauseSeconds then
 		return
 	end
 	if driverInput then

@@ -11,6 +11,9 @@ const STUCK_SPEED = 5
 -- Puts cars back on their wheels.
 local Module = {}
 
+-- How long a driver waits for the next help
+Module.PauseSeconds = 2
+
 -- Stops the car and sets it level at this place, with its nose the same way.
 function Module.set(model: Model, frame: CFrame)
 	local block = model.PrimaryPart

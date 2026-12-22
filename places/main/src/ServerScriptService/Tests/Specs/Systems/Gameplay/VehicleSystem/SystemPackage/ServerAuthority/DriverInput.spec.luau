@@ -73,6 +73,12 @@ describe("DriverInput", function()
 		local wishes = DriverInput.unpack(reading.Pedals, reading.Setup)
 		expect(table.find(GripCatalog.Tyres, wishes.Tyre)).never.toBe(nil)
 	end)
+
+	it("counts whole presses only", function()
+		local reading = DriverInput.toReading(PEDALS, Vector3.new(0, 1.4, 2.6))
+
+		expect({ reading.Shifts, reading.Uprights }).toEqual({ 1, 3 })
+	end)
 end)
 
 describe("Leave", function()

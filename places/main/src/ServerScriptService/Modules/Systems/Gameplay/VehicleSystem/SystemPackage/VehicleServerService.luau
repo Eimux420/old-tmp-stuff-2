@@ -10,10 +10,10 @@ const SchedulerSharedService = require(
 	"@game/ServerScriptService/Modules/Systems/Core/SchedulerSystem/SystemPackage/SchedulerSharedService"
 )
 const SeatedBody = require("./SeatedBody")
+const ServerCar = require("./ServerCar")
 const TowRope = require("./TowRope")
 const Upright = require("./Upright")
 const VehicleSharedService = require("./VehicleSharedService")
-const VehicleTypes = require("./VehicleTypes")
 const findSitter = require("./findSitter")
 const standBeside = require("./standBeside")
 
@@ -33,21 +33,7 @@ const GUARD_HZ = 10
 -- device sees where it is now before it moves it again
 const HELD_SECONDS = 0.5
 
-type Car = {
-	Model: Model,
-	Block: BasePart,
-	DriverSeat: Seat,
-	Vehicle: VehicleTypes.Vehicle,
-	Driver: Player?,
-	-- The car that pulls this one on a rope
-	Tower: Car?,
-	-- Holds the car up while no player's device moves it
-	Runner: ChassisRunner.ChassisRunner,
-	StillSeconds: number,
-	-- While a player's device moves the car
-	Guard: CarGuard.CarGuard?,
-	HeldSeconds: number,
-}
+type Car = ServerCar.ServerCar
 
 local Module = setmetatable({}, VehicleSharedService)
 
@@ -55,22 +41,49 @@ const cars: { Car } = {}
 -- Everybody who got out, and for how many seconds they are outside their car
 const leavers: { [SeatedBody.SeatedBody]: number } = {}
 
--- The player whose device moves the car: its driver, or the driver of the car
--- that pulls it. With Server Authority the server moves every car.
-local function getOwner(car: Car): Player?
-	if Module.HasServerAuthority or car.HeldSeconds > 0 then
-		return nil
-	end
-	return if car.Tower then getOwner(car.Tower) else car.Driver
-end
-
+-- With Server Authority the server moves every car, and Roblox refuses to be
+-- told who owns one.
 local function setOwner(car: Car)
 	if Module.HasServerAuthority then
 		return
 	end
-	local owner = getOwner(car)
+	local owner = ServerCar.getOwner(car)
+	-- Even when it is the same player: a passenger's body is part of the car
+	-- too, and brings its own owner.
 	car.Block:SetNetworkOwner(owner)
-	car.Guard = if owner then CarGuard.new(car.Model:GetPivot(), car.Vehicle.TopSpeed) else nil
+	if owner ~= car.Owner then
+		car.Owner = owner
+		car.Guard = if owner then CarGuard.new(car.Model:GetPivot(), car.Vehicle.TopSpeed) else nil
+	end
+end
+
+--[[
+	Puts a car back when its owner's device moved it in a way that no car can, dt
+	seconds after the last check. The other cars on its tow rope go back too, or
+	the rope would yank them together.
+]]
+local function checkCar(car: Car, dt: number)
+	local guard, block = car.Guard, car.Block
+	if
+		not guard
+		or guard:Check(
+			car.Model:GetPivot(),
+			block.AssemblyLinearVelocity,
+			block.AssemblyAngularVelocity,
+			dt
+		)
+	then
+		return
+	end
+	local front = ServerCar.getFront(car)
+	front.HeldSeconds = HELD_SECONDS
+	for _, other in cars do
+		local otherGuard = other.Guard
+		if otherGuard and ServerCar.getFront(other) == front then
+			setOwner(other)
+			Upright.set(other.Model, otherGuard.GoodFrame)
+		end
+	end
 end
 
 local function isAnyoneNear(position: Vector3): boolean
@@ -90,12 +103,16 @@ local function wake(car: Car)
 	if not car.Block:IsDescendantOf(workspace) then
 		return
 	end
+	-- The next owner's guard can't know where the car was before.
+	if ServerCar.getOwner(car) ~= car.Owner then
+		checkCar(car, 1 / GUARD_HZ)
+	end
 	car.StillSeconds = 0
 	car.Block.Anchored = false
 	setOwner(car)
-	-- Two cars on one rope belong to one player.
+	-- All cars on one tow rope belong to one player.
 	for _, other in cars do
-		if other.Tower == car then
+		if other.TowCar == car then
 			wake(other)
 		end
 	end
@@ -138,9 +155,24 @@ local function watchSeat(car: Car, seat: Seat)
 		if seat == car.DriverSeat then
 			car.Driver = if character then Players:GetPlayerFromCharacter(character) else nil
 		end
-		-- A passenger's body is part of the car too, and brings its own owner.
 		wake(car)
 	end)
+end
+
+local function removeCar(car: Car)
+	local index = table.find(cars, car)
+	if not index then
+		return
+	end
+	table.remove(cars, index)
+	for _, other in cars do
+		if other.TowCar == car then
+			TowRope.untie(car.Model, other.Model)
+			other.TowCar = nil
+			wake(other)
+		end
+	end
+	car.Model:Destroy()
 end
 
 --[[
@@ -161,9 +193,10 @@ function Module:AddCar(model: Model)
 		DriverSeat = driverSeat,
 		Vehicle = vehicle,
 		Driver = nil,
-		Tower = nil,
+		TowCar = nil,
 		Runner = ChassisRunner.new(model, vehicle),
 		StillSeconds = 0,
+		Owner = nil,
 		Guard = nil,
 		HeldSeconds = 0,
 	}
@@ -179,10 +212,8 @@ function Module:AddCar(model: Model)
 
 	-- A car that falls off the world loses its parts and leaves an empty model.
 	block.AncestryChanged:Connect(function()
-		local index = table.find(cars, car)
-		if index and not block:IsDescendantOf(workspace) then
-			table.remove(cars, index)
-			model:Destroy()
+		if not block:IsDescendantOf(workspace) then
+			removeCar(car)
 		end
 	end)
 end
@@ -197,24 +228,25 @@ local function getCar(model: Model): Car
 end
 
 -- Ties a rope from the first car's tail to the second one's nose.
-function Module:Tow(tower: Model, towed: Model)
-	local pulling, pulled = getCar(tower), getCar(towed)
-	TowRope.tie(tower, towed)
-	pulled.Tower = pulling
+function Module:Tow(towCar: Model, towed: Model)
+	local pulling, pulled = getCar(towCar), getCar(towed)
+	assert(not pulled.TowCar, "A car hangs on one tow rope at most")
+	assert(ServerCar.getFront(pulling) ~= pulled, "A car can't hang on a car that it pulls")
+	TowRope.tie(towCar, towed)
+	pulled.TowCar = pulling
 	wake(pulled)
 end
 
 local function holdCars(dt: number)
 	debug.profilebegin("VehicleServer")
 	for _, car in cars do
-		if not getOwner(car) and not car.Block.Anchored then
+		if not car.Owner and not car.Block.Anchored then
 			car.Runner:Hold(dt)
 		end
 	end
 	debug.profileend()
 end
 
--- Puts back a car that its driver's device moved in a way that no car can.
 local function guardCars(dt: number)
 	for _, car in cars do
 		if car.HeldSeconds > 0 then
@@ -222,28 +254,15 @@ local function guardCars(dt: number)
 			if car.HeldSeconds <= 0 then
 				wake(car)
 			end
-			continue
-		end
-		local guard, block = car.Guard, car.Block
-		if
-			guard
-			and not guard:Check(
-				car.Model:GetPivot(),
-				block.AssemblyLinearVelocity,
-				block.AssemblyAngularVelocity,
-				dt
-			)
-		then
-			car.HeldSeconds = HELD_SECONDS
-			wake(car)
-			Upright.set(car.Model, guard.GoodFrame)
+		else
+			checkCar(car, dt)
 		end
 	end
 end
 
 local function freezeParkedCars(dt: number)
 	for _, car in cars do
-		if car.Driver or (car.Tower and car.Tower.Driver) then
+		if car.Driver or ServerCar.getFront(car).Driver then
 			continue
 		end
 		if isAnyoneNear(car.Block.Position) then

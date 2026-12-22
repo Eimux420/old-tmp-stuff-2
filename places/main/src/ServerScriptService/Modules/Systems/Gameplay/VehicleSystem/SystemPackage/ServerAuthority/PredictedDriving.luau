@@ -22,7 +22,6 @@ const UPRIGHT_AT = "UprightAt"
 const PROFILE = if RunService:IsServer() then "VehicleServer" else "VehicleDevice"
 
 const NOBODY = 0
-const UPRIGHT_PAUSE = 2
 
 type Car = {
 	Block: BasePart,
@@ -78,8 +77,8 @@ local function follow(model: Model, car: Car, player: Player?): number
 		car.Runner:Reset()
 		return 0
 	end
-	local uprightAt = (model:GetAttribute(UPRIGHT_AT) :: number?) or -UPRIGHT_PAUSE
-	if followed.Y > before.Y and time() - uprightAt >= UPRIGHT_PAUSE then
+	local uprightAt = (model:GetAttribute(UPRIGHT_AT) :: number?) or -Upright.PauseSeconds
+	if followed.Y > before.Y and time() - uprightAt >= Upright.PauseSeconds then
 		if Upright.help(model) then
 			model:SetAttribute(UPRIGHT_AT, time())
 		end

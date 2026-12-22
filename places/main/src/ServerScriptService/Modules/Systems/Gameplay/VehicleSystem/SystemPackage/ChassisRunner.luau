@@ -4,6 +4,7 @@ const CarState = require("./CarState")
 const Chassis = require("@game/ServerScriptService/Modules/Shared/Sim/Chassis")
 const GripCatalog = require("./GripCatalog")
 const Units = require("./Units")
+const VehicleSharedService = require("./VehicleSharedService")
 const VehicleSim = require("./VehicleSim")
 const VehicleTypes = require("./VehicleTypes")
 const getUnmannedDriver = require("./getUnmannedDriver")
@@ -40,7 +41,6 @@ export type ChassisRunner = typeof(setmetatable(
 		_Force: VectorForce,
 		_Torque: Torque,
 		_RayParams: RaycastParams,
-		_HasServerAuthority: boolean,
 		-- What each wheel's ray hit: a material's name, or "Air"
 		_Materials: { string },
 		_Surfaces: { GripCatalog.Surface? },
@@ -90,7 +90,6 @@ function Module.new(model: Model, vehicle: VehicleTypes.Vehicle): ChassisRunner
 		_Force = force,
 		_Torque = torque,
 		_RayParams = rayParams,
-		_HasServerAuthority = workspace.AuthorityMode == Enum.AuthorityMode.Server,
 		_Materials = table.create(4, "Air"),
 		_Surfaces = {},
 		_Speed = 0,
@@ -134,13 +133,15 @@ end
 -- 400 attributes a second for each car to every player.
 local function keep(self: ChassisRunner, state: VehicleSim.State)
 	self.State = state
-	if self._HasServerAuthority then
+	if VehicleSharedService.HasServerAuthority then
 		CarState.save(self._Model, state)
 	end
 end
 
 local function recall(self: ChassisRunner): VehicleSim.State
-	return if self._HasServerAuthority then CarState.load(self._Model) or self.State else self.State
+	return if VehicleSharedService.HasServerAuthority
+		then CarState.load(self._Model) or self.State
+		else self.State
 end
 
 -- Puts the car back to first gear at idle, for somebody who sits down to drive.
@@ -171,7 +172,7 @@ local function step(
 	keep(self, state)
 
 	local force, torque = output.Force / NEWTONS, output.Torque / NEWTON_METRES
-	if self._HasServerAuthority then
+	if VehicleSharedService.HasServerAuthority then
 		-- It compares every property digit by digit, and the forces of the
 		-- server and of a device differ by a hair in each step. That made the
 		-- device work out its last steps again 20 times a second. A push leaves

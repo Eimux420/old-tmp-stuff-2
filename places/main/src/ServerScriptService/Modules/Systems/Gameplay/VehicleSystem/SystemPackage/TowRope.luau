@@ -8,8 +8,8 @@ const LENGTH = 18
 const HOOK_HEIGHT = -0.6
 
 --[[
-	The rope between two cars. It hangs on the towed car, and the car that pulls
-	holds a pointer to the towed one, so each side finds the other.
+	The rope between two cars. It hangs on the towed car, and the tow car holds a
+	pointer to the towed one, so each side finds the other.
 ]]
 local Module = {}
 
@@ -25,10 +25,17 @@ local function addHook(model: Model, way: number): Attachment
 	return hook
 end
 
-function Module.tie(tower: Model, towed: Model)
+local function clear(model: Model, name: string)
+	local old = model:FindFirstChild(name)
+	if old then
+		old:Destroy()
+	end
+end
+
+function Module.tie(towCar: Model, towed: Model)
 	local rope = Instance.new("RopeConstraint")
 	rope.Name = ROPE
-	rope.Attachment0 = addHook(tower, 1)
+	rope.Attachment0 = addHook(towCar, 1)
 	rope.Attachment1 = addHook(towed, -1)
 	rope.Length = LENGTH
 	rope.Thickness = 0.25
@@ -36,19 +43,21 @@ function Module.tie(tower: Model, towed: Model)
 	rope.Visible = true
 	rope.Parent = towed
 
-	local old = tower:FindFirstChild(TOWED_CAR)
-	if old then
-		old:Destroy()
-	end
+	clear(towCar, TOWED_CAR)
 	local pointer = Instance.new("ObjectValue")
 	pointer.Name = TOWED_CAR
 	pointer.Value = towed
-	pointer.Parent = tower
+	pointer.Parent = towCar
+end
+
+function Module.untie(towCar: Model, towed: Model)
+	clear(towCar, TOWED_CAR)
+	clear(towed, ROPE)
 end
 
 -- The car that hangs on this one's rope.
-function Module.getTowed(tower: Model): Model?
-	local pointer = tower:FindFirstChild(TOWED_CAR)
+function Module.getTowed(towCar: Model): Model?
+	local pointer = towCar:FindFirstChild(TOWED_CAR)
 	local towed = if pointer and pointer:IsA("ObjectValue") then pointer.Value else nil
 	return if towed and towed:IsA("Model") and towed:IsDescendantOf(workspace) then towed else nil
 end

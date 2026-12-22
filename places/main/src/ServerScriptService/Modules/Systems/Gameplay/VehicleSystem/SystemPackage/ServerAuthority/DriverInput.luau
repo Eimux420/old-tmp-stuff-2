@@ -163,13 +163,13 @@ function Module.Leave(self: DriverInput)
 end
 
 -- Makes a reading of what came in. It comes from somebody's device, so it can
--- hold any numbers.
+-- hold any numbers. Half a press would put the car into gear 2.5.
 function Module.toReading(pedals: Vector3, setup: Vector3): Reading
 	return {
 		Pedals = Vector3.new(clean(pedals.X, 0, 1), clean(pedals.Y, 0, 1), clean(pedals.Z, -1, 1)),
 		Setup = math.floor(clean(setup.X, 0, MOST_SETUP)),
-		Shifts = clean(setup.Y, -MOST_PRESSES, MOST_PRESSES),
-		Uprights = clean(setup.Z, 0, MOST_PRESSES),
+		Shifts = math.round(clean(setup.Y, -MOST_PRESSES, MOST_PRESSES)),
+		Uprights = math.round(clean(setup.Z, 0, MOST_PRESSES)),
 	}
 end
 
