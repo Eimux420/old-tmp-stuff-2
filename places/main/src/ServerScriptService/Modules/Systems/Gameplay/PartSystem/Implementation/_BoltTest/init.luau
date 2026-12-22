@@ -94,10 +94,14 @@ local function buildBench(parent: Instance)
 	end
 end
 
--- Lays a loose part on the bench with its outer side up.
+-- Lays a part down here with its outer side up.
+local function layDown(model: Model, place: Vector3)
+	model:PivotTo(CFrame.new(place) * CFrame.Angles(0, 0, math.pi / 2))
+end
+
+-- Adds a part that lies on the bench.
 local function addLoose(uid: string, partType: string, model: Model, x: number, height: number)
-	local at = BENCH + Vector3.new(x, BENCH_TOP + height, 0)
-	model:PivotTo(CFrame.new(at) * CFrame.Angles(0, 0, math.pi / 2))
+	layDown(model, BENCH + Vector3.new(x, BENCH_TOP + height, 0))
 	PartServerService:AddPart(
 		{ u = uid, t = partType, at = PartSharedService.InWorld, c = 100 },
 		model
@@ -122,11 +126,16 @@ function Module:Start()
 
 	-- The head and the rear brakes stand for parts this test leaves out.
 	PartServerService:AddCar(CAR_UID, car, { "head", "brakes_r" })
-	local corner = PartSharedService:AtSlot(CAR_UID, "corner_fl")
-	PartServerService:AddPart(
-		{ u = "corner1", t = "corner_front", at = corner, b = "88888", c = 100 },
-		TestParts.corner()
-	)
+	local corner = TestParts.corner()
+	-- On the floor beside the bench, for when it gets lost once it is off the car.
+	layDown(corner, BENCH + Vector3.new(6.5, FLOOR_TOP + 1.5, 0))
+	PartServerService:AddPart({
+		u = "corner1",
+		t = "corner_front",
+		at = PartSharedService:AtSlot(CAR_UID, "corner_fl"),
+		b = "88888",
+		c = 100,
+	}, corner)
 	-- The first wheel goes on at once. The right side needs its corner first,
 	-- which shows the orange shape and the red X.
 	addLoose("wheel1", "wheel_steel", TestParts.wheel(), 0, 0.32)

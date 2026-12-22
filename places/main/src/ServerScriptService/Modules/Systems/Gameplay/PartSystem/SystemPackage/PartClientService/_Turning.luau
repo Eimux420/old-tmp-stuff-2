@@ -1,7 +1,5 @@
 --!strict
 
-const Players = game:GetService("Players")
-
 const Bolting = require("@game/ServerScriptService/Modules/Shared/Sim/Bolting")
 const NetClientService = require(
 	"@game/ServerScriptService/Modules/Systems/Core/NetSystem/SystemPackage/NetClientService"
@@ -70,6 +68,10 @@ local scrolled: Scrolled? = nil
 local rest: { Bolt }? = nil
 local onStep: ((key: string, step: number) -> ())? = nil
 
+local function isTaken(bolt: Bolt): boolean
+	return PartWorld.isTaken(bolt.CarPart, bolt.Number)
+end
+
 -- The bolt's step as the server last said, or this player's own last answer
 -- while that is newer.
 local function restingStep(bolt: Bolt, now: number): number
@@ -79,7 +81,7 @@ local function restingStep(bolt: Bolt, now: number): number
 	local guess = guesses[bolt.Key]
 	if guess == nil then
 		return step
-	elseif guess.Step == step or now > guess.Until then
+	elseif guess.Step == step or now > guess.Until or isTaken(bolt) then
 		guesses[bolt.Key] = nil
 		return step
 	end
@@ -90,35 +92,24 @@ local function isOn(job: Bolting.Job, bolt: Bolt): boolean
 	return job.Uid == bolt.CarPart.Uid and job.Bolt == bolt.Number
 end
 
--- Where the bolt will be once this player's turns are done.
-local function endOf(bolt: Bolt, now: number): number
-	local last = queue[#queue]
-	if last and isOn(last, bolt) then
-		return Bolting.endStep(last.Turn)
-	end
-	return restingStep(bolt, now)
-end
-
 local function send(bolt: Bolt, mode: string)
 	NetClientService:Fire("Bolt", bolt.CarUid, bolt.SlotId, bolt.Number, mode)
 end
 
 local function start(bolt: Bolt, sign: number): (Bolting.Turn?, Refusal?)
-	local turner = PartWorld.turnerOf(bolt.CarPart, bolt.Number)
-	if turner ~= nil and turner ~= Players.LocalPlayer.UserId then
+	if isTaken(bolt) then
 		return nil, "Held"
+	elseif #queue >= Bolting.MostTurns then
+		return nil, "Busy"
 	end
 	local now = os.clock()
-	local step = endOf(bolt, now)
-	if step == (if sign > 0 then Bolting.StepsPerBolt else 0) then
-		return nil, "AtEnd"
-	end
+	local step = restingStep(bolt, now)
 	local tool = PartConfig.ToolById[toolId]
 	assert(tool, "UseTool only gets tools from PartConfig")
 	local seconds = PartConfig.boltSeconds(tool, sign)
 	local turn = Bolting.push(queue, bolt.CarPart.Uid, bolt.Number, step, sign, seconds, now)
 	if turn == nil then
-		return nil, "Busy"
+		return nil, "AtEnd"
 	end
 	send(bolt, if sign > 0 then PartSharedService.Tighten else PartSharedService.Loosen)
 	return turn, nil
@@ -149,6 +140,29 @@ local function finishScrolled(now: number)
 	end
 end
 
+-- Gives up the bolt in hand when another player has it: both pressed it at
+-- about the same time, and the server took the other one. Gives whether it did.
+local function giveUpTaken(): boolean
+	local current: (Held | Scrolled)? = held or scrolled
+	if current == nil or not isTaken(current.Bolt) then
+		return false
+	end
+	local wasTurning = false
+	for index = #queue, 1, -1 do
+		if isOn(queue[index], current.Bolt) then
+			table.remove(queue, index)
+			wasTurning = true
+		end
+	end
+	held = nil
+	scrolled = nil
+	if wasTurning then
+		-- In case the server took both of them, one after the other.
+		send(current.Bolt, PartSharedService:StopMode(1))
+	end
+	return wasTurning
+end
+
 -- Takes the next bolt of Tighten all once the last one is done. It comes back
 -- to a bolt another player holds.
 local function goOn(now: number)
@@ -158,7 +172,7 @@ local function goOn(now: number)
 	end
 	local isDone = true
 	for _, bolt in bolts do
-		if endOf(bolt, now) < Bolting.StepsPerBolt then
+		if restingStep(bolt, now) < Bolting.StepsPerBolt then
 			isDone = false
 			local turn = start(bolt, 1)
 			if turn then
@@ -283,12 +297,16 @@ function Module:IsTighteningAll(): boolean
 end
 
 --[[
-	Counts the steps done by now. It runs every frame of Work mode.
+	Counts the steps done by now. It runs every frame of Work mode. Gives
+	"Held" when it had to let go of the bolt in hand, because another player
+	was quicker. Tighten all just takes the next one then.
 ]]
-function Module:Step(now: number)
+function Module:Step(now: number): Refusal?
+	local refusal: Refusal? = if giveUpTaken() and rest == nil then "Held" else nil
 	finishScrolled(now)
 	Bolting.run(queue, now, onMoved, onEnded)
 	goOn(now)
+	return refusal
 end
 
 --[[

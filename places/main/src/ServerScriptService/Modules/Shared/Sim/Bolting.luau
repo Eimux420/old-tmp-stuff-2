@@ -15,7 +15,7 @@ export type State = "Resting" | "Loose" | "Snug" | "Tight"
 export type Turn = {
 	From: number, -- the bolt's step when the turn began
 	Sign: number, -- 1 tightens, -1 loosens
-	-- Ahead of now when the player's last turn still has a step to finish.
+	-- Ahead of now when the player's last turn still has steps to finish.
 	StartsAt: number,
 	StepSeconds: number,
 	Steps: number, -- how many steps this turn does
@@ -30,9 +30,8 @@ export type Job = {
 }
 
 --[[
-	What one player turns: the bolt they are on, and at most one more that
-	starts when it is done. So nobody turns two bolts at once, however fast
-	they switch.
+	What one player turns: the bolt they are on, and what waits until it is
+	done. So nobody turns two bolts at once, however fast they switch.
 ]]
 export type Queue = { Job }
 
@@ -44,11 +43,12 @@ const LATE = 0.15
 -- Keeps rounding from holding back a step that is just done.
 const HAIR = 1e-6
 const ZERO = string.byte("0")
-const MOST_JOBS = 2
 
 local Module = {}
 
 Module.StepsPerBolt = STEPS
+-- The bolt a player is on, and one that waits.
+Module.MostTurns = 2
 
 -- The bolts of a part that was just put in place.
 function Module.loose(count: number): string
@@ -148,10 +148,21 @@ function Module.stopAfter(turn: Turn, steps: number, now: number)
 	turn.Steps = math.clamp(steps, math.max(1, Module.done(turn, now)), turn.Steps)
 end
 
+-- The step a bolt will be at once the queue is done. step is where it is now.
+function Module.stepAfter(queue: Queue, uid: string, bolt: number, step: number): number
+	for index = #queue, 1, -1 do
+		local job = queue[index]
+		if job.Uid == uid and job.Bolt == bolt then
+			return Module.endStep(job.Turn)
+		end
+	end
+	return step
+end
+
 --[[
-	Adds a turn of a bolt that is at step now. The bolt before it is let go
-	of, and the new one starts when that one's last step is done. Gives nil
-	when two are waiting already, or when the bolt cannot go further.
+	Adds a turn of a bolt that is at step now. It starts when the turn before
+	it is done, and that one keeps its steps: whoever let go of it early has
+	said so already. Gives nil when the bolt cannot go further.
 ]]
 function Module.push(
 	queue: Queue,
@@ -162,19 +173,9 @@ function Module.push(
 	boltSeconds: number,
 	now: number
 ): Turn?
-	if #queue >= MOST_JOBS then
-		return nil
-	end
-	local from = step
-	local startsAt = now
 	local last = queue[#queue]
-	if last then
-		Module.stopAfter(last.Turn, Module.letGo(last.Turn, now), now)
-		startsAt = math.max(now, Module.endsAt(last.Turn))
-		if last.Uid == uid and last.Bolt == bolt then
-			from = Module.endStep(last.Turn)
-		end
-	end
+	local startsAt = if last then math.max(now, Module.endsAt(last.Turn)) else now
+	local from = Module.stepAfter(queue, uid, bolt, step)
 	local turn = Module.begin(from, sign, boltSeconds, startsAt)
 	if turn then
 		table.insert(queue, { Uid = uid, Bolt = bolt, Turn = turn, Done = 0 })

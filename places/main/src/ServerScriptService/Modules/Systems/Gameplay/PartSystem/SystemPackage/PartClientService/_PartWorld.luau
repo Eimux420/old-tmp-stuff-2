@@ -1,6 +1,7 @@
 --!strict
 
 const CollectionService = game:GetService("CollectionService")
+const Players = game:GetService("Players")
 
 const FitRules = require("../FitRules")
 const PartSharedService = require("../PartSharedService")
@@ -136,6 +137,14 @@ end
 function Module.turnerOf(carPart: CarPart, bolt: number): number?
 	local userId = carPart.Model:GetAttribute(PartSharedService:TurnAttribute(bolt))
 	return if typeof(userId) == "number" then userId else nil
+end
+
+--[[
+	Whether another player than this one turns a bolt.
+]]
+function Module.isTaken(carPart: CarPart, bolt: number): boolean
+	local userId = Module.turnerOf(carPart, bolt)
+	return userId ~= nil and userId ~= Players.LocalPlayer.UserId
 end
 
 --[[

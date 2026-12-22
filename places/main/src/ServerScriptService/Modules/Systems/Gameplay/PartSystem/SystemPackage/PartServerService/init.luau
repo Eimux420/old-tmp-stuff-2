@@ -187,9 +187,14 @@ local function startTurn(
 	if queue == nil or tool == nil then
 		return
 	end
-	-- What is done by now makes room for the next bolt, and lets go of its own.
+	-- What is done by now makes room for the next bolt.
 	local now = os.clock()
 	Bolting.run(queue, now, onMoved, onEnded)
+	-- One more waits here than at the client. Messages do not all take the same
+	-- time, so a turn can be over there and not here yet.
+	if #queue > Bolting.MostTurns then
+		return
+	end
 	local turner = carPart.TurnedBy[bolt]
 	if turner ~= nil and turner ~= player then
 		return
@@ -285,8 +290,9 @@ end
 
 --[[
 	Takes over a part: its record, and the model that stands for it, as
-	_CarPart describes it. The model lies where it is, or goes on the car when
-	the record says so.
+	_CarPart describes it. It lies where the model is, or goes on the car when
+	the record says so. Where the model is now is also where the part comes
+	back to when it gets lost.
 ]]
 function Module:AddPart(record: Types.PartRecord, model: Model)
 	local carPart = CarPart.new(record, model, partFolder())

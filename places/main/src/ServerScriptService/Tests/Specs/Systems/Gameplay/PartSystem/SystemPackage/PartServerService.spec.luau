@@ -151,6 +151,12 @@ local function turn(player: Player, bolt: number, mode: string)
 	service:Bolt(player, "v1", "wheel_fl", bolt, mode)
 end
 
+-- Turns a bolt one step tighter.
+local function tap(player: Player, bolt: number)
+	turn(player, bolt, TIGHTEN)
+	turn(player, bolt, PartSharedService:StopMode(1))
+end
+
 local function at(part: Model): any
 	return part:GetAttribute("At")
 end
@@ -448,20 +454,31 @@ describe("PartServerService bolts", function()
 		expect(bolts(wheel)).toBe("4000")
 	end)
 
-	it("takes a third bolt as soon as the first one is done", function()
+	it("takes no fourth bolt while the first one is not done", function()
 		local wheel = addFittedWheel("0000")
 		local alice = addPlayer(NEAR_CAR)
-		for bolt = 1, 2 do
-			turn(alice, bolt, TIGHTEN)
-			turn(alice, bolt, PartSharedService:StopMode(1))
+
+		for bolt = 1, 4 do
+			tap(alice, bolt)
+		end
+		pass(2)
+
+		expect(bolts(wheel)).toBe("1110")
+	end)
+
+	it("takes a fourth bolt as soon as the first one is done", function()
+		local wheel = addFittedWheel("0000")
+		local alice = addPlayer(NEAR_CAR)
+		for bolt = 1, 3 do
+			tap(alice, bolt)
 		end
 		-- The first bolt's step is over at 0.3 seconds, and not counted yet.
 		jest.advanceTimersByTime(310)
 
-		turn(alice, 3, TIGHTEN)
-		pass(0.6)
+		tap(alice, 4)
+		pass(2)
 
-		expect(bolts(wheel)).toBe("1110")
+		expect(bolts(wheel)).toBe("1111")
 	end)
 
 	it("lets two players turn two bolts at the same time", function()

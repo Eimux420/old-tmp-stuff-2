@@ -41,6 +41,8 @@ local spot: Spot = { CarUid = "", SlotIds = {} }
 local camera: WorkCamera.WorkCamera? = nil
 local onClose: () -> () = function() end
 local gui: ScreenGui? = nil
+-- Which trigger pressed last: 1 tightens, -1 loosens.
+local trigger = 0
 
 local function explain(refusal: Turning.Refusal, sign: number)
 	if refusal == "Held" then
@@ -92,7 +94,15 @@ end
 local function pullTrigger(sign: number)
 	local target = Targets:Selected()
 	if target then
+		trigger = sign
 		press(target, sign, nil)
+	end
+end
+
+-- The other trigger may have taken over by now.
+local function releaseTrigger(sign: number)
+	if trigger == sign then
+		letGo()
 	end
 end
 
@@ -153,7 +163,11 @@ local function step(dt: number)
 		letGo()
 		Turning:TightenAll(Targets:Bolts())
 	end
-	Turning:Step(now)
+	local refusal: Turning.Refusal? = Turning:Step(now)
+	if refusal then
+		Targets:LetGo()
+		explain(refusal, 1)
+	end
 	Targets:Step(now, dt)
 	debug.profileend()
 end
@@ -213,8 +227,12 @@ function Module:SetUp(playerGui: Instance)
 	actions.Loosen.Pressed:Connect(function()
 		pullTrigger(-1)
 	end)
-	actions.Tighten.Released:Connect(letGo)
-	actions.Loosen.Released:Connect(letGo)
+	actions.Tighten.Released:Connect(function()
+		releaseTrigger(1)
+	end)
+	actions.Loosen.Released:Connect(function()
+		releaseTrigger(-1)
+	end)
 end
 
 function Module:IsOpen(): boolean

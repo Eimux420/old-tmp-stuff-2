@@ -134,7 +134,8 @@ local function build(): Actions
 			newButton(working, "Tool2", { Key.Two }),
 			newButton(working, "Tool3", { Key.Three }),
 		},
-		NextTool = newButton(working, "NextTool", { Key.ButtonR3 }),
+		-- Roblox keeps the right stick's press while a ring is chosen.
+		NextTool = newButton(working, "NextTool", { Key.ButtonL3 }),
 		Orbit = newOrbit(working),
 		Zoom = newZoom(working),
 	}

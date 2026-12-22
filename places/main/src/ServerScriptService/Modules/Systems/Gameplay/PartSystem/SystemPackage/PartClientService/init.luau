@@ -39,6 +39,8 @@ local Module = setmetatable({}, PartSharedService)
 const LOOK_HZ = 10
 -- Seconds between two asks, so a double tap is one ask.
 const ASK_GAP = 0.3
+-- Seconds after a switch of tools when the server's answer is here for sure.
+const SWITCH_TIME = 1
 
 const localPlayer = Players.LocalPlayer
 
@@ -46,6 +48,7 @@ const localPlayer = Players.LocalPlayer
 local offer: Offers.Offer? = nil
 local carriedUid: string? = nil
 local lastAsk = 0
+local lastSwitch = 0
 -- Hears the server's answer to the last ask to fit a part.
 local fitAnswer: RBXScriptConnection? = nil
 -- The part this player fitted last, and until when they may take it back.
@@ -77,6 +80,21 @@ local function ask(name: string, ...: any): boolean
 	lastAsk = os.clock()
 	NetClientService:Fire(name, ...)
 	return true
+end
+
+local function useTool(toolId: string)
+	HudState.Tool(toolId)
+	Turning:UseTool(toolId)
+end
+
+-- Net drops a switch when a player makes too many in a row. Then the tool the
+-- server knows of is the one in hand.
+local function checkTool()
+	local toolId = localPlayer:GetAttribute("Tool")
+	local isSettled = os.clock() - lastSwitch > SWITCH_TIME
+	if isSettled and typeof(toolId) == "string" and toolId ~= HudState.Tool() then
+		useTool(toolId)
+	end
 end
 
 local function setMode(mode: HudState.Mode)
@@ -134,15 +152,26 @@ local function fit(carPart: PartWorld.CarPart, slotId: string)
 	end)
 end
 
+local function isTurnedByOther(carPart: PartWorld.CarPart): boolean
+	for bolt = 1, #carPart.Bolts do
+		if PartWorld.isTaken(carPart, bolt) then
+			return true
+		end
+	end
+	return false
+end
+
 -- Asks for a part on a car, back in the hands.
 local function takeOff(carPart: PartWorld.CarPart)
 	local body = bodyOfPlayer()
 	if body == nil then
 		return
-	elseif isInReach(carPart, body.Position) then
-		ask("RemovePart", carPart.CarUid, carPart.SlotId)
-	else
+	elseif not isInReach(carPart, body.Position) then
 		Feedback:Refuse("You are too far away from it")
+	elseif isTurnedByOther(carPart) then
+		Feedback:Refuse("Someone else has a bolt of it")
+	else
+		ask("RemovePart", carPart.CarUid, carPart.SlotId)
 	end
 end
 
@@ -285,10 +314,15 @@ local function look()
 	if body then
 		lookFrom(body.Position)
 	else
+		-- The server puts down what a dead player carries.
+		carriedUid = nil
+		undoPart = nil
 		WorkMode:Close()
 		stopOffering()
+		setMode("OnFoot")
 		HudState.UndoLeft(0)
 	end
+	checkTool()
 	debug.profileend()
 end
 
@@ -327,8 +361,8 @@ local function drop()
 end
 
 local function pickTool(toolId: string)
-	HudState.Tool(toolId)
-	Turning:UseTool(toolId)
+	useTool(toolId)
+	lastSwitch = os.clock()
 	NetClientService:Fire("PickUp", toolId)
 end
 

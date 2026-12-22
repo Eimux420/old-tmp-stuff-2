@@ -94,39 +94,45 @@ describe("Bolting turns", function()
 end)
 
 describe("Bolting queue", function()
-	it("starts the next bolt once the one before has finished its step", function()
+	it("starts the next bolt when the one before is done", function()
 		local queue: Bolting.Queue = {}
 
-		local first = push(queue, 1, 0, 1, 0)
-		-- In the first bolt's second step, which is done at 0.6.
-		local second = push(queue, 2, 0, 1, 0.4)
+		-- Three steps, which are done at 0.9.
+		local first = push(queue, 1, 5, 1, 0)
+		local second = push(queue, 2, 0, 1, 0.8)
 
 		assert(first and second, "both bolts have something to turn")
-		expect(Bolting.stepAt(first, LATER)).toBe(2)
-		expect(Bolting.stepAt(second, 0.89)).toBe(0)
-		expect(Bolting.stepAt(second, 0.9)).toBe(1)
-	end)
-
-	it("takes no third bolt while two are waiting", function()
-		local queue: Bolting.Queue = {}
-		push(queue, 1, 0, 1, 0)
-		push(queue, 2, 0, 1, 0.1)
-
-		local third = push(queue, 3, 0, 1, 0.2)
-
-		expect(third).toBeNil()
+		expect(Bolting.stepAt(first, LATER)).toBe(8)
+		expect(Bolting.stepAt(second, 1.19)).toBe(0)
+		expect(Bolting.stepAt(second, 1.2)).toBe(1)
 	end)
 
 	it("turns a bolt back from the step it is about to reach", function()
 		local queue: Bolting.Queue = {}
-		push(queue, 1, 0, 1, 0)
+		local there = push(queue, 1, 0, 1, 0)
+		assert(there, "the bolt has a way to go")
+		-- Let go on the way from step 1 to 2, which takes until 0.6.
+		Bolting.stopAfter(there, 2, 0.4)
 
-		-- The bolt is at step 1 and on its way to 2, which takes until 0.6.
 		local back = push(queue, 1, 1, -1, 0.4)
 
 		assert(back, "the bolt has a way back")
 		expect(Bolting.stepAt(back, 0.6)).toBe(2)
 		expect(Bolting.stepAt(back, LATER)).toBe(0)
+	end)
+
+	it("comes back to a bolt at the step its waiting turn ends at", function()
+		local queue: Bolting.Queue = {}
+		for bolt = 1, 2 do
+			local tap = push(queue, bolt, 0, 1, 0)
+			assert(tap, "the bolt has a way to go")
+			Bolting.stopAfter(tap, 1, 0)
+		end
+
+		local again = push(queue, 1, 0, 1, 0.1)
+
+		assert(again, "the bolt has a way to go")
+		expect(Bolting.stepAt(again, 0.6)).toBe(1)
 	end)
 
 	it("reports each step once, and each bolt that is over", function()

@@ -517,7 +517,7 @@ local function helpText(): string
 		return "Hold a ring to turn it. Drag to look around."
 	elseif Screen.isGamepad() then
 		return "Left stick: choose a ring. RT: tighten. LT: loosen. "
-			.. "Right stick: look around, press it for the next tool."
+			.. "Right stick: look around. Press the left stick for the next tool."
 	end
 	return "Hold left mouse on a ring: tighten. Right mouse: loosen. "
 		.. "Scroll: one step. A D W S: look around."
