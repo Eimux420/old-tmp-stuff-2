@@ -27,7 +27,8 @@ fills it, and Ice terrain is bumpy (up to 0.55 studs, 15 cm). Ice here is a flat
   a jump, and snow banks all around so you never fall off.
 - **On the screen**: your speed, gear and engine speed, and for each wheel the material its ray
   sees, the grip it gets, and a bar that shows how much of that grip it uses. A wheel that slides
-  gets an orange frame.
+  gets an orange frame. After a stop from 50 km/h or more you see how many metres it took. With the
+  gears by hand, a hint says when to shift and how to back up.
 - **The Setup panel**: summer, winter or studded tyres, and every driving assist, to switch while
   you drive. By touch the assists start switched on, and with keys or a gamepad switched off (file
   01, section 12.7).
@@ -69,15 +70,19 @@ second and 94 mm too high at 30, and shakes by 2 to 8 mm. The chassis uses one `
 `Torque`.
 
 **It drives the same at 60, 30 and 15 frames a second.** The springs and the tyres are worked out
-together for the end of each step, so a slow phone doesn't need extra small steps. It also keeps the
-car on its wheels when one frame takes 0.2 seconds in a hard bend. With each spring worked out by
-itself, a frame like that threw the car on its side.
+together for the end of each step. That keeps the car on its wheels when one frame takes 0.2 seconds
+in a hard bend. With each spring worked out by itself, a frame like that threw the car on its side.
+The driving assists look at the car once a step, so they need short steps to catch a slide early. A
+frame that takes longer than 1/60 second is split into up to six steps, and the car gets the middle
+of their forces. With every assist on, a stop from 50 km/h on packed snow takes 22.4 m at 60, 30 and
+15 frames a second. With one step a frame it took 24.1 m at 30 and 27.6 m at 15.
 
 ## What I picked, and why
 
 | Open detail | What I picked | Why |
 |---|---|---|
 | Reverse with the automatic gearbox | Stop, keep holding the brake, and the car backs up. The gas drives forwards again | Most car games do it, and touch needs no extra button |
+| Rolling the wrong way with the automatic gearbox | The car brakes to a stop first, and then changes direction | Else the held brake would push a car faster down an icy slope |
 | Clutch with gears by hand | It works by itself | Without that the engine would stall at every stop |
 | Ground without a grip value | Drives like dry asphalt, and the screen shows its real name | You see at once that a surface is missing |
 | Handbrake while driving | It also opens the clutch | The engine would fight the locked wheels |
@@ -86,7 +91,10 @@ itself, a frame like that threw the car on its side.
 | Fresh snow | Holds the car back with 3% of its weight | File 01's snow level 1 |
 | Which wheels lock first | The front ones, always | The car then slides straight on instead of spinning round |
 | Steering with keys, assists off | The hands turn the wheel more slowly at speed | A key is all or nothing, and full lock at 60 km/h always spins the car |
+| Steering back along the road | Only while the car points within 40° of the road, and no arrow is held | You can drive straight across a road |
 | Backing up with the steering assist | The faster you go, the less the front wheels turn. They use at most half of the grip | They are the car's tail then. Without this, a held arrow at 30 km/h spun the car round on every surface |
+| Grip helper | It also eases the gas when the rear wheels slide sideways | With the gas down in a slide, a car with rear-wheel drive spins round |
+| Prompts of other things | Hidden while you sit in the car | E is gear up, and it would also pick something up |
 | Getting out | You stand beside the car on your own side. With something in the way there, you stand on the other side, and else on the roof | Your body would get stuck in the car, and a rolling car would trip you |
 | Upright | Works for a car that leans far over or nearly stands still | It would otherwise stop a car that drives fast |
 | A pick in the Setup panel on a phone | Closes the panel | It covers the steering |
@@ -126,7 +134,11 @@ Most of them drive a Kettu without a place around it, on a flat plane.
 - **Assists**: the gearbox shifts up and down, and backs up when you hold the brake. The grip helper
   pulls away faster on ice. The brake helper lets you steer while braking hard, forwards and
   backwards. With all assists on, full gas and full steering never spin the car on snow or ice, and
-  nor does full steering while it backs up at 30 km/h.
+  nor does full steering while it backs up at 30 km/h. The held brake stops a car that rolls the
+  wrong way down a slope. The steering turns the car back along the road, and lets it cross one.
+- **Frame rate**: with every assist on, a stop takes the same metres at 60, 30 and 15 frames a
+  second, and weaving over ice at full gas ends in no spin. One press of a gear key is one gear,
+  however long the frame is.
 - **Wheel rays**: with asphalt, packed snow, ice and nothing under the four wheels, each wheel reads
   its own material and grip. The forces of a car that stands still don't change.
 - **Grip table**: the numbers of file 01, section 12.1, for each terrain material of file 04,
@@ -134,15 +146,31 @@ Most of them drive a Kettu without a place around it, on a flat plane.
 
 ## Trying it in Studio
 
-TODO.
+The pull request has the exact clicks, once with mouse and keyboard and once as a phone.
+
+| Try this | This should happen |
+|---|---|
+| Full gas on the asphalt lane | 50 km/h after about 5 seconds, 100 km/h after about 20 |
+| Full brake from more than 50 km/h, on each lane | The car stops straight, and the screen shows how many metres it took |
+| Full gas in a bend on packed snow, first with the assists off, then with all of them on | Off: the back of the car swings round. On: it slides a little and stays on the road |
+| The ice lane with winter tyres, then with studded tyres | With winter tyres it barely pulls away. With studded tyres it stops in half the distance |
+| Slowly across all the lanes | Each wheel shows the new material as it gets there |
+| The jump at about 60 km/h | The car lands and stays down |
+| Get out halfway up the hill | The car stays where it is, and you stand beside it |
+
+## Still needs a real phone
+
+- Two thumbs at once: steering with one while the other is on the gas.
+- Whether your thumbs find the arrows and the pedals while you look at the road.
+- Frame rate, heat and memory on a cheap phone.
 
 ## Notes for later pull requests
 
 - **`authority-test`**: `VehicleSim.step` can run as it is. Rpm, gear and the gear change live in
   attributes on the car already. The wheels' spin and the assists' memory are still in a table of
   `ChassisRunner`, and have to move to attributes before the server can roll the car back.
-- **Joining the cold start**: here the engine always runs. When Coder C's engine runs or stalls, it
-  sets the `Running` attribute, and `VehicleSim` gives the wheels no drive while it is off.
+- **Joining the cold start**: here the engine always runs, and nothing reads the `Running` attribute
+  yet. Once Coder C's engine sets it, `VehicleSim` has to give the wheels no drive while it is off.
 - **Acceleration**: file 01's torque, gears and air drag give 0 to 100 km/h in 19.5 s, and its
   target is 16 s. About 20% more torque closes the gap, and lifts the top speed from 124 to 138
   km/h. The design files decide which number moves.
@@ -154,5 +182,9 @@ TODO.
 - Other players see your car move, but its wheels don't turn on their screens yet.
 - The server's check for flung or cheating cars (file 04, section 5.6) comes with the
   `authority-test`, whose table has a line for it.
+- People weigh nothing yet. File 04, section 5.3 counts 75 kg for each person in the car. That
+  belongs to the build stats, which come with the parts.
+- The wheels use plain rays everywhere. File 04, section 5.2 asks for a sphere cast at the edges of
+  snow banks.
 - Lights, horn, sounds, damage, fuel, and the parts of the real car.
 - Tilt steering. File 01 has it as a setting.

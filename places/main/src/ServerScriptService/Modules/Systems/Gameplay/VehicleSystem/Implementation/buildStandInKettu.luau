@@ -150,10 +150,10 @@ local function buildStandInKettu(): Model
 	end
 	add("Roof", Vector3.new(4.6, 0.18, 4.4), CFrame.new(0, 4.8, 0.7), ORANGE)
 
+	-- Not in the Glass material. Whatever is see-through vanishes behind it, such
+	-- as the text on a sign.
 	local function addGlass(name: string, size: Vector3, frame: CFrame)
-		local glass = add(name, size, frame, GLASS)
-		glass.Material = Enum.Material.Glass
-		glass.Transparency = 0.82
+		add(name, size, frame, GLASS).Transparency = 0.82
 	end
 	addGlass(
 		"Windscreen",
