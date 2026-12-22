@@ -79,7 +79,7 @@ Keep the shapes chunky and low-poly. It must read as "the orange car" from 100 m
 | Top speed, dry, factory tune | 130 km/h | 154 km/h | 161 km/h |
 | Top speed, dry, best tune | 137 km/h | 162 km/h | 170 km/h (3.70 or 4.11 final drive) |
 | 0 to 100 km/h, dry | 16 s | 12 s | 10.5 s |
-| Seats | 4 (2 front, rear bench for 2) | 4 | 2 (the cage replaces the rear seat) |
+| Seats | 4 (2 front with the driver on the left, rear bench for 2) | 4 | 2 (the cage replaces the rear seat) |
 | Size | 4.05 m long, 1.60 m wide, 1.38 m high (14.5 × 5.7 × 4.9 studs), wheelbase 2.40 m | Same | Same |
 
 ### The car on arrival
@@ -392,7 +392,7 @@ Work mode has 10 areas: engine bay, underside, front, rear, interior, the 4 whee
 | Plug in or unplug | Tap the plug icon | Click the plug icon | A / Cross |
 | Lift off a part at 0% | Tap the part, then Lift off | Click the part, then E | A / Cross, then X / Square |
 | Hoist the engine | Hold Lift for 3 s, then Lower for 3 s | Hold E | Hold X / Square |
-| Leave Work mode | Back button, top left | Esc | B / Circle |
+| Leave Work mode | Back button, top left | Q or Backspace (Roblox keeps Esc for its own menu) | B / Circle |
 
 Rings:
 
@@ -1208,7 +1208,7 @@ How each one needs work:
 | Plow truck | Ready at the village depot | The blade's shear pins (safety pins) break when it hits a buried rock: the blade stops until you swap a pin in Work mode (2 spare pins per shift). Damage rules for the job are in file 03 |
 | Snowmobile | Broken in the shed: 10 parts (engine, carburettor, pull cord, spark plug, drive belt, track, skis, fuel tank, seat, headlight) | About 300 to 400 D with scrapyard parts. Same fitting and bolting rules |
 
-Traffic runs on each player's own device to save server power. Three things run on the server instead, because they change the game: Pekka's plow (it clears road snow), Constable Nyberg's police car (it gives fines) and the moose (file 03, and file 04 section 8.5). It follows fixed paths, never drives on the lake, avoids roads at snow level 2 or 3, and is soft: it bumps players' vehicles lightly (light damage at most), and if it is blocked for 10 s it passes through.
+Traffic runs on each player's own device to save server power. Three things run on the server instead, because they change the game: Pekka's plow (it clears road snow), Constable Nyberg's police car (it gives fines) and the moose (file 03, and file 04 section 8.5). It follows fixed paths on the right side of the road, never drives on the lake, avoids roads at snow level 2 or 3, and is soft: it bumps players' vehicles lightly (light damage at most), and if it is blocked for 10 s it passes through.
 
 | Traffic | Number on the map | Weight | Top speed |
 |---|---|---|---|

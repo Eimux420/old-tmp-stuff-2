@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Puts the packages CI installed into roblox_packages/ and
-# test_packages/roblox_packages/, for a machine where pesde can't run, such as
-# Windows with Smart App Control on. CI's Checks job saves them as the
+# Puts the packages CI installed into roblox_packages/, roblox_server_packages/
+# and test_packages/roblox_packages/, for a machine where pesde can't run, such
+# as Windows with Smart App Control on. CI's Checks job saves them as the
 # "packages" artifact for 7 days. Run it from the repo root with gh signed in.
 set -euo pipefail
 
@@ -38,6 +38,6 @@ for lock in pesde.lock test_packages/pesde.lock; do
 	fi
 done
 
-rm -rf roblox_packages test_packages/roblox_packages
+rm -rf roblox_packages roblox_server_packages test_packages/roblox_packages
 gh run download "$run" --repo "$repo" --name packages --dir .
 echo "Copied in the packages from CI run $run."

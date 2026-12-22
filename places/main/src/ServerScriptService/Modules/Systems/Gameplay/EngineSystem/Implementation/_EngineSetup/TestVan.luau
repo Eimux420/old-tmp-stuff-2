@@ -1,5 +1,9 @@
 --!strict
 
+const findSitter = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/VehicleSystem/SystemPackage/findSitter"
+)
+
 const PAINT = Color3.fromRGB(93, 128, 138)
 const DARK_PAINT = Color3.fromRGB(62, 86, 94)
 const RUBBER = Color3.fromRGB(32, 33, 36)
@@ -378,6 +382,9 @@ function Module.build(at: CFrame): (Model, Seat)
 		IsSolid = true,
 	}, van)
 	local ground = at * CFrame.new(0, 0.2, 0)
+	-- The middle of the cab, which standBeside looks for room from. The sign
+	-- and the engine stand would pull it away from there.
+	van.WorldPivot = ground
 	buildCab(van, ground)
 	buildDash(van, ground)
 	buildEngine(van, ground * CFrame.new(0.3, 0, -7))
@@ -392,9 +399,8 @@ function Module.build(at: CFrame): (Model, Seat)
 	local seat = van:FindFirstChild("DriverSeat") :: Seat
 	prompt.Parent = seat
 	prompt.Triggered:Connect(function(player: Player)
-		local character = player.Character
-		local humanoid = if character then character:FindFirstChildOfClass("Humanoid") else nil
-		if humanoid and seat.Occupant == nil then
+		local humanoid = findSitter(player, seat, prompt)
+		if humanoid then
 			seat:Sit(humanoid)
 		end
 	end)

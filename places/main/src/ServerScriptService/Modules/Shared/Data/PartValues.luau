@@ -182,8 +182,7 @@ const SPECS: { ValueSpec } = {
 	switch("qc", { "axle_rear" }, "Quick-change gears"),
 }
 
--- The values each vehicle keeps, not each part. Te is saved with the time it
--- was set, under a key the save test names (docs/specs/setup.md, question 3).
+-- The values each vehicle keeps, not each part.
 const VEHICLE: { VehicleValue } = {
 	{
 		Key = "te",
@@ -192,6 +191,17 @@ const VEHICLE: { VehicleValue } = {
 		Min = -40,
 		Max = 130,
 		IsWhole = false,
+		IsSaved = true,
+	},
+	{
+		-- From os.time(), which is the same on every server and goes on while
+		-- the farm is not loaded.
+		Key = "tet",
+		Meaning = "When te was set",
+		Unit = "s since 1970",
+		Min = 0,
+		Max = 4_102_444_800, -- the start of 2100
+		IsWhole = true,
 		IsSaved = true,
 	},
 	{

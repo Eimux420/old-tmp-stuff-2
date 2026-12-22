@@ -730,7 +730,7 @@ Terrain is painted once and never repainted. Every kind of ground gets its own c
 
 - **Every kind of ground in this table gets its own slot from the first map on, also where two of them look the same in winter.** One slot cannot become two kinds of ground. The loop road and the lanes are the pair that is easiest to forget. A place has room for 41 slots of our own, and this table needs 11.
 - Grip comes from the road segment first (its season's surface and its level), and off the road from the slot and the season. The material alone is not enough, because gravel, loose gravel, earth and peat are all Ground in summer. So "Mud means slush" (file 04, section 5.8) holds in winter only. Wheel rays ignore water (`RaycastParams.IgnoreWater`), or cars would drive on the open lake.
-- Roblox's docs say slots work without Expanded Terrain. They do not say whether a client may restyle a slot by itself, or what a wheel ray reads on one. The week 1 test in file 04, section 5.8, answers the second. The season test answers the first, and reads the ray again after a slot is restyled.
+- Roblox's docs say slots work without Expanded Terrain. They do not say whether a client may restyle a slot by itself, or what a wheel ray reads on one. `chassis-test` answered the second: the ray returns the slot's base material (file 04, section 5.8). The season test answers the first, and reads the ray again after a slot is restyled.
 - `Terrain.Decoration` draws the grass blades. It is off on the low tier.
 
 ### 12.4 Ice, trees, snow and far houses
@@ -848,7 +848,7 @@ A full server with 8 real people comes later: from Phase 2 on, the Team Test at 
 ### 13.6 What the coder also finds out
 
 - Does `SetMaterialSlot` called on one client change only that client, and does a player who joins later need it again? If a client cannot do it, the server restyles the slots for everybody.
-- What does `RaycastResult.Material` return on a custom slot, before and after it is restyled? If it cannot tell two slots apart, `Terrain:ReadVoxelChannels` gives the slot's number at any spot.
+- What does `RaycastResult.Material` return on a custom slot after it is restyled? Before that it is the slot's base material (`chassis-test`), so a ray cannot tell two slots with the same base apart. `Terrain:ReadVoxelChannels` gives the slot's number at any spot.
 - Does Studio let a new player join after one has left? The test does it by script with `StudioTestService`: `LeaveTest` on a client lets that player go, and `AddPlayers(1)` on the server brings a new one. The docs allow up to 8 simulated players in one test, and do not say if a player who has left still counts. If it does, a test with 8 clients starts with two players fewer, and those two join during and after the first turn.
 - Do grass blades show on a custom slot that is made from Grass?
 - Can `Lighting.ClockTime` and `GeographicLatitude` keep the sun low over the trees from 23:00 to 03:00, without moonlight or stars? If they cannot, the sun stands still at its 23:00 place and moves to the morning side at 03:00, hidden by the mist.
