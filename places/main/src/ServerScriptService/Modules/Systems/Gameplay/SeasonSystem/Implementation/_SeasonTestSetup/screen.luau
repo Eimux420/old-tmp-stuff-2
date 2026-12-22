@@ -18,10 +18,12 @@ const source = Vide.source
 type Season = SeasonSharedService.Season
 type Weather = SeasonSharedService.Weather
 
-const WIDTH = 270
 const BUTTON_HEIGHT = 48
 const BUTTONS = 5
 const GAP = 8
+-- One under the other, the five buttons are higher than a phone held sideways.
+const ROOMY_GRID = { Columns = 1, ButtonWidth = 254 }
+const SMALL_GRID = { Columns = 2, ButtonWidth = 170 }
 
 export type Props = {
 	IsShown: () -> boolean,
@@ -32,12 +34,23 @@ export type Props = {
 	SecondsLeft: () -> number?,
 	-- How the whole test stands, or nil before the first one
 	Results: () -> SeasonTest.Results?,
+	IsSeated: () -> boolean,
 	OnTurn: () -> (),
 	OnNight: (isNight: boolean) -> (),
 	OnWeather: (weather: Weather) -> (),
 	OnRun: () -> (),
 	OnLeave: () -> (),
 }
+
+-- The buttons or the pass list, which the player opens and closes
+type Panel = {
+	IsOpen: () -> boolean,
+	SetOpen: (isOpen: boolean) -> (),
+}
+
+local function getGrid(): typeof(ROOMY_GRID)
+	return if ScreenFacts.isRoomy() then ROOMY_GRID else SMALL_GRID
+end
 
 local function button(props: {
 	Name: string,
@@ -49,7 +62,6 @@ local function button(props: {
 	return create("TextButton")({
 		Name = props.Name,
 		LayoutOrder = props.LayoutOrder,
-		Size = UDim2.new(1, 0, 0, BUTTON_HEIGHT),
 		BackgroundColor3 = props.Colour or Theme.Button,
 		BackgroundTransparency = 0.1,
 		Font = Theme.BoldFont,
@@ -62,7 +74,7 @@ local function button(props: {
 	})
 end
 
-local function panel(props: Props, isOpen: () -> boolean): Frame
+local function buttonPanel(props: Props, isOpen: () -> boolean): Frame
 	local function nextSeason(): string
 		return if props.Season() == "Winter" then "summer" else "winter"
 	end
@@ -70,7 +82,14 @@ local function panel(props: Props, isOpen: () -> boolean): Frame
 	return create("Frame")({
 		Name = "Buttons",
 		LayoutOrder = 2,
-		Size = UDim2.fromOffset(WIDTH, BUTTONS * BUTTON_HEIGHT + (BUTTONS + 1) * GAP),
+		Size = function()
+			local grid = getGrid()
+			local rows = math.ceil(BUTTONS / grid.Columns)
+			return UDim2.fromOffset(
+				grid.Columns * grid.ButtonWidth + (grid.Columns + 1) * GAP,
+				rows * BUTTON_HEIGHT + (rows + 1) * GAP
+			)
+		end,
 		BackgroundColor3 = Theme.Plate,
 		BackgroundTransparency = Theme.PlateTransparency,
 		Visible = isOpen,
@@ -82,8 +101,14 @@ local function panel(props: Props, isOpen: () -> boolean): Frame
 			PaddingLeft = UDim.new(0, GAP),
 			PaddingRight = UDim.new(0, GAP),
 		}),
-		create("UIListLayout")({
-			Padding = UDim.new(0, GAP),
+		create("UIGridLayout")({
+			CellPadding = UDim2.fromOffset(GAP, GAP),
+			CellSize = function()
+				return UDim2.fromOffset(getGrid().ButtonWidth, BUTTON_HEIGHT)
+			end,
+			FillDirectionMaxCells = function()
+				return getGrid().Columns
+			end,
 			SortOrder = Enum.SortOrder.LayoutOrder,
 		}),
 		button({
@@ -141,40 +166,52 @@ local function panel(props: Props, isOpen: () -> boolean): Frame
 	})
 end
 
--- Whether a panel is open, and a function that switches it. It is open while
--- the screen has room for it, until the player decides.
-local function newOpener(): (() -> boolean, () -> ())
+-- A panel is open while the screen has room for it, until the player decides.
+local function newPanel(): Panel
 	local choice = source(nil :: boolean?)
-	local function isOpen(): boolean
-		local chosen = choice()
-		return if chosen == nil then ScreenFacts.isRoomy() else chosen
-	end
-	return isOpen, function()
-		choice(not isOpen())
+	return {
+		IsOpen = function(): boolean
+			local chosen = choice()
+			return if chosen == nil then ScreenFacts.isRoomy() else chosen
+		end,
+		SetOpen = function(isOpen: boolean)
+			choice(isOpen)
+		end,
+	}
+end
+
+-- Opens a panel, or closes it. A small screen has room for one of the two.
+local function switch(panel: Panel, other: Panel)
+	local isOpening = not panel.IsOpen()
+	panel.SetOpen(isOpening)
+	if isOpening and not ScreenFacts.isRoomy() then
+		other.SetOpen(false)
 	end
 end
 
 --[[
 	The season test's screen: its buttons at the top left, and the pass list at
 	the top right once the whole test has started. On a small screen each hides
-	behind one button.
+	behind one button, and on a phone both are gone while the player sits in a
+	car, where the driving buttons need the whole screen.
 ]]
 local function mountAsync(props: Props)
 	local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
 	mount(function()
-		local isOpen, switchButtons = newOpener()
-		local isListOpen, switchList = newOpener()
+		local buttons, list = newPanel(), newPanel()
 		return create("ScreenGui")({
 			Name = "SeasonTestScreen",
 			ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets,
 			ResetOnSpawn = false,
-			Enabled = props.IsShown,
+			Enabled = function()
+				local isPhone = ScreenFacts.isTouch() and not ScreenFacts.isRoomy()
+				return props.IsShown() and not (isPhone and props.IsSeated())
+			end,
 
 			create("UIScale")({ Scale = ScreenFacts.uiScale }),
 			create("Frame")({
 				Name = "TopLeft",
 				Position = UDim2.fromOffset(16, 8),
-				Size = UDim2.fromOffset(WIDTH, 0),
 				BackgroundTransparency = 1,
 
 				create("UIListLayout")({
@@ -189,23 +226,27 @@ local function mountAsync(props: Props)
 					BackgroundTransparency = 0.25,
 					Font = Theme.BoldFont,
 					Text = function()
-						return if isOpen() then "Hide the buttons" else "Season test"
+						return if buttons.IsOpen() then "Hide the buttons" else "Season test"
 					end,
 					TextColor3 = Theme.Text,
 					TextSize = 17,
 					-- In first person the mouse is locked, and a visible Modal
 					-- button frees it.
 					Modal = true,
-					Activated = switchButtons,
+					Activated = function()
+						switch(buttons, list)
+					end,
 
 					create("UICorner")({ CornerRadius = Theme.Corner }),
 				}),
-				panel(props, isOpen),
+				buttonPanel(props, buttons.IsOpen),
 			}),
 			resultsPanel({
 				Results = props.Results,
-				IsOpen = isListOpen,
-				OnHeadline = switchList,
+				IsOpen = list.IsOpen,
+				OnHeadline = function()
+					switch(list, buttons)
+				end,
 			}),
 		})
 	end, playerGui)

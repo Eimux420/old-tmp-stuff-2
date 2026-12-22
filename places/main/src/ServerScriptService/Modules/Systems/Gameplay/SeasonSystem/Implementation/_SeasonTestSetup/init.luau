@@ -40,6 +40,7 @@ local weather = Vide.source("Clear" :: Weather)
 local hour = Vide.source(SeasonTest.Day)
 local secondsLeft = Vide.source(nil :: number?)
 local results = Vide.source(nil :: SeasonTest.Results?)
+local isSeated = Vide.source(false)
 
 local function send(command: string, args: string?)
 	NetClientService:Fire("Dev", command, args)
@@ -91,6 +92,12 @@ local function readServer()
 	secondsLeft(if left > 0 then left else nil)
 end
 
+local function readSeat()
+	local character = Players.LocalPlayer.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	isSeated(humanoid ~= nil and humanoid.SeatPart ~= nil)
+end
+
 function Module:Init()
 	SeasonClientService:AddCheck("Ice", isIceRight)
 end
@@ -104,6 +111,7 @@ function Module:Start()
 	RunService.PreRender:Connect(function()
 		if isThere() then
 			readServer()
+			readSeat()
 		end
 	end)
 	Players.LocalPlayer:GetAttributeChangedSignal(SeasonTest.IsThere):Connect(onThereChanged)
@@ -117,6 +125,7 @@ function Module:Start()
 		end,
 		SecondsLeft = secondsLeft,
 		Results = results,
+		IsSeated = isSeated,
 		OnTurn = function()
 			send(Commands.Turn)
 		end,

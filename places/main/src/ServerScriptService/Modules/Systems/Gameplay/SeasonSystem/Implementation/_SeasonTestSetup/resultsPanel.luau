@@ -12,8 +12,10 @@ const indexes = Vide.indexes
 
 const WIDTH = 330
 const DOT = 14
--- Under the "View" button of the bolt test
-const TOP = 66
+-- Under the "View" button of the bolt test. A small screen has no room for the
+-- open list there, so it goes to the left of that button.
+const BELOW_VIEW = UDim2.new(1, -16, 0, 78)
+const BESIDE_VIEW = UDim2.new(1, -110, 0, 8)
 -- Green and orange have a different brightness too, for people who can't tell
 -- green from red.
 const COLOURS: { [string]: Color3 } = {
@@ -124,7 +126,10 @@ local function resultsPanel(props: {
 	return create("Frame")({
 		Name = "Results",
 		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -16, 0, TOP),
+		Position = function()
+			local isBeside = props.IsOpen() and not ScreenFacts.isRoomy()
+			return if isBeside then BESIDE_VIEW else BELOW_VIEW
+		end,
 		Size = UDim2.fromOffset(WIDTH, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
 		BackgroundColor3 = Theme.Plate,
