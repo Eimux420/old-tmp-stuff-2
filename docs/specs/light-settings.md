@@ -57,9 +57,9 @@ Future is the old name for Realistic. It is still in the file because Studio rea
 `Technology` as Compatibility, the light that the pop up is about.
 
 **The mark.** Studio puts a hidden attribute on `Lighting` in its own files. It says that the place
-already uses the two new settings. Without it Roblox takes the place for one from before 2025, and
-sets both from `Technology` while it loads, whatever the file says. The spec found that on Roblox's
-own server:
+already uses the two new settings. Without it Roblox takes the place for an old one, and sets both
+from `Technology` while it loads, whatever the file says. The spec found that on Roblox's own
+server:
 
 | In the file, beside Realistic and Off | What the server made of it |
 |---|---|
