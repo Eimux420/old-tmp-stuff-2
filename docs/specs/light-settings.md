@@ -15,7 +15,8 @@ also means that nothing in that place throws a shadow.
 | `LightingStyle` | Realistic | Soft | Finer light and shadows. Car lights can throw real shadows once the cars have lights |
 | `PrioritizeLightingQuality` | Off | Off | A weak phone gives up shadows first and still sees far down the road |
 | `Brightness`, `Ambient`, `OutdoorAmbient`, `EnvironmentDiffuseScale`, `EnvironmentSpecularScale`, `ShadowSoftness` | As in a new Baseplate | Roblox's oldest values | More difference between sun and shade, and metal that mirrors a little of the sky |
-| `Technology` | Unified | Not in the file | No pop up in Studio |
+| `Technology` | Future | Not in the file | No pop up in Studio |
+| The attribute `RBX_LightingTechnologyUnifiedMigration` | On | Not in the file | Nothing. Roblox keeps the style and the quality from this file |
 
 ## Why each one
 
@@ -51,11 +52,23 @@ found the way round it: an early hour on another latitude. These two numbers put
 branch has it at noon in winter. It stands still there until the clock moves it (file 04, section
 8.4).
 
-**The old setting.** `LightingStyle` and `PrioritizeLightingQuality` replace `Technology`. It is
-still in the file because Studio reads a missing `Technology` as Compatibility. Future, the old name
-for Realistic, is the wrong value here: with it Roblox's server turned `PrioritizeLightingQuality`
-on by itself, whatever the file said. The spec found that on its first run. Unified leaves both new
-settings as they are.
+**The old setting.** `LightingStyle` and `PrioritizeLightingQuality` replace `Technology`, and
+Future is the old name for Realistic. It is still in the file because Studio reads a missing
+`Technology` as Compatibility, the light that the pop up is about.
+
+**The mark.** Studio puts a hidden attribute on `Lighting` in its own files. It says that the place
+already uses the two new settings. Without it Roblox takes the place for one from before 2025, and
+sets both from `Technology` while it loads, whatever the file says. The spec found that on Roblox's
+own server:
+
+| In the file, beside Realistic and Off | What the server made of it |
+|---|---|
+| `Technology` on Future, no mark | Realistic and On |
+| `Technology` on Unified or left out, no mark | Soft and Off |
+| `Technology` on Future, with the mark | Realistic and Off |
+
+I found no page of Roblox about the mark, and names that start with RBX belong to Roblox. If it
+ever stops working, the spec goes red.
 
 ## What stays out
 
@@ -69,8 +82,9 @@ gets the ones from here.
   settings, and they are still there after the publish step has written the file again.
 - The new spec, `Specs/Place/Light.spec.luau`, runs on Roblox's own server in CI. It asks for the
   height of the sun, the shadows, the style and the quality.
-- Rojo's plugin can set all of them in an open window except `Technology`. So the look can be tried
-  before the merge, and the pop up only after it.
+- Rojo's plugin can set all of them in an open window except `Technology` and the mark, and it skips
+  those two without a warning. So the look can be tried before the merge, and the pop up only after
+  it.
 
 ## What to look at before the merge
 

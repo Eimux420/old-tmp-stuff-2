@@ -7,8 +7,8 @@ const describe = JestGlobals.describe
 const expect = JestGlobals.expect
 const it = JestGlobals.it
 
--- Read from the place itself, because Roblox can overrule its file: with the old
--- Technology setting on Future, it turns PrioritizeLightingQuality on by itself.
+-- Read from the place itself, because Roblox can overrule its file: without the
+-- RBX_ attribute on Lighting, it sets the style and the quality from Technology.
 describe("the light of the place", function()
 	it("stands the sun as low as at noon in winter", function()
 		local height = math.deg(math.asin(Lighting:GetSunDirection().Y))
