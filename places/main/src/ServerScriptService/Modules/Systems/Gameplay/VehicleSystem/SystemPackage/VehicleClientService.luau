@@ -1,10 +1,7 @@
 --!strict
 
-const GuiService = game:GetService("GuiService")
 const Players = game:GetService("Players")
-const ProximityPromptService = game:GetService("ProximityPromptService")
 const RunService = game:GetService("RunService")
-const StarterGui = game:GetService("StarterGui")
 
 const Vide = require("@game/ReplicatedStorage/Packages/vide")
 
@@ -16,6 +13,7 @@ const DrivingCamera = require("./DrivingCamera")
 const DrivingControls = require("./DrivingControls")
 const DrivingScreen = require("./DrivingScreen")
 const GripCatalog = require("./GripCatalog")
+const PlayerControls = require("@game/ServerScriptService/Modules/Utilities/PlayerControls")
 const SchedulerSharedService = require(
 	"@game/ServerScriptService/Modules/Systems/Core/SchedulerSystem/SystemPackage/SchedulerSharedService"
 )
@@ -36,14 +34,23 @@ const TOUCH_SETTINGS: DrivingAssists.Settings = {
 	HasGripHelper = true,
 	HasBrakeHelper = true,
 }
--- A key is full throttle or none. Without the grip helper that spins the car
--- round in every bend on snow.
+-- The gears change by themselves for everybody. A key is full throttle or none.
+-- Without the grip helper that spins the car round in every bend on snow.
 const KEY_SETTINGS: DrivingAssists.Settings = {
 	Steering = "Off",
-	HasAutomaticGearbox = false,
+	HasAutomaticGearbox = true,
 	HasGripHelper = true,
 	HasBrakeHelper = false,
 }
+const PAD_SETTINGS: DrivingAssists.Settings = {
+	Steering = "Off",
+	HasAutomaticGearbox = true,
+	HasGripHelper = false,
+	HasBrakeHelper = false,
+}
+-- The names under which this borrows from PlayerControls
+const IN_SEAT = "VehicleSeat"
+const AT_WHEEL = "VehicleWheel"
 const NO_READINGS: VehicleTypes.Readings = {
 	Speed = 0,
 	Revs = 0,
@@ -67,14 +74,14 @@ type TowedCar = {
 type Drive = {
 	Model: Model,
 	Block: BasePart,
-	Humanoid: Humanoid,
 	Runner: ChassisRunner.ChassisRunner,
 	-- The car on this one's rope
 	Towed: TowedCar?,
 	Rig: WheelRig.WheelRig,
 	StopMeter: StopMeter.State,
 	UprightAt: number,
-	HadChat: boolean,
+	-- How far the driver has the gas pedal down
+	Throttle: number,
 }
 
 type Sitting = {
@@ -88,6 +95,12 @@ type Sitting = {
 	owns the car's physics, so it runs the whole chassis itself.
 ]]
 local Module = setmetatable({}, VehicleSharedService)
+
+export type Starter = DrivingScreen.Starter
+export type StarterButton = DrivingScreen.StarterButton
+export type Gas = DrivingScreen.Gas
+
+Module.WithKey = DrivingScreen.withKey
 
 local controls: DrivingControls.DrivingControls
 local drive: Drive? = nil
@@ -103,6 +116,7 @@ const readings = source(NO_READINGS)
 -- Metres that the last stop from 50 km/h took
 const lastStop = source(nil :: number?)
 const tyre = source("Winter" :: GripCatalog.Tyre)
+local starter: DrivingScreen.Starter? = nil
 -- What the player picked, or nil for what suits their controls.
 const pickedSettings = source(nil :: DrivingAssists.Settings?)
 
@@ -113,7 +127,7 @@ local function getSettings(): DrivingAssists.Settings
 	elseif ScreenFacts.isTouch() then
 		return TOUCH_SETTINGS
 	end
-	return if ScreenFacts.isGamepad() then DrivingAssists.AllOff else KEY_SETTINGS
+	return if ScreenFacts.isGamepad() then PAD_SETTINGS else KEY_SETTINGS
 end
 
 -- What the wheels of the car this player drives do, or nil while they drive none.
@@ -121,15 +135,46 @@ function Module:GetReadings(): VehicleTypes.Readings?
 	return if drive then drive.Runner:GetReadings() else nil
 end
 
--- The chat window lies over the driving screen and takes its clicks. Answers
--- whether it was open. Both calls fail in a game without Roblox's chat.
-local function closeChat(): boolean
-	local isAnswered, wasOpen = pcall(function(): boolean
-		local isOpen = StarterGui:GetCore("ChatActive")
-		StarterGui:SetCore("ChatActive", false)
-		return isOpen
-	end)
-	return isAnswered and wasOpen
+--[[
+	Adds what starts an engine to the driving screen. Say it in an Init, before the
+	screen is made.
+]]
+function Module:SetStarter(new: DrivingScreen.Starter)
+	starter = new
+end
+
+-- How far down the gas is in the car this player drives, from 0 to 1. Backing up
+-- by itself, the brake pedal is the gas.
+function Module:GetThrottle(): number
+	local current = drive
+	if not current then
+		return 0
+	elseif Module:IsEngineRunning(current.Model) then
+		return current.Runner.State.Assists.Throttle
+	end
+	return current.Throttle
+end
+
+-- Presses the gas for a thumb that came down on another button.
+function Module:PressGas(throttle: number)
+	controls:PressPedals(throttle, 0)
+end
+
+-- In the car this player drives the engine is worked out, and in every other one
+-- it is a good guess.
+function Module:GetEngineRpm(model: Model, throttle: number): number?
+	local current = drive
+	if current and current.Model == model and Module:IsEngineRunning(model) then
+		return current.Runner.State.Engine.Rpm
+	end
+	return VehicleSharedService:GetEngineRpm(model, throttle)
+end
+
+-- Tilts the view of a player who sits in this car, in radians.
+function Module:ShakeView(model: Model, tilt: number)
+	if sitting and sitting.Seat:IsDescendantOf(model) then
+		sitting.Camera:Shake(tilt)
+	end
 end
 
 local function stopDriving()
@@ -141,33 +186,26 @@ local function stopDriving()
 	isDriving(false)
 	controls:SetDriving(false)
 	leftCar = { Drive = ended, SecondsLeft = HAND_OVER_SECONDS }
-	ended.Humanoid:SetStateEnabled(Enum.HumanoidStateType.Jumping, true)
-	-- Also when another system had them off as the driver sat down, because a
-	-- player on a phone can't walk without them.
-	GuiService.TouchControlsEnabled = true
-	if ended.HadChat then
-		StarterGui:SetCore("ChatActive", true)
-	end
+	PlayerControls:GiveBack(AT_WHEEL)
 end
 
-local function startDriving(model: Model, vehicle: VehicleTypes.Vehicle, humanoid: Humanoid)
+local function startDriving(model: Model, vehicle: VehicleTypes.Vehicle)
 	local block = model.PrimaryPart
 	assert(block, "A car needs its MassBlock as PrimaryPart")
 	leftCar = nil
 	drive = {
 		Model = model,
 		Block = block,
-		Humanoid = humanoid,
 		Runner = ChassisRunner.new(model, vehicle),
 		Towed = nil,
 		Rig = WheelRig.new(model),
 		StopMeter = StopMeter.newState(),
 		UprightAt = 0,
-		HadChat = closeChat(),
+		Throttle = 0,
 	}
-	-- A jump throws a seated player out of the seat.
-	humanoid:SetStateEnabled(Enum.HumanoidStateType.Jumping, false)
-	GuiService.TouchControlsEnabled = false
+	-- A jump throws a seated player out of the seat, and the open chat lies over
+	-- the driving screen and takes its clicks.
+	PlayerControls:Borrow(AT_WHEEL, { "Thumbstick", "Chat", "Jump" })
 	controls:SetDriving(true)
 	isDriving(true)
 end
@@ -181,7 +219,7 @@ local function leaveCar()
 	sitting = nil
 	isRiding(false)
 	controls:SetSeated(false)
-	ProximityPromptService.Enabled = true
+	PlayerControls:GiveBack(IN_SEAT)
 end
 
 local function onSeatChanged(humanoid: Humanoid, seat: BasePart?)
@@ -204,9 +242,9 @@ local function onSeatChanged(humanoid: Humanoid, seat: BasePart?)
 	controls:SetSeated(true)
 	-- The prompts of the car's other seats would cover the road, and they
 	-- take the key that shifts up.
-	ProximityPromptService.Enabled = false
+	PlayerControls:Borrow(IN_SEAT, { "Camera", "SeatButtons" })
 	if seat.Name == VehicleSharedService.DriverSeat then
-		startDriving(model, vehicle, humanoid)
+		startDriving(model, vehicle)
 	else
 		isRiding(true)
 	end
@@ -266,11 +304,17 @@ local function step(dt: number)
 	stopWhileHeld(current.Block)
 	local runner = current.Runner
 	local pressed = controls:Read()
+	current.Throttle = pressed.Throttle
+	local isRunning = Module:IsEngineRunning(current.Model)
+	if not isRunning and starter and starter.IsStarting() then
+		-- A driver who starts the engine has no brake on a phone.
+		pressed.Brake = 1
+	end
 	runner:Step({
 		Controls = pressed,
 		Settings = getSettings(),
 		Road = Module:FindRoad(current.Block.Position),
-		IsEngineRunning = Module:IsEngineRunning(current.Model),
+		IsEngineRunning = isRunning,
 	}, tyre(), dt)
 	holdTowedCar(current, dt)
 	current.Rig:Update(runner.Contacts, runner.State, dt)
@@ -325,6 +369,7 @@ function Module:Start()
 		LastStop = lastStop,
 		Tyre = tyre,
 		Settings = getSettings,
+		Starter = starter,
 		OnPickTyre = function(picked: GripCatalog.Tyre)
 			tyre(picked)
 		end,
@@ -336,9 +381,6 @@ function Module:Start()
 	RunService.PreSimulation:Connect(step)
 	SchedulerSharedService:Every("VehicleScreen", SCREEN_HZ, function()
 		if drive then
-			-- A system that took them away before the drive may give them back
-			-- now, right over the steering buttons.
-			GuiService.TouchControlsEnabled = false
 			readings(drive.Runner:GetReadings())
 			lastStop(drive.StopMeter.LastStop)
 		end

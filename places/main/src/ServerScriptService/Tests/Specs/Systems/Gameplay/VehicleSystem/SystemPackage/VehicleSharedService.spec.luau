@@ -53,6 +53,28 @@ describe("VehicleSharedService", function()
 		expect(away.Magnitude).toBeLessThan(0.001)
 	end)
 
+	it("guesses a slow engine at its idle, and more with gas", function()
+		local valko = VehicleCatalog.Valko
+		expect(VehicleSharedService:GuessRpm(valko, 0, 0)).toBe(valko.Engine.IdleRpm)
+		expect(VehicleSharedService:GuessRpm(valko, 0, 1)).toBe(valko.Engine.LaunchRpm)
+	end)
+
+	it("guesses a higher gear as the car gets faster, and never revs past the limit", function()
+		local valko = VehicleCatalog.Valko
+		local fell = 0
+		local before = 0
+		for speed = 1, valko.TopSpeed do
+			local rpm = VehicleSharedService:GuessRpm(valko, speed, 0)
+			expect(rpm).toBeLessThan(valko.Engine.LimitRpm)
+			if rpm < before then
+				fell += 1
+			end
+			before = rpm
+		end
+		-- Four gears change up three times.
+		expect(fell).toBe(3)
+	end)
+
 	it("lets a car drive whose engine nobody tells about", function()
 		local cold, plain = Instance.new("Model"), Instance.new("Model")
 		VehicleSharedService:SetEngineReader(function(model: Model): boolean?

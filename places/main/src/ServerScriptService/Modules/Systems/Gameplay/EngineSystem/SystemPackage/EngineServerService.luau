@@ -13,6 +13,7 @@ const SchedulerSharedService = require(
 const CrankDice = require("./CrankDice")
 const EngineRevs = require("./EngineRevs")
 const EngineSharedService = require("./EngineSharedService")
+const Signal = require("@game/ServerScriptService/Modules/Utilities/Signal")
 
 const STEPS_A_SECOND = 10
 -- The longest an engine is caught up after a pause of the server.
@@ -32,6 +33,8 @@ export type Engine = {
 	HeldAt: number,
 	Throttle: number,
 	SteppedAt: number,
+	-- The battery never falls below this charge, from 0 to 100.
+	LeastCharge: number,
 }
 
 --[[
@@ -42,6 +45,9 @@ export type Control = (engine: Engine, value: number, driver: Player) -> ()
 
 local Module = setmetatable({}, EngineSharedService)
 
+-- An engine caught.
+Module.Caught = Signal.new() :: Signal.Signal<Engine>
+
 const engines: { [string]: Engine? } = {}
 const controls: { [string]: Control? } = {}
 
@@ -49,7 +55,11 @@ local function rpmOf(engine: Engine): number
 	if engine.State.Phase ~= "Running" then
 		return 0
 	end
-	return EngineRevs.steady(engine.State.Choke, engine.Throttle)
+	return EngineRevs.steady(
+		engine.State.Choke,
+		engine.Throttle,
+		Module:ReadWheels(engine.Model, engine.Throttle)
+	)
 end
 
 local function publish(engine: Engine)
@@ -64,6 +74,7 @@ local function advance(engine: Engine)
 	local now = os.clock()
 	local dt = math.min(now - engine.SteppedAt, LONGEST_STEP)
 	engine.SteppedAt = now
+	local wasRunning = engine.State.Phase == "Running"
 	engine.State = ColdStart.step(
 		engine.State,
 		{ IsStartHeld = engine.IsStartHeld, Throttle = engine.Throttle, Rpm = rpmOf(engine) },
@@ -73,6 +84,10 @@ local function advance(engine: Engine)
 			return engine.Dice:Roll(chance)
 		end
 	)
+	engine.State.Charge = math.max(engine.State.Charge, engine.LeastCharge)
+	if engine.State.Phase == "Running" and not wasRunning then
+		Module.Caught:Fire(engine)
+	end
 end
 
 local function letGo(engine: Engine)
@@ -129,6 +144,7 @@ function Module:Add(
 		HeldAt = 0,
 		Throttle = 0,
 		SteppedAt = os.clock(),
+		LeastCharge = 0,
 	}
 	engines[uid] = engine
 	seat:GetPropertyChangedSignal("Occupant"):Connect(function()

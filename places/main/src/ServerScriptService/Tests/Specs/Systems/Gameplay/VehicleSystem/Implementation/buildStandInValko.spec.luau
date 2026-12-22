@@ -61,6 +61,22 @@ describe("buildStandInValko", function()
 		expect(math.abs(size.Z - LENGTH)).toBeLessThan(0.1)
 	end)
 
+	it.each({ "choke_knob", "key", "gas_pedal", "fan" })(
+		"moves its %s along the van's own axes, outside the Body",
+		function(name)
+			local motor = block:FindFirstChild(name) :: Motor6D
+			local part = motor.Part1 :: BasePart
+			local rest = motor.C0 * motor.C1:Inverse()
+			local pushed = motor.C0 * CFrame.new(0, 0, 1) * motor.C1:Inverse()
+
+			-- Where the motor holds it is where it was built, or it would jump.
+			local place = block.CFrame:ToObjectSpace(part.CFrame)
+			expect((rest.Position - place.Position).Magnitude).toBeLessThan(0.01)
+			expect((pushed.Position - rest.Position - Vector3.zAxis).Magnitude).toBeLessThan(0.01)
+			expect(part.Parent).toBe(van)
+		end
+	)
+
 	it("weighs and turns as the catalog says", function()
 		local size = block.Size * Units.MetresPerStud
 		local twelfth = VALKO.Definition.Mass / 12
@@ -143,7 +159,7 @@ describe("buildStandInValko", function()
 		end
 	end)
 
-	it("shows nothing but its wheels once the body is gone", function()
+	it("shows only what moves and the dials once the body is gone", function()
 		(van:FindFirstChild("Body") :: Model):Destroy()
 		local seen: { [string]: boolean } = {}
 		for _, part in van:GetDescendants() do
@@ -152,7 +168,19 @@ describe("buildStandInValko", function()
 			end
 		end
 
-		expect(seen).toEqual({ Tyre = true, Rim = true, Hub = true, RimHole = true })
+		expect(seen).toEqual({
+			Tyre = true,
+			Rim = true,
+			Hub = true,
+			RimHole = true,
+			fan = true,
+			Blade = true,
+			choke_knob = true,
+			ChokeRod = true,
+			key = true,
+			gas_pedal = true,
+			Gauges = true,
+		})
 	end)
 
 	it("hangs each wheel where the chassis has it", function()

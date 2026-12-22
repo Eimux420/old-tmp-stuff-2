@@ -9,6 +9,7 @@ const SchedulerSharedService = require(
 	"@game/ServerScriptService/Modules/Systems/Core/SchedulerSystem/SystemPackage/SchedulerSharedService"
 )
 const SeatedBody = require("./SeatedBody")
+const Signal = require("@game/ServerScriptService/Modules/Utilities/Signal")
 const ServerCar = require("./ServerCar")
 const TowRope = require("./TowRope")
 const Upright = require("./Upright")
@@ -37,6 +38,9 @@ const WATCH_SECONDS = 0.5
 type Car = ServerCar.ServerCar
 
 local Module = setmetatable({}, VehicleSharedService)
+
+-- A car was taken into use.
+Module.CarAdded = Signal.new() :: Signal.Signal<Model>
 
 const cars: { Car } = {}
 -- Everybody who got out, and for how many seconds they are outside their car
@@ -250,6 +254,7 @@ function Module:AddCar(model: Model)
 			removeCar(car)
 		end
 	end)
+	Module.CarAdded:Fire(model)
 end
 
 -- Every car in the world that was taken into use.

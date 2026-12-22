@@ -2,11 +2,14 @@
 
 const ColdStart = require("@game/ServerScriptService/Modules/Shared/Sim/ColdStart")
 const exhaustiveMatch = require("@game/ServerScriptService/Modules/Utilities/exhaustiveMatch")
+const Screen = require("@game/ServerScriptService/Modules/Utilities/Screen")
+const Theme = require("@game/ServerScriptService/Modules/Shared/Theme")
 const Vide = require("@game/ReplicatedStorage/Packages/vide")
 
 const Drag = require("./Drag")
-const Screen = require("./Screen")
-const Theme = require("./Theme")
+const VehicleClientService = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/VehicleSystem/SystemPackage/VehicleClientService"
+)
 const Widgets = require("./Widgets")
 
 const create, source, spring = Vide.create, Vide.source, Vide.spring
@@ -19,19 +22,17 @@ const SLOT_END = 40
 const KNOB_HEIGHT = 40
 -- A thumb can't rest on the very end of a slider, so the last bit snaps to it.
 const SNAP = 0.04
--- How far up the gas pedal a thumb gets full throttle, and what a thumb at its
--- very bottom gets.
-const FULL_GAS_HEIGHT = 0.75
-const LEAST_GAS = 0.1
+const START_SIZE = 132
+-- Between Start and the gas
+const GAP = 14
 
 export type Actions = {
 	-- Where the choke slider was dragged to, from 0 to 1.
 	DragChoke: (share: number) -> (),
+	HoldChoke: (isHeld: boolean) -> (),
 	HoldStart: (isHeld: boolean) -> (),
 	-- From 0 to 1, and 0 once the pedal is let go.
 	PressGas: (throttle: number) -> (),
-	GetOut: () -> (),
-	SwitchView: () -> (),
 }
 
 type Light = { Shape: string, Word: string, Colour: Color3 }
@@ -42,27 +43,19 @@ type LightSpec = {
 	Look: () -> Light,
 }
 
-type StartSpec = { Actions: Actions, Pedal: GuiObject }
+type Gas = VehicleClientService.Gas
 
-type SmallButton = {
-	Name: string,
-	Pc: string,
-	Gamepad: string,
-	AnchorPoint: Vector2,
-	Position: () -> UDim2,
-	Width: number,
-	Tap: () -> (),
-}
+type StartSpec = { Actions: Actions, Gas: Gas }
 
 --[[
-	The controls of the driver's seat: the choke on the left, Start and the gas
-	on the right, and the start helper's lights at the top.
+	The controls that start an engine: the choke on the left, Start beside the gas
+	on the right, and the start helper's lights at the top. The gas itself belongs
+	to the driving.
 ]]
 local Module = {}
 
 -- What the controls show. The screen's setup writes these every frame.
 Module.Choke = source(0)
-Module.Throttle = source(0)
 Module.IsStartHeld = source(false)
 Module.CanStop = source(false)
 Module.HasHelper = source(true)
@@ -145,9 +138,11 @@ local function chokeSlider(actions: Actions): Instance
 		InputBegan = function(input: InputObject)
 			Drag.follow(input, function(position)
 				isHeld(true)
+				actions.HoldChoke(true)
 				drag(position)
 			end, function()
 				isHeld(false)
+				actions.HoldChoke(false)
 			end)
 		end,
 		corner(20),
@@ -172,7 +167,7 @@ local function chokeSlider(actions: Actions): Instance
 				return if isTight then 13 else textSize(16)()
 			end,
 			Text = function()
-				local key = Screen.keyHint("C", "D-pad")
+				local key = Widgets.keyHint("C", "D-pad")
 				return if key == "" then "CHOKE" else `CHOKE [{key}]`
 			end,
 		}),
@@ -223,21 +218,14 @@ local function chokeSlider(actions: Actions): Instance
 	} :: any)
 end
 
--- The higher the thumb, the more gas.
-local function throttleAt(pedal: GuiObject, position: Vector2): number
-	local height = pedal.AbsoluteSize.Y
-	local share = (pedal.AbsolutePosition.Y + height - position.Y) / height
-	return math.clamp(share / FULL_GAS_HEIGHT, LEAST_GAS, 1)
-end
-
 local function startButton(spec: StartSpec): Instance
-	local actions, pedal = spec.Actions, spec.Pedal
+	local actions, gas = spec.Actions, spec.Gas
 	local isOnGas = false
 	local springy = spring(function()
-		return if Module.IsStartHeld() then 122 else 132
+		return if Module.IsStartHeld() then START_SIZE - 10 else START_SIZE
 	end, 0.14, 0.7)
 	local function size(): number
-		return if Screen.IsCalm() then 132 else springy()
+		return if Screen.isCalm() then START_SIZE else springy()
 	end
 	local seeThrough = glass(0.1)
 
@@ -245,9 +233,10 @@ local function startButton(spec: StartSpec): Instance
 	-- needs the two at once. A thumb that slides on to the gas holds both.
 	local function hold(position: Vector2)
 		actions.HoldStart(true)
-		if position.X >= pedal.AbsolutePosition.X then
+		local throttle = gas.Read(position)
+		if throttle then
 			isOnGas = true
-			actions.PressGas(throttleAt(pedal, position))
+			actions.PressGas(throttle)
 		elseif isOnGas then
 			isOnGas = false
 			actions.PressGas(0)
@@ -265,7 +254,10 @@ local function startButton(spec: StartSpec): Instance
 		Name = "Start",
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		-- Its middle stays put when it shrinks under the thumb.
-		Position = UDim2.new(1, -EDGE - 104 - 14 - 66, 1, -EDGE - 66),
+		Position = function()
+			local left = if Screen.isTouch() then gas.GetRoom() + GAP else EDGE
+			return UDim2.new(1, -left - START_SIZE / 2, 1, -EDGE - START_SIZE / 2)
+		end,
 		Size = function()
 			return UDim2.fromOffset(size(), size())
 		end,
@@ -295,13 +287,13 @@ local function startButton(spec: StartSpec): Instance
 			Name = "Title",
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = function()
-				return UDim2.fromScale(0.5, if Screen.keyHint("F", "A") == "" then 0.5 else 0.42)
+				return UDim2.fromScale(0.5, if Widgets.keyHint("F", "A") == "" then 0.5 else 0.42)
 			end,
 			Size = UDim2.new(1, 0, 0, 32),
 			TextSize = 27,
 			TextColor3 = function()
 				local isLit = Module.IsStartHeld() or Module.CanStop()
-				return if isLit then Theme.Dark else Theme.Words
+				return if isLit then Theme.DarkWords else Theme.Words
 			end,
 			Text = function()
 				return if Module.CanStop() then "STOP" else "START"
@@ -314,10 +306,10 @@ local function startButton(spec: StartSpec): Instance
 			Size = UDim2.new(1, 0, 0, 20),
 			TextColor3 = function()
 				local isLit = Module.IsStartHeld() or Module.CanStop()
-				return if isLit then Theme.Dark else Theme.Quiet
+				return if isLit then Theme.DarkWords else Theme.Quiet
 			end,
 			Text = function()
-				local key = Screen.keyHint("F", "A")
+				local key = Widgets.keyHint("F", "A")
 				if key == "" then
 					return ""
 				end
@@ -325,67 +317,6 @@ local function startButton(spec: StartSpec): Instance
 			end,
 		}),
 	} :: any)
-end
-
-local function gasPedal(actions: Actions): GuiObject
-	local pedal: GuiObject
-	pedal = create("TextButton")({
-		Name = "Gas",
-		AnchorPoint = Vector2.new(1, 1),
-		Position = UDim2.new(1, -EDGE, 1, -EDGE),
-		-- The lowest phone screens leave 154 under the View button.
-		Size = function()
-			return UDim2.fromOffset(104, if Screen.isPhone() then 150 else 168)
-		end,
-		AutoButtonColor = false,
-		Text = "",
-		BackgroundColor3 = function()
-			return if Module.Throttle() > 0.05 then Theme.Pressed else Theme.Panel
-		end,
-		BackgroundTransparency = glass(0.1),
-		InputBegan = function(input: InputObject)
-			Drag.follow(input, function(position)
-				actions.PressGas(throttleAt(pedal, position))
-			end, function()
-				actions.PressGas(0)
-			end)
-		end,
-		corner(20),
-		outline(),
-		create("Frame")({
-			Name = "Pressed",
-			AnchorPoint = Vector2.new(0, 1),
-			Position = UDim2.fromScale(0, 1),
-			Size = function()
-				return UDim2.fromScale(1, Module.Throttle())
-			end,
-			BackgroundColor3 = Theme.Green,
-			BackgroundTransparency = 0.45,
-			corner(20),
-		} :: any),
-		words({
-			Name = "Title",
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromScale(0.5, 0.5),
-			Size = UDim2.new(1, 0, 0, 30),
-			TextSize = 24,
-			ZIndex = 2,
-			Text = "GAS",
-		}),
-		words({
-			Name = "Hint",
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.new(0.5, 0, 0.5, 24),
-			Size = UDim2.new(1, 0, 0, 20),
-			TextColor3 = Theme.Quiet,
-			ZIndex = 2,
-			Text = function()
-				local key = Screen.keyHint("W", "RT")
-				return if key == "" then "" else `hold {key}`
-			end,
-		}),
-	} :: any) :: GuiObject
-	return pedal
 end
 
 local function light(spec: LightSpec): Instance
@@ -442,14 +373,23 @@ end
 local function helper(): Instance
 	return create("Frame")({
 		Name = "Start helper",
-		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, 6),
+		-- On a phone the row of buttons takes the right half of the top.
+		AnchorPoint = function()
+			return Vector2.new(if Screen.isPhone() then 0 else 0.5, 0)
+		end,
+		Position = function()
+			return if Screen.isPhone() then UDim2.fromOffset(EDGE, 8) else UDim2.new(0.5, 0, 0, 8)
+		end,
 		AutomaticSize = Enum.AutomaticSize.XY,
 		BackgroundTransparency = 1,
 		create("UIListLayout")({
 			Padding = UDim.new(0, 6),
 			SortOrder = Enum.SortOrder.LayoutOrder,
-			HorizontalAlignment = Enum.HorizontalAlignment.Center,
+			HorizontalAlignment = function()
+				return if Screen.isPhone()
+					then Enum.HorizontalAlignment.Left
+					else Enum.HorizontalAlignment.Center
+			end,
 		}),
 		create("Frame")({
 			Name = "Lights",
@@ -492,7 +432,7 @@ local function helper(): Instance
 			Size = UDim2.fromOffset(0, 30),
 			BackgroundColor3 = Theme.Panel,
 			BackgroundTransparency = glass(0.25),
-			FontFace = Theme.Bold,
+			Font = Theme.Bold,
 			TextColor3 = Theme.Words,
 			TextSize = textSize(17),
 			Text = Module.Caption,
@@ -508,65 +448,14 @@ local function helper(): Instance
 	} :: any)
 end
 
-local function smallButton(spec: SmallButton): Instance
-	return create("TextButton")({
-		Name = spec.Name,
-		AnchorPoint = spec.AnchorPoint,
-		Position = spec.Position,
-		Size = UDim2.fromOffset(spec.Width, Theme.Finger),
-		BackgroundColor3 = Theme.Panel,
-		BackgroundTransparency = glass(0.15),
-		FontFace = Theme.Bold,
-		TextColor3 = Theme.Words,
-		TextSize = textSize(17),
-		Text = function()
-			local key = Screen.keyHint(spec.Pc, spec.Gamepad)
-			return if key == "" then spec.Name else `{spec.Name} [{key}]`
-		end,
-		Activated = spec.Tap,
-		-- In first person the mouse is locked, and a visible Modal button frees
-		-- it for the controls.
-		Modal = true,
-		corner(12),
-		outline(),
-	} :: any)
-end
-
 --[[
-	All the controls, for a ScreenGui.
+	All the controls, for the driving screen.
 ]]
-function Module.new(actions: Actions): { Instance }
-	local pedal = gasPedal(actions)
+function Module.new(actions: Actions, gas: Gas): { Instance }
 	return {
 		chokeSlider(actions),
-		startButton({ Actions = actions, Pedal = pedal }),
-		pedal,
+		startButton({ Actions = actions, Gas = gas }),
 		helper(),
-		smallButton({
-			Name = "Get out",
-			Pc = "X",
-			Gamepad = "Y",
-			AnchorPoint = Vector2.new(0, 0),
-			Position = function()
-				return UDim2.fromOffset(EDGE, 6)
-			end,
-			Width = 108,
-			Tap = actions.GetOut,
-		}),
-		smallButton({
-			Name = "View",
-			Pc = "V",
-			Gamepad = "R3",
-			AnchorPoint = Vector2.new(1, 0),
-			-- Beside the test panel's button, or under it on a narrow phone.
-			Position = function()
-				return if Screen.isPhone()
-					then UDim2.new(1, -EDGE, 0, 6 + Theme.Finger + 8)
-					else UDim2.new(1, -EDGE - 104 - 8, 0, 6)
-			end,
-			Width = 92,
-			Tap = actions.SwitchView,
-		}),
 	}
 end
 

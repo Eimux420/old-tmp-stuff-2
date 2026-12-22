@@ -70,6 +70,8 @@ export type DrivingCamera = typeof(setmetatable(
 		_Finger: InputObject?,
 		_Stick: Vector2,
 		_ChaseFrame: CFrame,
+		-- Radians that the engine tilts the head to one side now
+		_Shake: number,
 		_Hidden: { BasePart },
 		_Connections: { RBXScriptConnection },
 	},
@@ -109,7 +111,7 @@ local function getSeatFrame(self: DrivingCamera): CFrame
 	return CFrame.new(pivot * self._EyePoint)
 		* rotation
 		* CFrame.Angles(0, -self._Yaw, 0)
-		* CFrame.Angles(self._Pitch, 0, 0)
+		* CFrame.Angles(self._Pitch, 0, self._Shake)
 end
 
 local function getChaseFrame(self: DrivingCamera, dt: number): CFrame
@@ -212,6 +214,7 @@ function Module.new(model: Model, seat: BasePart, vehicle: VehicleTypes.Vehicle)
 		_Finger = nil,
 		_Stick = Vector2.zero,
 		_ChaseFrame = model:GetPivot().Rotation,
+		_Shake = 0,
 		_Hidden = {},
 		_Connections = {},
 	}, Module) :: DrivingCamera
@@ -252,6 +255,12 @@ function Module.Look(self: DrivingCamera, right: number, up: number)
 	self._Yaw = math.clamp(self._Yaw + right, -MOST_YAW, MOST_YAW)
 	self._Pitch = math.clamp(self._Pitch + up, -MOST_PITCH, highest)
 	self._LookedAt = os.clock()
+end
+
+-- Tilts the head to one side, in radians, until the next call. Only the view from
+-- the seat shows it.
+function Module.Shake(self: DrivingCamera, tilt: number)
+	self._Shake = tilt
 end
 
 function Module.SwitchView(self: DrivingCamera)

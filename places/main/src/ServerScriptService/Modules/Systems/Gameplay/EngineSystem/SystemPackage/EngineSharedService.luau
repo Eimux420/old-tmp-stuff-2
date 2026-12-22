@@ -45,6 +45,8 @@ const DEFAULT_SETUP: ColdStart.Setup = {
 	SoonestCatch = 0,
 }
 
+local readWheels: ((model: Model, throttle: number) -> number?)? = nil
+
 local function round(value: number, step: number): number
 	return math.round(value / step) * step
 end
@@ -67,6 +69,18 @@ end
 function Module:GetUid(model: Model): string
 	local uid = model:GetAttribute("Uid")
 	return if type(uid) == "string" then uid else ""
+end
+
+--[[
+	Tells how fast the wheels turn the running engine of a model, in rpm. The
+	reader answers nil for an engine that has no wheels.
+]]
+function Module:SetWheelReader(reader: (model: Model, throttle: number) -> number?)
+	readWheels = reader
+end
+
+function Module:ReadWheels(model: Model, throttle: number): number?
+	return if readWheels then readWheels(model, throttle) else nil
 end
 
 function Module:WriteSeat(model: Model, seat: Seat)

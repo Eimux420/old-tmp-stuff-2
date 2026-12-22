@@ -1,28 +1,41 @@
 --!strict
 
 const ColdStart = require("@game/ServerScriptService/Modules/Shared/Sim/ColdStart")
+const Screen = require("@game/ServerScriptService/Modules/Utilities/Screen")
+const VehicleClientService = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/VehicleSystem/SystemPackage/VehicleClientService"
+)
 
 const Dials = require("./Dials")
 const EngineClientService = require("../../SystemPackage/EngineClientService")
 const EngineRevs = require("../../SystemPackage/EngineRevs")
+const newSmoke = require("./newSmoke")
 
 type Engine = EngineClientService.Engine
 type Follower = EngineClientService.Follower
 
+type Parts = {
+	Fan: Motor6D,
+	Knob: Motor6D,
+	Key: Motor6D,
+	Pedal: Motor6D,
+	Smoke: ParticleEmitter,
+	Dials: Dials.Dials,
+}
+
 -- How far the choke knob comes out, in studs.
-const CHOKE_TRAVEL = 0.75
+const CHOKE_TRAVEL = 0.6
 const KEY_ANGLE = math.rad(55)
 const PEDAL_ANGLE = math.rad(22)
 -- How quickly the hand-moved parts follow. After 1 / HAND_SPEED seconds a third
 -- of the way is left.
 const HAND_SPEED = 18
 
--- The rock of the engine on its mounts, in degrees: with each stroke of the
--- starter, and while it runs smoothly or unevenly.
-const CRANK_ROCK = 1.6
-const RUN_ROCK = 0.35
-const ROUGH_ROCK = 1.5
-const CATCH_ROCK = 4
+-- How far the engine tilts the heads of those in the van, in degrees: with each
+-- stroke of the starter, while it runs unevenly, and as it catches or dies.
+const CRANK_TILT = 0.22
+const ROUGH_TILT = 0.18
+const KICK_TILT = 0.9
 const STROKES_PER_TURN = 2
 -- Above this many turns a second a fan only flickers on the screen.
 const FASTEST_FAN = 9
@@ -34,40 +47,48 @@ const STALL_PUFF = 12
 
 local Module = {}
 
-local function find(model: Model, name: string): any
-	local found = model:FindFirstChild(name, true)
-	if found == nil then
-		error(`{model.Name} has no {name}`)
+-- The parts of a van, or nil while one of them has not reached this device yet.
+local function findParts(model: Model): Parts?
+	local block = model.PrimaryPart
+	local gauges = model:FindFirstChild("Gauges", true)
+	local exhaust = model:FindFirstChild("exhaust", true)
+	if not (block and gauges and gauges:IsA("BasePart") and exhaust) then
+		return nil
 	end
-	return found
+	local fan = block:FindFirstChild("fan")
+	local knob = block:FindFirstChild("choke_knob")
+	local key = block:FindFirstChild("key")
+	local pedal = block:FindFirstChild("gas_pedal")
+	if
+		not (fan and fan:IsA("Motor6D"))
+		or not (knob and knob:IsA("Motor6D"))
+		or not (key and key:IsA("Motor6D"))
+		or not (pedal and pedal:IsA("Motor6D"))
+	then
+		return nil
+	end
+	return {
+		Fan = fan,
+		Knob = knob,
+		Key = key,
+		Pedal = pedal,
+		Smoke = newSmoke(exhaust),
+		Dials = Dials.new(gauges),
+	}
 end
 
 --[[
-	Moves the parts of one van for this player only, and draws its dials.
+	Moves the parts of one van for this player only, and draws its dials. Each part
+	hangs on a Motor6D that keeps where it rests, so a van that streams out with its
+	choke pulled comes back right.
 ]]
 function Module.new(engine: Engine): Follower
-	local model = engine.Model
-	local body = find(model, "Engine") :: Model
-	local fan = find(model, "Fan") :: Model
-	local knob = find(model, "ChokeKnob") :: BasePart
-	local rod = find(model, "ChokeRod") :: BasePart
-	local key = find(model, "Key") :: BasePart
-	local pedal = find(model, "GasPedal") :: BasePart
-	local smoke = find(model, "Smoke") :: ParticleEmitter
-	local dials = Dials.new(find(model, "Gauges") :: BasePart)
-
-	local bodyRest, fanRest = body:GetPivot(), fan:GetPivot()
-	local knobRest, rodRest = knob.CFrame, rod.CFrame
-	local keyRest, pedalRest = key.CFrame, pedal.CFrame
-	-- The rod is a cylinder, so its own X points along the van.
-	local vanBack = -model.WorldPivot.LookVector
-
+	local parts: Parts? = nil
 	local turns, fanTurns = 0, 0
 	local kick = 0
-	local isAtRest = false
 	local choke, throttle, keyTurn = 0, 0, 0
 
-	local function moveHandParts(dt: number)
+	local function moveHandParts(own: Parts, dt: number)
 		local state = engine.State
 		local share = 1 - math.exp(-HAND_SPEED * dt)
 		local isOn = EngineClientService:IsIgnitionOn(engine)
@@ -75,48 +96,39 @@ function Module.new(engine: Engine): Follower
 		throttle += (engine.Throttle - throttle) * share
 		local isStarting = state.Phase == "Cranking" or state.Phase == "Clicking"
 		keyTurn += ((if isStarting then 1 elseif isOn then 0.45 else 0) - keyTurn) * share
-		knob.CFrame = knobRest + vanBack * CHOKE_TRAVEL * choke
-		rod.CFrame = rodRest + vanBack * CHOKE_TRAVEL * choke
-		key.CFrame = keyRest * CFrame.Angles(0, 0, -KEY_ANGLE * keyTurn)
-		pedal.CFrame = pedalRest * CFrame.Angles(-PEDAL_ANGLE * throttle, 0, 0)
+		own.Knob.Transform = CFrame.new(0, 0, CHOKE_TRAVEL * choke)
+		own.Key.Transform = CFrame.Angles(0, 0, -KEY_ANGLE * keyTurn)
+		own.Pedal.Transform = CFrame.Angles(-PEDAL_ANGLE * throttle, 0, 0)
 	end
 
-	local function moveEngine(dt: number)
+	-- What those in the van feel of the engine, in degrees
+	local function getTilt(): number
+		if Screen.isCalm() then
+			return 0
+		end
 		local state = engine.State
+		local tilt = kick * KICK_TILT * math.sin(os.clock() * 34)
+		if state.Phase == "Cranking" then
+			tilt += CRANK_TILT * math.sin(2 * math.pi * STROKES_PER_TURN * turns)
+		elseif state.Phase == "Running" and state.Temperature < EngineRevs.SmoothTemperature then
+			local isRough = state.LeanTime > 0 or engine.Readings.ChokeArrow ~= "OK"
+			if isRough then
+				tilt += ROUGH_TILT * 2 * math.noise(os.clock() * 11, 0.5)
+			end
+		end
+		return tilt
+	end
+
+	local function moveEngine(own: Parts, dt: number)
 		local turnsASecond = engine.Rpm / 60
 		turns += turnsASecond * dt
 		fanTurns += math.min(turnsASecond, FASTEST_FAN) * dt
 		kick *= math.exp(-5 * dt)
-		-- It has over twenty parts, too many to move for nothing.
-		local isStill = engine.Rpm < 1 and kick < 0.01
-		if isStill and isAtRest then
-			return
-		end
-		isAtRest = isStill
-		local rock = 0
-		if state.Phase == "Cranking" then
-			rock = CRANK_ROCK * math.sin(2 * math.pi * STROKES_PER_TURN * turns)
-		elseif engine.Rpm > 60 then
-			local isRough = state.LeanTime > 0 or engine.Readings.ChokeArrow ~= "OK"
-			local size = RUN_ROCK
-				+ if isRough and state.Temperature < EngineRevs.SmoothTemperature
-					then ROUGH_ROCK
-					else 0
-			rock = size * 2 * math.noise(os.clock() * 11, engine.Rpm / 900)
-		end
-		rock += kick * CATCH_ROCK * math.sin(os.clock() * 34)
-		local shaken = CFrame.Angles(0, 0, math.rad(rock))
-		body:PivotTo(bodyRest * shaken)
-		-- The fan turns about the engine's own rocking axis.
-		fan:PivotTo(
-			bodyRest
-				* shaken
-				* bodyRest:ToObjectSpace(fanRest)
-				* CFrame.Angles(2 * math.pi * fanTurns, 0, 0)
-		)
+		own.Fan.Transform = CFrame.Angles(0, 0, 2 * math.pi * (fanTurns % 1))
+		VehicleClientService:ShakeView(engine.Model, math.rad(getTilt()))
 	end
 
-	local function stepSmoke()
+	local function stepSmoke(smoke: ParticleEmitter)
 		local kind = ColdStart.smoke(engine.State, engine.Setup.Air)
 		smoke.Enabled = kind ~= "None"
 		if kind ~= "None" then
@@ -125,26 +137,41 @@ function Module.new(engine: Engine): Follower
 		end
 	end
 
+	local function puff(count: number)
+		if parts then
+			parts.Smoke:Emit(count)
+		end
+	end
+
 	return {
 		Step = function(dt: number)
-			moveHandParts(dt)
-			moveEngine(dt)
-			stepSmoke()
-			dials.Step(engine)
+			local own = parts or findParts(engine.Model)
+			parts = own
+			if own then
+				moveHandParts(own, dt)
+				moveEngine(own, dt)
+				stepSmoke(own.Smoke)
+				own.Dials.Step(engine)
+			end
 		end,
 		Happen = function(moment: EngineClientService.Moment)
 			if moment == "Cough" then
 				kick = math.max(kick, 0.35)
-				smoke:Emit(COUGH_PUFF)
+				puff(COUGH_PUFF)
 			elseif moment == "Catch" then
 				kick = 1
-				smoke:Emit(STALL_PUFF)
+				puff(STALL_PUFF)
 			elseif moment == "Stall" then
 				kick = 0.8
-				smoke:Emit(STALL_PUFF)
+				puff(STALL_PUFF)
 			end
 		end,
-		Destroy = dials.Destroy,
+		Destroy = function()
+			if parts then
+				parts.Dials.Destroy()
+				parts.Smoke:Destroy()
+			end
+		end,
 	}
 end
 

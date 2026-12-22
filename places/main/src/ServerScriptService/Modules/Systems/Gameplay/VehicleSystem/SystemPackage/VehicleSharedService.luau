@@ -1,6 +1,12 @@
 --!strict
 
+const EngineSim = require("@game/ServerScriptService/Modules/Shared/Sim/EngineSim")
+const Units = require("./Units")
 const VehicleTypes = require("./VehicleTypes")
+
+-- The gears change up at this part of the engine's highest rpm, as they do in
+-- DrivingAssists.
+const SHIFT_UP_PART = 0.89
 
 --[[
 	The vehicles that can be driven, on both sides. A car in the world is a
@@ -65,6 +71,34 @@ end
 function Module:IsEngineRunning(model: Model): boolean
 	local isRunning = if readEngine then readEngine(model) else nil
 	return isRunning ~= false
+end
+
+--[[
+	About how fast the engine of a car turns that somebody else drives, in rpm:
+	what its wheels and its gas make of it, in the gear that suits its speed.
+	Speed is in m/s.
+]]
+function Module:GuessRpm(vehicle: VehicleTypes.Vehicle, speed: number, throttle: number): number
+	local stats = vehicle.Engine
+	local spin = math.abs(speed) / vehicle.Definition.WheelRadius
+	local rpm = 0
+	for gear in stats.Gears do
+		rpm = EngineSim.getRpm(stats, gear, spin)
+		if rpm < SHIFT_UP_PART * stats.LimitRpm then
+			break
+		end
+	end
+	return math.max(rpm, stats.IdleRpm + (stats.LaunchRpm - stats.IdleRpm) * throttle)
+end
+
+-- The same for a car in the world, or nil for a model that is no car.
+function Module:GetEngineRpm(model: Model, throttle: number): number?
+	local vehicle, block = Module:GetVehicle(model), model.PrimaryPart
+	if not (vehicle and block) then
+		return nil
+	end
+	local speed = block.AssemblyLinearVelocity.Magnitude * Units.MetresPerStud
+	return Module:GuessRpm(vehicle, speed, throttle)
 end
 
 -- Where the eyes of somebody in this seat are, from the car's pivot. They are

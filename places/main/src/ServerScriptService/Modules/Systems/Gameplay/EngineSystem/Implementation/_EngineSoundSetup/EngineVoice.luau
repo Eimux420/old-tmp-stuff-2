@@ -100,12 +100,12 @@ end
 	stands near hears what the driver hears.
 ]]
 function Module.new(engine: Engine, group: string): Follower
-	local source = engine.Model:FindFirstChild("Engine") :: Model
+	local place = engine.Model:FindFirstChild("engine", true) or engine.Seat
 	local emitter = Instance.new("AudioEmitter")
 	emitter.Name = "EngineVoice"
 	emitter.AudioInteractionGroup = group
 	emitter:SetDistanceAttenuation(LOUDNESS)
-	emitter.Parent = source.PrimaryPart
+	emitter.Parent = place
 
 	local starter = newLoop(EngineSounds.Starter, emitter)
 	local gurgle = newLoop(EngineSounds.Gurgle, emitter)

@@ -14,6 +14,9 @@ const GLASS = Color3.fromRGB(186, 208, 216)
 const WOOD = Color3.fromRGB(140, 104, 70)
 const LAMP = Color3.fromRGB(255, 246, 214)
 const TAIL_LAMP = Color3.fromRGB(176, 24, 24)
+const FAN = Color3.fromRGB(214, 176, 60)
+-- The dials stand on the dashboard and lean towards the driver.
+const DIALS = CFrame.new(-1.85, 4.1, -4.1) * CFrame.Angles(math.rad(-18), 0, 0)
 
 -- The big parts, which throw the shadow for the whole van
 const SHADOW_PARTS: { [string]: boolean } = {
@@ -46,6 +49,46 @@ const CARGO_PLACES = {
 -- Between the wheel arches there is no room for more.
 const CARGO_SIZE = 2.1
 
+-- What a cold start moves and shows. Each one hangs on a Motor6D or stays beside
+-- the Body, so it is still there with the finished van.
+local function addEngineThings(van: CarBuilder.CarBuilder)
+	local toBack = CFrame.Angles(0, math.rad(90), 0)
+	local knob = CFrame.new(-0.35, 3.6, -3.82)
+	local choke = van:AddMover("choke_knob", Vector3.new(0.2, 0.32, 0.32), knob * toBack, RUBBER)
+	choke.Shape = Enum.PartType.Cylinder
+	van:AddRound(
+		"ChokeRod",
+		Vector3.new(0.8, 0.09, 0.09),
+		knob * CFrame.new(0, 0, -0.4) * toBack,
+		PALE,
+		choke
+	)
+	van:AddMover("key", Vector3.new(0.07, 0.28, 0.24), CFrame.new(-0.85, 3.5, -3.85), PALE)
+	van:AddMover(
+		"gas_pedal",
+		Vector3.new(0.4, 0.7, 0.1),
+		CFrame.new(-1.3, 1.6, -4.75) * CFrame.Angles(math.rad(-35), 0, 0),
+		RUBBER
+	)
+	local fan =
+		van:AddMover("fan", Vector3.new(0.06, 0.3, 0.3), CFrame.new(0, 2.25, -8.1) * toBack, TRIM)
+	for blade = 0, 3 do
+		van:Add(
+			"Blade",
+			Vector3.new(0.26, 0.42, 0.04),
+			CFrame.new(0, 2.25, -8.1)
+				* CFrame.Angles(0, 0, blade * math.pi / 2)
+				* CFrame.new(0, 0.33, 0)
+				* CFrame.Angles(0, math.rad(20), 0),
+			FAN,
+			fan
+		)
+	end
+	van:Add("Gauges", Vector3.new(2.3, 0.7, 0.04), DIALS, RUBBER)
+	van:AddPoint("engine", Vector3.new(0, 2.3, -6.5))
+	van:AddPoint("exhaust", Vector3.new(-2.2, 0.75, 8.3))
+end
+
 -- What a player sees of a seat belongs to the Body, so it goes with it.
 local function addHiddenSeat(
 	van: CarBuilder.CarBuilder,
@@ -61,7 +104,11 @@ end
 local function buildNose(van: CarBuilder.CarBuilder)
 	van:Add("Nose", Vector3.new(4.2, 2.45, 2.9), CFrame.new(0, 1.95, -6.55), BODY)
 	van:Add("Bonnet", Vector3.new(6.24, 0.16, 2.55), CFrame.new(0, 3.26, -6.75), BODY)
-	van:Add("Grille", Vector3.new(3, 0.8, 0.12), CFrame.new(0, 2.25, -8.02), DARK)
+	-- The fan turns behind the bars, in front of the dark hole of the nose.
+	van:Add("Grille", Vector3.new(2.6, 1.2, 0.04), CFrame.new(0, 2.25, -8.01), RUBBER)
+	for bar = -2, 2 do
+		van:Add("GrilleBar", Vector3.new(0.08, 1.2, 0.08), CFrame.new(bar * 0.6, 2.25, -8.2), PALE)
+	end
 	for _, side in { -1, 1 } do
 		van:Add("NoseSide", Vector3.new(1, 1.7, 1.9), CFrame.new(side * 2.6, 1.7, -7.05), BODY)
 		van:Add("Wing", Vector3.new(1, 0.63, 4.5), CFrame.new(side * 2.6, 2.87, -5.75), BODY)
@@ -75,6 +122,18 @@ local function buildNose(van: CarBuilder.CarBuilder)
 	end
 	van:AddPoint("headlight_l", Vector3.new(-2.3, 2.05, -8.1))
 	van:AddPoint("headlight_r", Vector3.new(2.3, 2.05, -8.1))
+	for _, point in van.Block:GetChildren() do
+		if point:IsA("Attachment") and string.find(point.Name, "headlight") then
+			local light = Instance.new("SpotLight")
+			light.Enabled = false
+			light.Range = 60
+			light.Angle = 75
+			light.Brightness = 4
+			light.Color = LAMP
+			light.Face = Enum.NormalId.Front
+			light.Parent = point
+		end
+	end
 end
 
 local function buildCabin(van: CarBuilder.CarBuilder)
@@ -107,17 +166,10 @@ local function buildCabin(van: CarBuilder.CarBuilder)
 		GLASS
 	)
 
-	-- What the driver sees: the dashboard with three gauges, and a wheel that lies
+	-- What the driver sees: the dashboard with its dials, and a wheel that lies
 	-- flatter than the Kettu's
 	van:Add("Dashboard", Vector3.new(5.7, 0.7, 0.9), CFrame.new(0, 3.55, -4.4), DARK)
-	for index = -1, 1 do
-		van:AddRound(
-			"Gauge",
-			Vector3.new(0.06, 0.46, 0.46),
-			CFrame.new(-1.85 + index * 0.55, 3.65, -3.92) * CFrame.Angles(0, math.rad(90), 0),
-			PALE
-		)
-	end
+	van:Add("DialHood", Vector3.new(2.5, 0.86, 0.3), DIALS * CFrame.new(0, 0, -0.18), DARK)
 	local wheelMiddle = CFrame.new(-1.85, 3.8, -3.6) * CFrame.Angles(math.rad(-35), 0, 0)
 	for index = 1, 12 do
 		van:Add(
@@ -196,8 +248,8 @@ end
 	All that a player sees of the van, except its wheels, is in the model Body, so
 	the finished van can take its place. docs/specs/van-body.md says what its
 	parts have to be like. The points for whatever sits on the van stay on the
-	MassBlock: cargo_1 to cargo_4, headlight_l and headlight_r, and the wheels'
-	Motor6Ds.
+	MassBlock: cargo_1 to cargo_4, headlight_l and headlight_r, engine, exhaust, and
+	the Motor6Ds of the wheels and of what a cold start moves.
 ]]
 local function buildStandInValko(): Model
 	local van = CarBuilder.new({
@@ -226,6 +278,7 @@ local function buildStandInValko(): Model
 		end
 	end
 	body.Parent = van.Model
+	addEngineThings(van)
 
 	for index in WheelRig.Slots do
 		local tyre = van:AddTyre(index, WHEEL_SIZE, RUBBER)

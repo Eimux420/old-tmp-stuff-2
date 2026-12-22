@@ -7,31 +7,27 @@ const create = Vide.create
 const source = Vide.source
 
 const DrivingControls = require("../DrivingControls")
+const PedalPad = require("./PedalPad")
 const Theme = require("./Theme")
 const touchPad = require("./touchPad")
-
--- The part of a pedal's height at which it is all the way down.
-const FULL_PEDAL_HEIGHT = 0.8
-const LEAST_PEDAL = 0.12
--- The controls grow with the screen up to this height, so they stay under the
--- thumbs on a tablet.
-const MOST_HEIGHT = 460
 
 -- Each thumb has a pad in its corner of the screen and a row of buttons above
 -- it. Steering and the handbrake are on opposite sides, because a handbrake
 -- turn needs both at once. Sizes are in parts of the screen's height.
-const PAD_SIZE = Vector2.new(0.6, 0.42)
+const PAD_SIZE = PedalPad.Size
+const EDGE = PedalPad.Edge
 const ROW_HEIGHT = 0.18
 const ROW_GAP = 0.025
--- Pixels between the controls and the edges of the screen
-const EDGE = Vector2.new(16, 12)
--- Two buttons side by side, in parts of their pad or row
-const HALF_WIDTH = 0.48
+const HALF_WIDTH = PedalPad.HalfWidth
 const RIGHT_HALF = 0.52
 
 type Props = {
 	Controls: DrivingControls.DrivingControls,
 	HasGearButtons: () -> boolean,
+	-- While the driver starts the engine only the gas is there.
+	IsMoving: () -> boolean,
+	-- Hears which Frame is the gas pedal
+	OnGas: (gas: Frame) -> (),
 }
 
 local function rounded(): Instance
@@ -53,11 +49,13 @@ local function pedal(props: {
 	Colour: Color3,
 	X: number,
 	Pressed: () -> number,
+	IsShown: (() -> boolean)?,
 }): Frame
 	return create("Frame")({
 		Name = props.Name,
 		Position = UDim2.fromScale(props.X, 0),
 		Size = UDim2.fromScale(HALF_WIDTH, 1),
+		Visible = props.IsShown or true,
 		BackgroundColor3 = Theme.Button,
 		BackgroundTransparency = 0.25,
 
@@ -71,7 +69,7 @@ local function pedal(props: {
 				return UDim2.fromScale(1, props.Pressed())
 			end,
 			BackgroundColor3 = props.Colour,
-			BackgroundTransparency = 0.15,
+			BackgroundTransparency = 0.45,
 
 			rounded(),
 		}),
@@ -88,8 +86,16 @@ local function pedal(props: {
 	})
 end
 
-local function pedals(props: { Controls: DrivingControls.DrivingControls }): Frame
+local function pedals(props: Props): Frame
 	local throttle, brake = source(0), source(0)
+	local gas = pedal({
+		Name = "Gas",
+		Text = "GAS",
+		Colour = Theme.Gas,
+		X = RIGHT_HALF,
+		Pressed = throttle,
+	})
+	props.OnGas(gas)
 	return touchPad({
 		Name = "Pedals",
 		AnchorPoint = Vector2.new(1, 1),
@@ -98,10 +104,10 @@ local function pedals(props: { Controls: DrivingControls.DrivingControls }): Fra
 		OnThumbs = function(thumbs: { Vector2 })
 			local onThrottle, onBrake = 0, 0
 			for _, thumb in thumbs do
-				local amount = math.clamp(thumb.Y / FULL_PEDAL_HEIGHT, LEAST_PEDAL, 1)
+				local amount = PedalPad.press(thumb.Y)
 				if thumb.X > 0.5 then
 					onThrottle = math.max(onThrottle, amount)
-				else
+				elseif props.IsMoving() then
 					onBrake = math.max(onBrake, amount)
 				end
 			end
@@ -110,14 +116,15 @@ local function pedals(props: { Controls: DrivingControls.DrivingControls }): Fra
 			props.Controls:PressPedals(onThrottle, onBrake)
 		end,
 		Children = {
-			pedal({ Name = "Brake", Text = "BRAKE", Colour = Theme.Brake, X = 0, Pressed = brake }),
 			pedal({
-				Name = "Gas",
-				Text = "GAS",
-				Colour = Theme.Gas,
-				X = RIGHT_HALF,
-				Pressed = throttle,
+				Name = "Brake",
+				Text = "BRAKE",
+				Colour = Theme.Brake,
+				X = 0,
+				Pressed = brake,
+				IsShown = props.IsMoving,
 			}),
+			gas,
 		},
 	})
 end
@@ -267,11 +274,18 @@ local function touchControls(props: Props): Frame
 		Size = UDim2.fromScale(1, 1),
 		BackgroundTransparency = 1,
 
-		create("UISizeConstraint")({ MaxSize = Vector2.new(math.huge, MOST_HEIGHT) }),
-		steering({ Controls = props.Controls }),
-		buttonRow({ Name = "LeftButtons", Side = 0, Buttons = { gearDown, gearUp } }),
-		pedals({ Controls = props.Controls }),
-		buttonRow({ Name = "RightButtons", Side = 1, Buttons = { handbrake } }),
+		create("UISizeConstraint")({ MaxSize = Vector2.new(math.huge, PedalPad.MostHeight) }),
+		create("Frame")({
+			Name = "Moving",
+			Size = UDim2.fromScale(1, 1),
+			Visible = props.IsMoving,
+			BackgroundTransparency = 1,
+
+			steering({ Controls = props.Controls }),
+			buttonRow({ Name = "LeftButtons", Side = 0, Buttons = { gearDown, gearUp } }),
+			buttonRow({ Name = "RightButtons", Side = 1, Buttons = { handbrake } }),
+		}),
+		pedals(props),
 	})
 end
 

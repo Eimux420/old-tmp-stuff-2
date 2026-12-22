@@ -39,6 +39,11 @@ describe("EngineRevs", function()
 		expect(EngineRevs.steady(100, 1)).toBe(6200)
 	end)
 
+	it("turns as fast as the wheels make it, and never slower than it idles", function()
+		expect(EngineRevs.steady(0, 0.2, 3000)).toBe(3000)
+		expect(EngineRevs.steady(100, 1, 400)).toBe(1200)
+	end)
+
 	it("turns over more slowly as the battery gets weak", function()
 		local full = revsAfter(engine("Cranking", -20, 100), 0, 0.1)
 		local weak = revsAfter(engine("Cranking", -20, 40), 0, 0.1)

@@ -4,8 +4,8 @@ const EngineClientService = require("../SystemPackage/EngineClientService")
 const VanView = require("@self/VanView")
 
 --[[
-	Shows what every engine does on the van it is in: the shaking engine, the
-	fan, the smoke, the choke knob and the dials.
+	Shows what every engine does on the van it is in: the fan, the smoke, the choke
+	knob, the key and the dials, and how it shakes those inside.
 ]]
 local Module = {}
 
