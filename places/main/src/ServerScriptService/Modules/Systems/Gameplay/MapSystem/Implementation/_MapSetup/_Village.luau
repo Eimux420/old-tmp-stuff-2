@@ -1,0 +1,285 @@
+--!strict
+
+const Ground = require("./_Ground")
+const Houses = require("../../SystemPackage/Houses")
+const MapCatalog = require("../../SystemPackage/MapCatalog")
+const MapSharedService = require("../../SystemPackage/MapSharedService")
+const Roads = require("../../SystemPackage/Roads")
+const Shapes = require("../../SystemPackage/Shapes")
+
+const Material = Enum.Material
+const rgb = Color3.fromRGB
+
+const WHITE = rgb(238, 236, 228)
+const GREY = rgb(150, 152, 156)
+const ROOF = rgb(70, 66, 68)
+const IRON = rgb(60, 64, 70)
+const PAPER = rgb(244, 238, 214)
+const CORK = rgb(170, 126, 82)
+const WOOD = rgb(94, 72, 52)
+const POST_RED = rgb(178, 46, 38)
+
+-- Sides of the street, for somebody who drives west
+const RIGHT, LEFT = 1, -1
+
+-- West is in studs of road from the middle of the village, and Off in studs
+-- from the middle of the street to the middle of the house.
+type Place = { West: number, Side: number, Off: number }
+
+const SHOP: Place & { House: Houses.House } = {
+	West = -14,
+	Side = RIGHT,
+	Off = 58,
+	House = { Size = Vector3.new(60, 15, 40), Rise = 11, Colour = rgb(178, 142, 84) },
+}
+-- Beside the shop's door
+const JOB_BOARD = { West = 28, Side = RIGHT, Off = 34 }
+const CHURCH = { West = 214, Side = RIGHT, Off = 84 }
+
+-- In the order of the numbers on their mailboxes
+const HOUSES: { Place & { House: Houses.House } } = {
+	{
+		West = -262,
+		Side = LEFT,
+		Off = 50,
+		House = { Size = Vector3.new(30, 11, 22), Rise = 9, Colour = rgb(138, 60, 50) },
+	},
+	{
+		West = -168,
+		Side = RIGHT,
+		Off = 52,
+		House = { Size = Vector3.new(28, 13, 24), Rise = 9, Colour = rgb(196, 188, 166) },
+	},
+	{
+		West = -120,
+		Side = LEFT,
+		Off = 48,
+		House = { Size = Vector3.new(32, 11, 22), Rise = 8, Colour = rgb(112, 132, 144) },
+	},
+	{
+		West = 112,
+		Side = LEFT,
+		Off = 50,
+		House = { Size = Vector3.new(28, 12, 24), Rise = 10, Colour = rgb(198, 166, 96) },
+	},
+	{
+		West = 236,
+		Side = LEFT,
+		Off = 52,
+		House = { Size = Vector3.new(34, 11, 22), Rise = 9, Colour = rgb(106, 122, 98) },
+	},
+	{
+		West = 318,
+		Side = RIGHT,
+		Off = 50,
+		House = { Size = Vector3.new(28, 11, 22), Rise = 9, Colour = rgb(160, 92, 66) },
+	},
+}
+
+const MAILBOX_OFF = 21
+-- The mailbox stands beside the way to the door.
+const MAILBOX_ASIDE = 7
+
+const LAMP_GAP = 60
+const LAMP_OFF = 18
+const LAMP_HEIGHT = 15
+const LAMP_RANGE = 46
+
+--[[
+	The village street of Frostvik in plain shapes: the shop with the job board,
+	the church, six houses with their mailboxes, and the street lamps.
+]]
+local Module = {}
+
+-- A place beside the street that looks at it
+local function beside(place: Place): CFrame
+	local spot = Roads.at("Loop", MapCatalog.VillageAlong + place.West)
+	local ground = Ground.beside(spot, place.Side, place.Off)
+	return CFrame.lookAlong(ground, place.Side * Vector3.new(spot.Way.Y, 0, -spot.Way.X))
+end
+
+local function buildShop(parent: Instance)
+	local place = beside(SHOP)
+	local size = SHOP.House.Size
+	local shop = Houses.build(parent, "Shop", SHOP.House, place)
+	local front = place * CFrame.new(0, 0, -size.Z / 2)
+	Shapes.board(
+		shop,
+		"MIRJA'S SHOP",
+		front * CFrame.new(0, size.Y - 1.6, -0.6),
+		Vector2.new(26, 4)
+	)
+	Shapes.box(
+		shop,
+		"Porch",
+		Vector3.new(16, 0.5, 7),
+		front * CFrame.new(0, 9, -3.6),
+		ROOF,
+		Material.Slate
+	)
+end
+
+local function buildJobBoard(parent: Instance)
+	local board = Instance.new("Model")
+	board.Name = "JobBoard"
+	local place = beside(JOB_BOARD)
+	for _, side in { -1, 1 } do
+		local foot = place * CFrame.new(side * 5, 4.5, 0.3)
+		Shapes.box(board, "Leg", Vector3.new(0.7, 9, 0.7), foot, WOOD, Material.Wood)
+	end
+	board.PrimaryPart = Shapes.box(
+		board,
+		"Cork",
+		Vector3.new(10, 5, 0.4),
+		place * CFrame.new(0, 5, 0),
+		CORK,
+		Material.Fabric
+	)
+	Shapes.board(board, "JOBS", place * CFrame.new(0, 8.6, 0), Vector2.new(10, 2))
+	for number = 0, 7 do
+		local across, up = number % 4 * 2.3 - 3.45, 5.9 - 2.2 * (number // 4)
+		Shapes.box(
+			board,
+			"Note",
+			Vector3.new(1.5, 1.8, 0.1),
+			place * CFrame.new(across, up, -0.24) * CFrame.Angles(0, 0, 0.08 * (number % 3 - 1)),
+			PAPER
+		)
+	end
+	board.Parent = parent
+end
+
+-- The long house stands behind the tower, and the tower at the street.
+local function buildChurch(parent: Instance)
+	local place = beside(CHURCH)
+	local house: Houses.House = { Size = Vector3.new(60, 20, 40), Rise = 24, Colour = WHITE }
+	local church = Houses.build(parent, "Church", house, place * CFrame.Angles(0, math.pi / 2, 0))
+	local tower = place * CFrame.new(0, 0, -34)
+	Shapes.box(
+		church,
+		"Tower",
+		Vector3.new(18, 60, 18),
+		tower * CFrame.new(0, 29, 0),
+		WHITE,
+		Material.WoodPlanks
+	)
+	Shapes.cone(
+		church,
+		"Spire",
+		Vector3.new(24, 29, 24),
+		tower * CFrame.new(0, 73, 0),
+		ROOF,
+		Material.Slate
+	)
+	Shapes.ball(
+		church,
+		"Ball",
+		2.4 * Vector3.one,
+		tower * CFrame.new(0, 88.5, 0),
+		rgb(214, 176, 84),
+		Material.Metal
+	)
+	local door = Vector3.new(6, 9, 0.4)
+	Shapes.box(
+		church,
+		"TowerDoor",
+		door,
+		tower * CFrame.new(0, door.Y / 2, -9.1),
+		WOOD,
+		Material.Wood
+	)
+	for quarter = 0, 3 do
+		Shapes.box(
+			church,
+			"Louvre",
+			Vector3.new(6, 9, 0.4),
+			tower * CFrame.Angles(0, quarter * math.pi / 2, 0) * CFrame.new(0, 49, -9.1),
+			IRON
+		)
+	end
+end
+
+local function buildMailbox(parent: Instance, number: number, place: Place)
+	local mailbox = Instance.new("Model")
+	mailbox.Name = `Mailbox{number}`
+	mailbox:SetAttribute("House", number)
+	local ground = beside({
+		West = place.West + MAILBOX_ASIDE,
+		Side = place.Side,
+		Off = MAILBOX_OFF,
+	})
+	Shapes.box(
+		mailbox,
+		"Post",
+		Vector3.new(0.5, 3.4, 0.5),
+		ground * CFrame.new(0, 1.7, 0),
+		WOOD,
+		Material.Wood
+	)
+	mailbox.PrimaryPart = Shapes.box(
+		mailbox,
+		"Box",
+		Vector3.new(1.8, 1.6, 2.6),
+		ground * CFrame.new(0, 4.2, 0),
+		POST_RED
+	)
+	Shapes.board(
+		mailbox,
+		tostring(number),
+		ground * CFrame.new(0, 4.2, -1.2),
+		Vector2.new(1.3, 1.3)
+	)
+	mailbox.Parent = parent
+end
+
+local function buildLamps(parent: Instance)
+	local lamps = Shapes.folder(parent, "StreetLamps")
+	local side = LEFT
+	for west = -330, 330, LAMP_GAP do
+		side = -side
+		local place = beside({ West = west, Side = side, Off = LAMP_OFF })
+		local lamp = Instance.new("Model")
+		lamp.Name = "Lamp"
+		Shapes.post(lamp, "Post", LAMP_HEIGHT, 0.7, place, IRON, Material.Metal)
+		Shapes.box(
+			lamp,
+			"Arm",
+			Vector3.new(0.4, 0.4, 5),
+			place * CFrame.new(0, LAMP_HEIGHT - 0.3, -2.3),
+			IRON,
+			Material.Metal
+		)
+		local head = Shapes.box(
+			lamp,
+			"Head",
+			Vector3.new(1.4, 0.6, 2.4),
+			place * CFrame.new(0, LAMP_HEIGHT - 0.8, -4.6),
+			GREY
+		)
+		-- The clock switches it on.
+		local light = Instance.new("SpotLight")
+		light.Enabled = false
+		light.Face = Enum.NormalId.Bottom
+		light.Angle = 120
+		light.Range = LAMP_RANGE
+		light.Brightness = 3
+		light.Color = rgb(255, 214, 150)
+		light.Parent = head
+		head:AddTag(MapSharedService.StreetLampTag)
+		lamp.Parent = lamps
+	end
+end
+
+function Module.build(parent: Instance)
+	local village = Shapes.folder(parent, "Village")
+	buildShop(village)
+	buildJobBoard(village)
+	buildChurch(village)
+	for number, place in HOUSES do
+		Houses.build(village, `House{number}`, place.House, beside(place))
+		buildMailbox(village, number, place)
+	end
+	buildLamps(village)
+end
+
+return Module

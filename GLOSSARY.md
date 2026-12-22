@@ -34,6 +34,27 @@ The house, barn, shed, sauna, yard and everything on them, saved with its owner 
 free plot.
 _Avoid_: base, home (for the whole farm)
 
+**Yard**:
+The cleared ground in the middle of a plot.
+_Avoid_: farmyard, courtyard
+
+**Loop road**:
+The main road of Frostvik. It leaves the village in the west and comes back to it from the east.
+_Avoid_: highway, ring road
+
+**Lane**:
+A narrow road from the loop road to one farm or one house.
+_Avoid_: driveway (the piece of ground a player clears for a job)
+
+**Piece of road**:
+A stretch of road with an id, such as V1, W5 or F1. Each knows its name, its surface and which way
+it goes, and will have a snow level of its own.
+_Avoid_: section (of a road)
+
+**Snow wall**:
+The high bank of snow that closes a road where the built land ends.
+_Avoid_: snowbank (the low ones beside a road), barrier
+
 **Season**:
 The time of year on a server: winter or summer, 7 in-game days each. Everyone on the server shares
 it.
