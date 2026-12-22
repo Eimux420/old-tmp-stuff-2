@@ -863,7 +863,7 @@ The setup pull request holds the winter data. A small pull request before Phase 
 | `Data/Prices.luau` | `tyre_summer` 60 D (Oskari; used at Bengt's), `raincoat` 60 D (Mirja), `ice_cream` 4 D (Mirja and the café). A season on the clothes and tyres of 8.8, and the 25%. `SERVICES`: a car wash, 10 D. `FINES.SummerTyres` becomes `WrongTyres`, 30 D |
 | `Data/Jobs.luau` | A summer name for `snow`, `fishing` and `errands`. The fish `zander`, 20 D, and a season on it and on `burbot`. The garden errand, and a season on it and on the roof. The winter list's 100 D |
 | `Data/Parts.luau` | A loose tyre, 6 kg, that keeps its type and tread |
-| `Data/PartValues.luau` | A key for dirt, `grime`: 0 clean, 1 dusty, 2 muddy, on the Kettu's bonnet, doors, bumpers, headlights and rear lights, and one for each vehicle. (`dirt` already means oil dirt.) `tyre` and `tread` also belong to the loose tyre. The highest cabin temperature `cab` goes from 30 to 40 °C, because a heatwave gives more than 30 |
+| `Data/PartValues.luau` | A key for dirt, `grime`: 0 clean, 1 dusty, 2 muddy, on the Kettu's bonnet, doors, bumpers, headlights and rear lights, and one for each vehicle. (`dirt` already means oil dirt.) `tyre` and `tread` also belong to the loose tyre. The highest cabin temperature `cab` goes from 30 to 40 °C. A heatwave brings it to 32: 29 °C in the village, plus the 3 °C of file 01, section 12.5 |
 | `Types.luau` | The private server record, the day the winter list last paid, the last season a farm saw, and a player's word for matchmaking (12.7) |
 
 The road segments of the map also get a summer ground and a highest mud level (4.1). The grip rows of 6.2, the weather of section 3 and the body numbers of section 5 stay with the systems that use them.
