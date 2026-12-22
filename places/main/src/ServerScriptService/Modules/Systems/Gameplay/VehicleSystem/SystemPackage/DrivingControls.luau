@@ -1,10 +1,10 @@
 --!strict
 
-const ContextActionService = game:GetService("ContextActionService")
 const ReplicatedStorage = game:GetService("ReplicatedStorage")
 const UserInputService = game:GetService("UserInputService")
 
 const DrivingAssists = require("./DrivingAssists")
+const RightTrigger = require("@game/ServerScriptService/Modules/Utilities/RightTrigger")
 
 -- High enough to come before Roblox's own controls. Without that Space makes
 -- the driver jump out of the seat.
@@ -19,25 +19,25 @@ export type Event = "ShiftUp" | "ShiftDown" | "SwitchView" | "PutUpright" | "Lea
 
 -- ButtonSelect is missing here because Roblox keeps it: it picks a button on
 -- the screen, which is how a gamepad reaches the setup panel.
-const EVENT_KEYS: { [string]: { Enum.KeyCode } } = {
+const DRIVER_KEYS: { [string]: { Enum.KeyCode } } = {
 	ShiftUp = { Enum.KeyCode.E, Enum.KeyCode.ButtonR1 },
 	ShiftDown = { Enum.KeyCode.Q, Enum.KeyCode.ButtonL1 },
-	SwitchView = { Enum.KeyCode.V, Enum.KeyCode.ButtonR3 },
 	PutUpright = { Enum.KeyCode.R, Enum.KeyCode.DPadDown },
 }
-const LEAVE_KEYS = { Enum.KeyCode.X, Enum.KeyCode.ButtonY }
+const SEAT_KEYS: { [string]: { Enum.KeyCode } } = {
+	SwitchView = { Enum.KeyCode.V, Enum.KeyCode.ButtonR3 },
+	Leave = { Enum.KeyCode.X, Enum.KeyCode.ButtonY },
+}
 const STEER_KEYS = {
 	{ Left = Enum.KeyCode.A, Right = Enum.KeyCode.D },
 	{ Left = Enum.KeyCode.Left, Right = Enum.KeyCode.Right },
 }
--- What Roblox's own controls make a click of
-const CLICKING_GAMEPAD = Enum.UserInputType.Gamepad1
-const CLICKING_TRIGGER = Enum.KeyCode.ButtonR2
+const TRIGGER_TAKER = "Driving"
 
 --[[
 	The driver's controls: keys, a gamepad and the touch screen, all through one
-	input context that is on only while driving. Getting out has a context of its
-	own, because it works in every seat.
+	input context that is on only while driving. The view and getting out have a
+	context of their own, because they work in every seat.
 ]]
 local Module = {}
 Module.__index = Module
@@ -135,12 +135,16 @@ function Module.new(): DrivingControls
 	local bool = Enum.InputActionType.Bool
 	local handbrake =
 		newAction(driving, "Handbrake", bool, { Enum.KeyCode.Space, Enum.KeyCode.ButtonB })
-	local events: { [string]: InputAction } = {
-		Leave = newAction(seated, "Leave", bool, LEAVE_KEYS),
-	}
-	for name, keys in EVENT_KEYS do
+	local events: { [string]: InputAction } = {}
+	for name, keys in DRIVER_KEYS do
 		events[name] = newAction(driving, name, bool, keys)
 	end
+	for name, keys in SEAT_KEYS do
+		events[name] = newAction(seated, name, bool, keys)
+	end
+	-- Does nothing by itself. The context keeps Shift from Roblox's shift lock,
+	-- which would change unseen while the car has the camera.
+	newAction(seated, "Shift", bool, { Enum.KeyCode.LeftShift, Enum.KeyCode.RightShift })
 
 	local function letGoOfAll()
 		letGo(driving)
@@ -194,16 +198,15 @@ function Module.SetDriving(self: DrivingControls, isDriving: boolean)
 	self._Driving.Enabled = isDriving
 	self._DrivingSince = os.clock()
 	self._GearChange = 0
-	-- Roblox lets the right trigger click whatever lies under the pointer. An
-	-- open setup panel would take the click, and the car would get no gas.
+	-- An open setup panel would take the click, and the car would get no gas.
 	if isDriving then
-		ContextActionService:UnbindActivate(CLICKING_GAMEPAD, CLICKING_TRIGGER)
+		RightTrigger:Take(TRIGGER_TAKER)
 	else
-		ContextActionService:BindActivate(CLICKING_GAMEPAD, CLICKING_TRIGGER)
+		RightTrigger:GiveBack(TRIGGER_TAKER)
 	end
 end
 
--- Calls back each time the driver presses this event's key or button.
+-- Calls back each time the player presses this event's key or button.
 function Module.OnPressed(self: DrivingControls, event: Event, callback: () -> ())
 	self._Events[event].Pressed:Connect(callback)
 end

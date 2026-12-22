@@ -24,4 +24,14 @@ function Module:GetVehicle(model: Model): VehicleTypes.Vehicle?
 	return if typeof(name) == "string" then vehicles[name] else nil
 end
 
+-- Where the eyes of somebody in this seat are, from the car's pivot. They are
+-- as far from it as the driver's are from theirs.
+function Module:GetEyePoint(model: Model, seat: BasePart, vehicle: VehicleTypes.Vehicle): Vector3
+	local driverSeat = model:FindFirstChild(Module.DriverSeat)
+	assert(driverSeat and driverSeat:IsA("BasePart"), "A car needs a driver's seat")
+	local pivot = model:GetPivot()
+	local fromDriver = pivot:VectorToObjectSpace(seat.Position - driverSeat.Position)
+	return vehicle.EyePoint + fromDriver
+end
+
 return Module
