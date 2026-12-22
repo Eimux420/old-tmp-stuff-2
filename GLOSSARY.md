@@ -266,8 +266,13 @@ _Avoid_: friction, traction
 The weight on one wheel at this moment. It moves forwards when the car brakes and outwards in a bend.
 _Avoid_: pressure, weight (for one wheel)
 
+**Slip**:
+How fast a tyre rubs over the surface, as a part of the car's speed. Every tyre that pulls, brakes
+or steers slips a little, and it holds best at a small slip.
+_Avoid_: wheelspin (for the number)
+
 **Slide**:
-When a tyre is asked for more than its grip and slips over the surface.
+When a tyre slips more than it can hold, so it loses part of its grip.
 _Avoid_: drift, skid
 
 **Assist**:

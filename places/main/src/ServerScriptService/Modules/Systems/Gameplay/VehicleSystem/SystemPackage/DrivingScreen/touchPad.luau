@@ -25,13 +25,15 @@ export type Props = {
 	the next, or off the edge.
 ]]
 local function touchPad(props: Props): Frame
-	local thumbs: { [InputObject]: Vector2 } = {}
+	local thumbs: { [InputObject]: Vector2? } = {}
 	local pad: Frame
 
 	local function report()
-		local places = {}
+		local places: { Vector2 } = {}
 		for _, place in thumbs do
-			table.insert(places, place)
+			if place then
+				table.insert(places, place)
+			end
 		end
 		props.OnThumbs(places)
 	end

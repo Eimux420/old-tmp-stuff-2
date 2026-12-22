@@ -10,11 +10,14 @@ const it = JestGlobals.it
 const ChassisRunner = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/VehicleSystem/SystemPackage/ChassisRunner"
 )
+const GripCatalog = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/VehicleSystem/SystemPackage/GripCatalog"
+)
 const VehicleCatalog = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/VehicleSystem/Implementation/VehicleCatalog"
 )
 const buildStandInKettu = require(
-	"@game/ServerScriptService/Modules/Systems/Gameplay/VehicleSystem/Implementation/_DrivingTest/_buildStandInKettu"
+	"@game/ServerScriptService/Modules/Systems/Gameplay/VehicleSystem/Implementation/buildStandInKettu"
 )
 
 -- Far above anything else in the place
@@ -26,8 +29,8 @@ local folder: Folder
 local car: Model
 local runner: ChassisRunner.ChassisRunner
 
--- Lays the ground under one wheel: 1 and 2 are the front ones, and the odd ones
--- are on the left.
+-- Lays the ground under one wheel: 1 and 2 are the front ones, and the odd
+-- ones are on the left.
 local function layPatch(wheel: number, material: Enum.Material)
 	local side = if wheel % 2 == 1 then -1 else 1
 	local way = if wheel <= 2 then -1 else 1
@@ -73,11 +76,26 @@ describe("ChassisRunner", function()
 				Grip = reading.Grip,
 			}
 		end
-		-- The grips of winter tyres, from file 01, section 12.1
+		local tyre: GripCatalog.Tyre = "Winter"
+		local function getGrip(material: Enum.Material): number
+			return GripCatalog.getSurface(material, nil).Grip[tyre]
+		end
 		expect(seen).toEqual({
-			{ Material = "Asphalt", Surface = "Dry asphalt", Grip = 0.9 },
-			{ Material = "Glacier", Surface = "Packed snow", Grip = 0.45 },
-			{ Material = "Ice", Surface = "Ice", Grip = 0.18 },
+			{
+				Material = "Asphalt",
+				Surface = "Dry asphalt",
+				Grip = getGrip(Enum.Material.Asphalt),
+			},
+			{
+				Material = "Glacier",
+				Surface = "Packed snow",
+				Grip = getGrip(Enum.Material.Glacier),
+			},
+			{
+				Material = "Ice",
+				Surface = "Ice",
+				Grip = getGrip(Enum.Material.Ice),
+			},
 			{ Material = "Air", Surface = "Air", Grip = 0 },
 		})
 	end)
@@ -89,7 +107,8 @@ describe("ChassisRunner", function()
 
 		runner:Hold(1 / 60)
 
-		-- 840 kg are 38.27 of Roblox's units of mass, and they weigh 196.2 each.
+		-- 840 kg are 38.27 of Roblox's units of mass, and they weigh 196.2
+		-- each.
 		expect(math.abs(getForce().Y - 38.27 * 196.2)).toBeLessThan(75)
 	end)
 

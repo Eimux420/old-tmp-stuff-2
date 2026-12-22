@@ -2,11 +2,11 @@
 
 const Vide = require("@game/ReplicatedStorage/Packages/vide")
 
+const create = Vide.create
+
 const DrivingAssists = require("../DrivingAssists")
 const GripCatalog = require("../GripCatalog")
 const Theme = require("./Theme")
-
-const create = Vide.create
 
 const ROW_HEIGHT = 44
 const GAP = 6
@@ -26,7 +26,9 @@ type Choice = {
 	OnPicked: () -> (),
 }
 
-local function choiceButton(choice: Choice, count: number): TextButton
+-- One of a row's choices. Count is how many the row has.
+local function choiceButton(props: { Choice: Choice, Count: number }): TextButton
+	local choice, count = props.Choice, props.Count
 	return create("TextButton")({
 		Name = choice.Text,
 		Size = UDim2.new(1 / count, -GAP * (count - 1) / count, 1, 0),
@@ -43,14 +45,14 @@ local function choiceButton(choice: Choice, count: number): TextButton
 	})
 end
 
-local function row(order: number, label: string, choices: { Choice }): Frame
+local function row(props: { LayoutOrder: number, Label: string, Choices: { Choice } }): Frame
 	local buttons: { TextButton } = {}
-	for _, choice in choices do
-		table.insert(buttons, choiceButton(choice, #choices))
+	for _, choice in props.Choices do
+		table.insert(buttons, choiceButton({ Choice = choice, Count = #props.Choices }))
 	end
 	return create("Frame")({
-		Name = label,
-		LayoutOrder = order,
+		Name = props.Label,
+		LayoutOrder = props.LayoutOrder,
 		Size = UDim2.new(1, 0, 0, ROW_HEIGHT),
 		BackgroundTransparency = 1,
 
@@ -59,7 +61,7 @@ local function row(order: number, label: string, choices: { Choice }): Frame
 			Size = UDim2.new(0, LABEL_WIDTH, 1, 0),
 			BackgroundTransparency = 1,
 			Font = Theme.Font,
-			Text = label,
+			Text = props.Label,
 			TextColor3 = Theme.Text,
 			TextSize = 17,
 			TextXAlignment = Enum.TextXAlignment.Left,
@@ -80,7 +82,7 @@ local function row(order: number, label: string, choices: { Choice }): Frame
 end
 
 --[[
-	The tyres and the driving helpers, to switch while driving.
+	The tyres and the driving assists, to switch while driving.
 ]]
 local function setupPanel(props: Props): Frame
 	local function pick(change: (settings: DrivingAssists.Settings) -> ())
@@ -102,15 +104,15 @@ local function setupPanel(props: Props): Frame
 		})
 	end
 
-	local function steering(help: DrivingAssists.SteeringHelp): Choice
+	local function steering(assist: DrivingAssists.SteeringAssist): Choice
 		return {
-			Text = help,
+			Text = assist,
 			IsPicked = function()
-				return props.Settings().Steering == help
+				return props.Settings().Steering == assist
 			end,
 			OnPicked = function()
 				pick(function(settings: DrivingAssists.Settings)
-					settings.Steering = help
+					settings.Steering = assist
 				end)
 			end,
 		}
@@ -155,11 +157,19 @@ local function setupPanel(props: Props): Frame
 			PaddingRight = UDim.new(0, 12),
 		}),
 		create("UIListLayout")({ Padding = UDim.new(0, GAP) }),
-		row(1, "Tyres", tyres),
-		row(2, "Steering help", { steering("Off"), steering("Light"), steering("Strong") }),
-		row(3, "Automatic gears", offOn("HasAutomaticGearbox")),
-		row(4, "Grip helper", offOn("HasGripHelper")),
-		row(5, "Brake helper", offOn("HasBrakeHelper")),
+		row({ LayoutOrder = 1, Label = "Tyres", Choices = tyres }),
+		row({
+			LayoutOrder = 2,
+			Label = "Steering assist",
+			Choices = { steering("Off"), steering("Light"), steering("Strong") },
+		}),
+		row({
+			LayoutOrder = 3,
+			Label = "Automatic gears",
+			Choices = offOn("HasAutomaticGearbox"),
+		}),
+		row({ LayoutOrder = 4, Label = "Grip helper", Choices = offOn("HasGripHelper") }),
+		row({ LayoutOrder = 5, Label = "Brake helper", Choices = offOn("HasBrakeHelper") }),
 	})
 end
 

@@ -1,8 +1,10 @@
 --!strict
 
-const VehicleCatalog = require("../VehicleCatalog")
-const VehicleSharedService = require("../../SystemPackage/VehicleSharedService")
-const WheelRig = require("../../SystemPackage/WheelRig")
+const Chassis = require("@game/ServerScriptService/Modules/Shared/Sim/Chassis")
+const Units = require("../SystemPackage/Units")
+const VehicleCatalog = require("./VehicleCatalog")
+const VehicleSharedService = require("../SystemPackage/VehicleSharedService")
+const WheelRig = require("../SystemPackage/WheelRig")
 
 const ORANGE = Color3.fromRGB(214, 92, 32)
 const RUBBER = Color3.fromRGB(28, 28, 30)
@@ -12,16 +14,9 @@ const WOOD = Color3.fromRGB(126, 82, 48)
 const STEEL_WHITE = Color3.fromRGB(236, 236, 230)
 const GLASS = Color3.fromRGB(186, 208, 216)
 
--- Kilograms in one unit of Roblox mass
-const KILOGRAMS = 21.952
 -- 1.6 m wide, 0.9 m high and 3.7 m long. The size and an even weight give the
 -- car the turning inertia that VehicleCatalog names.
-const MASS_BLOCK_SIZE = Vector3.new(1.6, 0.9, 3.7) / 0.28
-
--- x and z of the wheels, in the order of WheelRig.Slots, in studs
-const WHEEL_X = 2.357
-const WHEEL_Y = 1.036
-const WHEEL_Z = 4.286
+const MASS_BLOCK_SIZE = Vector3.new(1.6, 0.9, 3.7) / Units.MetresPerStud
 const WHEEL_SIZE = Vector3.new(0.58, 2.07, 2.07)
 
 --[[
@@ -47,8 +42,8 @@ local function buildStandInKettu(): Model
 	block.CanQuery = false
 	-- The strongest root keeps its weight, whatever else joins the car.
 	block.RootPriority = 127
-	block.CustomPhysicalProperties =
-		PhysicalProperties.new(vehicle.Definition.Mass / KILOGRAMS / volume, 0.3, 0)
+	local density = vehicle.Definition.Mass / Units.KilogramsPerMassUnit / volume
+	block.CustomPhysicalProperties = PhysicalProperties.new(density, 0.3, 0)
 	block.Parent = model
 	model.PrimaryPart = block
 	model.WorldPivot = CFrame.identity
@@ -69,10 +64,10 @@ local function buildStandInKettu(): Model
 	torque.Torque = Vector3.zero
 	torque.Parent = block
 
-	local function dress(new: BasePart, name: string, frame: CFrame, color: Color3)
+	local function dress(new: BasePart, name: string, frame: CFrame, colour: Color3)
 		new.Name = name
 		new.CFrame = frame
-		new.Color = color
+		new.Color = colour
 		new.Massless = true
 		new.CanCollide = false
 		new.CanTouch = false
@@ -90,29 +85,29 @@ local function buildStandInKettu(): Model
 		new.Parent = model
 	end
 
-	local function add(name: string, size: Vector3, frame: CFrame, color: Color3): Part
+	local function add(name: string, size: Vector3, frame: CFrame, colour: Color3): Part
 		local new = Instance.new("Part")
 		new.Size = size
 		new.Material = Enum.Material.SmoothPlastic
-		dress(new, name, frame, color)
+		dress(new, name, frame, colour)
 		join(new, block)
 		return new
 	end
 
 	-- A round part with its flat faces to the left and right.
-	local function addRound(name: string, size: Vector3, frame: CFrame, color: Color3): Part
-		local new = add(name, size, frame, color)
+	local function addRound(name: string, size: Vector3, frame: CFrame, colour: Color3): Part
+		local new = add(name, size, frame, colour)
 		new.Shape = Enum.PartType.Cylinder
 		return new
 	end
 
 	-- A beam from one point to another.
-	local function addBeam(name: string, from: Vector3, to: Vector3, thick: number, color: Color3)
+	local function addBeam(name: string, from: Vector3, to: Vector3, thick: number, colour: Color3)
 		return add(
 			name,
 			Vector3.new(thick, thick, (to - from).Magnitude),
 			CFrame.lookAt((from + to) / 2, to),
-			color
+			colour
 		)
 	end
 
@@ -235,8 +230,8 @@ local function buildStandInKettu(): Model
 	addSeat("RearSeatRight", 1.15, 2.7, "Ride along")
 
 	for index, slot in WheelRig.Slots do
-		local side = if index % 2 == 1 then -1 else 1
-		local place = Vector3.new(side * WHEEL_X, WHEEL_Y, if index <= 2 then -WHEEL_Z else WHEEL_Z)
+		local offset = Chassis.getWheelOffset(vehicle.Definition, index) / Units.MetresPerStud
+		local place = vehicle.CentreOfMass + offset
 		local tyre = Instance.new("Part")
 		tyre.Shape = Enum.PartType.Cylinder
 		tyre.Size = WHEEL_SIZE
@@ -250,11 +245,11 @@ local function buildStandInKettu(): Model
 		motor.C0 = block.CFrame:Inverse() * CFrame.new(place)
 		motor.Parent = block
 
-		local function addToWheel(name: string, size: Vector3, frame: CFrame, color: Color3): Part
+		local function addToWheel(name: string, size: Vector3, frame: CFrame, colour: Color3): Part
 			local new = Instance.new("Part")
 			new.Size = size
 			new.Material = Enum.Material.SmoothPlastic
-			dress(new, name, CFrame.new(place) * frame, color)
+			dress(new, name, CFrame.new(place) * frame, colour)
 			join(new, tyre)
 			return new
 		end

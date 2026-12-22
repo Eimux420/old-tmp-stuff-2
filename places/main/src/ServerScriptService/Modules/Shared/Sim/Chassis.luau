@@ -189,6 +189,8 @@ type Wheel = {
 ]]
 local Module = {}
 
+Module.RealGravity = REAL_GRAVITY
+
 local function isFront(index: WheelIndex): boolean
 	return index <= 2
 end

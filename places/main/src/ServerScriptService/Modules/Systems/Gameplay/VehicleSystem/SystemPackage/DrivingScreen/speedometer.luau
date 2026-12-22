@@ -2,17 +2,16 @@
 
 const Vide = require("@game/ReplicatedStorage/Packages/vide")
 
+const create = Vide.create
+
 const ScreenFacts = require("../ScreenFacts")
 const Theme = require("./Theme")
 const VehicleTypes = require("../VehicleTypes")
 
-const create = Vide.create
-
-const FULL_RPM = 6500
--- With the gearbox by hand, the screen says when to shift.
-const SHIFT_UP_RPM = 5000
-const SHIFT_DOWN_RPM = 1300
-const TOP_GEAR = 4
+-- With the gearbox by hand, the screen says when to shift: at these parts of
+-- the engine's highest rpm.
+const SHIFT_UP_REVS = 0.8
+const SHIFT_DOWN_REVS = 0.2
 -- Fits between the thumbs on the smallest phones.
 const NARROW_SCALE = 0.84
 
@@ -41,9 +40,9 @@ local function getShiftHint(readings: VehicleTypes.Readings): string
 		return `{up}: forward gears`
 	elseif readings.Gear == 0 then
 		return `{up}: first gear    {down}: reverse`
-	elseif readings.Gear < TOP_GEAR and readings.Rpm > SHIFT_UP_RPM then
+	elseif readings.HasHigherGear and readings.Revs > SHIFT_UP_REVS then
 		return `{up}: gear up`
-	elseif readings.Gear > 1 and readings.Rpm < SHIFT_DOWN_RPM then
+	elseif readings.Gear > 1 and readings.Revs < SHIFT_DOWN_REVS then
 		return `{down}: gear down`
 	end
 	return ""
@@ -112,7 +111,7 @@ local function speedometer(props: Props): Frame
 			create("UICorner")({ CornerRadius = Theme.Corner }),
 		}),
 		create("Frame")({
-			Name = "Rpm",
+			Name = "Revs",
 			AnchorPoint = Vector2.new(0.5, 1),
 			Position = UDim2.new(0.5, 0, 1, -34),
 			Size = UDim2.new(1, -20, 0, 8),
@@ -122,10 +121,11 @@ local function speedometer(props: Props): Frame
 			create("Frame")({
 				Name = "Turned",
 				Size = function()
-					return UDim2.fromScale(math.clamp(props.Readings().Rpm / FULL_RPM, 0, 1), 1)
+					return UDim2.fromScale(math.clamp(props.Readings().Revs, 0, 1), 1)
 				end,
 				BackgroundColor3 = function()
-					return if props.Readings().Rpm > SHIFT_UP_RPM then Theme.Warning else Theme.Gas
+					local isHigh = props.Readings().Revs > SHIFT_UP_REVS
+					return if isHigh then Theme.Warning else Theme.Gas
 				end,
 
 				create("UICorner")({ CornerRadius = UDim.new(1, 0) }),

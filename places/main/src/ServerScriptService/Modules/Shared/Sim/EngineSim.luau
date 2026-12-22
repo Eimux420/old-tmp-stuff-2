@@ -46,8 +46,8 @@ export type Input = {
 export type State = {
 	Rpm: number,
 	Gear: number,
-	-- Seconds left of a gear change, without drive
-	ShiftLeft: number,
+	-- Of a gear change, during which the engine does not drive the car
+	ShiftSecondsLeft: number,
 }
 
 --[[
@@ -70,7 +70,7 @@ function Module.newState(stats: Stats): State
 	return {
 		Rpm = stats.IdleRpm,
 		Gear = 1,
-		ShiftLeft = 0,
+		ShiftSecondsLeft = 0,
 	}
 end
 
@@ -111,15 +111,15 @@ end
 ]]
 function Module.step(state: State, input: Input, stats: Stats, dt: number): (State, Drive)
 	local gear = state.Gear
-	local shiftLeft = math.max(state.ShiftLeft - dt, 0)
-	if input.Gear ~= gear and shiftLeft == 0 then
+	local shiftSecondsLeft = math.max(state.ShiftSecondsLeft - dt, 0)
+	if input.Gear ~= gear and shiftSecondsLeft == 0 then
 		gear = input.Gear
-		shiftLeft = stats.ShiftSeconds
+		shiftSecondsLeft = stats.ShiftSeconds
 	end
 
 	local wheelRpm = Module.getRpm(stats, gear, input.AxleSpin)
 	local pedalRpm = stats.IdleRpm + (stats.LaunchRpm - stats.IdleRpm) * input.Throttle
-	local isDriving = gear ~= 0 and shiftLeft == 0 and not input.IsClutchDown
+	local isDriving = gear ~= 0 and shiftSecondsLeft == 0 and not input.IsClutchDown
 
 	if isDriving and wheelRpm >= pedalRpm then
 		local ratio = Module.getRatio(stats, gear)
@@ -130,7 +130,7 @@ function Module.step(state: State, input: Input, stats: Stats, dt: number): (Sta
 		return {
 			Rpm = wheelRpm,
 			Gear = gear,
-			ShiftLeft = shiftLeft,
+			ShiftSecondsLeft = shiftSecondsLeft,
 		}, {
 			Torque = torque * ratio,
 			Inertia = stats.Inertia * ratio ^ 2,
@@ -148,7 +148,7 @@ function Module.step(state: State, input: Input, stats: Stats, dt: number): (Sta
 	return {
 		Rpm = state.Rpm + math.clamp(pedalRpm - state.Rpm, -change, change),
 		Gear = gear,
-		ShiftLeft = shiftLeft,
+		ShiftSecondsLeft = shiftSecondsLeft,
 	}, {
 		Torque = torque,
 		Inertia = 0,

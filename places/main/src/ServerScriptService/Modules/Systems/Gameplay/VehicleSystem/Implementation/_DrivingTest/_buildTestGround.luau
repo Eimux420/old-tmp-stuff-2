@@ -28,14 +28,14 @@ local function part(
 	name: string,
 	size: Vector3,
 	frame: CFrame,
-	color: Color3
+	colour: Color3
 ): Part
 	local new = Instance.new("Part")
 	new.Name = name
 	new.Anchored = true
 	new.Size = size
 	new.CFrame = frame
-	new.Color = color
+	new.Color = colour
 	new.Material = Enum.Material.SmoothPlastic
 	new.TopSurface = Enum.SurfaceType.Smooth
 	new.BottomSurface = Enum.SurfaceType.Smooth
@@ -87,8 +87,8 @@ local function sign(parent: Instance, text: string, frame: CFrame, size: Vector2
 	end
 end
 
--- A sheet of ice. It is a part, because ice made of terrain has bumps up to half
--- a stud high, and a lake is flat.
+-- A sheet of ice. It is a part, because ice made of terrain has bumps up to
+-- half a stud high, and a lake is flat.
 local function layIce(parent: Instance, from: Vector2, to: Vector2)
 	local size, middle = to - from, (from + to) / 2
 	local sheet = part(

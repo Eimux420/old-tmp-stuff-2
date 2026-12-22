@@ -1,8 +1,8 @@
 --!strict
 
 const Chassis = require("@game/ServerScriptService/Modules/Shared/Sim/Chassis")
-
-const METRES = 0.28
+const Units = require("./Units")
+const VehicleSim = require("./VehicleSim")
 
 --[[
 	The four wheels that a player sees. They hold nothing up: each hangs on a
@@ -41,15 +41,14 @@ end
 function Module.Update(
 	self: WheelRig,
 	contacts: { Chassis.Contact },
-	wheels: { Chassis.WheelReading },
-	spins: { number },
+	state: VehicleSim.State,
 	dt: number
 )
 	for index, motor in self._Motors do
-		local turned = (self._Turned[index] + spins[index] * dt) % (2 * math.pi)
+		local turned = (self._Turned[index] + state.Chassis.Spins[index] * dt) % (2 * math.pi)
 		self._Turned[index] = turned
-		motor.Transform = CFrame.new(0, contacts[index].Compression / METRES, 0)
-			* CFrame.Angles(0, -wheels[index].Steer, 0)
+		motor.Transform = CFrame.new(0, contacts[index].Compression / Units.MetresPerStud, 0)
+			* CFrame.Angles(0, -state.Wheels[index].Steer, 0)
 			* CFrame.Angles(-turned, 0, 0)
 	end
 end

@@ -2,6 +2,7 @@
 
 const Chassis = require("@game/ServerScriptService/Modules/Shared/Sim/Chassis")
 const EngineSim = require("@game/ServerScriptService/Modules/Shared/Sim/EngineSim")
+const VehicleTypes = require("./VehicleTypes")
 
 -- Pedal travel a second. A key is off or on, so its pedal takes time to move.
 const KEY_THROTTLE_RATE = 2.5
@@ -34,8 +35,6 @@ const LIGHT_SLIDE = math.rad(10)
 const LIGHT_CATCH = math.rad(15)
 const STRONG_SLIDE = math.rad(6)
 const STRONG_CATCH = math.rad(30)
--- m/s²
-const REAL_GRAVITY = 9.81
 -- The part of the tyres' grip that a full turn uses while the car backs up. The
 -- front wheels are its tail then, and a harder turn throws them round it.
 const BACKING_PART = 0.5
@@ -44,9 +43,9 @@ const BACKING_PART = 0.5
 const ROAD_PULL = 2
 const MOST_ROAD_PULL = 0.4
 
--- The automatic gearbox.
-const SHIFT_UP_RPM = 5500
-const SHIFT_DOWN_RPM = 2000
+-- The automatic gearbox shifts at these parts of the engine's highest rpm.
+const SHIFT_UP_PART = 0.89
+const SHIFT_DOWN_PART = 0.32
 -- A higher gear has to leave the engine this far above shifting down again.
 const SHIFT_MARGIN = 1.15
 -- m/s. Slower than this counts as stopped, so the car may change direction.
@@ -67,10 +66,10 @@ const BRAKE_RETURN_RATE = 5
 -- m/s. Below this the wheels may lock, or the car would never stop.
 const BRAKE_HELPER_SPEED = 1.5
 
-export type SteeringHelp = "Off" | "Light" | "Strong"
+export type SteeringAssist = "Off" | "Light" | "Strong"
 
 export type Settings = {
-	Steering: SteeringHelp,
+	Steering: SteeringAssist,
 	HasAutomaticGearbox: boolean,
 	HasGripHelper: boolean,
 	HasBrakeHelper: boolean,
@@ -132,6 +131,13 @@ export type State = {
 ]]
 local Module = {}
 
+Module.AllOff = {
+	Steering = "Off",
+	HasAutomaticGearbox = false,
+	HasGripHelper = false,
+	HasBrakeHelper = false,
+} :: Settings
+
 function Module.newState(): State
 	return {
 		Hand = 0,
@@ -152,24 +158,22 @@ local function shiftByHand(gear: number, change: number, stats: EngineSim.Stats)
 	return math.clamp(gear + change, -1, #stats.Gears)
 end
 
-local function shiftBySpeed(
-	gear: number,
-	readings: Readings,
-	stats: EngineSim.Stats,
-	definition: Chassis.Definition
-): number
+local function shiftBySpeed(gear: number, readings: Readings, vehicle: VehicleTypes.Vehicle): number
 	if gear < 1 then
 		return gear
 	end
+	local stats = vehicle.Engine
+	local upRpm = SHIFT_UP_PART * stats.LimitRpm
+	local downRpm = SHIFT_DOWN_PART * stats.LimitRpm
 	-- Shifting down goes by the road, so wheelspin never keeps a low gear in.
-	local roadSpin = readings.Speed / definition.WheelRadius
+	local roadSpin = readings.Speed / vehicle.Definition.WheelRadius
 	if
 		gear < #stats.Gears
-		and EngineSim.getRpm(stats, gear, readings.AxleSpin) >= SHIFT_UP_RPM
-		and EngineSim.getRpm(stats, gear + 1, roadSpin) >= SHIFT_DOWN_RPM * SHIFT_MARGIN
+		and EngineSim.getRpm(stats, gear, readings.AxleSpin) >= upRpm
+		and EngineSim.getRpm(stats, gear + 1, roadSpin) >= downRpm * SHIFT_MARGIN
 	then
 		return gear + 1
-	elseif gear > 1 and EngineSim.getRpm(stats, gear, roadSpin) <= SHIFT_DOWN_RPM then
+	elseif gear > 1 and EngineSim.getRpm(stats, gear, roadSpin) <= downRpm then
 		return gear - 1
 	end
 	return gear
@@ -185,11 +189,10 @@ local function choosePedals(
 	controls: Controls,
 	settings: Settings,
 	readings: Readings,
-	stats: EngineSim.Stats,
-	definition: Chassis.Definition
+	vehicle: VehicleTypes.Vehicle
 ): (number, number, number)
 	if not settings.HasAutomaticGearbox then
-		local gear = shiftByHand(state.Gear, controls.GearChange, stats)
+		local gear = shiftByHand(state.Gear, controls.GearChange, vehicle.Engine)
 		return controls.Throttle, controls.Brake, gear
 	end
 
@@ -206,7 +209,7 @@ local function choosePedals(
 	if gear < 0 then
 		return controls.Brake, controls.Throttle, gear
 	end
-	return controls.Throttle, controls.Brake, shiftBySpeed(gear, readings, stats, definition)
+	return controls.Throttle, controls.Brake, shiftBySpeed(gear, readings, vehicle)
 end
 
 local function getGripRelease(
@@ -260,17 +263,17 @@ end
 ]]
 local function getAssistedSteer(
 	hand: number,
-	help: SteeringHelp,
+	assist: SteeringAssist,
 	readings: Readings,
 	definition: Chassis.Definition
 ): number
 	if readings.Speed < 0 then
-		local pull = BACKING_PART * readings.FrontGrip * REAL_GRAVITY
+		local pull = BACKING_PART * readings.FrontGrip * Chassis.RealGravity
 		local most = math.atan(pull * definition.WheelBase / readings.Speed ^ 2)
 		return hand * math.min(most / definition.SteerAngle, 1)
 	end
 
-	local isStrong = help == "Strong"
+	local isStrong = assist == "Strong"
 	local mostSlide = if isStrong then STRONG_SLIDE else LIGHT_SLIDE
 	local catch = if isStrong then STRONG_CATCH else LIGHT_CATCH
 
@@ -337,12 +340,10 @@ function Module.step(
 	controls: Controls,
 	settings: Settings,
 	readings: Readings,
-	stats: EngineSim.Stats,
-	definition: Chassis.Definition,
+	vehicle: VehicleTypes.Vehicle,
 	dt: number
 ): State
-	local throttle, brake, gear =
-		choosePedals(state, controls, settings, readings, stats, definition)
+	local throttle, brake, gear = choosePedals(state, controls, settings, readings, vehicle)
 	local throttleRate = if controls.IsPedalOnOff then KEY_THROTTLE_RATE else PEDAL_RATE
 	local brakeRate = if controls.IsPedalOnOff then KEY_BRAKE_RATE else PEDAL_RATE
 	if throttle < state.Throttle then
@@ -352,7 +353,7 @@ function Module.step(
 		brakeRate = RELEASE_RATE
 	end
 
-	local hand, steer = getSteer(state, controls, settings, readings, definition, dt)
+	local hand, steer = getSteer(state, controls, settings, readings, vehicle.Definition, dt)
 	return {
 		Hand = hand,
 		Steer = steer,

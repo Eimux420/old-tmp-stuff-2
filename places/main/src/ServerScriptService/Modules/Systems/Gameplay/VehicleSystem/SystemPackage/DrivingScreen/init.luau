@@ -6,6 +6,12 @@ const RunService = game:GetService("RunService")
 const Vide = require("@game/ReplicatedStorage/Packages/vide")
 Vide.strict = RunService:IsStudio()
 
+const cleanup = Vide.cleanup
+const create = Vide.create
+const mount = Vide.mount
+const show = Vide.show
+const source = Vide.source
+
 const DrivingAssists = require("./DrivingAssists")
 const DrivingControls = require("./DrivingControls")
 const GripCatalog = require("./GripCatalog")
@@ -16,13 +22,6 @@ const setupPanel = require("@self/setupPanel")
 const speedometer = require("@self/speedometer")
 const touchControls = require("@self/touchControls")
 const wheelPanel = require("@self/wheelPanel")
-
-const cleanup = Vide.cleanup
-const create = Vide.create
-const effect = Vide.effect
-const mount = Vide.mount
-const show = Vide.show
-const source = Vide.source
 
 const KEYS = "W gas    S brake    A D steer    Space handbrake\n"
 	.. "E Q gears    V view    R upright    X get out"
@@ -46,29 +45,41 @@ export type Props = {
 ]]
 local Module = {}
 
-local function topButton(name: string, text: string, order: number): TextButton
+local function topButton(props: {
+	Name: string,
+	Text: string,
+	LayoutOrder: number,
+	Visible: (() -> boolean)?,
+	Activated: (() -> ())?,
+}): TextButton
 	return create("TextButton")({
-		Name = name,
-		LayoutOrder = order,
+		Name = props.Name,
+		LayoutOrder = props.LayoutOrder,
 		Size = UDim2.fromOffset(78, 72),
+		Visible = props.Visible or true,
 		BackgroundColor3 = Theme.Button,
 		BackgroundTransparency = 0.25,
 		Font = Theme.BoldFont,
-		Text = text,
+		Text = props.Text,
 		TextColor3 = Theme.Text,
 		TextSize = 17,
+		Activated = props.Activated,
 
 		create("UICorner")({ CornerRadius = Theme.Corner }),
 	})
 end
 
-local function topButtons(controls: DrivingControls.DrivingControls, setup: TextButton): Frame
-	local upright = topButton("PutUpright", "Upright", 1)
-	cleanup(controls:BindButton("PutUpright", upright))
-	local view = topButton("SwitchView", "View", 2)
-	cleanup(controls:BindButton("SwitchView", view))
-	local leave = topButton("Leave", "Get out", 4)
-	cleanup(controls:BindButton("Leave", leave))
+local function topButtons(props: {
+	Controls: DrivingControls.DrivingControls,
+	HasSetupButton: () -> boolean,
+	OnSetup: () -> (),
+}): Frame
+	local upright = topButton({ Name = "PutUpright", Text = "Upright", LayoutOrder = 1 })
+	cleanup(props.Controls:BindButton("PutUpright", upright))
+	local view = topButton({ Name = "SwitchView", Text = "View", LayoutOrder = 2 })
+	cleanup(props.Controls:BindButton("SwitchView", view))
+	local leave = topButton({ Name = "Leave", Text = "Get out", LayoutOrder = 4 })
+	cleanup(props.Controls:BindButton("Leave", leave))
 
 	return create("Frame")({
 		Name = "TopButtons",
@@ -82,9 +93,17 @@ local function topButtons(controls: DrivingControls.DrivingControls, setup: Text
 			HorizontalAlignment = Enum.HorizontalAlignment.Right,
 			Padding = UDim.new(0, 8),
 		}),
-		setup,
 		upright,
 		view,
+		-- Third, because the open panel covers the first button on a small
+		-- phone.
+		topButton({
+			Name = "Setup",
+			Text = "Setup",
+			LayoutOrder = 3,
+			Visible = props.HasSetupButton,
+			Activated = props.OnSetup,
+		}),
 		leave,
 	})
 end
@@ -118,14 +137,6 @@ local function drivingScreen(props: Props): ScreenGui
 	local function isRoomy(): boolean
 		return not (ScreenFacts.isTouch() or ScreenFacts.isSmall())
 	end
-	-- Third, because the open panel covers the first button on a small phone.
-	local setup = topButton("Setup", "Setup", 3)
-	effect(function()
-		setup.Visible = not isRoomy()
-	end)
-	setup.Activated:Connect(function()
-		isSetupOpen(not isSetupOpen())
-	end)
 	-- On a touch screen the panel lies over the steering, so a pick closes it.
 	local function onPicked()
 		if ScreenFacts.isTouch() then
@@ -145,7 +156,15 @@ local function drivingScreen(props: Props): ScreenGui
 			LastStop = props.LastStop,
 			HasAutomaticGearbox = hasAutomaticGearbox,
 		}),
-		topButtons(props.Controls, setup),
+		topButtons({
+			Controls = props.Controls,
+			HasSetupButton = function()
+				return not isRoomy()
+			end,
+			OnSetup = function()
+				isSetupOpen(not isSetupOpen())
+			end,
+		}),
 		setupPanel({
 			IsShown = function()
 				return isRoomy() or isSetupOpen()

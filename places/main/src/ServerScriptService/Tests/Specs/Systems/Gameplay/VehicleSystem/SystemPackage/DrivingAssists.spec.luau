@@ -13,21 +13,15 @@ const GripCatalog = require(
 )
 const TestCar = require("@game/ServerScriptService/Tests/Specs/Shared/Sim/TestCar")
 
-const SURFACES = GripCatalog.Surfaces
-const ALL_HELP: DrivingAssists.Settings = {
+const ALL_ON: DrivingAssists.Settings = {
 	Steering = "Strong",
 	HasAutomaticGearbox = true,
 	HasGripHelper = true,
 	HasBrakeHelper = true,
 }
 
-local function withHelp(changes: { [string]: any }): DrivingAssists.Settings
-	local settings: any = {
-		Steering = "Off",
-		HasAutomaticGearbox = false,
-		HasGripHelper = false,
-		HasBrakeHelper = false,
-	}
+local function withAssists(changes: { [string]: any }): DrivingAssists.Settings
+	local settings: any = table.clone(DrivingAssists.AllOff)
 	for key, value in changes do
 		settings[key] = value
 	end
@@ -46,14 +40,14 @@ end
 describe("DrivingAssists", function()
 	it("shifts up through the gears by itself, and down again when the car slows", function()
 		local car = TestCar.new({
-			Surface = SURFACES.DryAsphalt,
+			Surface = "DryAsphalt",
 			Tyre = "Winter",
-			Settings = withHelp({ HasAutomaticGearbox = true }),
+			Settings = withAssists({ HasAutomaticGearbox = true }),
 		})
 
 		car.Controls.Throttle = 1
 		car:Drive(20, 60)
-		expect(car.Engine.Gear).toBe(4)
+		expect(car.State.Engine.Gear).toBe(4)
 
 		car.Controls.Throttle = 0
 		car.Controls.Brake = 0.4
@@ -61,15 +55,15 @@ describe("DrivingAssists", function()
 		while car:GetSpeed() > 12 do
 			car:Drive(0.1, 60)
 		end
-		expect(car.Engine.Gear).toBe(1)
+		expect(car.State.Engine.Gear).toBe(1)
 	end)
 
 	it("backs up when the brake stays down after a stop, until the throttle", function()
 		local car = TestCar.new({
-			Surface = SURFACES.PackedSnow,
+			Surface = "PackedSnow",
 			Tyre = "Winter",
 			Speed = 20,
-			Settings = withHelp({ HasAutomaticGearbox = true }),
+			Settings = withAssists({ HasAutomaticGearbox = true }),
 		})
 
 		car.Controls.Brake = 1
@@ -83,7 +77,7 @@ describe("DrivingAssists", function()
 	end)
 
 	it("leaves the gears to the driver when the automatic gearbox is off", function()
-		local car = TestCar.new({ Surface = SURFACES.PackedSnow, Tyre = "Winter", Speed = 20 })
+		local car = TestCar.new({ Surface = "PackedSnow", Tyre = "Winter", Speed = 20 })
 
 		car.Controls.Brake = 1
 		car:Drive(6, 60)
@@ -102,9 +96,9 @@ describe("DrivingAssists", function()
 		local speeds = {}
 		for _, hasGripHelper in { false, true } do
 			local car = TestCar.new({
-				Surface = SURFACES.Ice,
+				Surface = "Ice",
 				Tyre = "Winter",
-				Settings = withHelp({ HasGripHelper = hasGripHelper }),
+				Settings = withAssists({ HasGripHelper = hasGripHelper }),
 			})
 			car.Controls.Throttle = 1
 			car:Drive(5, 60)
@@ -118,10 +112,10 @@ describe("DrivingAssists", function()
 		local turns = {}
 		for _, hasBrakeHelper in { false, true } do
 			local car = TestCar.new({
-				Surface = SURFACES.PackedSnow,
+				Surface = "PackedSnow",
 				Tyre = "Winter",
 				Speed = 60,
-				Settings = withHelp({ Steering = "Light", HasBrakeHelper = hasBrakeHelper }),
+				Settings = withAssists({ Steering = "Light", HasBrakeHelper = hasBrakeHelper }),
 			})
 			car.Controls.Brake = 1
 			car.Controls.Steer = 1
@@ -136,10 +130,10 @@ describe("DrivingAssists", function()
 		local turns = {}
 		for _, hasBrakeHelper in { false, true } do
 			local car = TestCar.new({
-				Surface = SURFACES.PackedSnow,
+				Surface = "PackedSnow",
 				Tyre = "Winter",
 				Speed = -30,
-				Settings = withHelp({
+				Settings = withAssists({
 					Steering = "Light",
 					HasAutomaticGearbox = true,
 					HasBrakeHelper = hasBrakeHelper,
@@ -166,10 +160,10 @@ describe("DrivingAssists", function()
 		"keeps the car from spinning at full steering backwards at 30 km/h on $surface",
 		function(row: { surface: string, tyre: GripCatalog.Tyre })
 			local car = TestCar.new({
-				Surface = SURFACES[row.surface],
+				Surface = row.surface,
 				Tyre = row.tyre,
 				Speed = -30,
-				Settings = ALL_HELP,
+				Settings = ALL_ON,
 			})
 			car.Controls.Brake = 1
 			car.Controls.Steer = 1
@@ -181,10 +175,10 @@ describe("DrivingAssists", function()
 
 	it("still turns tightly while it backs up at walking pace", function()
 		local car = TestCar.new({
-			Surface = SURFACES.PackedSnow,
+			Surface = "PackedSnow",
 			Tyre = "Winter",
 			Speed = -6,
-			Settings = ALL_HELP,
+			Settings = ALL_ON,
 		})
 		car.Controls.Steer = 1
 
@@ -199,10 +193,10 @@ describe("DrivingAssists", function()
 		"keeps the car from spinning at full throttle and full steering on $surface",
 		function(row: { surface: string })
 			local car = TestCar.new({
-				Surface = SURFACES[row.surface],
+				Surface = row.surface,
 				Tyre = "Winter",
 				Speed = 40,
-				Settings = ALL_HELP,
+				Settings = ALL_ON,
 			})
 			car.Controls.Throttle = 1
 			car.Controls.Steer = 1

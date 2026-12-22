@@ -2,7 +2,7 @@
 
 const TestGroundCatalog = require("./TestGroundCatalog")
 const VehicleServerService = require("../SystemPackage/VehicleServerService")
-const buildStandInKettu = require("@self/_buildStandInKettu")
+const buildStandInKettu = require("./buildStandInKettu")
 const buildTestGround = require("@self/_buildTestGround")
 
 -- Builds the driving test when the game starts: its ground, and a stand-in

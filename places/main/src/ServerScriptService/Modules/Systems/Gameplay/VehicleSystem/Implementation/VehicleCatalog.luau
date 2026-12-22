@@ -1,5 +1,6 @@
 --!strict
 
+const Units = require("../SystemPackage/Units")
 const VehicleTypes = require("../SystemPackage/VehicleTypes")
 
 -- Every vehicle that the shared chassis drives, by name.
@@ -53,7 +54,7 @@ local Module: { [string]: VehicleTypes.Vehicle } = {
 			ShiftSeconds = 0.25,
 		},
 		-- 0.12 m ahead of the middle, which puts 55% on the front wheels
-		CentreOfMass = Vector3.new(0, 0.5, -0.12) / 0.28,
+		CentreOfMass = Vector3.new(0, 0.5, -0.12) / Units.MetresPerStud,
 		EyePoint = Vector3.new(-1.15, 3.95, -0.15),
 	},
 }

@@ -150,8 +150,10 @@ end
 	and how it stands when nobody drives it.
 ]]
 function Module:AddCar(model: Model)
+	local vehicle = Module:GetVehicle(model)
 	local block = model.PrimaryPart
 	local driverSeat = model:FindFirstChild(VehicleSharedService.DriverSeat)
+	assert(vehicle, "A car needs the name of a registered vehicle")
 	assert(block, "A car needs its MassBlock as PrimaryPart")
 	assert(driverSeat and driverSeat:IsA("Seat"), "A car needs a driver's seat")
 
@@ -160,7 +162,7 @@ function Module:AddCar(model: Model)
 		Block = block,
 		DriverSeat = driverSeat,
 		Driver = nil,
-		Runner = ChassisRunner.new(model, Module:GetVehicle(model)),
+		Runner = ChassisRunner.new(model, vehicle),
 		StillSeconds = 0,
 	}
 	table.insert(cars, car)
@@ -170,7 +172,6 @@ function Module:AddCar(model: Model)
 		end
 	end
 	block:SetNetworkOwner(nil)
-	model:AddTag(VehicleSharedService.Tag)
 
 	-- A car that falls off the world loses its parts and leaves an empty model.
 	block.AncestryChanged:Connect(function()

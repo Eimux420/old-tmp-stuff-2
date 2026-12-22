@@ -190,4 +190,8 @@ function Module.Read(self: DrivingControls): DrivingAssists.Controls
 	}
 end
 
+function Module.Destroy(self: DrivingControls)
+	self._Context:Destroy()
+end
+
 return Module

@@ -7,6 +7,8 @@ const RunService = game:GetService("RunService")
 
 const Vide = require("@game/ReplicatedStorage/Packages/vide")
 
+const source = Vide.source
+
 const ChassisRunner = require("./ChassisRunner")
 const DrivingAssists = require("./DrivingAssists")
 const DrivingCamera = require("./DrivingCamera")
@@ -18,11 +20,11 @@ const SchedulerSharedService = require(
 )
 const ScreenFacts = require("./ScreenFacts")
 const StopMeter = require("./StopMeter")
+const Units = require("./Units")
 const VehicleSharedService = require("./VehicleSharedService")
 const VehicleTypes = require("./VehicleTypes")
 const WheelRig = require("./WheelRig")
-
-const source = Vide.source
+const standBeside = require("./standBeside")
 
 const TOUCH_SETTINGS: DrivingAssists.Settings = {
 	Steering = "Strong",
@@ -30,16 +32,17 @@ const TOUCH_SETTINGS: DrivingAssists.Settings = {
 	HasGripHelper = true,
 	HasBrakeHelper = true,
 }
-const DESK_SETTINGS: DrivingAssists.Settings = {
-	Steering = "Off",
-	HasAutomaticGearbox = false,
-	HasGripHelper = false,
-	HasBrakeHelper = false,
+const DESK_SETTINGS = DrivingAssists.AllOff
+const NO_READINGS: VehicleTypes.Readings = {
+	Speed = 0,
+	Revs = 0,
+	Gear = 0,
+	HasHigherGear = false,
+	Wheels = {},
 }
-const NO_READINGS: VehicleTypes.Readings = { Speed = 0, Rpm = 0, Gear = 0, Wheels = {} }
 
 const SCREEN_HZ = 15
-const KMH_PER_STUD = 0.28 * 3.6
+const KMH_PER_STUD = Units.MetresPerStud * 3.6
 -- Studs the car is lifted when it is put back on its wheels
 const UPRIGHT_LIFT = 3
 -- That works for a car that leans over, or that is about to be stuck: one with
@@ -47,13 +50,6 @@ const UPRIGHT_LIFT = 3
 const LEANING_UP = 0.7
 const STUCK_SPEED = 5
 const UPRIGHT_PAUSE = 2
--- Studs from the car's middle to where a player stands after getting out, to
--- the side and up
-const STEP_OUT = Vector2.new(5.5, 3.5)
--- Studs of room a player needs around them
-const STEP_OUT_ROOM = 1.5
--- Studs up, for a car with something on both sides
-const CLIMB_OUT = 9
 -- The server needs a moment to take the car over from its driver.
 const HAND_OVER_SECONDS = 1
 
@@ -119,10 +115,9 @@ local function stopDriving()
 	GuiService.TouchControlsEnabled = ended.HadTouchControls
 end
 
-local function startDriving(model: Model, humanoid: Humanoid)
+local function startDriving(model: Model, vehicle: VehicleTypes.Vehicle, humanoid: Humanoid)
 	local block = model.PrimaryPart
 	assert(block, "A car needs its MassBlock as PrimaryPart")
-	local vehicle = Module:GetVehicle(model)
 	leftCar = nil
 	drive = {
 		Model = model,
@@ -150,36 +145,6 @@ local function leaveCar()
 	end
 end
 
--- The car's body would push a player who gets up inside it out in any
--- direction, and the speed of a rolling car would trip them.
-local function standBeside(humanoid: Humanoid, seat: BasePart)
-	local model = seat:FindFirstAncestorOfClass("Model")
-	local character = humanoid.Parent
-	local root = humanoid.RootPart
-	if not (model and character and character:IsA("Model") and root) or humanoid.Health <= 0 then
-		return
-	end
-	local frame = model:GetPivot()
-	local side = if frame:PointToObjectSpace(seat.Position).X < 0 then -1 else 1
-	local across = frame.RightVector * Vector3.new(side, 0, side)
-	local outward = if across.Magnitude > 0.1 then across.Unit else Vector3.xAxis
-	local rayParams = RaycastParams.new()
-	rayParams.FilterDescendantsInstances = { model, character }
-	rayParams.RespectCanCollide = true
-
-	local from = frame.Position + Vector3.new(0, STEP_OUT.Y, 0)
-	local place = frame.Position + Vector3.new(0, CLIMB_OUT, 0)
-	for _, way in { outward, -outward } do
-		if not workspace:Spherecast(from, STEP_OUT_ROOM, way * STEP_OUT.X, rayParams) then
-			place = from + way * STEP_OUT.X
-			break
-		end
-	end
-	character:PivotTo(CFrame.lookAlong(place, outward))
-	root.AssemblyLinearVelocity = Vector3.zero
-	root.AssemblyAngularVelocity = Vector3.zero
-end
-
 local function onSeated(humanoid: Humanoid, isSeated: boolean, seat: Instance?)
 	leaveCar()
 	if takenSeat and not isSeated then
@@ -187,10 +152,8 @@ local function onSeated(humanoid: Humanoid, isSeated: boolean, seat: Instance?)
 	end
 	takenSeat = nil
 	local model = if isSeated and seat then seat:FindFirstAncestorOfClass("Model") else nil
-	if not (seat and seat:IsA("BasePart") and model) then
-		return
-	end
-	if not model:HasTag(VehicleSharedService.Tag) then
+	local vehicle = if model then Module:GetVehicle(model) else nil
+	if not (seat and seat:IsA("BasePart") and model and vehicle) then
 		return
 	end
 
@@ -200,7 +163,7 @@ local function onSeated(humanoid: Humanoid, isSeated: boolean, seat: Instance?)
 	hadPrompts = ProximityPromptService.Enabled
 	ProximityPromptService.Enabled = false
 	if seat.Name == VehicleSharedService.DriverSeat then
-		startDriving(model, humanoid)
+		startDriving(model, vehicle, humanoid)
 	end
 end
 
@@ -231,12 +194,15 @@ local function step(dt: number)
 	end
 	debug.profilebegin("VehicleChassis")
 	local runner = current.Runner
-	local road = if findRoad then findRoad(current.Block.Position) else nil
-	local driver = controls:Read()
-	runner:Step(driver, getSettings(), tyre(), road, dt)
-	current.Rig:Update(runner.Contacts, runner.Wheels, runner.Spins, dt)
+	local pressed = controls:Read()
+	runner:Step({
+		Controls = pressed,
+		Settings = getSettings(),
+		Road = if findRoad then findRoad(current.Block.Position) else nil,
+	}, tyre(), dt)
+	current.Rig:Update(runner.Contacts, runner.State, dt)
 	local speed = current.Block.AssemblyLinearVelocity.Magnitude * KMH_PER_STUD
-	current.StopMeter = StopMeter.step(current.StopMeter, speed, driver.Brake > 0, dt)
+	current.StopMeter = StopMeter.step(current.StopMeter, speed, pressed.Brake > 0, dt)
 	debug.profileend()
 end
 

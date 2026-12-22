@@ -2,14 +2,14 @@
 
 const Vide = require("@game/ReplicatedStorage/Packages/vide")
 
+const create = Vide.create
+
 const ScreenFacts = require("../ScreenFacts")
 const Theme = require("./Theme")
 const VehicleTypes = require("../VehicleTypes")
 
-const create = Vide.create
-
 const NO_WHEEL: VehicleTypes.WheelReading =
-	{ Material = "Air", Surface = "Air", Grip = 0, Load = 0, Slide = 0 }
+	{ Material = "Air", Surface = "Air", Grip = 0, Slide = 0 }
 const GAP = 6
 
 -- What one wheel stands on, how well it grips, and how much of that grip it

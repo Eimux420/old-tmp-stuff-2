@@ -10,8 +10,6 @@ const GripCatalog = require(
 )
 const TestCar = require("./TestCar")
 
-const SURFACES = GripCatalog.Surfaces
-
 describe("Chassis", function()
 	it.each({
 		{ surface = "DryAsphalt", slope = 0, fps = 60 },
@@ -22,7 +20,7 @@ describe("Chassis", function()
 		"keeps a parked car within 2 cm for 20 s on $surface, slope $slope, at $fps fps",
 		function(row: { surface: string, slope: number, fps: number })
 			local car = TestCar.new({
-				Surface = SURFACES[row.surface],
+				Surface = row.surface,
 				Tyre = "Winter",
 				Slope = row.slope,
 			})
@@ -35,9 +33,10 @@ describe("Chassis", function()
 		end
 	)
 
-	-- About 25 m on ice with studs is from file 01, section 12.1, and about 45 m
-	-- on asphalt from its section 14.3. The metres on packed snow are those of a
-	-- car that brakes with all of its grip: speed² / (2 × 9.81 × 0.45).
+	-- About 25 m on ice with studs is from file 01, section 12.1, and about
+	-- 45 m on asphalt from its section 14.3. The metres on packed snow are
+	-- those of a car that brakes with all of its grip:
+	-- speed² / (2 × 9.81 × 0.45).
 	it.each({
 		{ surface = "Ice", tyre = "Studded", speed = 50, fps = 60, metres = 25 },
 		{ surface = "Ice", tyre = "Studded", speed = 50, fps = 30, metres = 25 },
@@ -53,7 +52,7 @@ describe("Chassis", function()
 			metres: number,
 		})
 			local car = TestCar.new({
-				Surface = SURFACES[row.surface],
+				Surface = row.surface,
 				Tyre = row.tyre,
 				Speed = row.speed,
 			})
@@ -69,7 +68,7 @@ describe("Chassis", function()
 	)
 
 	it("keeps its nose ahead when it brakes hard in a slight turn on ice", function()
-		local car = TestCar.new({ Surface = SURFACES.Ice, Tyre = "Studded", Speed = 60 })
+		local car = TestCar.new({ Surface = "Ice", Tyre = "Studded", Speed = 60 })
 		car.Controls.Steer = 1
 		car:Drive(0.3, 60)
 		car.Controls.Steer = 0
@@ -87,7 +86,7 @@ describe("Chassis", function()
 		"stays down after it lands from 3 m at $fps fps",
 		function(row: { fps: number })
 			local car = TestCar.new({
-				Surface = SURFACES.PackedSnow,
+				Surface = "PackedSnow",
 				Tyre = "Winter",
 				Speed = 60,
 				Drop = 3,
@@ -111,7 +110,7 @@ describe("Chassis", function()
 		local bounce = 0
 		for framesAfterTouch = 0, 20 do
 			local car = TestCar.new({
-				Surface = SURFACES.PackedSnow,
+				Surface = "PackedSnow",
 				Tyre = "Winter",
 				Speed = 60,
 				Drop = 0.3,
@@ -135,7 +134,7 @@ describe("Chassis", function()
 		local mostLean = 0
 		for framesIntoBend = 0, 60, 5 do
 			local car = TestCar.new({
-				Surface = SURFACES.DryAsphalt,
+				Surface = "DryAsphalt",
 				Tyre = "Summer",
 				Speed = 50,
 			})
@@ -152,7 +151,7 @@ describe("Chassis", function()
 	end)
 
 	it("never brakes itself backwards in a hitch of 0.2 s", function()
-		local car = TestCar.new({ Surface = SURFACES.DryAsphalt, Tyre = "Winter", Speed = 30 })
+		local car = TestCar.new({ Surface = "DryAsphalt", Tyre = "Winter", Speed = 30 })
 		car.Controls.Brake = 1
 		while car:GetSpeed() > 3 do
 			car:Step(1 / 60)
@@ -164,7 +163,7 @@ describe("Chassis", function()
 	end)
 
 	it("drives on after a frame that took no time", function()
-		local car = TestCar.new({ Surface = SURFACES.DryAsphalt, Tyre = "Winter", Speed = 40 })
+		local car = TestCar.new({ Surface = "DryAsphalt", Tyre = "Winter", Speed = 40 })
 		car.Controls.Brake = 1
 		car:Drive(0.2, 60)
 
@@ -176,7 +175,7 @@ describe("Chassis", function()
 	end)
 
 	it("falls as fast as everything else in the world", function()
-		local car = TestCar.new({ Surface = SURFACES.Ice, Tyre = "Winter", Drop = 50 })
+		local car = TestCar.new({ Surface = "Ice", Tyre = "Winter", Drop = 50 })
 
 		car:Drive(1, 60)
 
@@ -185,7 +184,7 @@ describe("Chassis", function()
 	end)
 
 	it("turns the way it is steered", function()
-		local car = TestCar.new({ Surface = SURFACES.DryAsphalt, Tyre = "Winter", Speed = 30 })
+		local car = TestCar.new({ Surface = "DryAsphalt", Tyre = "Winter", Speed = 30 })
 		car.Controls.Steer = 1
 
 		car:Drive(1, 60)

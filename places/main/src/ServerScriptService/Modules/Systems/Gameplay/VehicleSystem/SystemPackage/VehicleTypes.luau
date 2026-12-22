@@ -21,8 +21,6 @@ export type WheelReading = {
 	Material: string,
 	Surface: string,
 	Grip: number,
-	-- Kilograms on the wheel, at real gravity
-	Load: number,
 	-- How much of its grip the tyre uses. Above 1 it slides.
 	Slide: number,
 }
@@ -30,8 +28,10 @@ export type WheelReading = {
 export type Readings = {
 	-- km/h, above 0 forwards
 	Speed: number,
-	Rpm: number,
+	-- The part of its highest rpm that the engine turns at
+	Revs: number,
 	Gear: number,
+	HasHigherGear: boolean,
 	Wheels: { WheelReading },
 }
 

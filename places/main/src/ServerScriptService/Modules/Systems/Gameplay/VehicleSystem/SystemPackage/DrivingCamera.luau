@@ -11,8 +11,9 @@ const RENDER_NAME = "VehicleCamera"
 const SEAT_FIELD_OF_VIEW = 75
 const CHASE_FIELD_OF_VIEW = 70
 -- The part of the car's nodding and leaning that the driver's head follows. It
--- grows to all of it for a car that goes over, between these two heights of the
--- car's up direction, because there is no halfway between level and on the roof.
+-- grows to all of it for a car that goes over, between these two heights of
+-- the car's up direction, because nothing is halfway between level and on the
+-- roof.
 const HEAD_FOLLOWS = 0.6
 const TIPPING_UP = 0.7
 const TIPPED_UP = 0.2
@@ -67,13 +68,17 @@ export type DrivingCamera = typeof(setmetatable(
 	Module
 ))
 
-local function hideDriver(self: DrivingCamera, isHidden: boolean)
+local function showDriver(self: DrivingCamera)
 	for _, part in self._Hidden do
 		part.LocalTransparencyModifier = 0
 	end
 	table.clear(self._Hidden)
+end
+
+local function hideDriver(self: DrivingCamera)
+	showDriver(self)
 	local character = Players.LocalPlayer.Character
-	if not (isHidden and character) then
+	if not character then
 		return
 	end
 	for _, part in character:GetDescendants() do
@@ -186,7 +191,7 @@ function Module.new(model: Model, block: BasePart, vehicle: VehicleTypes.Vehicle
 		_Connections = {},
 	}, Module) :: DrivingCamera
 
-	hideDriver(self, true)
+	hideDriver(self)
 	self._Connections = {
 		UserInputService.InputBegan:Connect(function(input: InputObject, isOnControls: boolean)
 			onInputBegan(self, input, isOnControls)
@@ -219,7 +224,11 @@ function Module.SwitchView(self: DrivingCamera)
 	self._View = if self._View == "Seat" then "Chase" else "Seat"
 	self._Yaw, self._Pitch = 0, 0
 	self._ChaseFrame = self._Model:GetPivot().Rotation
-	hideDriver(self, self._View == "Seat")
+	if self._View == "Seat" then
+		hideDriver(self)
+	else
+		showDriver(self)
+	end
 end
 
 function Module.Destroy(self: DrivingCamera)
@@ -227,7 +236,7 @@ function Module.Destroy(self: DrivingCamera)
 	for _, connection in self._Connections do
 		connection:Disconnect()
 	end
-	hideDriver(self, false)
+	showDriver(self)
 	UserInputService.MouseBehavior = Enum.MouseBehavior.Default
 	local camera = workspace.CurrentCamera
 	if camera then
