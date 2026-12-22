@@ -11,6 +11,8 @@ const SpeedRules =
 const HEAVY: SpeedRules.SlowDown = { Factor = 0.8, NoRun = true, NoJump = true }
 const TOO_HEAVY: SpeedRules.SlowDown = { Factor = 0.7, NoRun = true, NoJump = true }
 
+type SlowDowns = { [string]: SpeedRules.SlowDown? }
+
 const NUMBERS: SpeedRules.Numbers = {
 	Walk = 12,
 	Run = 18,
@@ -19,11 +21,7 @@ const NUMBERS: SpeedRules.Numbers = {
 	Loads = { { From = 25, SlowDown = TOO_HEAVY }, { From = 5, SlowDown = HEAVY } },
 }
 
-local function speed(
-	isRunning: boolean,
-	isOnIce: boolean,
-	slowDowns: { [string]: SpeedRules.SlowDown? }
-): number
+local function speed(isRunning: boolean, isOnIce: boolean, slowDowns: SlowDowns): number
 	return SpeedRules.speed(NUMBERS, isRunning, isOnIce, SpeedRules.join(slowDowns))
 end
 
@@ -44,14 +42,14 @@ describe("SpeedRules.speed", function()
 	end)
 
 	it("multiplies slow-downs that come together", function()
-		local both = { Hunger = { Factor = 0.85 }, Clothes = { Factor = 0.9 } }
+		local both: SlowDowns = { Hunger = { Factor = 0.85 }, Clothes = { Factor = 0.9 } }
 
 		expect(speed(false, false, both)).toBeCloseTo(12 * 0.85 * 0.9)
 		expect(speed(true, false, both)).toBeCloseTo(18 * 0.85 * 0.9)
 	end)
 
 	it("never gets so slow that a player seems stuck", function()
-		local many = { A = { Factor = 0.5 }, B = { Factor = 0.5 }, C = { Factor = 0.5 } }
+		local many: SlowDowns = { A = { Factor = 0.5 }, B = { Factor = 0.5 }, C = { Factor = 0.5 } }
 
 		expect(speed(false, true, many)).toBe(5)
 	end)

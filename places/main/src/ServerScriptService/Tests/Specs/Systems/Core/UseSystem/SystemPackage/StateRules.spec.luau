@@ -8,6 +8,15 @@ const it = JestGlobals.it
 const StateRules =
 	require("@game/ServerScriptService/Modules/Systems/Core/UseSystem/SystemPackage/StateRules")
 
+-- What the button may do with empty and with full hands
+const BUTTON: { { State: StateRules.State, Empty: boolean, Full: boolean } } = {
+	{ State = "Walking", Empty = true, Full = true },
+	{ State = "Carrying", Empty = false, Full = true },
+	{ State = "Sitting", Empty = false, Full = false },
+	{ State = "Bolting", Empty = false, Full = false },
+	{ State = "Reading", Empty = false, Full = false },
+}
+
 describe("StateRules", function()
 	it("has a rule for every state, and every state in the order", function()
 		local ruled = 0
@@ -34,17 +43,9 @@ describe("StateRules", function()
 		expect(StateRules.strongest(states)).toBe("Carrying")
 	end)
 
-	it.each({
-		{ State = "Walking", Empty = true, Full = true },
-		{ State = "Carrying", Empty = false, Full = true },
-		{ State = "Sitting", Empty = false, Full = false },
-		{ State = "Bolting", Empty = false, Full = false },
-		{ State = "Reading", Empty = false, Full = false },
-	})("lets the button do the right things while $State", function(row)
-		local state = row.State :: StateRules.State
-
-		expect(StateRules.allows(state, false)).toBe(row.Empty)
-		expect(StateRules.allows(state, true)).toBe(row.Full)
+	it.each(BUTTON)("lets the button do the right things while $State", function(row)
+		expect(StateRules.allows(row.State, false)).toBe(row.Empty)
+		expect(StateRules.allows(row.State, true)).toBe(row.Full)
 	end)
 
 	it("lets only a player on their feet run", function()
