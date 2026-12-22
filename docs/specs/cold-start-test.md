@@ -169,6 +169,14 @@ Two more to try:
 - Clear a flooded engine: push the choke all the way in, give full gas and hold Start. It is dry
   after about 5 seconds and can catch again.
 
+## Where it was played
+
+In a new Baseplate in Studio: with mouse and keyboard on a 1366 x 768 screen, with touches on a
+simulated Samsung Galaxy A06, and with Studio's virtual gamepad.
+
+Cold Start Staging has deferred events too, so the controls act the same there. It has no lighting
+of its own, so the snow and the sky can look different. Not tried: two players at once.
+
 ## Still needs a real phone
 
 Studio's Device Simulator shows the size of a phone's screen and takes touches. It says nothing
