@@ -1,0 +1,26 @@
+{
+ "models": {
+  "battery_std": 114536978240836,
+  "bonnet_steel": 79131072554453,
+  "carb_single": 119046883416854,
+  "door_l": 87698718983512,
+  "door_r": 136741761192751,
+  "wheel_steel": 124150998113473
+ },
+ "meshes": {
+  "battery_std": {"Battery": 126089339186252},
+  "bonnet_steel": {"Bonnet": 99122740960100},
+  "carb_single": {"Carburettor": 123272448050545},
+  "door_l": {"Door": 78250460925220, "Glass": 139258083652949},
+  "door_r": {"Door": 76980350953568, "Glass": 120535818651832},
+  "wheel_steel": {"Rim": 85873407731236, "Tyre": 110948552386672}
+ },
+ "pictures": {
+  "body": 115193460195002,
+  "engine": 111379299220149,
+  "wheel": 93458529212632
+ },
+ "texture_packs": {
+  "body": 74444159709243
+ }
+}
