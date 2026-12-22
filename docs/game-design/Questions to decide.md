@@ -71,9 +71,9 @@ December, so there section 17 wins. Everywhere else this file wins.
 
 ## Still open
 
-No question about the main plan or summer is open. The three tests of Phase 0 left rows 36 to 42, and the plan for
-Phase 1 brought rows 43 to 50. Say yes to the recommended answer, or say what you want instead. One yes to all of
-them clears the list.
+No question about the main plan or summer is open. The three tests of Phase 0 left rows 36 to 42, the plan for
+Phase 1 brought rows 43 to 50, and the season test row 51. Say yes to the recommended answer, or say what you want
+instead. One yes to all of them clears the list.
 
 On 23 December 2026 you told the main chat to start Phase 1 and to ask nothing that night. So the chats build with
 the recommended answers for now. That is not your yes yet, and each of them can still change. The reasons for
@@ -96,6 +96,7 @@ rows 43 to 50 are in file 07.
 | 48 | Who moves a car, the device of its driver or the server? | the driver's device, as the authority test advises. The server still puts a cheating car back |
 | 49 | What does a new player start with? | gears that change by themselves, also with keys and a gamepad, and a warmth bar that is about half full |
 | 50 | May a friend ride in the back of the van? | yes, on a box in the cargo bay, and nobody gets a fine for it |
+| 51 | Should the snow on the ground get a real pattern, with grains and small hollows? Now it is one plain colour. For a pattern, Studio stores a small picture file in your Roblox account | yes, but only when the real map is made, from Roblox's own snow pictures. For the season test the plain colour is enough, and no more files are stored before you say yes (`docs/specs/season-test.md`) |
 
 An answered row keeps its number and moves up to the decided ones. A new question goes in the table
 here with the next number: the question, and your idea for an answer. Two technical ones wait in
