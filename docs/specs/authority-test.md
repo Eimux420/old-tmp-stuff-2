@@ -35,8 +35,13 @@ they drive. See "Still open".
 4. The two orange posts beside the car bring out 14 other cars and a car on a rope. Press the same
    post again and they go away.
 
-Way A also needs a patch of the module loader, see "What way A costs". A sync server that runs from
-this branch's folder has it.
+Way A also needs a patch of the module loader, see "What way A costs". Git leaves the packages out, so
+a new folder doesn't have the patch. Put it in once in each new folder, and again each time
+`tools/get-packages.sh` has run, from the repo root and before the sync server starts:
+
+```
+git apply --directory="roblox_packages/.pesde/crusherfire_module-loader@4.0.1/module-loader" docs/specs/authority-test-loader.patch
+```
 
 ## The pass table
 
