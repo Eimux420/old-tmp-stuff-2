@@ -174,6 +174,27 @@ A part's tightened steps divided by all its steps. Resting is 0%, loose 1 to 49%
 and tight 100%.
 _Avoid_: tightness
 
+**Ring**:
+The circle on the screen that stands for one bolt in Work mode. A player holds it to turn the bolt.
+_Avoid_: bolt button, bolt icon, marker
+
+**Ghost**:
+The see-through shape of the part in a player's hands, shown at its slot: green when it fits, orange
+when another part goes first, and with a red X when it is the wrong part or the slot is taken.
+_Avoid_: outline, preview, hologram
+
+**Lift off**:
+Taking a part off the car into the hands, once all its bolts are loose.
+_Avoid_: remove, detach, unmount
+
+**Undo**:
+Taking a part back within 10 seconds of fitting it, whatever its bolts are.
+_Avoid_: cancel, revert
+
+**Tighten all**:
+Tightening every bolt of a part with one button. It comes at Know-how 2.
+_Avoid_: auto-bolt, quick bolt
+
 **Condition**:
 How good a part still is, from 0 to 100.
 _Avoid_: health, durability, HP

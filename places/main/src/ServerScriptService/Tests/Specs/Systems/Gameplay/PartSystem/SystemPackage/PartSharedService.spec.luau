@@ -1,0 +1,46 @@
+--!strict
+
+const JestGlobals = require("@game/ServerScriptService/Tests/Packages/JestGlobals")
+const describe = JestGlobals.describe
+const expect = JestGlobals.expect
+const it = JestGlobals.it
+
+const PartSharedService = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/PartSystem/SystemPackage/PartSharedService"
+)
+
+describe("PartSharedService", function()
+	it("writes the place of a fitted part as saved farms hold it, and reads it back", function()
+		local at = PartSharedService:AtSlot("v1", "wheel_fl")
+
+		expect(at).toBe("car:v1:wheel_fl")
+		expect({ PartSharedService:ReadSlot(at) }).toEqual({ "v1", "wheel_fl" })
+	end)
+
+	it.each({
+		{ At = "world" },
+		{ At = "hands:12345" },
+		{ At = "stand:s1:carb" },
+	})("finds no car for a part at $At", function(row)
+		expect(PartSharedService:ReadSlot(row.At)).toBeNil()
+	end)
+
+	it("reads the steps from every stop a client sends", function()
+		local read: { number? } = {}
+		for steps = 1, 8 do
+			table.insert(read, PartSharedService:ReadStop(PartSharedService:StopMode(steps)))
+		end
+
+		expect(read).toEqual({ 1, 2, 3, 4, 5, 6, 7, 8 })
+	end)
+
+	it.each({
+		{ Mode = "stop" },
+		{ Mode = "stop0" },
+		{ Mode = "stop9" },
+		{ Mode = "stop12" },
+		{ Mode = "tighten" },
+	})("takes $Mode for no stop", function(row)
+		expect(PartSharedService:ReadStop(row.Mode)).toBeNil()
+	end)
+end)

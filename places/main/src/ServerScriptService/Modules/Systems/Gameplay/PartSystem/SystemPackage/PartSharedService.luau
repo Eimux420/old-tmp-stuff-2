@@ -1,0 +1,159 @@
+--!strict
+
+const Parts = require("@game/ServerScriptService/Modules/Shared/Data/Parts")
+
+--[[
+	How the state of parts reaches the clients: as tags and attributes on their
+	models. The server writes them and every client reads them, so a player who
+	joins late sees the same.
+
+	A part's model has the tag CarPartTag and the attributes Uid, PartType, At
+	and Bolts, which are the u, t, at and b of its save record. While it is
+	carried, At is "hands:<user id>". While a bolt is turned, the attribute
+	TurnAttribute gives holds the user id of the player who turns it.
+
+	A car's model has the tag CarTag and a Uid. Its PrimaryPart has one
+	attachment for each slot, with the slot's id as its name. BuiltIn lists
+	the slots that count as filled though no part of this system is in them.
+
+	A player has the attributes Tool, the id of the tool in their hand, and
+	CrewNumber, which gives their colour. FitsOf reads how often they have
+	fitted a kind of part.
+]]
+local Module = {}
+Module.__index = Module
+
+Module.CarPartTag = "CarPart"
+Module.CarTag = "PartCar"
+Module.InWorld = "world"
+
+-- What the client asks a Bolt remote for.
+Module.Tighten = "tighten"
+Module.Loosen = "loosen"
+const STOP = "stop"
+
+-- One for each player of a crew. None of them is a ring's yellow or green.
+const CREW_COLOURS = {
+	Color3.fromRGB(96, 165, 255),
+	Color3.fromRGB(255, 122, 190),
+	Color3.fromRGB(64, 220, 205),
+	Color3.fromRGB(255, 160, 70),
+}
+
+-- The game supplies both through SetAreas and SetSides, so this package names
+-- no slot of any car.
+local areas: { [string]: { string }? } = {}
+local sides: { [string]: string? } = {}
+
+--[[
+	Sets which slots of a car are worked on together, such as a wheel's and
+	that of the corner it sits on.
+]]
+function Module:SetAreas(slotGroups: { { string } })
+	areas = {}
+	for _, slotIds in slotGroups do
+		for _, slotId in slotIds do
+			areas[slotId] = slotIds
+		end
+	end
+end
+
+--[[
+	The slots that are worked on together with this one, itself included.
+]]
+function Module:AreaOf(slotId: string): { string }
+	return areas[slotId] or { slotId }
+end
+
+--[[
+	Sets a word for where a slot is on its car, for slots that take the same
+	part: "left" and "right".
+]]
+function Module:SetSides(sideBySlot: { [string]: string? })
+	sides = sideBySlot
+end
+
+function Module:AtHands(userId: number): string
+	return `hands:{userId}`
+end
+
+function Module:AtSlot(carUid: string, slotId: string): string
+	return `car:{carUid}:{slotId}`
+end
+
+--[[
+	The car and slot a fitted part is in, or nil when it is somewhere else.
+]]
+function Module:ReadSlot(at: string): (string?, string?)
+	return string.match(at, "^car:([^:]+):([^:]+)$")
+end
+
+function Module:TurnAttribute(bolt: number): string
+	return `Turn{bolt}`
+end
+
+--[[
+	What a client sends when it lets go of a bolt: the number of steps the
+	player saw it turn. The server never goes past what its own clock allows,
+	so the number only settles which step both sides stop at.
+]]
+function Module:StopMode(steps: number): string
+	return STOP .. steps
+end
+
+function Module:ReadStop(mode: string): number?
+	local steps = string.match(mode, `^{STOP}([1-8])$`)
+	return if steps then tonumber(steps) else nil
+end
+
+function Module:FitsAttribute(partType: string): string
+	return `Fits_{partType}`
+end
+
+--[[
+	How often a player has fitted a kind of part until all its bolts were
+	tight. Their Know-how of it comes from this number.
+]]
+function Module:FitsOf(player: Player, partType: string): number
+	local fits = player:GetAttribute(self:FitsAttribute(partType))
+	return if typeof(fits) == "number" then fits else 0
+end
+
+--[[
+	The colour a player's name and rings have for the others.
+]]
+function Module:CrewColour(player: Player): Color3
+	local number = player:GetAttribute("CrewNumber")
+	local index = if typeof(number) == "number" then number else 1
+	return CREW_COLOURS[(index - 1) % #CREW_COLOURS + 1]
+end
+
+--[[
+	A part's short name: "Wheel" for "Wheel (steel rim and tyre)".
+]]
+function Module:PartName(partType: string): string
+	local part = Parts.Types[partType]
+	if part == nil then
+		return partType
+	end
+	local short = string.match(part.Name, "^(.-)%s*%(")
+	return short or part.Name
+end
+
+--[[
+	What goes in a slot: "Front corner".
+]]
+function Module:ShortSlotName(slotId: string): string
+	local slot = Parts.Slots[slotId]
+	return if slot and slot.Factory then self:PartName(slot.Factory) else slotId
+end
+
+--[[
+	What goes in a slot, and where: "Front corner, right".
+]]
+function Module:SlotName(slotId: string): string
+	local name, side = self:ShortSlotName(slotId), sides[slotId]
+	return if side then `{name}, {side}` else name
+end
+
+return Module
