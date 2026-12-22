@@ -106,15 +106,15 @@ Pick each of these on the test panel, and leave the choke where the panel puts i
 |---|---|
 | Easy, -5 °C | Turns fast and catches, most often within 2 seconds |
 | Normal, -20 °C | Turns a bit slower, coughs, and catches after about 2 seconds. One start in ten takes longer than 5 |
-| Hard, -30 °C, battery 65% | Turns at half speed. You have about 5 seconds before the battery is too weak, and one start in three fails |
+| Hard, -30 °C, battery 65% | Turns at half speed. You have about 6 seconds before the battery is too weak, and one start in four fails |
 | Too slow, -20 °C, battery 30% | Turns slowly and never fires. The battery light is red |
 | Dead battery, -30 °C, 25% | One click, then a fast ticking. Nothing turns |
-| Floods, 0 °C, choke 100% | Gurgles more and more, and is flooded after about 8 seconds. Now and then it catches first |
+| Floods, 0 °C, choke 100% | Gurgles more and more, and is flooded after about 8.5 seconds. One time in six it catches first |
 
 Two more to try:
 
-- Normal with summer oil turns half as fast. From about -24 °C it never fires, however full the
-  battery is.
+- Normal with summer oil turns half as fast. At -25 °C and colder it never fires, however full
+  the battery is.
 - Clear a flooded engine: push the choke all the way in, hold the gas and hold Start. It is dry
   after about 5 seconds and can catch again.
 
