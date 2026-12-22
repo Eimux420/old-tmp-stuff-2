@@ -2,6 +2,26 @@
   "name": "my-game",
   "tree": {
     "$className": "DataModel",
+    "Lighting": {
+      "$className": "Lighting",
+      "$attributes": {
+        "RBX_LightingTechnologyUnifiedMigration": true
+      },
+      "$properties": {
+        "Ambient": [0.27451, 0.27451, 0.27451],
+        "Brightness": 3,
+        "EnvironmentDiffuseScale": 1,
+        "EnvironmentSpecularScale": 1,
+        "GeographicLatitude": 45,
+        "GlobalShadows": true,
+        "LightingStyle": "Realistic",
+        "OutdoorAmbient": [0.27451, 0.27451, 0.27451],
+        "PrioritizeLightingQuality": false,
+        "ShadowSoftness": 0.2,
+        "Technology": "Future",
+        "TimeOfDay": "06:43:00"
+      }
+    },
     "MaterialService": {
       "$className": "MaterialService",
       "$properties": {
@@ -18,7 +38,10 @@
     },
     "ServerScriptService": {
       "$className": "ServerScriptService",
-      "$path": "src/ServerScriptService"
+      "$path": "src/ServerScriptService",
+      "Packages": {
+        "$path": "../../roblox_server_packages"
+      }
     },
     "StarterPlayer": {
       "$className": "StarterPlayer",

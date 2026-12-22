@@ -272,9 +272,21 @@ test.
   `ChassisRunner`, and have to move to attributes before the server can roll the car back.
 - **Joining the cold start**: here the engine always runs, and nothing reads the `Running` attribute
   yet. Once Coder C's engine sets it, `VehicleSim` has to give the wheels no drive while it is off.
-- **Acceleration**: file 01's torque, gears and air drag give 0 to 100 km/h in 19.5 s, and its
-  target is 16 s. About 20% more torque closes the gap, and lifts the top speed from 124 to 138
-  km/h. The design files decide which number moves.
+- **Acceleration**: file 01's torque, gears and air drag give 0 to 100 km/h in 19.5 s and a top
+  speed of 127 km/h. Its targets are 16 s and 130 km/h. Row 40 of `Questions to decide.md` asks
+  what to do about it, and one number moves both, the part of the engine's power that reaches the
+  wheels:
+
+  | `Efficiency` in `VehicleCatalog` | 0 to 100 km/h | Top speed |
+  |---|---|---|
+  | 0.85, as it is now | 19.5 s | 127 km/h |
+  | 0.88 | 18.5 s | 130 km/h |
+  | 0.93 | 17.0 s | 134 km/h |
+  | 0.97, the same as 14% more torque | 16.1 s | 138 km/h |
+
+  Measured outside Studio with the specs' `TestCar`: flat dry asphalt, summer tyres, 60 frames a
+  second. The top speed is where the car stops getting faster, and that takes about two minutes.
+  After one minute it is still 4 km/h slower.
 - **Gamepad triggers**: they do move a Direction1D action, which file 04, section 10.2 left open. A
   half pull is half gas. The first tenth of the way does nothing: a trigger at 0.21 gives 0.13, at
   0.63 it gives 0.59, and at 0.90 it gives 0.89.

@@ -274,7 +274,7 @@ The body collides through 2 to 6 simple parts, and the wheels are only visual. K
 ### 5.3 How installed parts join the car
 
 - The server clones the part model, lines up its "Mount" attachment with the slot's attachment, and welds it to the car's root part with a WeldConstraint. The car stays one assembly.
-- Installed parts have `CanCollide`, `CanTouch` and `CastShadow` off and `Massless` on. Turning off collisions on bolted parts was MSC's best optimisation.
+- Installed parts have `CanCollide`, `CanTouch` and `CastShadow` off and `Massless` on. Turning off collisions on bolted parts was MSC's best optimisation. The body itself throws the shadow for the whole car, and only the doors and the wheels add theirs.
 - Weight comes from data. After every fit or removal, the server recomputes the build stats and resizes an invisible `MassBlock` to the total mass and centre of mass. Seated characters are massless and count as 75 kg. One of Roblox's mass units is 21.952 kg (`Units.luau` in `VehicleSystem`).
 - Doors and the bonnet turn on a Motor6D that clients animate from an attribute.
 - Seats are plain `Seat`s, not `VehicleSeat`s, because our input actions drive the car and the server sets ownership.
@@ -434,6 +434,7 @@ Use Persistent models rarely, as the docs warn. Before teleports (health centre,
 
 ### 8.4 Clock, weather and light
 
+- The project file sets the light every device starts with (`docs/specs/light-settings.md`). `LightingStyle` is Realistic, because only that gives car lights clear shadows. `PrioritizeLightingQuality` is off, so a weak phone gives up shadows before view distance. The sun stands at a winter noon until the clock moves it. The phone memory test in week 2 also tries Soft, which a script can set on a weak phone.
 - `Lighting.ClockTime` does not move by itself. The server publishes a clock anchor as attributes. Clients compute the time from `Workspace:GetServerTimeNow()` with the main plan's curve (75 seconds per in-game hour by day, twice as fast at night). A second curve maps hours onto `ClockTime`, so the sky is light from about 08:30 to 15:30. Tune `GeographicLatitude` for a low sun.
 - The server publishes the season, the weather type, the next type and blend times, sets `Workspace.GlobalWind`, and computes the temperature used for survival. Clients drive Atmosphere, Clouds and snow particles.
 - Nights are blue, never black, with northern lights on clear nights. Only the 8 nearest car lights are real SpotLights (4 on the low tier), and only your own car's lights cast shadows. Windows glow with emissive surfaces.
@@ -521,13 +522,15 @@ In the Input Action System (IAS), an InputContext is a set of controls that is s
 |---|---|---|---|---|
 | Menus | 3000 | Yes | A full-screen menu is open | Navigate, Confirm, Back |
 | WorkMode | 2000 | Yes | In Work mode | Pick area, Tighten, Loosen, Tighten all, Next bolt, Exit |
-| ColdStart | 1500 | No | Driver seat, also while the engine runs: the choke still needs a hand then, and the Start button stops the engine | Choke (Direction1D), Crank (Bool, hold), Ignition |
+| ColdStart | 1500 | Yes | Driver seat, also while the engine runs: the choke still needs a hand then, and the Start button stops the engine | Choke (Direction1D), Crank (Bool, hold), Ignition |
 | Driving | 1000 | Yes | Driver seat | Throttle and Brake (Direction1D), Steer (Direction2D, X used), Handbrake, Shift, Lights, Horn, Camera, Exit |
 | Carrying | 600 | No | Holding something | Drop, Throw, Fit |
 | OnFoot | 500 | No | Walking | Interact, Grab, Sprint, Push |
 | Always | 100 | No | Always | Ping wheel, Map, Notebook, Quick chat |
 
-A context that sinks blocks its inputs from lower contexts. It must outrank Roblox's default player contexts, or Space will throw the driver out of the seat (test this). Read analog values with `GetState()` every frame.
+A context that sinks blocks its inputs from lower contexts. It must outrank Roblox's default player contexts, or Space throws the driver out of the seat: priority 1000 is enough (`chassis-test`). Read analog values with `GetState()` every frame.
+
+When the cold start and the driving come together in one car, both contexts are on at once, and ColdStart takes its keys away from Driving. So the gas (W and the right trigger, which are in both today) belongs to Driving only, and the cold start reads it there. D-pad down is used twice: it pushes the choke in, and it puts the car back on its wheels. One of the two needs another button. Both tests also have their own keys for getting out and changing the view, and one of each is enough.
 
 ### 10.2 Touch driving and the June 2026 gap
 
