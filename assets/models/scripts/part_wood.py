@@ -29,7 +29,7 @@ def paint_wood(some):
     coat = grained(some, "#93714A", np.where(some.on("low"), 0, 2), 41)
     spots = clouds(some.place, 0.35, 42)
     coat.add(rgb("#8C877D"), 0.55 * smooth(0.35, 0.75, spots))
-    coat.add(rgb("#2A1E14"), 0.55 * smooth(0.58, 0.80, clouds(some.place, 0.26, 43)))
+    coat.add(rgb("#2A1E14"), 0.40 * smooth(0.45, 0.85, clouds(some.place * (1, 0.4, 1), 0.60, 47)))
     coat.add(rgb("#C9A878"), 0.45 * smooth(0.022, 0.0, some.edge + 0.02 * spots))
     return coat.shade(0.35 + 0.65 * some.light)
 

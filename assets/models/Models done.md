@@ -175,19 +175,20 @@ How the parts work:
 ### When the parts of the first day come
 
 - **What moves.** `Hub` steers and goes up and down with its front wheel. `Axle` and the whole of
-  `brakes_rear` go up and down with the rear wheels. `Strut` and `Springs` stay on the body. In the file all
-  of them are where they are at the car's normal height. The spring and the damper are in `Strut`,
-  so they stand still while the wheel moves.
+  `brakes_rear` go up and down with the rear wheels. `Strut` and `Springs` stay on the body. In the Model
+  `HubWeld` and `AxleWeld` hold the moving mesh, so the driving car puts a joint in their place. In the file
+  all of them are where they are at the car's normal height. The spring and the damper are in `Strut`, so they
+  stand still while the wheel moves.
 - **What comes off first.** The bolts of `brakes_rear` show only when the rear wheels are off. Those of
-  `axle_rear` show only from below. The two lower bolts of a front corner
-  are in the engine bay.
+  `axle_rear` show only from below. The two lower bolts of a front corner are in the engine bay.
 - **Extra points.** `rack` has `Wheel`, the place of the steering wheel, and it looks along the column at the
-  driver. `dash` has `Speed`, `Revs` and `Temperature`, the middles of the three gauges, for the needles.
-  A needle points straight up in the middle of its scale. `Speed` goes from 0 to 160 and `Revs` from 0 to 6
-  (in thousands), each from 130 degrees left of up to 130 right of it. `Temperature` goes from C to H, 60
-  degrees to each side, and its last fifth is red.
-- **Radio.** The dashboard has an empty frame with three wires for `radio_cassette`. The radio has to cover it:
-  0.88 x 0.19 studs, around x 0 and y 2.57.
+  driver. `dash` has `Speed`, `Revs`, `Temperature` and `Fuel`, the middles of the gauges, for the needles.
+  Temperature and fuel share the small gauge. A needle points straight up in the middle of its scale. `Speed`
+  goes from 0 to 160 and `Revs` from 0 to 6 (in thousands), each from 130 degrees left of up to 130 right of
+  it. `Temperature` goes from C to H, 60 degrees to each side of up, and its last fifth is red. `Fuel` hangs
+  in the lower half, from E on the left to F on the right, 60 degrees to each side of straight down.
+- **Radio.** The dashboard has an empty frame with three wires for `radio`. The radio has to cover it: 0.88 x
+  0.19 studs, around x 0 and y 2.57.
 - **Windscreen.** `Cracks` is the broken glass. Hide it for a new windscreen.
 - **Wooden blocks.** Their places are under `stands` in `points.json`. They carry the frame while no wheel is
   on. When the wheels are on, the car stands on those, so take the blocks away.

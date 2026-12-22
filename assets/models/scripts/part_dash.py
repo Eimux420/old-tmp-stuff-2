@@ -25,8 +25,8 @@ SIDE = ((-2.09, 2.60), (-2.09, 2.84), (-1.93, 2.95), (-1.88, 3.05), (-1.62, 3.06
         (-1.55, 2.41), (-2.09, 2.41))
 # The housing of the gauges: from and to across the car, and the sides of its face as (y, z).
 HOUSE, FACE = (-2.05, -0.71), ((2.62, -1.225), (3.08, -1.265))
-# Each gauge: across the car, how far up on the face, its radius.
-GAUGES = {"Speed": (-1.72, 0.52, 0.185), "Revs": (-1.04, 0.52, 0.185), "Temperature": (-1.38, 0.70, 0.095)}
+# Each gauge (the small one shows the fuel too): across the car, how far up on the face, its radius.
+GAUGES = {"Speed": (-1.72, 0.52, 0.185), "Revs": (-1.04, 0.52, 0.185), "Temperature": (-1.38, 0.64, 0.125)}
 
 
 def on_face(y):
@@ -92,7 +92,7 @@ def build():
                   "radio.front": 0.1, "lid.front": 0.1, "vent.front": 0.1, "lamp.front": 0.2, "choke.foot": 0.2,
                   "latch.foot": 0.2, "radio.back": 1.4, "vent.back": 1.4, "lamp": 2.0, "body": 0.8, "house.side": 0.8},
         "bolts": [home @ bolt for bolt in bolts],
-        "points": fronts,
+        "points": {**fronts, "Fuel": fronts["Temperature"]},
     }
 
 
@@ -155,13 +155,16 @@ def paint_lamp(some):
     return coat.shade(0.5 + 0.5 * some.light)
 
 
-# The scale of each gauge: its numbers, how many small lines lie between two of them, and from where it is red.
-SCALES = {"Speed": (("0", "40", "80", "120", "160"), 4, None), "Revs": (("0", "2", "4", "6"), 4, 0.88),
-          "Temperature": (("C", "H"), 4, 0.80)}
-# A needle turns from the lower left over the top to the lower right, this many degrees to each side of up.
-SWEEP = {"Speed": 130, "Revs": 130, "Temperature": 60}
-# The lights below the small gauge: battery, oil and handbrake. All are off.
-LIGHTS = ((-0.075, "#6E1D18"), (0.0, "#6E1D18"), (0.075, "#7A4A14"))
+# Each scale: its gauge, 1 when it goes over the top or -1 through the bottom, how many degrees a needle
+# turns to each side of the middle, its words, the small lines between two of them, and its red part.
+SCALES = {
+    "Speed": ("Speed", 1, 130, ("0", "40", "80", "120", "160"), 4, None),
+    "Revs": ("Revs", 1, 130, ("0", "2", "4", "6"), 4, (0.88, 1.0)),
+    "Temperature": ("Temperature", 1, 60, ("C", "H"), 4, (0.80, 1.0)),
+    "Fuel": ("Temperature", -1, 60, ("E", "F"), 4, (0.0, 0.14)),
+}
+# The lights below the small gauge: battery, oil, brakes and fuel. All are off.
+LIGHTS = ((-0.105, "#6E1D18"), (-0.035, "#6E1D18"), (0.035, "#6E1D18"), (0.105, "#7A4A14"))
 
 
 def paint_gauges(some):
@@ -169,30 +172,36 @@ def paint_gauges(some):
     coat = soft_rubber(some, "#1B1C1E", 70)
     front = (some.normal[:, 2] > 0.5) * 1.0
     pale = rgb("#E9E4D2")
-    for name, (gx, up, radius) in GAUGES.items():
-        x, y = some.place[:, 0] - gx, some.place[:, 1] - (on_gauges(up)[0] - Y)
-        r, turn = np.hypot(x, y) / radius, np.degrees(np.arctan2(x, y))
-        half, (words, small, red) = SWEEP[name], SCALES[name]
+
+    def on_gauge(name):
+        gx, up, radius = GAUGES[name]
+        return some.place[:, 0] - gx, some.place[:, 1] - (on_gauges(up)[0] - Y), radius
+
+    for name in GAUGES:
+        x, y, radius = on_gauge(name)
+        r = np.hypot(x, y) / radius
         coat.add(rgb("#B9BBBD"), front * smooth(1.06, 1.02, r))
         coat.add(rgb("#5C5E61"), front * smooth(1.06, 1.02, r) * smooth(-0.1, -0.7, y / radius))
         coat.add(rgb("#0C0D0F"), front * smooth(0.97, 0.93, r))
-        far = (turn + half) / (2 * half)
-        on = front * smooth(-0.004, 0.002, far) * smooth(1.004, 0.998, far)
+        coat.add(rgb("#2B2D30"), front * smooth(0.13, 0.10, r))
+    for name, over, half, words, small, red in SCALES.values():
+        x, y, radius = on_gauge(name)
+        r, far = np.hypot(x, y) / radius, (np.degrees(np.arctan2(x, y * over)) + half) / (2 * half)
         if red:
-            coat.add(rgb("#C23A24"), on * (far > red) * smooth(0.90, 0.88, r) * smooth(0.78, 0.80, r))
+            coat.add(rgb("#C23A24"), front * (far > red[0]) * (far < red[1]) * smooth(0.90, 0.88, r) * smooth(0.78, 0.80, r))
+        # Lines around the edge, a long one at each word.
         steps = (len(words) - 1) * small
         near = np.abs(far * steps - np.round(far * steps)) / steps * math.radians(2 * half) * r * radius
         big = np.round(far * steps) % small == 0
-        ends = np.maximum(smooth(1.02, 1.0, far) * smooth(-0.02, 0.0, far), 0) * front
-        coat.add(pale, ends * smooth(0.90, 0.88, r) * np.where(big, smooth(0.68, 0.70, r), smooth(0.80, 0.82, r))
+        coat.add(pale, front * (far > -0.02) * (far < 1.02) * smooth(0.90, 0.88, r)
+                 * np.where(big, smooth(0.68, 0.70, r), smooth(0.80, 0.82, r))
                  * smooth(np.where(big, 0.0060, 0.0040), np.where(big, 0.0030, 0.0018), near))
-        high = 0.23 * radius if len(words) > 2 else 0.36 * radius
+        few = len(words) == 2
+        high, reach = (0.34 if few else 0.23) * radius, (0.50 if few else 0.44) * radius
         for n, word in enumerate(words):
             a = math.radians(half * (2 * n / (len(words) - 1) - 1))
-            reach = (0.44 if len(words) > 2 else 0.48) * radius
-            left, low = reach * math.sin(a) - text_width(word) * high / 2, reach * math.cos(a) - high / 2
+            left, low = reach * math.sin(a) - text_width(word) * high / 2, over * reach * math.cos(a) - high / 2
             coat.add(pale, front * smooth(-0.002, 0.002, text(x - left, y - low, word, high, high * 0.17)))
-        coat.add(rgb("#2B2D30"), front * smooth(0.13, 0.10, r))
     x, y = some.place[:, 0] + 1.38, some.place[:, 1] - (on_gauges(0.24)[0] - Y)
     for left, code in LIGHTS:
         r = np.hypot(x - left, y)

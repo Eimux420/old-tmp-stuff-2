@@ -263,7 +263,7 @@ def part(*names):
 
 def car():
     wanted, slots = read("scripts", "wanted.json"), {}
-    places = {**wanted["slots"], "body": {"model": wanted["car"]["body"], "at": [0, 0, 0], "turn": 0}}
+    places = {**wanted["slots"], **wanted["stands"], "body": {"model": wanted["car"]["body"], "at": [0, 0, 0], "turn": 0}}
     for name, about in wanted["models"].items():
         # A second version of a part has no slot of its own, so it stands in the place of the first one.
         if "try_in" in about:

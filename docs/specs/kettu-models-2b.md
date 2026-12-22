@@ -32,7 +32,8 @@ from scripts, so all of this can change.
 | Texture sheets | `chassis.png` and `cabin.png`, 512 x 512 each | the old sheets are full or already in Roblox. The cabin sheet keeps room for the seats and the steering wheel |
 
 | The needles of the gauges | not painted on. The scales are | the game turns them, so they are its own pieces |
-| What do the lights on the dashboard show? | battery, oil and handbrake, all off, and the orange lamp of the choke | file 01, section 7 lists the lights |
+| What do the lights on the dashboard show? | battery, oil, brakes and fuel, all off, and the orange lamp of the choke | file 01, section 8.6 lists them |
+| Where is the fuel gauge? | in the lower half of the small gauge, under the temperature | file 01 wants three round gauges, and four things to show |
 | The radio | an empty frame with three loose wires | file 01 says it is missing on the first day |
 | How old does it look? | rust on the brakes and the springs, a sun-bleached dashboard with two cracks | it stood in a barn for years, and the body looks like that too |
 | The brake disc is rusty all over | yes | nobody drove it for years. It can get a bright one when it is changed |
@@ -54,4 +55,4 @@ Nothing was downloaded. The seven photo textures of set 1 are enough.
 
 The steering wheel, the seats, the wipers, the lamps and the engine. `rack` has a point `Wheel` for the
 steering wheel. The needles of the gauges are not in it either. The game puts them on the points `Speed`,
-`Revs` and `Temperature`.
+`Revs`, `Temperature` and `Fuel`.
