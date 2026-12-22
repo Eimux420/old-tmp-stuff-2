@@ -35,9 +35,9 @@ ProfileStore does most of the work. Four things it leaves to us:
   session and a number. `SaveKeeper` needs this to wait before a quick rejoin.
 - **A key that holds something else.** ProfileStore writes an empty profile over it. That would look like
   a new player, and they would start again with nothing. Here it counts as a load that failed, now and
-  every time after. One gap is left: if the server dies or closes in the moment between ProfileStore's
-  empty profile and our mark, the next server sees a new player. What was there before is then only in
-  Roblox's own history of the key, which goes back 30 days.
+  every time after. One gap is left, in the moment between ProfileStore's empty profile and our mark. If
+  the server dies or closes just then, or the player leaves, the next server sees a new player. What was
+  there before is then only in Roblox's own history of the key, which goes back 30 days.
 - **The original of a migrated save.** It goes into a second store called `PreMigration`, under the same
   key.
 
