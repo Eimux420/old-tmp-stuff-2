@@ -48,14 +48,11 @@ local function words(order: number, text: string | () -> string, font: Enum.Font
 	})
 end
 
-local function tile(button: Button, order: number, beat: () -> number): TextButton
+local function tile(button: Button, order: number): TextButton
 	return create("TextButton")({
 		Name = button.Text,
 		LayoutOrder = order,
-		BackgroundColor3 = function()
-			beat()
-			return if button.IsChosen and button.IsChosen() then Theme.Main else Theme.Raised
-		end,
+		BackgroundColor3 = Theme.Raised,
 		Font = Theme.Bold,
 		Text = button.Text,
 		TextColor3 = Theme.Words,
@@ -66,11 +63,11 @@ local function tile(button: Button, order: number, beat: () -> number): TextButt
 	})
 end
 
-local function groupOf(group: Group, order: number, beat: () -> number): Frame
+local function groupOf(group: Group, order: number): Frame
 	local rows = math.ceil(#group.Buttons / COLUMNS)
 	local tiles: { Instance } = {}
 	for index, button in group.Buttons do
-		table.insert(tiles, tile(button, index, beat))
+		table.insert(tiles, tile(button, index))
 	end
 	return create("Frame")({
 		Name = group.Name,
@@ -107,7 +104,7 @@ local function listOf(props: Props, beat: () -> number): { Instance }
 		)
 	end
 	for index, group in props.Groups do
-		table.insert(list, groupOf(group, #props.Lines + index, beat))
+		table.insert(list, groupOf(group, #props.Lines + index))
 	end
 	return list
 end

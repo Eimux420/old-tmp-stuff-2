@@ -10,8 +10,6 @@ export type Button = {
 	Group: string,
 	Text: string,
 	OnTap: () -> (),
-	-- For a button that shows whether it is the chosen one
-	IsChosen: (() -> boolean)?,
 }
 
 export type Group = { Name: string, Buttons: { Button } }

@@ -1,6 +1,5 @@
 --!strict
 
-const Lighting = game:GetService("Lighting")
 const Players = game:GetService("Players")
 const RunService = game:GetService("RunService")
 const Stats = game:GetService("Stats")
@@ -51,19 +50,6 @@ local function addPlace(text: string, id: string)
 	})
 end
 
-local function addLight(text: string, style: Enum.LightingStyle)
-	DevToolsClientService:AddButton({
-		Group = "Light on this device",
-		Text = text,
-		OnTap = function()
-			Lighting.LightingStyle = style
-		end,
-		IsChosen = function()
-			return Lighting.LightingStyle == style
-		end,
-	})
-end
-
 local function addBoxes(text: string, count: number)
 	DevToolsClientService:AddButton({
 		Group = "Test boxes",
@@ -81,8 +67,6 @@ function Module:Init()
 		addPlace(`Farm {number}`, plot.Id)
 	end
 	addPlace("Old tests", WorldTest.Tests)
-	addLight("Realistic", Enum.LightingStyle.Realistic)
-	addLight("Soft", Enum.LightingStyle.Soft)
 	addBoxes(`{WorldTest.Boxes} more`, WorldTest.Boxes)
 	addBoxes("None", 0)
 end

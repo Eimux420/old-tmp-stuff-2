@@ -12,25 +12,16 @@ const SchedulerSharedService = require(
 
 const LOOKS_A_SECOND = 2
 const GLOW = Color3.fromRGB(255, 220, 160)
-
-type Look = { Material: Enum.Material, Color: Color3 }
+const DARK_GLASS = Color3.fromRGB(150, 152, 156)
 
 --[[
 	Switches the street lamps on at dusk and off when the morning is light.
 ]]
 local Module = {}
 
--- How each lamp looks while it is off
-const offLooks: { [BasePart]: Look } = setmetatable({}, { __mode = "k" }) :: any
-
 local function show(head: BasePart, isOn: boolean)
-	local offLook = offLooks[head]
-	if not offLook then
-		offLook = { Material = head.Material, Color = head.Color }
-		offLooks[head] = offLook
-	end
-	head.Material = if isOn then Enum.Material.Neon else offLook.Material
-	head.Color = if isOn then GLOW else offLook.Color
+	head.Material = if isOn then Enum.Material.Neon else Enum.Material.SmoothPlastic
+	head.Color = if isOn then GLOW else DARK_GLASS
 	for _, light in head:GetChildren() do
 		if light:IsA("Light") then
 			light.Enabled = isOn
