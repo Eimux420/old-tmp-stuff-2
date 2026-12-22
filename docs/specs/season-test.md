@@ -41,7 +41,9 @@ Robots have no screen, so line 1 counts one player so far. Lines 1 to 5 run agai
   **Summer has** water, green fields, leaves, straw bales, reeds and white nights. The grandstand
   moves from the shore to the gravel track and back.
 - **The buttons** at the top left turn the year, switch between day and night, let it snow or rain,
-  run the whole test, and take you back to the start. On a phone one button opens them.
+  run the whole test, and take you back to the start. On a phone one button opens them, and a
+  touch on the headline opens the list. Only one of the two is open at a time. While you sit in a
+  car on a phone both are gone, because the driving buttons need the room.
 - **The whole test** ("Start season test") takes about 7 minutes for six turns. Before each one it
   puts three people on the lake: in winter far out on the ice, on the ice and in a car, in summer
   far out in the water, in the water and in the rowboat. After each turn a car rolls over every kind
@@ -104,7 +106,7 @@ code:
 
 So each ground keeps one base material, and winter and summer differ in colour and variant only. The
 slots get their material when the server starts, before anybody is there. The code refuses a slot
-that is made of something else. Since then I have played 14 turns in Play without a crash.
+that is made of something else. Since then I have played 16 turns in Play without a crash.
 
 The base material also decides how high the ground stands. Asphalt, Grass, Ground, LeafyGrass, Mud,
 Sand and Snow are smooth. Concrete, Brick and WoodPlanks stand in blocks of 4 studs, and Rock,
@@ -203,6 +205,11 @@ midnight.
 
 ## Still open
 
+- A car that drives on land at midnight still jumps when it is let go. In a real turn, at 18 studs a
+  second, the server saw it jump 3.3 studs within 0.3 s, and then it stood still without any speed.
+  My guess is that the driver's device has the car a little further on than the server. The cars from
+  the lake are put in a new place, and those stand still.
+- The code has had no review by a second pair of eyes yet.
 - Lines 1 to 5 with 2, 4 and 8 players, and with them line 3. File 06, section 13.4 also wants the
   free memory of the PC for each.
 - Everything about a cheap phone: lines 7 and 8, and lines 1, 2, 5 and 6 once more.
@@ -210,7 +217,8 @@ midnight.
 - Streaming is off in Cold Start Staging. Before the phone test it has to be switched on there, with
   a small pull request of its own. The test runs with it and without it.
 - Textures as big as in the real game. The map has only Roblox's own.
-- Roblox doesn't know about the crash yet. I have a short script that shows it.
+- Roblox doesn't know about the crash yet. A short script that shows it is with the notes of this
+  test (`season-test-scripts/crash-by-slot-material.luau`).
 
 ## What should change in the plan files
 
