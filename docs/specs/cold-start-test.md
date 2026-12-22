@@ -174,8 +174,9 @@ Two more to try:
 In a new Baseplate in Studio: with mouse and keyboard on a 1366 x 768 screen, with touches on a
 simulated Samsung Galaxy A06, and with Studio's virtual gamepad.
 
-Cold Start Staging has deferred events too, so the controls act the same there. It has no lighting
-of its own, so the snow and the sky can look different. Not tried: two players at once.
+Not tried in Cold Start Staging yet. It has deferred events, as a new Baseplate does, so the controls
+should act the same there. It has no lighting of its own, so the snow and the sky can look
+different. Two players at once are not tried either.
 
 ## Still needs a real phone
 
