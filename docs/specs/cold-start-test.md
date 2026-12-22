@@ -198,5 +198,5 @@ about these:
 - Memory and frame rate on a cheap phone.
 - Whether the starter and the idle are heard well on a phone's small speaker.
 - Whether a real thumb hides the choke's number, and whether Start and the gas are in easy reach.
-- Vibration. This test has none yet. A short one when the engine catches is worth trying, and that is
-  row 42 of `docs/game-design/Questions to decide.md`.
+- Vibration. This test has none yet. A short one when the engine catches is worth trying, and that
+  is row 42 of `docs/game-design/Questions to decide.md`.

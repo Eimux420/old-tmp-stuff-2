@@ -89,9 +89,9 @@ makes the weight that moves in a bend 5.6 times too small. File 04, section 5.2 
 
 **One steady force, not a push each frame.** I compared `VectorForce` with `ApplyImpulseAtPosition`,
 and file 04, section 5.2 has the answer now. In a simulation outside Studio, a parked car held by a
-`VectorForce` stands still at its right height. Held by one push per frame, it hangs 34 mm too high at 60 frames a
-second and 94 mm too high at 30, and shakes by 2 to 8 mm. The chassis uses one `VectorForce` and one
-`Torque`.
+`VectorForce` stands still at its right height. Held by one push per frame, it hangs 34 mm too high
+at 60 frames a second and 94 mm too high at 30, and shakes by 2 to 8 mm. The chassis uses one
+`VectorForce` and one `Torque`.
 
 **It drives the same at 60, 30 and 15 frames a second.** The springs and the tyres are worked out
 together for the end of each step. That keeps the car on its wheels when one frame takes 0.2 seconds
