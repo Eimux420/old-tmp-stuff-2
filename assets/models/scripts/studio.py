@@ -49,6 +49,9 @@ local function addMesh(model, about, name, mesh)
 	-- Roblox turns a .glb half around when it comes in, so this turns it back.
 	part.CFrame = CFrame.fromMatrix(vector(mesh.middle), -Vector3.xAxis, Vector3.yAxis, -Vector3.zAxis)
 	part.Material = Enum.Material.SmoothPlastic
+	-- The hull of the car's body is one solid block without a cabin. So the body lets everything through,
+	-- rays too, and the car needs simple blocks of its own to collide.
+	part.CanCollide, part.CanQuery = about.collides, about.collides
 	part.Color = Color3.new(1, 1, 1)
 	if name == "Glass" then
 		part.Color = Color3.fromHex(about.glass.colour)
@@ -109,9 +112,12 @@ for _, about in List do
 	end
 	-- Where the part sits in the hands: the place of its PrimaryPart, counted from the player's
 	-- HumanoidRootPart. The game's part system reads it.
-	local held = CFrame.fromMatrix(Vector3.zero, vector(about.held.right), vector(about.held.up))
-	held = held - held:VectorToWorldSpace(vector(about.middle)) + vector(about.held.middle)
-	model:SetAttribute("Hold", held * main.CFrame)
+	-- Nobody carries the body.
+	if about.held then
+		local held = CFrame.fromMatrix(Vector3.zero, vector(about.held.right), vector(about.held.up))
+		held = held - held:VectorToWorldSpace(vector(about.middle)) + vector(about.held.middle)
+		model:SetAttribute("Hold", held * main.CFrame)
+	end
 	if shelf:FindFirstChild(about.name) then
 		shelf[about.name]:Destroy()
 	end
@@ -231,6 +237,7 @@ def part(*names):
     numbers, parts = read("assets.json"), []
     for name in names:
         about = read("upload", "points.json")["models"][name]
+        wanted = read("scripts", "wanted.json")["models"][name]
         shape = corners(name)
         meshes = {mesh: {**box, "corners": telling(shape[mesh], box["middle"])}
                   for mesh, box in about["meshes"].items()}
@@ -239,7 +246,8 @@ def part(*names):
         parts.append({
             "name": name,
             "middle": [round((a + b) / 2, 4) for a, b in zip(low, high)],
-            "held": read("scripts", "wanted.json")["models"][name]["held"],
+            **({"held": wanted["held"]} if "held" in wanted else {}),
+            "collides": wanted.get("collides", True),
             # The bolts sit in the rim and in the door, never in the tyre or the glass. So the first other
             # mesh in the model's build() holds them, and only a model of bare glass has no other one.
             "main": min(meshes, key=lambda mesh: mesh in ("Tyre", "Glass")),
@@ -255,7 +263,7 @@ def part(*names):
 
 def car():
     wanted, slots = read("scripts", "wanted.json"), {}
-    places = dict(wanted["slots"])
+    places = {**wanted["slots"], "body": {"model": wanted["car"]["body"], "at": [0, 0, 0], "turn": 0}}
     for name, about in wanted["models"].items():
         # A second version of a part has no slot of its own, so it stands in the place of the first one.
         if "try_in" in about:

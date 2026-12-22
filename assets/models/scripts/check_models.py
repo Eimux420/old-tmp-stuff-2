@@ -228,6 +228,20 @@ def flicker(one, two):
     return spots
 
 
+def between_wheels(part, wanted, slots):
+    """How far the body's zero point is from the ground in the middle between the wheels. Each wheel arch has
+    to go as far to the front of its wheel's slot as to the back, on both sides and up to the same height."""
+    low, high = part.box()
+    skin, ups, off = part.skin(), [], [abs(low[1] - wanted["above_ground"]), abs(low[0] + high[0]) / 2]
+    for name, slot in slots.items():
+        if name.startswith("wheel_"):
+            middle = Vector(slot["at"]) + Vector((math.copysign(0.2, slot["at"][0]), 0, 0))
+            up, front, back = (skin.ray_cast(middle, Vector(way))[3] or 99 for way in ((0, 1, 0), (0, 0, -1), (0, 0, 1)))
+            off.append(abs(front - back) / 2)
+            ups.append(up)
+    return max(*off, max(ups) - min(ups))
+
+
 def zero_point(kind, low, high, corners):
     """How far the zero point is off, as said in the list."""
     middle = [abs(low[k] + high[k]) / 2 for k in range(3)]
@@ -244,7 +258,7 @@ def zero_point(kind, low, high, corners):
     }[kind]
 
 
-def check(name, wanted, folder, sheet_size, points):
+def check(name, wanted, folder, sheet_size, points, slots):
     path = os.path.join(folder, name + ".glb")
     lines = []
 
@@ -274,7 +288,10 @@ def check(name, wanted, folder, sheet_size, points):
     size = [high[k] - low[k] for k in range(3)]
     fits = all(abs(size[k] - wanted["size"][k]) <= wanted["size"][k] * SIZE_OFF + SIZE_OFF_STUDS for k in range(3))
     say("size like in the list", fits, " x ".join(f"{v:.2f}" for v in size))
-    off = zero_point(wanted["zero_point"], low, high, part.points())
+    if "above_ground" in wanted:
+        off = between_wheels(part, wanted, slots)
+    else:
+        off = zero_point(wanted["zero_point"], low, high, part.points())
     say(f"zero point: {wanted['zero_point']}", off <= SAME_PLACE, f"{off:.3f} off")
     if "above_at_most" in wanted:
         say("fits under the bonnet", high[1] <= wanted["above_at_most"], f"{high[1]:.2f} above its zero point")
@@ -321,7 +338,9 @@ def check(name, wanted, folder, sheet_size, points):
     close = min(((a - b).length for i, a in enumerate(spots) for b in spots[i + 1 :]), default=BOLTS_APART)
     say("no two bolts in the same place", close >= BOLTS_APART, f"at least {close:.2f} apart" if len(spots) > 1 else "")
     say("the mount point is the zero point", points["points"]["Mount"]["at"] == [0, 0, 0])
-    lines += check_hands(wanted["held"], part)
+    # Nobody carries the body.
+    if "held" in wanted:
+        lines += check_hands(wanted["held"], part)
 
     twin = wanted.get("mirror_of")
     if twin:
@@ -462,15 +481,15 @@ def grey_kettu():
     return car, BVHTree.FromPolygons(outside, outside_faces)
 
 
-def check_fit(slots, most, parts, points, car, body):
+def check_fit(slots, most, parts, points, car, body, shell):
     """All parts in their slots, on the grey test Kettu."""
     lines = []
 
     def say(question, good, seen=""):
         lines.append((question, bool(good), str(seen)))
 
-    total = sum(parts[s["model"]].count() for s in slots.values())
-    say("triangles of all parts on the car", total <= most, f"{total} of {most}")
+    total = shell.count() + sum(parts[s["model"]].count() for s in slots.values())
+    say("triangles of the body and all parts on it", total <= most, f"{total} of {most}")
     closed = {n: parts[s["model"]].skin(fitted(s)) for n, s in slots.items()}
     hits = [f"{n} in {c}" for n, one in closed.items() for c, two in car.items() if one.overlap(two)]
     say("no part sticks in the car", not hits, hits or "")
@@ -548,7 +567,7 @@ def check_list(wanted, points, folder):
     say("points.json has the slots of the list", not wrong and len(points["slots"]) == len(slots), wrong or "")
     # A worn or a better version of a part shares a slot. Its line in the list says which: "try_in".
     placed = {s["model"] for s in slots.values()} | {n for n, one in models.items() if "try_in" in one}
-    homeless = sorted(set(models) - placed)
+    homeless = sorted(set(models) - placed - {wanted["car"]["body"]})
     say("every model has a slot", not homeless, homeless or "")
 
     pictures, taken = {}, {}
@@ -588,9 +607,10 @@ def check_all(folder):
     models, slots, car = wanted["models"], wanted["slots"], wanted["car"]
     answers, parts = [("The list and the texture sheets", check_list(wanted, points, folder))], {}
     for name, one in models.items():
-        lines, parts[name] = check(name, one, folder, car["sheets"].get(one.get("sheet")), points["models"][name])
+        lines, parts[name] = check(name, one, folder, car["sheets"].get(one.get("sheet")),
+                                   points["models"][name], slots)
         answers.append((name, lines))
-    kettu = grey_kettu()
+    kettu = *grey_kettu(), parts[car["body"]]
     title, most = "All parts on the grey test Kettu", car["triangles_at_most"]
     answers.append((title, check_fit(slots, most, parts, points, *kettu)))
     for name, one in models.items():

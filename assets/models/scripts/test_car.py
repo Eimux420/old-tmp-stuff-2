@@ -88,5 +88,6 @@ def blocks():
                                  for s in (-1, 1) for z in (-2.35, 2.35)], "#8B6B45", 0.9)
 
 
-def build():
-    return [*shell(), engine(), *later()]
+def build(body=True):
+    """Without `body` there is room for the painted one."""
+    return [*(shell() if body else ()), engine(), *later()]

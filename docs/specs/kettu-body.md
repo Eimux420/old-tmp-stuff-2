@@ -13,6 +13,22 @@ every other part is bolted. No game code changes.
 | Is the painted body right, from the pictures? | open |
 | Upload it to Roblox? | open |
 
+## Chosen while the developer slept
+
+On 23 December 2026, after midnight, the developer told the main chat to go on all night without questions.
+So the body has paint before the yes to its shape. Everything comes from scripts, so all of this can change.
+
+| Question | Taken | Why |
+|---|---|---|
+| Paint before the yes to the grey shape? | yes, and the shape stays as it was | the developer said go on |
+| How big is the texture sheet? | `body_2.png`, 1024 x 1024, with smaller hidden places | 58 pixels for a stud outside, as sharp as the doors with 60. On 512 it would be half of that |
+| The engine bay | the body's colour gone dull, with oil and battery acid | on a 1978 car the bay is painted with the body |
+| Under the rear seat | plain metal in the body's colour | the seat comes later and hides it |
+| Behind the bumpers | a darker band that never saw the sun, with 3 empty bolt holes in front and 2 at the back | the bumpers are missing on the first day, and file 01 says 3 and 2 bolts |
+| How does the body collide in Roblox? | it doesn't. The car needs simple blocks of its own, like `HullLow` and `HullTop` today | the rough shape Roblox makes of it is one solid block without a cabin. The coders may choose something else |
+
+The seven photo textures of set 1 are enough, so nothing was downloaded.
+
 ## What belongs to the body
 
 - The outside with the roof and the posts, the floor, the cabin's inner walls, the engine bay, the four
@@ -43,6 +59,8 @@ developer first.
   The big panels have crisp edges and no dark wedges.
 - It looks finished from outside, from the driver's seat, from below and through the open bonnet, also
   before the parts are on it.
+- The paint can take any colour in the game, like the doors and the bonnet, and it is as worn as they are:
+  faded on the roof, a little rust on the sills.
 - On a small phone the driving camera shows a small boxy saloon, and the edge of the boot lid as a line.
 - Each part that still comes has a free place and something to be bolted to. The list with the numbers is
   in `assets/models/Models done.md`, "Places on the body".

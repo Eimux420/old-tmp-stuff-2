@@ -7,7 +7,7 @@ The finished models of Cold Start, how to use them in the game, and how to build
 | Set | Branch | Models | State |
 |---|---|---|---|
 | 1, first Kettu parts | `kettu-models-1` | wheel, battery, door (left and right), carburettor, bonnet | finished and uploaded, saved in `rbxm`. Not in the game yet |
-| 2, the bare body | `kettu-body` | the shell with its rear and side windows | the shape in grey, checked twice by fresh helpers. It waits for the developer's yes. No paint yet |
+| 2, the bare body | `kettu-body` | the shell with its rear and side windows | painted. The shape, the paint and the upload each wait for the developer's yes. Not in Roblox yet |
 
 What the developer decided for set 1 is in `docs/specs/kettu-models-1.md`, and the pictures are in
 `pictures`.
@@ -24,8 +24,9 @@ Sizes are measured in the finished files, in studs: right, up, back.
 | `door_l` | `door` | `door_l` | 1.01 x 3.69 x 4.14 | `Door`, `Glass` | 424 | 4 |
 | `door_r` | `door` | `door_r` | 1.01 x 3.69 x 4.14 | `Door`, `Glass` | 424 | 4 |
 | `bonnet_steel` | `bonnet_steel` | `bonnet` | 5.00 x 0.54 x 4.29 | `Bonnet` | 196 | 4 |
+| `kettu_shell` | none, it is the car itself | none | 5.68 x 4.31 x 14.08 | `Shell`, `Glass` | 1,762 | 0 |
 
-All parts of the set together, with four wheels and two doors, are 3,332 triangles.
+All parts of set 1 together, with four wheels and two doors, are 3,332 triangles, and 5,094 with the body.
 
 ## For the coders
 
@@ -165,6 +166,12 @@ How the parts work:
 The body will take the place of the block car in `buildStandInKettu.luau`. It is a little different, so
 these things change with it:
 
+- **Place.** `Mount` of `kettu_shell` is the car's zero point: on the ground, in the middle between the four
+  wheels. All slots in `points.json` count from there.
+- **Collisions.** `Shell` and `Glass` have `CanCollide` and `CanQuery` off, because the rough shape that Roblox
+  makes of the body is one solid block without a cabin. The car keeps simple blocks of its own for that. The
+  model has no `Hold`, because nobody carries it.
+- **Paint.** `Shell` gets its colour from its `Color`, like the doors and the bonnet.
 - **Seats.** Leave the block car's numbers behind. Its seats end at y 1.35, and the roof is at y 4.80
   inside, so heads would go through it. A seat may end at y 1.10 at the most. A front seat has room from
   x 0.60 to 2.15, so make it 1.5 wide around x 1.38. The rear places are at x 1.0 and z 2.4. In Roblox's
@@ -228,13 +235,14 @@ for all of them, so somebody has to decide which part brings them.
 Models share sheets, so that a phone loads few pictures. Each model has its own room on its sheet,
 and the free places are for later models. The next body panels need a sheet of their own. List it in
 `SHEETS` in `set_01_kettu.py` and in `sheets` in `wanted.json`. Its name has to start with `body`,
-like `body_2`, or the checker says no.
+like `body_3`, or the checker says no.
 
 | Sheet | Size | Rooms (x, y, width, height in pixels) |
 |---|---|---|
 | `wheel.png` | 256 x 256 | `wheel_steel` all of it |
 | `engine.png` | 512 x 512 | `battery_std` 0, 0, 216, 232. `carb_single` 216, 0, 296, 312 |
 | `body.png` | 512 x 512, see-through | `door_l` and `door_r` 0, 0, 512, 232. `bonnet_steel` 0, 232, 512, 280. It is full |
+| `body_2.png` | 1024 x 1024, see-through | `kettu_shell` all of it |
 
 A room can't move any more once its model is in Roblox, or the uploaded model shows the wrong
 picture. A new model on an old sheet needs a new upload of the sheet, and that gets a new number. The
@@ -267,7 +275,9 @@ python sheet.py <that folder>
 python rude_check.py <that folder> <another empty folder>
 ```
 
-The first line builds every file in `upload` in about 15 seconds. The second measures them against
+The first line builds every file in `upload` in about a minute. With `-- ../upload body_2` behind it, it builds
+only the models on that sheet. A file that differs only in the version of Blender's exporter stays as it is,
+because the models in Roblox were made from it. The second measures them against
 `wanted.json`, which is typed in from the list the developer checked, fits them onto the Kettu's body,
 turns and lifts the wheels as far as the game does, and looks how a player holds them. The others make
 the pictures.
@@ -275,11 +285,11 @@ the pictures.
 With a few Studio windows open the graphics card has no room left, and Blender stands still before its
 first picture. Put `DRAW_ON=cpu` in front of the command then, and it draws on the processor.
 
-The bare body is not a finished model yet. These two lines show it in grey, with set 1 on it:
+These two lines show the body with set 1 on it. Without `painted` it is grey, straight from its script:
 
 ```
-bash blender.sh -b --factory-startup -P look_shell.py -- <empty folder>
-python sheet_shell.py <that folder>
+bash blender.sh -b --factory-startup -P look_shell.py -- <empty folder> painted
+python sheet_shell.py <that folder> painted
 ```
 
 To make a new part:
@@ -301,7 +311,7 @@ To make a new part:
      z is behind them. The checker wants the part straight, in front of the player or beside them, at
      most 2.5 studs away, above the ground, and out of the view ahead.
    - Raise `triangles_at_most` under `car` by the limit of the new part. It is the limit for all parts
-     together, and set 1 takes 3,332 of its 3,500. The whole Kettu may have about 12,000 (file 04,
+     together, and set 1 and the body take 5,094 of its 5,900. The whole Kettu may have about 12,000 (file 04,
      section 13.1).
 4. The grey test car in `test_car.py` is the real body from `part_shell.py`, with simple blocks for the
    parts that have no model yet, such as the engine and the bumpers. Take away the block that stands
@@ -407,6 +417,8 @@ About the parts:
   lighter line in the texture meets the light.
 - A bolt that no player can reach is useless, so the checker looks at each one from 144 sides. The
   carburettor's bolts had to move outwards for it.
+- Both halves of the body share their pixels. So a part that is only on one side, like the petrol cap, must not
+  throw its painted shadow on the body, and spots near the middle of the roof make a butterfly.
 - Text needs about 100 pixels for a stud before it can be read. On the bonnet, with 60, the badge
   gets a bigger scale (`sizes` in `build()`).
 - The grain of a photo has to be weak on cast metal. At full strength the manifold looked like

@@ -16,8 +16,7 @@ local MODELS = "assets/models/"
 local CLOSE = 0.0006
 -- The looks that studio.py gives the meshes. White leaves a plain picture as it is.
 local FOX_ORANGE, WHITE, GLASS_COLOUR, GLASS_CLEAR = "D9641E", "FFFFFF", "9FB6C2", 0.65
-local MESH =
-	{ Anchored = false, CanCollide = true, CanTouch = true, CanQuery = true, CastShadow = true }
+local MESH = { Anchored = false, CanTouch = true, CastShadow = true }
 local BELONGS =
 	{ MeshPart = true, SurfaceAppearance = true, WeldConstraint = true, Attachment = true }
 
@@ -69,6 +68,10 @@ local function checkMesh(name: string, about: any, part: any)
 	for property, value in MESH do
 		same(`{what}, {property}`, part[property], value)
 	end
+	-- The body lets everything through, because its hull has no cabin.
+	local collides = wanted.models[name].collides ~= false
+	same(`{what}, CanCollide`, part.CanCollide, collides)
+	same(`{what}, CanQuery`, part.CanQuery, collides)
 	-- Behind the material Glass everything see-through vanishes.
 	same(`{what}, material`, part.Material.Name, "SmoothPlastic")
 
@@ -130,8 +133,9 @@ local function checkHold(name: string, about: any, model: any, main: any)
 		high = high:Max(vector(mesh.middle) + vector(mesh.size) / 2)
 	end
 	local held, hold = wanted.models[name].held, model:GetAttribute("Hold")
-	same(`{name}, has a Hold`, hold ~= nil, true)
-	if hold then
+	-- Nobody carries the body.
+	same(`{name}, has a Hold`, hold ~= nil, held ~= nil)
+	if held and hold then
 		local place = hold * main.CFrame:Inverse()
 		near(`{name}, middle in the hands`, place * ((low + high) / 2), vector(held.middle))
 		near(`{name}, right in the hands`, place.RightVector, vector(held.right))
