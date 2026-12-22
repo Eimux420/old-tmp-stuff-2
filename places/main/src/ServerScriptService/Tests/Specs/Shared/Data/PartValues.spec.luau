@@ -119,6 +119,20 @@ describe("PartValues", function()
 			end
 		end
 		table.sort(saved)
-		expect(saved).toEqual({ "frost", "odo", "stk", "sunk", "te" })
+		expect(saved).toEqual({ "frost", "odo", "stk", "sunk", "te", "tet" })
+	end)
+
+	it("has room for the time when te was set", function()
+		local setAt: PartValues.VehicleValue? = nil
+		for _, value in PartValues.Vehicle do
+			if value.Key == "tet" then
+				setAt = value
+			end
+		end
+
+		assert(setAt, "PartValues.Vehicle has no tet")
+		expect(setAt.IsWhole).toBe(true)
+		expect(setAt.Min <= os.time()).toBe(true)
+		expect(setAt.Max >= os.time()).toBe(true)
 	end)
 end)
