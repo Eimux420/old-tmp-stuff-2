@@ -66,6 +66,9 @@ The files every system builds on are in `places/main/src/ServerScriptService/Mod
   Workspace: it uses tags and hears when they come and go. A model that only works whole, such as a
   vehicle or a building, gets `ModelStreamingMode` Atomic. The server calls
   `Player:RequestStreamAroundAsync` before it moves a player far.
+- `ClockSharedService` knows the hour, the air and whether the lamps are on. A button for testing goes
+  on the test panel from the system's own folder, through `DevToolsClientService:AddButton` and
+  `DevToolsServerService:On`, and not on a screen of its own (`docs/specs/clock-and-panel.md`).
 - A change to a shared file goes in its own small pull request first (05, section 4).
 - Part type ids, slot ids and extra value keys are stored in saved farms, so they stay as they are
   once a farm has saved them. A new part gets a new id.

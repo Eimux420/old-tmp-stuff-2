@@ -114,6 +114,11 @@ From 15:30 to 17:00 in winter, when it gets dark and the street lamps go on. Daw
 08:30, and the lamps go off at its end.
 _Avoid_: evening, sunset
 
+**Test panel**:
+The panel behind the button "Test" at the top right, with buttons to try the game. Only the developer
+can open it.
+_Avoid_: debug menu, cheat menu, admin panel
+
 **Real day**:
 A calendar day, from 00:00 UTC.
 _Avoid_: day (when an in-game day could be meant)
