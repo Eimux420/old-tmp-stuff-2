@@ -19,8 +19,18 @@ local function newCells(value)
 end
 local full, dry = newCells(1), newCells(0)
 local names = {
-	"Snow", "Grass", "LeafyGrass", "Ground", "Mud", "Asphalt", "Sand", "Salt", "Limestone",
-	"Pavement", "Glacier", "Sandstone",
+	"Snow",
+	"Grass",
+	"LeafyGrass",
+	"Ground",
+	"Mud",
+	"Asphalt",
+	"Sand",
+	"Salt",
+	"Limestone",
+	"Pavement",
+	"Glacier",
+	"Sandstone",
 }
 for i, name in names do
 	T:SetMaterialSlot(22 + i, M[name], "", Color3.fromRGB(238, 243, 250))

@@ -5,7 +5,7 @@
     "$className": "DataModel",
     "Workspace": {
       "$ignoreUnknownInstances": true,
-      "Parts": { "$path": "PROJECT_FOLDER/cold-start-models/assets/models/rbxm" }
+      "Parts": { "$path": "WRITE THE FULL PATH OF assets/models/rbxm HERE" }
     }
   }
 }

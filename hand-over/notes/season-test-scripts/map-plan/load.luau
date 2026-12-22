@@ -22,8 +22,12 @@ end
 local loaded = {}
 local attributes = {}
 local world = {
-	GetAttribute = function(_, name) return attributes[name] end,
-	SetAttribute = function(_, name, value) attributes[name] = value end,
+	GetAttribute = function(_, name)
+		return attributes[name]
+	end,
+	SetAttribute = function(_, name, value)
+		attributes[name] = value
+	end,
 }
 local function load(name, stands)
 	if loaded[name] then

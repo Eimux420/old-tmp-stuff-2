@@ -1,0 +1,12 @@
+== driver 2.2 s; back 0 Counter()
+Counter({np.str_('Shell/0/cabin'): 535058, np.str_('door_l.Glass'): 123702, np.str_('NOTHING'): 108551, np.str_('door_l.Door'): 86580, np.str_('door_r.Door'): 35349, np.str_('Shell/0/seal'): 31032, np.str_('Glass/0/glass'): 28023, np.str_('door_r.Glass'): 26067, np.str_('bonnet.Bonnet'): 17722, np.str_('Glass/1/glass'): 2997, np.str_('Shell/0/paint'): 2943, np.str_('Glass/2/glass'): 1933, np.str_('Shell/0/jamb'): 43})
+escape not windscreen 0 sr 0.0 left 0
+== front 2.0 s; back 0 Counter()
+Counter({np.str_('Shell/0/cabin'): 535053, np.str_('door_r.Glass'): 123691, np.str_('NOTHING'): 108557, np.str_('door_r.Door'): 86582, np.str_('door_l.Door'): 35360, np.str_('Shell/0/seal'): 31037, np.str_('Glass/0/glass'): 28024, np.str_('door_l.Glass'): 26066, np.str_('bonnet.Bonnet'): 17703, np.str_('Glass/2/glass'): 2994, np.str_('Shell/0/paint'): 2954, np.str_('Glass/1/glass'): 1931, np.str_('Shell/0/jamb'): 48})
+escape not windscreen 0 sr 0.0 left 0
+== rl 2.2 s; back 0 Counter()
+Counter({np.str_('Shell/0/cabin'): 626587, np.str_('Glass/0/glass'): 112920, np.str_('door_l.Glass'): 62776, np.str_('door_l.Door'): 54913, np.str_('Glass/2/glass'): 38552, np.str_('door_r.Door'): 27347, np.str_('NOTHING'): 25816, np.str_('door_r.Glass'): 20422, np.str_('Shell/0/seal'): 19622, np.str_('Glass/1/glass'): 7243, np.str_('bonnet.Bonnet'): 3645, np.str_('Shell/0/paint'): 135, np.str_('Shell/0/jamb'): 22})
+escape not windscreen 0 sr 0.0 left 0
+== rr 2.2 s; back 0 Counter()
+Counter({np.str_('Shell/0/cabin'): 626582, np.str_('Glass/0/glass'): 112921, np.str_('door_r.Glass'): 62772, np.str_('door_r.Door'): 54901, np.str_('Glass/1/glass'): 38557, np.str_('door_l.Door'): 27345, np.str_('NOTHING'): 25825, np.str_('door_l.Glass'): 20426, np.str_('Shell/0/seal'): 19623, np.str_('Glass/2/glass'): 7245, np.str_('bonnet.Bonnet'): 3642, np.str_('Shell/0/paint'): 133, np.str_('Shell/0/jamb'): 28})
+escape not windscreen 0 sr 0.0 left 0

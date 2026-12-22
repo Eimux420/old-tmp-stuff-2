@@ -2,7 +2,7 @@
 # Runs the checks that need no Blender, four at a time, and keeps what each one says in logs/.
 # bash run.sh [names, such as tools/c5 h5/t3]       AT_ONCE=8 in front runs eight at a time
 kit="$(cd "$(dirname "${BASH_SOURCE[0]}")" && { pwd -W 2>/dev/null || pwd; })"
-export kit PYTHONUTF8=1 PYTHONDONTWRITEBYTECODE=1
+export kit PYTHONUTF8=1 PYTHONDONTWRITEBYTECODE=1 PYTHONHASHSEED=0 PYTHONWARNINGS=ignore
 [ -f "$kit/kettu_shell.npz" ] || { echo "First: bash prepare.sh \"<folder of the repo>\""; exit 1; }
 mkdir -p "$kit/logs"
 

@@ -4,8 +4,8 @@ Written by the model maker's side session (Phase 0, order 2) on 22 December 2026
 
 ## Where it is
 
-- Pull request 14, https://github.com/Eimux420/cold-start/pull/14, branch `kettu-models-1`. The
-  developer merges it.
+- Pull request 14, branch `kettu-models-1`. The developer merged it on 22 December 2026, so all of it
+  is on `main`.
 - For the coders: `assets/models/Models done.md`, section "For the coders". What was agreed:
   `docs/specs/kettu-models-1.md`.
 - The finished parts are `assets/models/rbxm/*.rbxm`: `wheel_steel`, `battery_std`, `carb_single`,
@@ -84,8 +84,8 @@ without seats or a dashboard. Nobody has played them.
 - **Studio stores a texture pack by itself** each time `studio.py part` paints a part in a new window.
   One came through a connected Rojo too, so at least three are in the developer's account now. The
   developer hadn't said yes to them, because I didn't know it would happen. The saved `.rbxm` files
-  use 74444159709243, and nothing uses 86604848725678 and 115879335852258. Tell the developer about
-  the pack before you paint a new sheet.
+  use one of them, and nothing uses the other two. Their numbers are in `Models done.md`, "Found out".
+  Tell the developer about the pack before you paint a new sheet.
 - To show finished parts in Studio, don't run `part` again. Bring the `.rbxm` files in through Rojo,
   and connect after its server runs. That may store a pack too, so say so to the developer first. The
   scripts for the grey test car and the light are in `kettu-models-tools`.

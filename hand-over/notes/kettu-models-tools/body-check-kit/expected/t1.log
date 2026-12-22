@@ -1,0 +1,25 @@
+{'Glass': (None, None, None, 1, [((36, 3), ['POSITION', 'NORMAL', 'TEXCOORD_0'])]), 'Shell': (None, None, None, 1, [((1726, 3), ['POSITION', 'NORMAL', 'TEXCOORD_0'])])}
+materials [{'name': 'body_2', 'pbrMetallicRoughness': {'baseColorFactor': [0.800000011920929, 0.800000011920929, 0.800000011920929, 1], 'metallicFactor': 0, 'roughnessFactor': 0.5}}] [('Glass', 0), ('Shell', 1)]
+Shell 1726 1726 in order max diff 0.7200000286102295
+Counter({np.str_('paint'): 456, np.str_('cabin'): 214, np.str_('arch'): 192, np.str_('under'): 176, np.str_('bay'): 162, np.str_('grille'): 132, np.str_('jamb'): 96, np.str_('rubber'): 96, np.str_('seal'): 88, np.str_('gap'): 86, np.str_('cap'): 28})
+smallest areas [0.00041396 0.00041396 0.00065481 0.00065481 0.00073247 0.00073247] box [-2.84200001  0.62       -6.73000002] [2.84200001 4.92999983 7.3499999 ]
+ block 0 [(np.str_('paint'), 456), (np.str_('cabin'), 214)] 1522 open edges 0 multi 0 vol 64.2139 degenerate 0 dup 0
+ block 1 [(np.str_('rubber'), 12)] 12 open edges 0 multi 0 vol 0.0103 degenerate 0 dup 0
+ block 2 [(np.str_('rubber'), 12)] 12 open edges 0 multi 0 vol 0.0118 degenerate 0 dup 0
+ block 3 [(np.str_('rubber'), 12)] 12 open edges 0 multi 0 vol 0.0104 degenerate 0 dup 0
+ block 4 [(np.str_('rubber'), 12)] 12 open edges 0 multi 0 vol 0.0155 degenerate 0 dup 0
+ block 5 [(np.str_('rubber'), 12)] 12 open edges 0 multi 0 vol 0.0103 degenerate 0 dup 0
+ block 6 [(np.str_('rubber'), 12)] 12 open edges 0 multi 0 vol 0.0118 degenerate 0 dup 0
+ block 7 [(np.str_('rubber'), 12)] 12 open edges 0 multi 0 vol 0.0104 degenerate 0 dup 0
+ block 8 [(np.str_('rubber'), 12)] 12 open edges 0 multi 0 vol 0.0155 degenerate 0 dup 0
+ block 9 [(np.str_('bay'), 28)] 28 open edges 0 multi 0 vol 0.0556 degenerate 0 dup 0
+ block 10 [(np.str_('bay'), 28)] 28 open edges 0 multi 0 vol 0.0556 degenerate 0 dup 0
+ block 11 [(np.str_('bay'), 12)] 12 open edges 0 multi 0 vol 0.0568 degenerate 0 dup 0
+ block 12 [(np.str_('under'), 12)] 12 open edges 0 multi 0 vol 0.1923 degenerate 0 dup 0
+ block 13 [(np.str_('cap'), 28)] 28 open edges 0 multi 0 vol 0.0038 degenerate 0 dup 0
+Glass 36 36 in order max diff 0.0
+Counter({np.str_('glass'): 36})
+smallest areas [0.01400007 0.01400007 0.01400007 0.01400007 0.02359998 0.02359998] box [-2.57399988  3.19000006  2.36999989] [2.57399988 4.71000004 4.01647043]
+ block 0 [(np.str_('glass'), 12)] 12 open edges 0 multi 0 vol 0.2726 degenerate 0 dup 0
+ block 1 [(np.str_('glass'), 12)] 12 open edges 0 multi 0 vol 0.0556 degenerate 0 dup 0
+ block 2 [(np.str_('glass'), 12)] 12 open edges 0 multi 0 vol 0.0556 degenerate 0 dup 0

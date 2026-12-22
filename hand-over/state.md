@@ -17,11 +17,18 @@ Not tried by anybody: a real phone, a real gamepad, and two real players.
 
 | Work | Branch | How far | What is left |
 | --- | --- | --- | --- |
-| Getting out of a seat (Coder A) | `seat-exit`, pull request 20 | Finished at 5089de7, all checks green. e9f3629, two commits before it, was played, and the last one is not played yet | Play it with `seat-exit-client` and `seat-exit-server`, then the developer's yes |
-| Who works out the car's movement (Coder A) | `authority-test`, pull request 19 | Finished at 7629fb1, played, all checks green. Joined with 20 on `main`, the five checks and all 547 specs pass | The developer's yes. Two real players, a cheap phone and a real gamepad stay open |
+| Getting out of a seat (Coder A) | `seat-exit`, pull request 20 | Finished at 5089de7, all checks green. Played joined with 19 on `main` | The developer's yes |
+| Who works out the car's movement (Coder A) | `authority-test`, pull request 19 | Finished at 7629fb1, all checks green. Played joined with 20 on `main`, where the five checks and all 547 specs pass too | The developer's yes. Two real players, a cheap phone and a real gamepad stay open |
 | Winter to summer with one button (Coder B) | `season-test`, pull request 12 | At 68fdb7b, a draft. Six clean turns in a row with one player and 7 robots | The review's points, joining it with 19, the developer's word on how summer and winter look, two real players, a cheap phone |
-| The real car models in the bolt test (Coder B) | no branch yet | Not started | `notes/kettu-models-handover.md`, "For Coder B" |
+| The real car models in the bolt test (Coder B) | no branch yet | Not started. Coder B has read what each point needs | `notes/real-parts-in-the-bolt-test.md`, then `notes/kettu-models-handover.md`, "For Coder B" |
 | The Kettu's body (model maker) | `kettu-body` | Built in grey at f0b8a76, checked by helpers | The developer's yes to the shape, then the paint. Nothing is uploaded |
+
+The main chat played 19 and 20 joined, in one window with one player. Getting out worked in all four seats,
+six times with new bodies beside the car, and ten times with real key presses, five of them with the delay
+of a 4G connection. The driving keys were on exactly while the player sat at the wheel, in 12,252 of
+12,252 frames. The car drove 180 studs and stopped, also over 4G, and the guard never took it from an
+honest driver. A cheat that moved the car 200 studs at once was caught three times out of three and kept
+57 to 78 studs of it. That is on purpose: up to 84 studs pass as a bad connection.
 
 Merge 19 before 12. Both change `VehicleClientService.luau`, `VehicleServerService.luau` and
 `VehicleSharedService.luau`, in eight places at 7629fb1 and 61e45a0, and whoever comes second solves it
@@ -40,14 +47,25 @@ message says: read `CLAUDE.md`, then the notes named here
    `kettu-models-handover.md`, `kettu-models-next.md`. First thing: show the developer the picture of the
    grey body and ask whether the shape is right. Paint after a yes. Upload after a second yes.
 2. **Coder B.** Branch `season-test` until pull request 12 is merged. Notes: `season-test-findings.md`.
-   Then the real car models in the bolt test, on a new branch from `main`. Notes: `bolt-test-findings.md`,
-   and "For Coder B" in `kettu-models-handover.md`.
+   Then the real car models in the bolt test, on a new branch from `main`. Notes:
+   `real-parts-in-the-bolt-test.md`, `bolt-test-findings.md`, and "For Coder B" in
+   `kettu-models-handover.md`.
 3. **Coder A.** What your check of 19 and 20 finds, on their own branches. Notes:
    `authority-test-findings.md`, `chassis-test-findings.md`. Then `van-body` of Phase 1, after the yes to
    the plan. With nothing to fix, start Coder A only then. How to play 19 and 20 by script:
    `authority-test-studio-scripts/how-to-use.md`.
 
 Coder C had nothing left to do on the laptop. Start one for `phase-1-shared`, after the yes to the plan.
+
+A new chat knows nothing of all this, so each first message also says:
+
+- which worktree folder and which Rojo port are its own, and that `bash tools/get-packages.sh` and
+  Roblox's types come first in a new folder;
+- the developer's rules from `README.md`, all of them;
+- to open its own Studio window with a new empty Baseplate (`open_place` with place id 95206881, Roblox's
+  own template), and how many windows may be in Play at the same time on this PC;
+- to commit and push after every step, and to write to you when a piece is finished or when it needs the
+  developer.
 
 ## What the developer has to decide
 

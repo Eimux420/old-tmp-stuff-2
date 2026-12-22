@@ -1,0 +1,73 @@
+(('cabin', 'seal'), (np.float64(0.0), np.float64(1.0), np.float64(0.0))) min 0.0001 median 0.0284 below .03: 70 136 box [ 0.06  3.22 -1.86] [ 2.36  3.22 -1.82]
+(('jamb', 'paint'), (np.float64(0.0), np.float64(1.0), np.float64(0.1))) min 0.0001 median 0.0293 below .03: 12 22 box [ 2.51  3.08 -1.98] [ 2.6   3.09 -1.9 ]
+(('paint', 'seal'), (np.float64(0.0), np.float64(0.5), np.float64(0.9))) min 0.0002 median 0.0326 below .03: 55 119 box [ 0.04  4.68 -1.07] [ 2.04  4.71 -1.05]
+(('jamb', 'paint'), (np.float64(0.6), np.float64(0.5), np.float64(0.6))) min 0.0005 median 0.0288 below .03: 135 267 box [ 2.24  3.07 -2.02] [ 2.6   4.75 -0.93]
+(('jamb', 'paint'), (np.float64(0.0), np.float64(0.5), np.float64(0.9))) min 0.0007 median 0.0323 below .03: 101 221 box [ 2.22  3.09 -2.03] [ 2.6   4.72 -0.92]
+(('paint', 'seal'), (np.float64(0.0), np.float64(1.0), np.float64(0.0))) min 0.0014 median 0.0305 below .03: 53 109 box [ 0.06  4.68 -1.07] [ 2.04  4.68 -1.03]
+(('cabin', 'seal'), (np.float64(0.0), np.float64(0.5), np.float64(0.9))) min 0.0023 median 0.0296 below .03: 63 124 box [ 0.04  3.19 -1.84] [ 2.35  3.22 -1.82]
+(('jamb', 'paint'), (np.float64(0.0), np.float64(0.0), np.float64(1.0))) min 0.0028 median 0.0479 below .03: 13 33 box [ 2.45  3.07 -1.98] [ 2.55  3.08 -1.98]
+(('bay', 'grille'), (np.float64(0.0), np.float64(0.0), np.float64(1.0))) min 0.0300 median 0.0300 below .03: 72 72 box [ 1.78  2.46 -6.45] [ 2.2   2.54 -6.42]
+(('jamb', 'paint'), (np.float64(0.0), np.float64(1.0), np.float64(0.0))) min 0.0301 median 0.0450 below .03: 0 309 box [ 2.15  4.73 -0.91] [2.32 4.73 2.18]
+(('jamb', 'paint'), (np.float64(0.2), np.float64(1.0), np.float64(0.2))) min 0.0325 median 0.0519 below .03: 0 18 box [ 2.17  4.76 -0.93] [ 2.3   4.79 -0.8 ]
+(('jamb', 'paint'), (np.float64(0.5), np.float64(0.9), np.float64(0.0))) min 0.0340 median 0.0472 below .03: 0 226 box [ 2.28  4.76 -0.81] [2.32 4.78 2.14]
+(('bay', 'grille'), (np.float64(0.0), np.float64(1.0), np.float64(0.0))) min 0.0400 median 0.0400 below .03: 0 489 box [ 0.    2.42 -6.42] [ 1.29  2.46 -6.3 ]
+(('arch', 'bay'), (np.float64(1.0), np.float64(0.0), np.float64(0.0))) min 0.0400 median 0.0400 below .03: 0 7525 box [ 1.4   1.15 -5.56] [ 1.44  2.41 -3.01]
+(('arch', 'bay'), (np.float64(0.0), np.float64(1.0), np.float64(0.0))) min 0.0441 median 0.0525 below .03: 0 305 box [ 1.45  2.46 -4.41] [ 2.24  2.46 -4.16]
+(('arch', 'bay'), (np.float64(0.0), np.float64(1.0), np.float64(0.1))) min 0.0444 median 0.0522 below .03: 0 296 box [ 1.44  2.4  -4.4 ] [ 2.24  2.42 -4.17]
+(('cabin', 'jamb'), (np.float64(1.0), np.float64(0.3), np.float64(0.0))) min 0.0526 median 0.0566 below .03: 0 76 box [ 2.42  3.16 -1.84] [2.44 3.22 2.18]
+(('cabin', 'jamb'), (np.float64(0.9), np.float64(0.4), np.float64(0.0))) min 0.0532 median 0.0566 below .03: 0 29 box [ 2.37  3.18 -1.84] [2.39 3.22 2.18]
+(('cabin', 'jamb'), (np.float64(1.0), np.float64(0.2), np.float64(0.0))) min 0.0539 median 0.0539 below .03: 0 1390 box [ 2.09  3.22 -1.82] [2.44 4.72 2.18]
+(('grille', 'paint'), (np.float64(1.0), np.float64(0.0), np.float64(0.0))) min 0.0543 median 0.0558 below .03: 0 5 box [ 2.48  2.53 -6.73] [ 2.48  2.6  -6.7 ]
+== normals in the glb
+Shell normal lengths 0.9999999362322727 1.0000001115041814
+(np.str_('paint'), np.int64(0)) worst 9.56 deg over 8: 12 of 456
+(np.str_('jamb'), np.int64(0)) worst 7.29 deg over 8: 0 of 96
+(np.str_('under'), np.int64(0)) worst 3.03 deg over 8: 0 of 164
+(np.str_('bay'), np.int64(0)) worst 0.00 deg over 8: 0 of 94
+(np.str_('cabin'), np.int64(0)) worst 5.65 deg over 8: 0 of 214
+(np.str_('arch'), np.int64(0)) worst 15.00 deg over 8: 70 of 192
+(np.str_('seal'), np.int64(0)) worst 7.92 deg over 8: 0 of 88
+(np.str_('grille'), np.int64(0)) worst 20.11 deg over 8: 48 of 132
+(np.str_('gap'), np.int64(0)) worst 0.00 deg over 8: 0 of 86
+(np.str_('rubber'), np.int64(1)) worst 0.00 deg over 8: 0 of 12
+(np.str_('rubber'), np.int64(2)) worst 0.00 deg over 8: 0 of 12
+(np.str_('rubber'), np.int64(3)) worst 0.00 deg over 8: 0 of 12
+(np.str_('rubber'), np.int64(4)) worst 0.00 deg over 8: 0 of 12
+(np.str_('rubber'), np.int64(5)) worst 0.00 deg over 8: 0 of 12
+(np.str_('rubber'), np.int64(6)) worst 0.00 deg over 8: 0 of 12
+(np.str_('rubber'), np.int64(7)) worst 0.00 deg over 8: 0 of 12
+(np.str_('rubber'), np.int64(8)) worst 0.00 deg over 8: 0 of 12
+(np.str_('bay'), np.int64(9)) worst 0.00 deg over 8: 0 of 28
+(np.str_('bay'), np.int64(10)) worst 0.00 deg over 8: 0 of 28
+(np.str_('bay'), np.int64(11)) worst 0.00 deg over 8: 0 of 12
+(np.str_('under'), np.int64(12)) worst 0.00 deg over 8: 0 of 12
+(np.str_('cap'), np.int64(13)) worst 0.00 deg over 8: 0 of 28
+   arch 0 area 0.227 off 10.0 n [-0.   -0.79 -0.61] box [-2.8   2.04 -3.65] [-1.44  2.24 -3.38]
+   arch 0 area 0.227 off 10.0 n [ 0.   -0.79 -0.61] box [ 1.44  2.04 -3.65] [ 2.8   2.24 -3.38]
+   arch 0 area 0.223 off 10.0 n [ 0.   -0.61 -0.79] box [ 1.44  1.78 -3.38] [ 2.77  2.04 -3.18]
+   arch 0 area 0.223 off 10.0 n [-0.   -0.61 -0.79] box [-2.77  1.78 -3.38] [-1.44  2.04 -3.18]
+   arch 0 area 0.223 off 10.0 n [ 0.   -0.38 -0.92] box [ 1.44  1.47 -3.18] [ 2.77  1.78 -3.05]
+   arch 0 area 0.223 off 10.0 n [ 0.   -0.38 -0.92] box [-2.77  1.47 -3.18] [-1.44  1.78 -3.05]
+   arch 0 area 0.222 off 10.0 n [ 0.   -0.99 -0.13] box [ 1.44  2.37 -4.29] [ 2.77  2.42 -3.95]
+   arch 0 area 0.222 off 10.0 n [-0.   -0.99 -0.13] box [-2.77  2.37 -4.29] [-1.44  2.42 -3.95]
+   arch 0 area 0.219 off 10.0 n [ 0.   -0.38 -0.92] box [ 1.44  1.47 -3.18] [ 2.75  1.78 -3.05]
+   arch 0 area 0.219 off 10.0 n [-0.   -0.38 -0.92] box [-2.75  1.47 -3.18] [-1.44  1.78 -3.05]
+   arch 0 area 0.219 off 10.0 n [ 0.   -0.13 -0.99] box [-2.75  1.14 -3.05] [-1.44  1.47 -3.01]
+   arch 0 area 0.219 off 10.0 n [ 0.   -0.13 -0.99] box [ 1.44  1.14 -3.05] [ 2.75  1.47 -3.01]
+   arch 0 area 0.217 off 10.0 n [ 0.   -0.79  0.61] box [ 1.44  2.04 -5.19] [ 2.74  2.24 -4.93]
+   arch 0 area 0.217 off 10.0 n [ 0.   -0.79  0.61] box [-2.74  2.04 -5.19] [-1.44  2.24 -4.93]
+   arch 0 area 0.213 off 10.0 n [ 0.   -0.61  0.79] box [ 1.44  1.78 -5.39] [ 2.71  2.04 -5.19]
+   arch 0 area 0.213 off 10.0 n [ 0.   -0.61  0.79] box [-2.71  1.78 -5.39] [-1.44  2.04 -5.19]
+   arch 0 area 0.213 off 10.0 n [ 0.   -0.38  0.92] box [ 1.44  1.47 -5.52] [ 2.71  1.78 -5.39]
+   arch 0 area 0.213 off 10.0 n [ 0.   -0.38  0.92] box [-2.71  1.47 -5.52] [-1.44  1.78 -5.39]
+   arch 0 area 0.208 off 10.0 n [ 0.   -0.38  0.92] box [ 1.44  1.47 -5.52] [ 2.69  1.78 -5.39]
+   arch 0 area 0.208 off 10.0 n [ 0.   -0.38  0.92] box [-2.69  1.47 -5.52] [-1.44  1.78 -5.39]
+   arch 0 area 0.208 off 10.0 n [ 0.   -0.13  0.99] box [ 1.44  1.14 -5.57] [ 2.69  1.47 -5.52]
+   arch 0 area 0.208 off 10.0 n [ 0.   -0.13  0.99] box [-2.69  1.14 -5.57] [-1.44  1.47 -5.52]
+   arch 0 area 0.176 off 15.0 n [ 0.   -0.79 -0.61] box [-2.8   2.04 -3.59] [-1.44  2.2  -3.38]
+   arch 0 area 0.176 off 15.0 n [-0.   -0.79 -0.61] box [ 1.44  2.04 -3.59] [ 2.8   2.2  -3.38]
+   arch 0 area 0.173 off 10.0 n [-0.   -0.79  0.61] box [ 1.44  2.04 -5.19] [ 2.76  2.24 -4.93]
+Glass normal lengths 1.0 1.0000000408977112
+(np.str_('glass'), np.int64(0)) worst 0.00 deg over 8: 0 of 12
+(np.str_('glass'), np.int64(1)) worst 0.00 deg over 8: 0 of 12
+(np.str_('glass'), np.int64(2)) worst 0.00 deg over 8: 0 of 12

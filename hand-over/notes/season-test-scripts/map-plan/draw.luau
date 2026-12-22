@@ -7,7 +7,14 @@ local Load = require("./load")
 local Map = Load.load("SeasonTestMap")
 local from = os.clock()
 local plan = Map.plan()
-print(string.format("plan of %d x %d cells in %.0f ms", plan.Side, plan.Side, (os.clock() - from) * 1000))
+print(
+	string.format(
+		"plan of %d x %d cells in %.0f ms",
+		plan.Side,
+		plan.Side,
+		(os.clock() - from) * 1000
+	)
+)
 for name, path in Map.Paths do
 	print(string.format("%-14s %5.0f studs", name, Map.getLength(path)))
 end

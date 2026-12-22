@@ -1,0 +1,10 @@
+rest wheel_fl body free dist [np.float64(0.244)]
+rest wheel_fr body free dist [np.float64(0.244)]
+rest wheel_rl body free dist [np.float64(0.244)]
+rest wheel_rr body free dist [np.float64(0.244)]
+rest battery body free dist [np.float64(0.005)]
+rest carb body free dist [np.float64(0.0706)]
+door_l distance to body each step [np.float64(0.0098), np.float64(0.0145), np.float64(0.0202), np.float64(0.0226), np.float64(0.03), np.float64(0.03), np.float64(0.03), np.float64(0.03), np.float64(0.03), np.float64(0.03), np.float64(0.03), np.float64(0.03), np.float64(0.03), np.float64(0.03), np.float64(0.03), np.float64(0.03), np.float64(0.03), np.float64(0.03), np.float64(0.03), np.float64(0.03), np.float64(0.03)] least (np.float64(0.0098), 0, [-2.16, 4.65, 1.72])
+door_r distance to body each step [np.float64(0.0098), np.float64(0.0145), np.float64(0.0202), np.float64(0.0226), np.float64(0.03), np.float64(0.03), np.float64(0.03), np.float64(0.03), np.float64(0.03), np.float64(0.03), np.float64(0.03), np.float64(0.03), np.float64(0.03), np.float64(0.03), np.float64(0.03), np.float64(0.03), np.float64(0.03), np.float64(0.03), np.float64(0.03), np.float64(0.03), np.float64(0.03)] least (np.float64(0.0098), 0, [2.16, 4.65, 1.72])
+bonnet distance to body each step [np.float64(0.0298), np.float64(0.0297), np.float64(0.0294), np.float64(0.0292), np.float64(0.0289), np.float64(0.0287), np.float64(0.0284), np.float64(0.0282), np.float64(0.0279), np.float64(0.0277), np.float64(0.0274), np.float64(0.0272), np.float64(0.027), np.float64(0.0268), np.float64(0.0266), np.float64(0.0264), np.float64(0.0262), np.float64(0.026), np.float64(0.0258), np.float64(0.0256), np.float64(0.0271)] least (np.float64(0.0256), 19, [-2.5, 3.06, -2.46])
+bonnet vs door_l shut distance 0.3059675361011269 both open 0.641106736705823

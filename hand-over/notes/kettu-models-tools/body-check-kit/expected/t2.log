@@ -1,0 +1,43 @@
+== shut 5094
+outside eyes 1118 rays 670800 first meets a back: 2082 none hit 0
+   back door_r.Door 1002 [ 2.19  1.28 -1.63] [2.75 3.05 1.12]
+   back carb.Carburettor 494 [ 0.88  2.25 -4.16] [ 1.18  2.52 -3.83]
+   back door_l.Door 369 [-2.79  1.01 -1.99] [-2.42  3.04  2.15]
+   back battery.Battery 217 [ 1.44  2.53 -6.1 ] [ 1.57  2.59 -5.92]
+ seat [-1.15  3.95 -0.15] backs 0 escape not through windscreen 0 of 40000 []
+   sees {'cabin': 21227, 'seal': 568, 'door_l.Door': 3448, 'door_r.Door': 1418, 'jamb': 1}
+ seat [ 1.15  3.95 -0.15] backs 0 escape not through windscreen 0 of 40000 []
+   sees {'cabin': 21227, 'seal': 571, 'door_r.Door': 3433, 'door_l.Door': 1414, 'jamb': 2}
+ seat [-1.15  3.95  2.2 ] backs 0 escape not through windscreen 0 of 40000 []
+   sees {'cabin': 24929, 'seal': 693, 'door_l.Door': 2169, 'door_r.Door': 1098, 'jamb': 2}
+ seat [1.15 3.95 2.2 ] backs 0 escape not through windscreen 0 of 40000 []
+   sees {'cabin': 24940, 'seal': 691, 'door_r.Door': 2153, 'door_l.Door': 1092, 'jamb': 1}
+== first day 2186
+outside eyes 1145 rays 687000 first meets a back: 760 none hit 0
+   back door_l.Door 760 [-2.79  1.01 -1.99] [-2.38  3.06  2.15]
+ seat [-1.15  3.95 -0.15] backs 0 escape not through windscreen 2334 of 40000 [[0.98, 0.2, 0.0], [0.98, 0.2, 0.08], [0.98, 0.2, -0.05], [0.97, 0.2, 0.16], [0.96, 0.2, -0.18], [0.98, 0.2, 0.03]]
+   sees {'cabin': 21227, 'seal': 568, 'door_l.Door': 3448, 'jamb': 124}
+ seat [ 1.15  3.95 -0.15] backs 0 escape not through windscreen 7662 of 40000 [[0.83, 0.55, -0.05], [0.84, 0.55, 0.02], [0.83, 0.55, -0.09], [0.83, 0.55, 0.09], [0.84, 0.55, -0.02], [0.82, 0.55, 0.16]]
+   sees {'cabin': 21227, 'seal': 571, 'jamb': 727, 'door_l.Door': 1414, 'Shell/3/rubber': 1}
+ seat [-1.15  3.95  2.2 ] backs 0 escape not through windscreen 1812 of 40000 [[0.98, 0.2, -0.05], [0.96, 0.2, -0.18], [0.98, 0.2, -0.1], [0.95, 0.2, -0.23], [0.97, 0.2, -0.15], [0.94, 0.19, -0.28]]
+   sees {'cabin': 24929, 'seal': 693, 'door_l.Door': 2169, 'jamb': 100, 'paint': 1}
+ seat [1.15 3.95 2.2 ] backs 0 escape not through windscreen 4366 of 40000 [[0.83, 0.55, -0.14], [0.82, 0.54, -0.18], [0.83, 0.54, -0.11], [0.83, 0.54, -0.15], [0.82, 0.54, -0.2], [0.84, 0.53, -0.13]]
+   sees {'cabin': 24940, 'seal': 691, 'jamb': 300, 'door_l.Door': 1092}
+== open 5094
+outside eyes 1133 rays 679800 first meets a back: 1203 none hit 0
+   back bonnet.Bonnet 598 [-1.75  3.13 -4.96] [ 2.49  6.58 -2.28]
+   back Shell/0/arch 414 [ 1.44  0.89 -5.57] [ 2.47  2.   -5.22]
+   back Shell/0/bay 137 [ 1.02  0.99 -6.29] [ 2.23  1.9  -5.4 ]
+   back door_l.Door 30 [-5.28  1.38 -1.71] [-2.82  3.05 -0.37]
+   back door_r.Door 8 [ 3.08  3.01 -1.77] [ 3.1   3.04 -1.77]
+   back Shell/0/grille 8 [ 1.3   1.83 -6.66] [ 2.31  2.39 -6.36]
+   back Shell/0/paint 6 [ 2.55  0.89 -6.67] [ 2.69  2.94 -5.16]
+   back Shell/0/under 2 [ 2.26  0.84 -6.59] [ 2.56  0.93 -6.28]
+ seat [-1.15  3.95 -0.15] backs 0 escape not through windscreen 7013 of 40000 [[-0.83, 0.55, 0.02], [-0.83, 0.55, -0.05], [-0.83, 0.55, 0.06], [-0.83, 0.55, -0.12], [-0.84, 0.55, -0.01], [-0.83, 0.54, 0.1]]
+   sees {'cabin': 21227, 'seal': 568, 'jamb': 858, 'door_l.Door': 1463, 'door_r.Door': 569}
+ seat [ 1.15  3.95 -0.15] backs 0 escape not through windscreen 7016 of 40000 [[0.83, 0.55, -0.05], [0.84, 0.55, 0.02], [0.83, 0.55, -0.09], [0.83, 0.55, 0.09], [0.84, 0.55, -0.02], [0.82, 0.55, 0.16]]
+   sees {'cabin': 21227, 'seal': 571, 'jamb': 853, 'door_r.Door': 1464, 'door_l.Door': 563, 'Shell/3/rubber': 1}
+ seat [-1.15  3.95  2.2 ] backs 0 escape not through windscreen 3644 of 40000 [[-0.83, 0.55, -0.12], [-0.83, 0.54, -0.15], [-0.84, 0.54, -0.11], [-0.82, 0.54, -0.17], [-0.81, 0.54, -0.24], [-0.83, 0.53, -0.13]]
+   sees {'cabin': 24929, 'seal': 693, 'jamb': 405, 'door_l.Door': 1071, 'door_r.Door': 559, 'paint': 2}
+ seat [1.15 3.95 2.2 ] backs 0 escape not through windscreen 3641 of 40000 [[0.83, 0.55, -0.14], [0.82, 0.54, -0.18], [0.83, 0.54, -0.11], [0.83, 0.54, -0.15], [0.82, 0.54, -0.2], [0.84, 0.53, -0.13]]
+   sees {'cabin': 24940, 'seal': 691, 'jamb': 390, 'door_r.Door': 1074, 'door_l.Door': 562, 'Shell/6/rubber': 1}

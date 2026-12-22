@@ -1,79 +1,37 @@
-# The bare body of the Kettu, to be checked with fresh eyes
+# Checks for the bare body of the Kettu
 
-Cold Start is a co-op Roblox game about rebuilding an old car by hand. The car is the Nordia Kettu, a small
-boxy two-door saloon from 1978. This is its bare body (the shell), still grey, before it gets paint. Players
-bolt every other part onto it, drive it, sit in it, look under it and look into its engine bay. Most of them
-play on a phone.
+The checks of 22 December 2026. They need Blender once, to write the body as a file. After that they only need
+Python with numpy and Pillow, and Node.js. The whole run takes about 5 minutes.
 
-## Measures
+1. Copy this folder to your own scratch folder, because the checks write files next to themselves.
+2. `bash prepare.sh "<folder of the repo>"`. Do this again after each change of the body.
+3. `bash run.sh`. For some of the checks only, name them: `bash run.sh h5/t3 tools/c5`.
+4. Compare `logs/` with `expected/`, which holds the answers for the body of commit f0b8a76. The seconds and the
+   order of some lines differ each time.
 
-- 1 stud is 28 cm. Axes of the car: x to its right, y up, z to its back. The nose is at minus z. The zero point
-  lies on the ground in the middle between the four wheels. The driver sits on the left, at minus x.
-- The car is meant to be 14.5 studs long, 5.7 wide and 4.9 high.
-- Roblox shows a face only from its front. A face that looks the wrong way is a hole.
-- In Roblox the file becomes two parts, `Shell` and `Glass`. The place of such a part is the middle of its box.
+| Script | What it asks | A good answer |
+| --- | --- | --- |
+| `tools/c5` | Can somebody on one of the four seats see through a hole? | `back 0` and `escape not windscreen 0`, four times |
+| `tools/c7` | Which faces lie so close together that they flicker? | one line, the beam under the engine bay |
+| `tools/c8` | Do flat panels get soft dark shades? | `paint` at most 0.64 over 8 degrees |
+| `tools/thin`, `h5/t6` | How thick are the walls? | under 0.03 only where two slopes meet at an edge |
+| `h5/t1` | Is each of the 17 blocks closed? | `open edges 0 multi 0`, `degenerate 0 dup 0` on every line |
+| `h5/t1b` | Does the skin cross itself? | nothing under `SAME WAY`, and `self crossings of the skin 0` |
+| `h5/t2`, `h5/t2b` | Are there holes when you look from outside? | `none hit 0`. The backs that `t2` counts are eyes that landed inside a part. The 70 or so of `t2b` are a fold of 0.04 studs at the foot of the door mirrors, too small to see |
+| `h5/t2c` | What shows through the gaps of door and bonnet? | no `cabin` and no `seal` behind the door gap |
+| `h5/t3` | Do the doors and the bonnet touch anything while they open? It takes 5 minutes | no line with `BODY` or `PAIR` |
+| `h5/t4` | Do the wheels and the axle touch the body? | free at `up 0.286` and lower. They touch from 0.35, and the game's wheels don't go that high |
+| `h5/t5`, `h5/t9`, `h5/t12`, `mine/places`, `mine/strut` | How much room do later parts, heads and the front spring have? | the same numbers as in `expected/` |
+| `h5/t8` | Are the slots unchanged? | `True` for each slot. The first line may change when the body gets its own entry in `points.json` |
+| `h5/t9b` | What is nearest to the eye at the edge of a wide phone screen? | not under 0.5, because Roblox may cut that away |
+| `h5/t10` | Does daylight come past the shut doors? | `0 of 338800`, four times |
+| `mine/slivers` | Which triangles are very thin? | 7, the thinnest 0.0082 |
 
-## What is settled, so don't report it
+`mine/blocks.txt` lists the later parts as plain blocks. `h5/t11` is only a sum: how far a wheel goes up after a
+jump.
 
-- The shape "the box": the developer picked it. Grey is right for now, paint comes later.
-- The finished doors, bonnet, wheels, battery and carburettor are already in the game's account. Neither they
-  nor their slots may change. The body has to fit them.
-- The boot stays shut. The engine bay is open to the ground between two frame rails. The place for a badge on the
-  back stays empty. The petrol cap is on the right, behind the rear wheel. The rear window and the two small side
-  windows belong to the body.
-- At most 2,400 triangles for the body. It has 1,762 now.
-- The chrome bars of the grille belong to part 44, "Front bumper and grille", so the body has only the recess
-  for them, with a window to the radiator.
-- The floor is open under the engine bay. The windscreen, all seats, the dashboard, all lamps and the bumpers are
-  parts of their own and come later.
+Pictures from any place: `bash frozen/assets/models/scripts/blender.sh -b --factory-startup -P view.py -- <views.json>
+<folder for the pictures>`. The first lines of `view.py` explain the list. The lists in `mine/` and `h5/` have the
+places where something was wrong once, so look there again after a change.
 
-## When players look at it
-
-- On the first day the car stands in a barn on four wooden blocks. Only the left door is on it, with the front
-  corners, the rear axle, the dashboard and the cracked windscreen (these have no model yet). There is no bonnet,
-  no right door, no bumper, no lamp, no wheel, no battery and no engine. So players see the empty engine bay, the
-  bare door frame and the cabin from close by, for hours.
-- Later they work on it with a close camera, sit in it (the driver and three passengers, who can look around),
-  drive it with the camera behind it, and see it from the ground beside it.
-
-## Files in this folder (LAPTOP_SCRATCH/bodycheck2)
-
-- `kettu_shell.glb`: the body as it would go to Roblox.
-- `kettu_shell.npz`: the same triangles for numpy, in the car's axes: `Shell_triangles` (n, 3, 3),
-  `Shell_surface` (what each triangle belongs to: paint, jamb, bay, cabin, under, arch, seal, gap, grille,
-  cap, rubber), `Shell_block` (which closed block), and the same for `Glass`.
-- `parts_closed.npz`: the triangles of the finished parts in their slots, closed, in the car's axes
-  (`door_l.Door`, `door_l.Glass`, `wheel_fl.Tyre` and so on).
-- `frozen/assets/models/scripts`: how the body is made. `part_shell.py` has the shape, `kettu_shape.py` the
-  car's lines and the slots, `carve.py` cuts and joins, `shared.py` makes the mesh and its smooth and crisp edges, `wanted.json` has each slot with its hinge ("opens":
-  the axis and the degrees when fully open), `check_models.py` is the author's own check. The author may have
-  made mistakes in it, so measure in your own way.
-- `points_before.json`: the slots before the body was made. `frozen/assets/models/upload/points.json`: now.
-- `plan/`: the game's plan. 01 is the car (section 2 the look, section 3 the 55 parts, 4 the order of building,
-  5 how parts are fitted, 11.1 upgrades). 04 is the technical plan (5.3 and 13.1 for the car).
-- `code/`: the game's code that uses the car. `VehicleCatalog`, `Chassis` and `WheelRig` say how the wheels turn
-  and move. `DrivingCamera` and `VehicleSharedService` say where the camera is, for the driver and the passengers. `buildStandInKettu` is the block car that the game uses
-  now, with the places of the seats and the dashboard. `Parts` lists every part. `_WorkCamera` is the close
-  camera for working on the car.
-- `view.py`: takes pictures from anywhere, in about 5 to 10 seconds each. Its first lines explain it. Run it
-  like this, with your own folder in place of h5:
-
-  `bash "LAPTOP_SCRATCH/bodycheck2/frozen/assets/models/scripts/blender.sh" -b --factory-startup -P "LAPTOP_SCRATCH/bodycheck2/view.py" -- "LAPTOP_SCRATCH/bodycheck2/h5/views.json" "LAPTOP_SCRATCH/bodycheck2/h5"`
-
-## Rules
-
-- Write only into your own folder. Everything else is read only, also the repository. No git command that
-  changes something, no Roblox Studio, no browser, no downloads, no uploads.
-- Blender only through `blender.sh`. It lets one Blender run at a time and waits for its turn. Never start
-  blender.exe yourself, and never stop another program: they belong to other people's work. Keep each run under
-  two minutes, and don't run Blender where plain Python with numpy does it (`python` has numpy and Pillow).
-- Use full paths and never `cd` to another folder. No waiting with `sleep`.
-- Measure or look before you claim something. Look at your pictures with the Read tool. For every finding give
-  the place in the car's axes and the number or the picture that shows it. Say plainly what you did not check.
-- Report what is really wrong or missing, ranked by how much a player would notice it. If something is fine, say
-  so in one line. Don't fill up the list with matters of taste.
-- `tools/`: a fast ray caster by an earlier helper, without Blender. `from fast import scene, cast, picture` in a
-  script that has `sys.path.insert(0, "LAPTOP_SCRATCH/bodycheck2/tools")`.
-  `scene(skip=("door_r", ...))` gives all triangles with their names, `cast(T, eye, directions)` gives distance,
-  index and whether the ray met a front. It writes its small files into `tools/`, and that is fine. `picture`
-  writes there too.
+`brief-for-a-helper.md` is the text that a fresh helper gets. Put your folder in place of `$KIT`.

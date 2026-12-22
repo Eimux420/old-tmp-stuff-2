@@ -2,11 +2,25 @@
 -- start": both answers have to be the same.
 local Lighting = game:GetService("Lighting")
 local out = {}
-for _, name in {
-	"ClockTime", "GeographicLatitude", "Brightness", "ExposureCompensation", "Ambient",
-	"OutdoorAmbient", "EnvironmentDiffuseScale", "EnvironmentSpecularScale", "FogEnd", "FogStart",
-	"FogColor", "ColorShift_Top", "ColorShift_Bottom", "ShadowSoftness", "GlobalShadows",
-} do
+for _, name in
+	{
+		"ClockTime",
+		"GeographicLatitude",
+		"Brightness",
+		"ExposureCompensation",
+		"Ambient",
+		"OutdoorAmbient",
+		"EnvironmentDiffuseScale",
+		"EnvironmentSpecularScale",
+		"FogEnd",
+		"FogStart",
+		"FogColor",
+		"ColorShift_Top",
+		"ColorShift_Bottom",
+		"ShadowSoftness",
+		"GlobalShadows",
+	}
+do
 	table.insert(out, `{name} = {(Lighting :: any)[name]}`)
 end
 for _, child in Lighting:GetChildren() do

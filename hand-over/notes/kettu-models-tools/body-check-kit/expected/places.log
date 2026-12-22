@@ -1,0 +1,37 @@
+radiator                           free   |  left 0.45, right 0.36, below 0.15, above open, front 0.05, behind 3.53
+engine block                       free   |  left 0.70, right 0.70, below 0.14, above open, front 1.12, behind 0.58
+battery on its tray                set 1 IN IT 37519 dots [ 1.37  1.95 -6.12] [ 2.13  2.62 -5.48]   |  left 3.61, right 0.11, below 0.00, above open, front 0.18, behind 0.06
+brake master cylinder              body IN IT 2224 dots [-1.45  2.   -3.3 ] [-1.4   2.46 -2.42]   |  left -0.00, right -0.00, below -0.00, above -0.00, front -0.00, behind -0.00
+steering rack                      free   |  left 0.02, right 0.02, below open, above open, front 0.02, behind 1.40
+gearbox to z -1.65                 free   |  left 0.01, right 0.01, below open, above 0.02, front 1.62, behind 0.07
+gearbox behind it                  free   |  left 0.15, right 0.15, below open, above 0.04, front 2.59, behind 5.76
+driveshaft                         free   |  left 0.21, right 0.21, below open, above 0.08, front 3.64, behind 3.48
+front seat, cushion                free   |  left -0.00, right -0.00, below -0.00, above 3.54, front -0.00, behind -0.00
+front seat, back                   free   |  left 0.13, right open, below 0.30, above 1.44, front 2.84, behind 1.50
+front head                         free   |  left 2.50, right 0.20, below 2.66, above 0.01, front 0.74, behind 1.73
+rear seat, cushion                 body IN IT 2742 dots [-0.53  0.95  2.5 ] [0.53 1.1  3.45]   |  left -0.00, right -0.00, below -0.00, above -0.00, front -0.00, behind -0.00
+rear seat, back                    body IN IT 3813 dots [-0.5  1.1  3.1] [0.5  1.32 3.44]   |  left -0.00, right -0.00, below -0.00, above -0.00, front -0.00, behind -0.00
+rear hips and head right           body IN IT 2568 dots [0.3 1.1 1.9] [0.5  1.32 2.9 ]   |  left -0.00, right 0.43, below -0.00, above 0.10, front -0.00, behind -0.00
+dashboard                          free   |  left 0.02, right 0.02, below 0.83, above 0.01, front 0.10, behind 4.25
+heater                             free   |  left 1.72, right 1.72, below 0.08, above 0.66, front 0.22, behind 5.01
+handbrake on the tunnel            free   |  left -0.00, right -0.00, below -0.00, above 3.10, front -0.00, behind -0.00
+rear axle tube                     free   |  left open, right open, below open, above 0.28, front 0.23, behind 0.22
+axle tube, up 0.286                free   |  left open, right open, below open, above 0.10, front 0.21, behind 0.20
+differential, r 0.45, at rest      free   |  left 1.23, right 1.23, below open, above 0.23, front 0.19, behind 0.34
+differential, r 0.38, up 0.286     free   |  left 1.30, right 1.30, below open, above 0.02, front 0.21, behind 0.36
+leaf spring right                  free   |  left 3.08, right 0.08, below open, above 0.28, front 0.06, behind open
+leaf spring right, high            free   |  left 3.08, right 0.08, below open, above 0.08, front 0.02, behind 0.88
+shock right                        free   |  left 2.78, right 0.38, below open, above 0.01, front 0.70, behind 0.42
+fuel tank                          free   |  left 0.76, right -0.00, below -0.00, above -0.00, front -0.00, behind -0.00
+silencer                           free   |  left 0.08, right 2.78, below open, above 0.02, front 1.61, behind 0.13
+exhaust pipe under the floor       free   |  left open, right open, below open, above 0.01, front open, behind open
+roll cage hoop, right leg          free   |  left -0.00, right -0.00, below -0.00, above 0.01, front -0.00, behind -0.00
+roll cage, rear foot               free   |  left -0.00, right -0.00, below -0.00, above 2.11, front -0.00, behind -0.00
+light bar                          free   |  left open, right open, below 0.00, above open, front open, behind open
+skid plate under the rails         free   |  left open, right open, below open, above 0.00, front open, behind open
+anti-roll bar                      free   |  left open, right open, below open, above 0.00, front open, behind open
+wiper strip                        free   |  left open, right open, below 0.05, above open, front open, behind 5.89
+front bumper                       free   |  left open, right open, below open, above open, front open, behind 0.01
+rear bumper                        free   |  left open, right open, below open, above open, front 0.01, behind open
+rear lamp right                    free   |  left 0.02, right 0.02, below 0.02, above 0.02, front 0.01, behind open
+steering column                    free   |  left 1.07, right 3.37, below 0.79, above 0.46, front 0.20, behind 4.86

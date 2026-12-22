@@ -149,7 +149,8 @@ meaning. They test by playing, so show pictures and things to play, not code.
 | The cold engine test | `cold-start-test-findings.md` |
 | Who works out the car's movement, and cheating | `authority-test-findings.md`, `authority-test-studio-scripts/` |
 | Saving, and what ProfileStore writes in Studio | `save-test-findings.md`, `docs/specs/profilestore.md` |
-| Winter and summer on one map | `season-test-findings.md` |
+| Winter and summer on one map | `season-test-findings.md`, `season-test-scripts/`, `joining-12-and-19.md` |
+| Putting the real car models into the bolt test | `real-parts-in-the-bolt-test.md`, `kettu-models-handover.md` |
 | Making, checking and uploading models | `kettu-models-handover.md`, `kettu-models-checkpoint.md`, `kettu-models-next.md`, `kettu-models-tools/` |
 | How the developer tries a branch | `how-the-developer-tries-a-test.md` |
 | Lines in the specs that are out of date | `spec-lines-after-the-docs.md`, `after-the-five-merges.md` |
@@ -162,6 +163,8 @@ developer reads it on, and `research/` the research on the two car games that th
 
 - A part from an `.rbxm` file that arrives while Rojo is connected comes in empty. Disconnect, pull,
   connect again.
+- `rojo serve` can crash when a branch switch takes whole folders away under it, and the window then holds
+  half of each branch. Stop it, switch, start it again and connect again.
 - Shadows show from graphics level 12 up, about half a minute after Play starts. On the stand-in Kettu
   only the parts named in `SHADOW_PARTS` (`buildStandInKettu.luau`) throw one, and a spec counts them.
 - A phone test in Studio can leave the picture quality on Manual, for every window of that PC. The

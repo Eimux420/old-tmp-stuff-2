@@ -1,0 +1,6 @@
+1726 1726 only glb 36 only npz 36
+verts same True
+area 1.3384120163311195 1.3384120163311195 max normal diff in pair order 1.4787793334710982e-06 [(1634, np.str_('bay'), np.int64(9)), (1635, np.str_('bay'), np.int64(9)), (1636, np.str_('bay'), np.int64(9)), (1637, np.str_('bay'), np.int64(9)), (1638, np.str_('bay'), np.int64(9)), (1639, np.str_('bay'), np.int64(9)), (1640, np.str_('bay'), np.int64(9)), (1641, np.str_('bay'), np.int64(9)), (1642, np.str_('bay'), np.int64(9)), (1643, np.str_('bay'), np.int64(9)), (1644, np.str_('bay'), np.int64(9)), (1645, np.str_('bay'), np.int64(9)), (1662, np.str_('bay'), np.int64(10)), (1663, np.str_('bay'), np.int64(10)), (1664, np.str_('bay'), np.int64(10)), (1665, np.str_('bay'), np.int64(10)), (1666, np.str_('bay'), np.int64(10)), (1667, np.str_('bay'), np.int64(10)), (1668, np.str_('bay'), np.int64(10)), (1669, np.str_('bay'), np.int64(10)), (1670, np.str_('bay'), np.int64(10)), (1671, np.str_('bay'), np.int64(10)), (1672, np.str_('bay'), np.int64(10)), (1673, np.str_('bay'), np.int64(10)), (1714, np.str_('cap'), np.int64(13)), (1715, np.str_('cap'), np.int64(13)), (1716, np.str_('cap'), np.int64(13)), (1717, np.str_('cap'), np.int64(13)), (1718, np.str_('cap'), np.int64(13)), (1719, np.str_('cap'), np.int64(13))]
+5094
+SAME WAY within .015
+self crossings of the skin 0 []
