@@ -71,8 +71,10 @@ stayed on its side of the road. The turn in front of the snow wall was made with
 1. **Where it lies.** The village is 2,900 studs north of the old start, so the test grounds stay
    where they are. The start is in the village now, and the test grounds keep the flat baseplate.
 2. **Houses without snow, with a snow cap of their own.** File 06, section 12.4 asks for both.
-3. **Only winter trees.** Phase 1 stays in winter. When the season test turns the year, the new map
-   shows no forest until winter comes back.
+3. **It is always winter on this map.** Phase 1 has no summer. When the season test turns the year, the
+   trees, the snow and the ice here stay, and only the ground changes its colours. With them in the
+   turn, the server took 300 ms instead of 100, and in one turn a player's device answered too late.
+   `keepWinter` in `_MapSetup` takes the season tags off. It goes when this map gets its summer.
 4. **The village street is as wide as the loop road** (30 studs), because it is the loop road.
 5. **Gentle land.** The road goes up and down by a few studs only. The hills begin 80 studs beside it.
 6. **Snowbanks and poles are soft.** In the first drive the car climbed a hard bank and hung on it
@@ -82,8 +84,7 @@ stayed on its side of the road. The turn in front of the snow wall was made with
 
 ## Still open
 
-- The year's turn does not know this map's lake yet. Somebody on its ice would fall into the water.
-  Phase 1 has no turn.
+- Summer on this map: green trees, open water, and people on the ice at the turn.
 - **The strong steering assist does not know these roads yet.** `_DrivingTestSetup` gives it the roads
   of the driving test only. It has to ask `MapSharedService:GetWay` as well. The vehicle folder is
   coder A's, so that is theirs to add.
