@@ -236,7 +236,9 @@ local function getBrakeRelease(
 	local release = table.create(4, 0)
 	if isWorking then
 		for index, wheel in readings.Wheels do
-			local isLocking = wheel.Load > 0 and wheel.Slip < LOCK_SLIP
+			-- A wheel that locks slips against the way the car goes.
+			local slip = wheel.Slip * math.sign(readings.Speed)
+			local isLocking = wheel.Load > 0 and slip < LOCK_SLIP
 			local change = if isLocking then BRAKE_RELEASE_RATE else -BRAKE_RETURN_RATE
 			release[index] = math.clamp(state.BrakeRelease[index] + change * dt, 0, 1)
 		end

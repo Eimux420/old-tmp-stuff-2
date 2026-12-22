@@ -42,9 +42,18 @@ const SCREEN_HZ = 15
 const KMH_PER_STUD = 0.28 * 3.6
 -- Studs the car is lifted when it is put back on its wheels
 const UPRIGHT_LIFT = 3
+-- That works for a car that leans over, or that is about to be stuck: one with
+-- a lower up direction than this, or slower than this many studs per second.
+const LEANING_UP = 0.7
+const STUCK_SPEED = 5
+const UPRIGHT_PAUSE = 2
 -- Studs from the car's middle to where a player stands after getting out, to
 -- the side and up
 const STEP_OUT = Vector2.new(5.5, 3.5)
+-- Studs of room a player needs around them
+const STEP_OUT_ROOM = 1.5
+-- Studs up, for a car with something on both sides
+const CLIMB_OUT = 9
 -- The server needs a moment to take the car over from its driver.
 const HAND_OVER_SECONDS = 1
 
@@ -56,6 +65,7 @@ type Drive = {
 	Rig: WheelRig.WheelRig,
 	Camera: DrivingCamera.DrivingCamera,
 	StopMeter: StopMeter.State,
+	UprightAt: number,
 	HadTouchControls: boolean,
 }
 
@@ -122,6 +132,7 @@ local function startDriving(model: Model, humanoid: Humanoid)
 		Rig = WheelRig.new(model),
 		Camera = DrivingCamera.new(model, block, vehicle),
 		StopMeter = StopMeter.newState(),
+		UprightAt = 0,
 		HadTouchControls = GuiService.TouchControlsEnabled,
 	}
 	-- A jump throws a seated player out of the seat.
@@ -152,7 +163,18 @@ local function standBeside(humanoid: Humanoid, seat: BasePart)
 	local side = if frame:PointToObjectSpace(seat.Position).X < 0 then -1 else 1
 	local across = frame.RightVector * Vector3.new(side, 0, side)
 	local outward = if across.Magnitude > 0.1 then across.Unit else Vector3.xAxis
-	local place = frame.Position + outward * STEP_OUT.X + Vector3.new(0, STEP_OUT.Y, 0)
+	local rayParams = RaycastParams.new()
+	rayParams.FilterDescendantsInstances = { model, character }
+	rayParams.RespectCanCollide = true
+
+	local from = frame.Position + Vector3.new(0, STEP_OUT.Y, 0)
+	local place = frame.Position + Vector3.new(0, CLIMB_OUT, 0)
+	for _, way in { outward, -outward } do
+		if not workspace:Spherecast(from, STEP_OUT_ROOM, way * STEP_OUT.X, rayParams) then
+			place = from + way * STEP_OUT.X
+			break
+		end
+	end
 	character:PivotTo(CFrame.lookAlong(place, outward))
 	root.AssemblyLinearVelocity = Vector3.zero
 	root.AssemblyAngularVelocity = Vector3.zero
@@ -189,6 +211,9 @@ local function watchCharacterAsync(character: Model)
 			onSeated(humanoid, isSeated, seat)
 		end)
 		humanoid.Died:Connect(leaveCar)
+		if humanoid.SeatPart then
+			onSeated(humanoid, true, humanoid.SeatPart)
+		end
 	end
 end
 
@@ -215,13 +240,21 @@ local function step(dt: number)
 	debug.profileend()
 end
 
--- Puts a car that lies on its side or its roof back on its wheels.
+-- Puts a car that lies on its side or its roof back on its wheels, and frees
+-- one that is stuck.
 local function putUpright()
 	local current = drive
-	if not current then
+	if not current or os.clock() - current.UprightAt < UPRIGHT_PAUSE then
 		return
 	end
 	local pivot = current.Model:GetPivot()
+	local speed = current.Block.AssemblyLinearVelocity.Magnitude
+	if pivot.UpVector.Y > LEANING_UP and speed > STUCK_SPEED then
+		return
+	end
+	current.UprightAt = os.clock()
+	-- This is no stop to measure, so the brake counts as let go.
+	current.StopMeter = StopMeter.step(current.StopMeter, 0, false, 0)
 	local ahead = pivot.LookVector * Vector3.new(1, 0, 1)
 	local level = if ahead.Magnitude > 0.1 then ahead.Unit else Vector3.zAxis
 	current.Model:PivotTo(CFrame.lookAlong(pivot.Position + Vector3.new(0, UPRIGHT_LIFT, 0), level))

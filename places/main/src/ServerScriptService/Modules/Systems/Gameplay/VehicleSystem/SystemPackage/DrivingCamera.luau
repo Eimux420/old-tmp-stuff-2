@@ -10,8 +10,12 @@ const RENDER_NAME = "VehicleCamera"
 
 const SEAT_FIELD_OF_VIEW = 75
 const CHASE_FIELD_OF_VIEW = 70
--- The part of the car's nodding and leaning that the driver's head follows.
+-- The part of the car's nodding and leaning that the driver's head follows. It
+-- grows to all of it for a car that goes over, between these two heights of the
+-- car's up direction, because there is no halfway between level and on the roof.
 const HEAD_FOLLOWS = 0.6
+const TIPPING_UP = 0.7
+const TIPPED_UP = 0.2
 -- Studs behind and above the car, and the height the camera looks at
 const CHASE_BACK = 21
 const CHASE_UP = 8
@@ -29,6 +33,10 @@ const MOST_PITCH = math.rad(40)
 -- How quickly the view turns back to the road once it is let go, a second
 const LOOK_RETURN_RATE = 3
 const LOOK_HOLD_SECONDS = 1
+
+const LEVEL = Vector3.new(1, 0, 1)
+-- A nose that points this steeply up or down has no heading.
+const LEAST_HEADING = 0.1
 
 export type View = "Seat" | "Chase"
 
@@ -48,6 +56,8 @@ export type DrivingCamera = typeof(setmetatable(
 		_Yaw: number,
 		_Pitch: number,
 		_LookedAt: number,
+		-- The finger that looks around
+		_Finger: InputObject?,
 		_ChaseFrame: CFrame,
 		_FoundType: Enum.CameraType,
 		_FoundFieldOfView: number,
@@ -76,8 +86,13 @@ end
 
 local function getSeatFrame(self: DrivingCamera): CFrame
 	local pivot = self._Model:GetPivot()
-	local level = CFrame.lookAlong(pivot.Position, pivot.LookVector * Vector3.new(1, 0, 1))
-	local rotation = level.Rotation:Lerp(pivot.Rotation, HEAD_FOLLOWS)
+	local rotation = pivot.Rotation
+	local heading = pivot.LookVector * LEVEL
+	if heading.Magnitude > LEAST_HEADING then
+		local over = (TIPPING_UP - pivot.UpVector.Y) / (TIPPING_UP - TIPPED_UP)
+		local follows = HEAD_FOLLOWS + (1 - HEAD_FOLLOWS) * math.clamp(over, 0, 1)
+		rotation = CFrame.lookAlong(Vector3.zero, heading):Lerp(rotation, follows)
+	end
 	return CFrame.new(pivot * self._Vehicle.EyePoint)
 		* rotation
 		* CFrame.Angles(0, -self._Yaw, 0)
@@ -86,9 +101,11 @@ end
 
 local function getChaseFrame(self: DrivingCamera, dt: number): CFrame
 	local pivot = self._Model:GetPivot()
-	local flat = Vector3.new(1, 0, 1)
-	local velocity = self._Block.AssemblyLinearVelocity * flat
-	local ahead = (pivot.LookVector * flat).Unit
+	local velocity = self._Block.AssemblyLinearVelocity * LEVEL
+	local heading = pivot.LookVector * LEVEL
+	local ahead = if heading.Magnitude > LEAST_HEADING
+		then heading.Unit
+		else self._ChaseFrame.LookVector
 	-- In a slide the camera looks where the car goes, halfway to its nose.
 	if velocity.Magnitude > CHASE_LEAST_SPEED and velocity:Dot(ahead) > 0 then
 		ahead = (ahead + velocity.Unit).Unit
@@ -121,14 +138,33 @@ local function update(self: DrivingCamera, dt: number)
 	camera.Focus = self._Block.CFrame
 end
 
--- Dragging with the right mouse button, or a finger beside the controls, looks
--- around.
-local function onInputChanged(self: DrivingCamera, input: InputObject, isOnControls: boolean)
+-- Dragging with the right mouse button looks around, and so does a finger that
+-- came down beside the controls.
+local function onInputBegan(self: DrivingCamera, input: InputObject, isOnControls: boolean)
+	if isOnControls then
+		return
+	end
+	if input.UserInputType == Enum.UserInputType.MouseButton2 then
+		-- Roblox reports how far the mouse moves only while it is locked.
+		UserInputService.MouseBehavior = Enum.MouseBehavior.LockCurrentPosition
+	elseif input.UserInputType == Enum.UserInputType.Touch then
+		self._Finger = input
+	end
+end
+
+local function onInputChanged(self: DrivingCamera, input: InputObject)
 	local isMouse = input.UserInputType == Enum.UserInputType.MouseMovement
-		and UserInputService:IsMouseButtonPressed(Enum.UserInputType.MouseButton2)
-	local isFinger = input.UserInputType == Enum.UserInputType.Touch and not isOnControls
-	if isMouse or isFinger then
+		and UserInputService.MouseBehavior == Enum.MouseBehavior.LockCurrentPosition
+	if isMouse or input == self._Finger then
 		self:Look(input.Delta.X * LOOK_RATE, -input.Delta.Y * LOOK_RATE)
+	end
+end
+
+local function onInputEnded(self: DrivingCamera, input: InputObject)
+	if input.UserInputType == Enum.UserInputType.MouseButton2 then
+		UserInputService.MouseBehavior = Enum.MouseBehavior.Default
+	elseif input == self._Finger then
+		self._Finger = nil
 	end
 end
 
@@ -142,6 +178,7 @@ function Module.new(model: Model, block: BasePart, vehicle: VehicleTypes.Vehicle
 		_Yaw = 0,
 		_Pitch = 0,
 		_LookedAt = 0,
+		_Finger = nil,
 		_ChaseFrame = model:GetPivot().Rotation,
 		_FoundType = camera.CameraType,
 		_FoundFieldOfView = camera.FieldOfView,
@@ -150,12 +187,17 @@ function Module.new(model: Model, block: BasePart, vehicle: VehicleTypes.Vehicle
 	}, Module) :: DrivingCamera
 
 	hideDriver(self, true)
-	table.insert(
-		self._Connections,
-		UserInputService.InputChanged:Connect(function(input: InputObject, isOnControls: boolean)
-			onInputChanged(self, input, isOnControls)
-		end)
-	)
+	self._Connections = {
+		UserInputService.InputBegan:Connect(function(input: InputObject, isOnControls: boolean)
+			onInputBegan(self, input, isOnControls)
+		end),
+		UserInputService.InputChanged:Connect(function(input: InputObject)
+			onInputChanged(self, input)
+		end),
+		UserInputService.InputEnded:Connect(function(input: InputObject)
+			onInputEnded(self, input)
+		end),
+	}
 	RunService:BindToRenderStep(
 		RENDER_NAME,
 		Enum.RenderPriority.Camera.Value + 1,
@@ -186,6 +228,7 @@ function Module.Destroy(self: DrivingCamera)
 		connection:Disconnect()
 	end
 	hideDriver(self, false)
+	UserInputService.MouseBehavior = Enum.MouseBehavior.Default
 	local camera = workspace.CurrentCamera
 	if camera then
 		camera.CameraType = self._FoundType

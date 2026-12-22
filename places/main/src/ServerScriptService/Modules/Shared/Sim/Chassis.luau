@@ -4,8 +4,9 @@
 -- worked out at this gravity and not at the much stronger one of the world.
 const REAL_GRAVITY = 9.81
 
--- Seconds. A longer frame is worked out as if it took this long.
-const LONGEST_STEP = 1 / 15
+-- Seconds. A shorter or a longer frame is worked out as if it took this long.
+const SHORTEST_STEP = 1 / 1000
+const LONGEST_STEP = 1 / 4
 
 -- Each step halves the range the answer is in.
 const SLIP_STEPS = 12
@@ -443,7 +444,7 @@ function Module.step(
 	contacts: { Contact },
 	dt: number
 ): (State, Output)
-	dt = math.min(dt, LONGEST_STEP)
+	dt = math.clamp(dt, SHORTEST_STEP, LONGEST_STEP)
 	local rotation = body.Rotation
 	local mass = definition.Mass
 	local weight = mass * REAL_GRAVITY

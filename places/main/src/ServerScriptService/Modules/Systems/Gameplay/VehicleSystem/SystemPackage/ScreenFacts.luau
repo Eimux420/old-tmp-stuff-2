@@ -16,6 +16,7 @@ const MOST_SCALE = 3
 const TV_SCALE = 1.25
 const SMALL_SHORT_SIDE = 600
 const NARROW_WIDTH = 740
+const WIDE_WIDTH = 1080
 
 --[[
 	What screen the player has, as Vide sources, so every screen of the driving
@@ -75,6 +76,11 @@ end
 -- Whether the screen is as narrow as the smallest phones held sideways.
 function Module.isNarrow(): boolean
 	return viewport().X < NARROW_WIDTH
+end
+
+-- Whether there is room for more beside what is in the middle of the screen.
+function Module.isWide(): boolean
+	return viewport().X >= WIDE_WIDTH
 end
 
 if RunService:IsRunning() then

@@ -19,6 +19,7 @@ const wheelPanel = require("@self/wheelPanel")
 
 const cleanup = Vide.cleanup
 const create = Vide.create
+const effect = Vide.effect
 const mount = Vide.mount
 const show = Vide.show
 const source = Vide.source
@@ -118,9 +119,18 @@ local function drivingScreen(props: Props): ScreenGui
 		return not (ScreenFacts.isTouch() or ScreenFacts.isSmall())
 	end
 	local setup = topButton("Setup", "Setup", 1)
+	effect(function()
+		setup.Visible = not isRoomy()
+	end)
 	setup.Activated:Connect(function()
 		isSetupOpen(not isSetupOpen())
 	end)
+	-- On a touch screen the panel lies over the steering, so a pick closes it.
+	local function onPicked()
+		if ScreenFacts.isTouch() then
+			isSetupOpen(false)
+		end
+	end
 
 	return create("ScreenGui")({
 		Name = "DrivingScreen",
@@ -141,11 +151,17 @@ local function drivingScreen(props: Props): ScreenGui
 			end,
 			Tyre = props.Tyre,
 			Settings = props.Settings,
-			OnPickTyre = props.OnPickTyre,
-			OnPickSettings = props.OnPickSettings,
+			OnPickTyre = function(tyre: GripCatalog.Tyre)
+				props.OnPickTyre(tyre)
+				onPicked()
+			end,
+			OnPickSettings = function(settings: DrivingAssists.Settings)
+				props.OnPickSettings(settings)
+				onPicked()
+			end,
 		}),
 		show(function()
-			return isRoomy()
+			return ScreenFacts.isWide() and not ScreenFacts.isTouch()
 		end, keyHints),
 		show(function()
 			return props.IsDriving() and ScreenFacts.isTouch()

@@ -25,7 +25,9 @@ const LEAST_CHANGE = 0.5
 
 const PARKED_CONTROLS: DrivingAssists.Controls = {
 	Throttle = 0,
-	Brake = 0,
+	-- The handbrake alone holds only the rear wheels. A car that still rolls
+	-- would swing round on it, and one on an icy slope would slide.
+	Brake = 1,
 	Steer = 0,
 	IsHandbrakeOn = true,
 	GearChange = 0,
@@ -69,8 +71,9 @@ export type ChassisRunner = typeof(setmetatable(
 	Module
 ))
 
--- The engine's state lives on the car and not in here, so sounds and gauges can
--- read it, and the car could run under Server Authority.
+-- The engine's state lives on the car and not in here, so the car could run
+-- under Server Authority. Until then only the driver's device sees it change:
+-- an attribute that a client writes does not reach the server.
 local function writeEngine(model: Model, engine: EngineSim.State)
 	model:SetAttribute("Rpm", engine.Rpm)
 	model:SetAttribute("Gear", engine.Gear)
@@ -289,8 +292,8 @@ function Module.GetReadings(self: ChassisRunner): VehicleTypes.Readings
 end
 
 --[[
-	Holds up a car that nobody drives for a frame of dt seconds, with its
-	handbrake on.
+	Holds up a car that nobody drives for a frame of dt seconds, with its brakes
+	on.
 ]]
 function Module.Hold(self: ChassisRunner, dt: number)
 	self:Step(PARKED_CONTROLS, PARKED_SETTINGS, "Winter", nil, dt)

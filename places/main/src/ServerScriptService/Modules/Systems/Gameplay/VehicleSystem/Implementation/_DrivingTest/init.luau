@@ -9,13 +9,18 @@ const buildTestGround = require("@self/_buildTestGround")
 -- Kettu made of simple parts.
 local Module = {}
 
-function Module:Start()
-	buildTestGround().Parent = workspace
-
+local function addCar()
 	local car = buildStandInKettu()
 	car:PivotTo(TestGroundCatalog.CarStart)
 	car.Parent = workspace
 	VehicleServerService:AddCar(car)
+	-- One that is driven off the edge of the world comes back at the start.
+	car.Destroying:Once(addCar)
+end
+
+function Module:Start()
+	buildTestGround().Parent = workspace
+	addCar()
 end
 
 return Module
