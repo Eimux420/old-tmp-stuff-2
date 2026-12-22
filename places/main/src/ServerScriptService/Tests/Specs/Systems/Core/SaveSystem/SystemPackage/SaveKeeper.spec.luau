@@ -182,6 +182,23 @@ describe("SaveKeeper", function()
 		end)
 	end)
 
+	it("is still saved when that last touch makes an error", function()
+		local server = cloud:AddServer()
+		local keeper = SaveKeeper.new({
+			Store = server.Store,
+			Schema = SCHEMA,
+			BeforeWrite = function()
+				error("a made-up error, such as a car that is gone")
+			end,
+		})
+		local save = keeper:Open(KEY) :: Save
+		save.cash = 450
+
+		expect(keeper:Write(KEY)).toBeNil()
+
+		expect(HttpService:JSONDecode(cloud.Texts[KEY] :: string).cash).toBe(450)
+	end)
+
 	it("gives a new player the save of a new player", function()
 		expect(openAt(addServer())).toEqual(SCHEMA.Blank())
 	end)

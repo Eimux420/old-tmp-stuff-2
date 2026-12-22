@@ -12,7 +12,8 @@ export type Setup = {
 	Store: SaveTypes.Store,
 	Schema: SaveTypes.Schema,
 	-- Runs right before every write, on the live save, to copy in what only the
-	-- world knows, such as where a car stands. It must not wait.
+	-- world knows, such as where a car stands. It must not wait. After an error
+	-- in it, the save is written all the same.
 	BeforeWrite: ((key: string, save: Save) -> ())?,
 	-- Another server has taken this save over, or this one is closing. What
 	-- happens to it from now on is not saved.
@@ -78,12 +79,13 @@ local function pack(self: SaveKeeper, key: string, entry: Entry): RawSave?
 	if save == nil then
 		return nil
 	end
-	local isDone, packed, problem = pcall(function(): (Save?, string?)
-		if self.Setup.BeforeWrite then
-			self.Setup.BeforeWrite(key, save)
+	if self.Setup.BeforeWrite then
+		local isTouched, reason = pcall(self.Setup.BeforeWrite, key, save)
+		if not isTouched then
+			warn(`[Save] {key} is saved without its last touch: {reason}`)
 		end
-		return SaveRules.pack(save)
-	end)
+	end
+	local isDone, packed, problem = pcall(SaveRules.pack, save)
 	-- An error is a mistake the rules have no words for.
 	entry.Problem = if isDone then problem else tostring(packed)
 	if entry.Problem then
