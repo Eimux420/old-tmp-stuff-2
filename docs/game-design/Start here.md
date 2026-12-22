@@ -1,5 +1,5 @@
 ---
-status: Phase 0, setup done and summer planned
+status: Phase 0, summer planned, first three tests passed on the PC (the phone is still open)
 updated: 2026-12-22
 ---
 # Cold Start: start here
@@ -38,6 +38,6 @@ file 06 says what is different in summer.
 ## Other files
 
 - [Questions to decide](Questions%20to%20decide.md): your answers, which every chat treats as
-  settled
+  settled, and the questions that wait for you
 - [The glossary](../../GLOSSARY.md): the words the game, the code and the pull requests use
 - [The specs](../specs/): what each pull request agreed to build, one file per branch
