@@ -1,10 +1,10 @@
 # Light settings
 
-Branch `light-settings`. A `Lighting` block in `places/main/default.project.json`, and a small spec
-that reads it back. Until now the file that CI publishes had no `Lighting` at all. Roblox then takes
-an old light called Compatibility, which it has switched off. So each time you open Cold Start
-Staging, Studio moves it to the next light and shows the pop up "Lighting Technology Migration". It
-also means that nothing in that place throws a shadow.
+Branch `light-settings`. A `Lighting` block in `places/main/default.project.json`, a shadow for the
+Kettu, and a small spec for each. Until now the file that CI publishes had no `Lighting` at all.
+Roblox then takes an old light called Compatibility, which it has switched off. So each time you
+open Cold Start Staging, Studio moves it to the next light and shows the pop up "Lighting Technology
+Migration". It also means that nothing in that place throws a shadow.
 
 ## What changes
 
@@ -52,6 +52,11 @@ found the way round it: an early hour on another latitude. These two numbers put
 branch has it at noon in winter. It stands still there until the clock moves it (file 04, section
 8.4).
 
+**The Kettu's shadow.** Every part you see of the car had its shadow switched off. In the new light
+the driver threw a shadow on the road and the car didn't, so it looked as if it floated. Now its 17
+big parts throw one: the nose, the tail, the wings, the doors, the roof, the pillars and the tyres.
+The small ones stay off, because only big objects cast shadows (file 04, section 13.2).
+
 **The old setting.** `LightingStyle` and `PrioritizeLightingQuality` replace `Technology`, and
 Future is the old name for Realistic. It is still in the file because Studio reads a missing
 `Technology` as Compatibility, the light that the pop up is about.
@@ -82,11 +87,16 @@ gets the ones from here.
   settings, and they are still there after the publish step has written the file again.
 - The new spec, `Specs/Place/Light.spec.luau`, runs on Roblox's own server in CI. It asks for the
   height of the sun, the shadows, the style and the quality.
+- A second spec, `buildStandInKettu.spec.luau`, counts the parts of the Kettu that throw a shadow:
+  those 17 and no other. It failed before the change.
 - Rojo's plugin can set all of them in an open window except `Technology` and the mark, and it skips
   those two without a warning. So the look can be tried before the merge, and the pop up only after
   it.
 
 ## What to look at before the merge
+
+The main chat looked at it in your window on 22 December, joined with pull requests 11, 14, 16 and
+17. The last column says what it saw. To look again:
 
 1. Connect the window to this branch with Rojo, and accept the changes in `Lighting`.
 2. In Cold Start Staging, delete `ColorGradingEffect` and `BloomEffect` under `Lighting`. Studio
@@ -95,13 +105,14 @@ gets the ones from here.
 3. Press Play, press Esc, and open Settings. Set Graphics Mode to Manual and Graphics Quality to 10.
    At the lowest levels Roblox draws no shadows, so you would look for them in vain.
 
-| Try this | This should happen |
-|---|---|
-| Stand on the test ground | The sun is low in the south east, and your shadow is long |
-| Drive the Kettu towards the sun and away from it | You see the road and the panel well both ways |
-| Walk round the car of the bolt test | The bolts on its dark side are easy to see. If not, `OutdoorAmbient` has to go up |
-| Look through the windscreens | You see what is behind them |
-| Set Graphics Quality to 1, as a weak phone has it | The shadows go, and you still see the far end of the lanes |
+| Try this | This should happen | Seen on 22 December |
+|---|---|---|
+| Stand on the test ground | The sun is low in the south east, and your shadow is long | Yes. The signs, the van and the engine on its stand throw long shadows too |
+| Look at the Kettu from the side | Its shadow starts at the tyres, and light falls through the windows | It looks right, with the shadow of those 17 parts switched on by hand in the running game |
+| Drive the Kettu towards the sun and away from it | You see the road and the panel well both ways | Not yet |
+| Walk round the car of the bolt test | The bolts on its dark side are easy to see. If not, `OutdoorAmbient` has to go up | Easy to see at the front corner on the right, so `OutdoorAmbient` stays |
+| Look through the windscreens | You see what is behind them | The road and the signs, a little paler than outside |
+| Set Graphics Quality to 1, as a weak phone has it | The shadows go, and you still see the far end of the lanes | Yes, both |
 
 ## What to try right after the merge
 
@@ -112,6 +123,7 @@ Graphics Quality to 10 as above.
 ## Not checked
 
 - The pop up, because it reads the published file.
-- How it looks. No window was open for this branch.
+- The Kettu's shadow as this branch builds it. The main chat switched the same parts on by hand.
+- The view while you drive towards the sun.
 - A real phone.
 - Car lights with shadows, because no car has lights yet.

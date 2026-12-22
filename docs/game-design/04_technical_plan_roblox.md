@@ -274,7 +274,7 @@ The body collides through 2 to 6 simple parts, and the wheels are only visual. K
 ### 5.3 How installed parts join the car
 
 - The server clones the part model, lines up its "Mount" attachment with the slot's attachment, and welds it to the car's root part with a WeldConstraint. The car stays one assembly.
-- Installed parts have `CanCollide`, `CanTouch` and `CastShadow` off and `Massless` on. Turning off collisions on bolted parts was MSC's best optimisation.
+- Installed parts have `CanCollide`, `CanTouch` and `CastShadow` off and `Massless` on. Turning off collisions on bolted parts was MSC's best optimisation. The body itself throws the shadow for the whole car, and only the doors and the wheels add theirs.
 - Weight comes from data. After every fit or removal, the server recomputes the build stats and resizes an invisible `MassBlock` to the total mass and centre of mass. Seated characters are massless and count as 75 kg. One of Roblox's mass units is 21.952 kg (`Units.luau` in `VehicleSystem`).
 - Doors and the bonnet turn on a Motor6D that clients animate from an attribute.
 - Seats are plain `Seat`s, not `VehicleSeat`s, because our input actions drive the car and the server sets ownership.
