@@ -29,9 +29,8 @@ All parts of the set together, with four wheels and two doors, are 3,332 triangl
 ## For the coders
 
 Take the finished parts from `rbxm`. Each file is one Model with its pictures, paint, welds and points
-in it, so there is nothing to set up. Rojo carries them into the game whole, both with `rojo build`
-and with `rojo serve` (tried with 7.7.1). No place has them yet. In `places/main/default.project.json`,
-one more line in the block `ReplicatedStorage`, beside `Packages`, does it:
+in it, so there is nothing to set up. No place has them yet. In `places/main/default.project.json`,
+one more line in the block `ReplicatedStorage`, beside `Packages`, brings them in:
 
 ```json
 "KettuParts": { "$path": "../../assets/models/rbxm" }
@@ -39,6 +38,31 @@ one more line in the block `ReplicatedStorage`, beside `Packages`, does it:
 
 In ServerStorage the players' devices couldn't see them. The ghost of a part is made on the player's
 own device, and for a door it may need the model of the other door.
+
+`rojo build` carries the parts whole. `rojo serve` does too, but only when Studio connects after the
+line and the files are there (tried with Rojo 7.7.1). So there are two rules before the line goes in:
+
+1. **Disconnect Rojo in Studio first, then pull, then connect again.** On 22 December 2026 the line
+   arrived while Rojo was connected. Every mesh was empty, so the parts showed as boxes, and no
+   message said so. Disconnect and Connect made them whole. The doors and the bonnet had also lost the
+   number of their texture pack, so Studio stored a new one by itself in the account that is signed
+   in, and tried more until Roblox stopped it. All our windows are signed in to the developer's
+   account, so each of them could do that.
+2. **Ask the developer before a window connects with the doors and the bonnet in it.** It is open
+   whether Studio stores a texture pack on a fresh connection too ("Found out" says why nobody knows).
+   Each try can leave one more file in the developer's account. The wheel, the battery and the
+   carburettor have no texture pack. A line for each file brings in only those three:
+
+```json
+"KettuParts": {
+  "$className": "Folder",
+  "wheel_steel": { "$path": "../../assets/models/rbxm/wheel_steel.rbxm" },
+  "battery_std": { "$path": "../../assets/models/rbxm/battery_std.rbxm" },
+  "carb_single": { "$path": "../../assets/models/rbxm/carb_single.rbxm" }
+}
+```
+
+How the parts work:
 
 - **On the car.** The model's `PrimaryPart` has an attachment `Mount` that goes on the slot:
   `model:PivotTo(slot.WorldCFrame * mount.CFrame:Inverse())`. Always use `Mount`. The PrimaryPart's
@@ -238,13 +262,29 @@ About Roblox, from 22 December 2026:
   `Overlay`.
 - When a script gives a part a `SurfaceAppearance`, Studio stores one more file by itself, a texture
   pack, in the account that is signed in. Its number goes into the saved part. `studio.py part` ran in
-  two windows, and Studio made a new pack in each, though the picture was the same. So the account has
-  two: 74444159709243, which the saved doors and bonnet use, and 86604848725678, which nothing uses.
+  two windows, and Studio made a new pack in each, though the picture was the same. Another one came
+  when the parts arrived through a connected Rojo. So the account has at least three: 74444159709243,
+  which the saved doors and bonnet use, and 86604848725678 and 115879335852258, which nothing uses.
+- Studio's log doesn't say when it stores a texture pack. It has a line only when Roblox refuses one:
+  "Rate limit exceeded for TexturePack uploads". So the logs can't tell how many there are, or whether
+  a fresh connection with Rojo makes one. The only fresh connection with the doors and the bonnet was
+  in the window that had stored their first pack, and a window takes its own pack again.
 - Behind Roblox's own `Glass` material everything see-through vanishes, as the driving test found
   out. So our `Glass` is `SmoothPlastic` with `Transparency` 0.65.
 - Roblox shows a face only from its front. A face that is wound the wrong way round is a hole. The
   painter and `check_models.py` stop at one, and the pictures show the hole too.
 - Two faces on the same plane flicker, so the checker wants 0.015 studs between them.
+
+About Rojo 7.7.1, from the code of its Studio plugin and the answers of its server:
+
+- The server sends the same parts both ways, with the meshes and the number of the texture pack. The
+  plugin can't fill in either by hand. So it builds every part without them first, then asks for whole
+  copies and swaps them in. All copies come in one request, and if that fails, the parts stay as they
+  are, without a message.
+- When the line itself is new, that request also asks for `ReplicatedStorage`. That is most likely why
+  it failed. On a fresh connection it asks only for the parts.
+- So on a fresh connection the paint is without its number only for a moment, until the swap. Whether
+  Studio stores a texture pack in that moment is what nobody has tried.
 
 About the parts:
 
