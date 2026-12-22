@@ -80,8 +80,11 @@ def engine():
 
 
 def blocks():
-    """The four wooden blocks on which the car stands in the barn, until its wheels are on."""
-    return thing("Test blocks", [box("block", (s * 1.85 - 0.5, 0, z - 0.45), (s * 1.85 + 0.5, k.SILL, z + 0.45), "x")
+    """The four wooden blocks on which the car stands in the barn, until its wheels are on.
+
+    They lie so far out that one sees them beside the sills, or the car seems to float.
+    """
+    return thing("Test blocks", [box("block", (s * 2.2 - 0.6, 0, z - 0.45), (s * 2.2 + 0.6, k.SILL, z + 0.45), "x")
                                  for s in (-1, 1) for z in (-2.35, 2.35)], "#8B6B45", 0.9)
 
 

@@ -39,8 +39,8 @@ developer first.
 - The doors and the bonnet open all the way without touching.
 - The wheels turn and move as far as the game moves them, without touching: 41 degrees for the front wheel
   on the inside of a bend and 30 for the other, 8 cm up, and down until the spring is loose.
-- The skin is closed: no open edges, no faces that look the wrong way, none that flicker. The big panels
-  have crisp edges and no dark wedges.
+- The skin is closed: no open edges, no faces that look the wrong way, none that flicker, no splinters.
+  The big panels have crisp edges and no dark wedges.
 - It looks finished from outside, from the driver's seat, from below and through the open bonnet, also
   before the parts are on it.
 - On a small phone the driving camera shows a small boxy saloon, and the edge of the boot lid as a line.

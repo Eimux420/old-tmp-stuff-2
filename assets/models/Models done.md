@@ -7,7 +7,7 @@ The finished models of Cold Start, how to use them in the game, and how to build
 | Set | Branch | Models | State |
 |---|---|---|---|
 | 1, first Kettu parts | `kettu-models-1` | wheel, battery, door (left and right), carburettor, bonnet | finished and uploaded, saved in `rbxm`. Not in the game yet |
-| 2, the bare body | `kettu-body` | the shell with its rear and side windows | the shape in grey, checked by fresh helpers. It waits for the developer's yes. No paint yet |
+| 2, the bare body | `kettu-body` | the shell with its rear and side windows | the shape in grey, checked twice by fresh helpers. It waits for the developer's yes. No paint yet |
 
 What the developer decided for set 1 is in `docs/specs/kettu-models-1.md`, and the pictures are in
 `pictures`.
@@ -171,9 +171,17 @@ these things change with it:
   own sitting pose the arms go through the doors and the legs through the floor, so the car needs a pose
   of its own. All of this counts on a head that ends 3.5 to 3.7 studs above the seat. Nobody has measured
   that yet, so try it with a real player first.
+- **Eyes in the back.** Keep them at x 1.15 or further in. From further out, the wall comes nearer than
+  0.5 studs at the edge of a wide phone screen. Some phones don't draw what is that near
+  (`Camera.NearPlaneZ`), so the player would look out through the wall.
 - **Wheels.** `WheelRig.Update` shows a wheel as high as its spring lets it go, also past the bump stop.
-  From 0.32 studs up the tyre is in the wheel arch. With `math.min(contacts[index].Compression, 0.088)`
-  there, the wheel you see stays out of it, and the car drives as before.
+  From 0.32 studs up the tyre is in the wheel arch. With `math.min(contacts[index].Compression, 0.08)`
+  there, the same 0.08 m as `BumpTravel`, the wheel you see stays out of it, and the car drives as before.
+- **Wooden blocks.** On the first day the car stands on four of them. When they lie all the way under the
+  sills, the car seems to float. From x 1.6 to 2.8, around z 2.35 and -2.35, a player sees them
+  (`blocks()` in `test_car.py`).
+- **Driving camera.** From straight behind and 8 studs up, the tail hides all four wheels. They show from
+  15 degrees to the side, or from 4 studs up.
 - **Hulls.** The body reaches from z -6.74 to 7.35 and down to y 0.62. `HullLow` reaches from z -7.05 to
   7.05 and down to y 0.80.
 - **Shadows.** `Shell`, the doors and the tyres throw the car's shadow. `Glass` and the small parts don't
@@ -192,15 +200,15 @@ one. All of it was measured with plain blocks, so try each finished part again.
 | `shocks_rear` | Up to y 1.72 | Under the floor there |
 | Engine | 0.70 is free on each side of a block that is 0.64 wide. The deep end of `oilpan` goes behind the beam, z -4.2 to -3.1 | Mounts on the rails, y 1.15, x 1.02 to 1.40, best at z -3.1 or -4.8. The third on the beam, y 0.86 |
 | `gearbox_4` | 0.64 wide and up to y 1.30, back to z -1.65. Behind that 0.4 wide and up to y 1.18 | On the engine |
-| `driveshaft` | 0.28 thick around y 1.0 | On the gearbox and the axle |
-| `radiator` | x -0.95 to 0.95, y 1.30 to 2.60, z -6.25 to -5.95 | On the ledge over the grille's window, y 2.46, z -6.42 to -6.30 |
+| `driveshaft` | 0.28 thick around y 1.0. It stands still while the axle moves, because its rear end can go up by only 0.05 | On the gearbox and the axle |
+| `radiator` | x -0.95 to 0.95, y 1.15 to 2.60, z -6.25 to -5.95. It can stand on the lower ledge, y 1.15 | On the ledge over the grille's window, y 2.46, z -6.42 to -6.30 |
 | `master_cyl` | x -1.38 to -0.95, y 2.0 to 2.45 on the wall behind the engine | On that wall |
 | `loom` | On the ledges beside the bay, y 2.46, x 1.40 to 2.24 | |
 | `heater` | x -0.60 to 0.60, y 1.65 to 2.30, z -2.0 to -1.4, over the tunnel | On the front wall |
 | `dash` | 4.6 wide, up to y 2.95 at z -2.0. With its lower edge at y 2.40 the legs have room | On the front wall |
 | `handbrake`, gear lever | On the tunnel, y 1.32, 0.88 wide | On the tunnel |
-| `seat_rear` | 3.36 wide, on the pan at y 0.95, z 2.47 to 3.45. The tunnel stands out of the pan by 0.37 between x -0.53 and 0.53, so the seat needs a hump there | On the pan |
-| `windscreen` | A hole from y 3.22 to 4.68, 4.76 wide below and 4.19 above, in a wall that is 0.13 thick | |
+| `seat_rear` | 3.36 wide, on the pan at y 0.95, z 2.47 to 3.45. The tunnel stands out of the pan by 0.37 between x -0.53 and 0.53, so the seat needs a hump there, up to y 1.36. Two players side by side are 4 studs wide, and there is room for that only up to z 2.90, so the back of the seat has to reach that far forward | On the pan |
+| `windscreen` | A hole from y 3.22 to 4.68, 4.71 wide below and 4.13 above, in a wall that is 0.13 thick | |
 | `wipers` | The strip under the windscreen, y 3.2, z -2.23 to -1.95. The open bonnet doesn't reach it | On the strip |
 | `headlights` | Holes of 0.385 around x 1.98, y 2.17, back to z -6.45 | In the corners of a square rim of at most 0.86 |
 | `rearlights` | A recess of 0.94 x 0.60 around x 1.93, y 2.25, 0.06 deep | In the recess |
@@ -409,6 +417,9 @@ About the parts:
 - Big flat panels need crisp edges. With soft edges up to 35 degrees, as the small parts have them, the
   roof and the sides of the body got dark wedges that follow single triangles. So the body names its
   round surfaces in `soft` (in `build()`), and all its other edges are crisp from 10 degrees on.
+- Two lines of the body that nearly meet leave splinters, narrow faces that look like a tear in the metal
+  from close by. The foot of the windscreen post had them beside the bare door frame. `carve.py` stops
+  now when it finds one, and says where it is.
 - The driving camera on a small phone shows a gap of 0.03 studs as a row of dots. The gap around the boot
   lid is 0.06 wide, and it shows as a line.
 - A body can look closed and still let light through beside a door, from one single side.

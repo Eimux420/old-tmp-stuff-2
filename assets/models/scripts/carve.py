@@ -18,6 +18,9 @@ from shared import Face, flat
 
 # Faces that bend less than this against each other become one.
 LEVEL = math.radians(1.2)
+# A face narrower than this, in studs, is a splinter, unless it is level with a face beside it. Two lines
+# of the body that nearly meet leave one, and from close by it looks like a tear in the metal.
+SPLINTER, BENT = 0.02, math.radians(3)
 
 
 def solid(shape):
@@ -45,6 +48,11 @@ def solid(shape):
     thing = bpy.data.objects.new("Carve", data)
     bpy.context.scene.collection.objects.link(thing)
     return thing
+
+
+def splinter(face):
+    narrow = 2 * face.calc_area() / face.calc_perimeter() < SPLINTER
+    return narrow and all(edge.calc_face_angle(math.pi) > BENT for edge in face.edges)
 
 
 class Carved:
@@ -95,6 +103,8 @@ class Carved:
                 v.co.x = 0.0
         bmesh.ops.dissolve_limit(bm, angle_limit=LEVEL, use_dissolve_boundaries=True, verts=bm.verts,
                                  edges=bm.edges, delimit={"MATERIAL"})
+        splinters = [f.calc_center_median().to_tuple(2) for f in bm.faces if splinter(f)]
+        assert not splinters, f"splinters at {splinters}: shift one of the lines that nearly meet there"
         bmesh.ops.triangulate(bm, faces=bm.faces, quad_method="BEAUTY", ngon_method="BEAUTY")
         shape = []
         for face in bm.faces:
