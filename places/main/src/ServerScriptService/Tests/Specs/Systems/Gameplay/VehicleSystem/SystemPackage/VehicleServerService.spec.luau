@@ -88,6 +88,28 @@ describe("VehicleServerService", function()
 		expect((towed.PrimaryPart :: BasePart).Anchored).toBe(true)
 	end)
 
+	it("holds a car that comes while the others are held", function()
+		addCar(1)
+		service:HoldCars()
+
+		local late = addCar(2)
+		expect((late.PrimaryPart :: BasePart).Anchored).toBe(true)
+
+		service:LetGoOfCars()
+		expect((late.PrimaryPart :: BasePart).Anchored).toBe(false)
+	end)
+
+	it("takes a car off the ropes on both of its ends", function()
+		local front, middle, last = addCar(1), addCar(2), addCar(3)
+		service:Tow(front, middle)
+		service:Tow(middle, last)
+
+		service:Untie(middle)
+
+		expect(TowRope.getPull(middle)).toBe(nil)
+		expect(TowRope.getPull(last)).toBe(nil)
+	end)
+
 	it("hands held cars back at rest, where the server put them", function()
 		local car = addCar(1)
 		local block = car.PrimaryPart :: BasePart

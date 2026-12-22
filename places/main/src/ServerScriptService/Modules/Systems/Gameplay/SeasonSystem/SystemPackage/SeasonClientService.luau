@@ -79,18 +79,28 @@ function Module:IsFading(): boolean
 	return fade ~= nil
 end
 
+local function isAllRight(answers: { [string]: boolean }): boolean
+	for _, isRight in answers do
+		if not isRight then
+			return false
+		end
+	end
+	return true
+end
+
 -- What each check says right now.
 function Module:RunChecks(): { [string]: boolean }
 	local season: Season = SeasonSharedService:GetSeason()
 	local answers: { [string]: boolean } = {
 		Ground = SeasonGround.isStyled(season),
 		Things = ArrivedThings.areThingsRight(season),
-		Trees = ArrivedThings.isFarRight(season),
 		Sky = SeasonSky.isShowing(season),
 	}
 	for name, check in checks do
 		answers[name] = check(season)
 	end
+	-- This one looks at thousands of parts, so it waits for the others.
+	answers.Trees = isAllRight(answers) and ArrivedThings.isFarRight(season)
 	return answers
 end
 
@@ -116,15 +126,6 @@ local function isInPlace(): boolean
 	local params = RaycastParams.new()
 	params.FilterDescendantsInstances = { character }
 	return workspace:Raycast(root.Position, Vector3.new(0, -GROUND_BELOW, 0), params) ~= nil
-end
-
-local function isAllRight(answers: { [string]: boolean }): boolean
-	for _, isRight in answers do
-		if not isRight then
-			return false
-		end
-	end
-	return true
 end
 
 local function onTurned()

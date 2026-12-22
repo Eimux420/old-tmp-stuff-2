@@ -41,6 +41,7 @@ local Module = setmetatable({}, VehicleSharedService)
 const cars: { Car } = {}
 -- Everybody who got out, and for how many seconds they are outside their car
 const leavers: { [SeatedBody.SeatedBody]: number } = {}
+local isHoldingCars = false
 
 local function setOwner(car: Car)
 	local owner = ServerCar.getOwner(car)
@@ -141,6 +142,15 @@ local function watchSeat(car: Car, seat: Seat)
 	end)
 end
 
+local function untie(towed: Car)
+	local towCar = towed.TowCar
+	if towCar then
+		TowRope.untie(towCar.Model, towed.Model)
+		towed.TowCar = nil
+		wake(towed)
+	end
+end
+
 local function removeCar(car: Car)
 	local index = table.find(cars, car)
 	if not index then
@@ -149,9 +159,7 @@ local function removeCar(car: Car)
 	table.remove(cars, index)
 	for _, other in cars do
 		if other.TowCar == car then
-			TowRope.untie(car.Model, other.Model)
-			other.TowCar = nil
-			wake(other)
+			untie(other)
 		end
 	end
 	car.Model:Destroy()
@@ -191,6 +199,9 @@ function Module:AddCar(model: Model)
 		end
 	end
 	setOwner(car)
+	if isHoldingCars then
+		ServerCar.hold(car)
+	end
 
 	-- A car that falls off the world loses its parts and leaves an empty model.
 	block.AncestryChanged:Connect(function()
@@ -214,12 +225,14 @@ end
 	move it, until LetGoOfCars hands them back at rest.
 ]]
 function Module:HoldCars()
+	isHoldingCars = true
 	for _, car in cars do
 		ServerCar.hold(car)
 	end
 end
 
 function Module:LetGoOfCars()
+	isHoldingCars = false
 	for _, car in cars do
 		if car.IsHeld then
 			ServerCar.letGo(car)
@@ -245,6 +258,17 @@ function Module:Tow(towCar: Model, towed: Model)
 	TowRope.tie(towCar, towed)
 	pulled.TowCar = pulling
 	wake(pulled)
+end
+
+-- Takes a car off every tow rope that it hangs on or pulls with.
+function Module:Untie(model: Model)
+	local car = getCar(model)
+	untie(car)
+	for _, other in cars do
+		if other.TowCar == car then
+			untie(other)
+		end
+	end
 end
 
 local function holdCars(dt: number)
