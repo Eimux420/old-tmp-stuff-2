@@ -107,6 +107,8 @@ The design files leave these open, or the first try felt wrong.
 | The van's keys stay on while the engine runs, and take W, A and Space away from walking | The choke still needs a hand while the engine warms up, and A or Space would throw you out of the seat. File 04, section 10.1, turns them off there |
 | Roblox's chat window closes when you sit down, and opens again when you get out | On a computer it lies over "Get out" and takes its clicks. The / key still opens it, and typing there doesn't touch the van |
 | When you get out, you have the view you walked up with: first person or from behind, and as near as it was | The bolt test locks first person on foot, and the van must not undo that |
+| While you sit in the van the seat buttons of other cars are gone, the right trigger is only the gas, and Shift is only for the choke | Those buttons did nothing. The trigger also clicked what lay under the pointer, and Shift turned on Roblox's shift lock for players who use it |
+| You get out on your own side of the van. With something in the way there you stand on the other side | The Kettu does the same, and nobody ends up inside a wall |
 | When another window comes to the front, Roblox's menu opens or a gamepad goes away, the van lets go of Start and the gas | The game can miss a key that comes up there, and the starter would turn until the battery is empty |
 | The server keeps the exact numbers in a table and puts rounded ones on the van | Fewer messages. If the `authority-test` picks Server Authority, the exact ones have to move onto the van too |
 

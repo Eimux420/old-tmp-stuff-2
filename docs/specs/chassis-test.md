@@ -36,9 +36,9 @@ fills it, and Ice terrain is bumpy (up to 0.55 studs, 15 cm). Ice here is a flat
   drive. By touch every assist starts on, with keys only the grip helper, and with a gamepad none
   (file 01, section 12.7). On a phone and in a small window the Setup button opens and closes the
   list.
-- **Two views**: from the driver's seat, and from behind the car.
-- **Riding along**: three more seats. A passenger keeps the walking camera, and sees one button at
-  the top right: "Get out", with its key.
+- **Two views**: from your seat, and from behind the car.
+- **Riding along**: three more seats. A passenger has the same two views, and sees two buttons at
+  the top right: "View" and "Get out", with their keys.
 
 | | Keys | Gamepad | Touch |
 |---|---|---|---|
@@ -46,7 +46,7 @@ fills it, and Ice terrain is bumpy (up to 0.55 studs, 15 cm). Ice here is a flat
 | Steer | A and D, or the arrows | Left stick | Two arrows under the left thumb |
 | Handbrake | Space | B | Button above the pedals |
 | Gear up and down | E and Q | RB and LB | Buttons above the arrows, when the gears are not automatic |
-| Change the view | V | Right stick press | View button |
+| Change the view, from any seat | V | Right stick press | View button |
 | Put the car on its wheels | R | D-pad down | Upright button |
 | Tyres and help | A click in the Setup list | View button, then the stick and A | Setup button |
 | Get out, from any seat | X | Y | Get out button |
@@ -122,7 +122,7 @@ of their forces. With every assist on, a stop from 50 km/h on packed snow takes 
 | The View button of a gamepad | Picks buttons on the screen, and D-pad down puts the car upright | Roblox keeps the View button for that, so the car never heard it. It also opens the Setup list to a gamepad |
 | Space and the jump button | The driving keys come before Roblox's own (priority 1000, file 04, section 10.1), and the driver can't jump | A jump would throw you out of the seat |
 | Ice | A flat part, and not terrain | Ice made of terrain is bumpy, and a lake is flat |
-| Look around | Drag with the right mouse button, or with a finger beside the buttons | The view turns back to the road by itself |
+| Look around | Drag with the right mouse button or with a finger beside the buttons, or use a gamepad's right stick | The driver's view turns back to the road by itself. A passenger's stays where they look |
 
 ## Numbers
 
@@ -282,6 +282,3 @@ test.
   snow banks.
 - Lights, horn, sounds, damage, fuel, and the parts of the real car.
 - Tilt steering. File 01 has it as a setting.
-- Looking around with the right stick of a gamepad.
-- A passenger can't switch between first and third person with V. On foot that key belongs to the
-  bolt test, which sleeps while you sit in a car. Phase 1 can give the key one owner.
