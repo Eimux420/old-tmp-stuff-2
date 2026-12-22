@@ -17,9 +17,11 @@ export type ServerCar = {
 	-- Holds the car up while no player's device moves it
 	Runner: ChassisRunner.ChassisRunner,
 	StillSeconds: number,
-	-- The player whose device moves the car now, and what watches it meanwhile
+	-- The player whose device moves the car now
 	Owner: Player?,
+	-- Watches the car while it has an owner, and for so many seconds after
 	Guard: CarGuard.CarGuard?,
+	WatchSeconds: number,
 	-- How long the server still keeps a car that it had to put back
 	HeldSeconds: number,
 }

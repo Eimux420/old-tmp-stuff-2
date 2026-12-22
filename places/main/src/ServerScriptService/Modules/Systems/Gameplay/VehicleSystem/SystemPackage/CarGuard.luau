@@ -16,8 +16,8 @@ const WILD_SPIN = 30
 const HICCUP_SECONDS = 0.5
 -- A connection that is gone for longer excuses more, up to this many seconds.
 const MOST_CUT_OFF_SECONDS = 3
--- Studs per second. A car that went faster and now stands still to the last
--- digit has lost its connection, because no brakes can do that.
+-- Studs per second. While no news comes from the device, the car keeps the
+-- speed it had, and its place doesn't change by a digit.
 const CUT_OFF_SPEED = 5
 
 --[[
@@ -36,9 +36,6 @@ export type CarGuard = typeof(setmetatable(
 		_Place: Vector3,
 		-- Studs that the car may still jump at once
 		_Reserve: number,
-		-- Studs per second, when its place last changed. The speed that the
-		-- server knows reads 0 for a moment after the connection was gone.
-		_Speed: number,
 		-- How long its connection was gone, less the time since then
 		_CutOffSeconds: number,
 		_SpinSeconds: number,
@@ -64,7 +61,6 @@ function Module.new(frame: CFrame, topSpeed: number): CarGuard
 		_Limit = limit,
 		_Place = frame.Position,
 		_Reserve = limit * HICCUP_SECONDS,
-		_Speed = 0,
 		_CutOffSeconds = 0,
 		_SpinSeconds = 0,
 	}, Module)
@@ -84,10 +80,7 @@ function Module.Check(
 	end
 	local way = place - self._Place
 	self._Place = place
-	if way ~= Vector3.zero then
-		self._Speed = way.Magnitude / dt
-	end
-	local isCutOff = way == Vector3.zero and self._Speed > CUT_OFF_SPEED
+	local isCutOff = way == Vector3.zero and velocity.Magnitude > CUT_OFF_SPEED
 	self._CutOffSeconds =
 		math.clamp(self._CutOffSeconds + (if isCutOff then dt else -dt), 0, MOST_CUT_OFF_SECONDS)
 	self._Reserve = math.min(

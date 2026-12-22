@@ -32,6 +32,9 @@ const GUARD_HZ = 10
 -- How long the server keeps a car that it had to put back, so the driver's
 -- device sees where it is now before it moves it again
 const HELD_SECONDS = 0.5
+-- News from the driver's device can still move the car after the server took it
+-- over. Without this, a cheat could move it and get out in the same moment.
+const WATCH_SECONDS = 0.5
 
 type Car = ServerCar.ServerCar
 
@@ -51,14 +54,15 @@ local function setOwner(car: Car)
 	-- Even when it is the same player: a passenger's body is part of the car
 	-- too, and brings its own owner.
 	car.Block:SetNetworkOwner(owner)
-	if owner ~= car.Owner then
-		car.Owner = owner
-		car.Guard = if owner then CarGuard.new(car.Model:GetPivot(), car.Vehicle.TopSpeed) else nil
+	car.Owner = owner
+	if owner then
+		car.Guard = car.Guard or CarGuard.new(car.Model:GetPivot(), car.Vehicle.TopSpeed)
+		car.WatchSeconds = WATCH_SECONDS
 	end
 end
 
 --[[
-	Puts a car back when its owner's device moved it in a way that no car can, dt
+	Puts a car back when a player's device moved it in a way that no car can, dt
 	seconds after the last check. The other cars on its tow rope go back too, or
 	the rope would yank them together.
 ]]
@@ -82,6 +86,7 @@ local function checkCar(car: Car, dt: number)
 		if otherGuard and ServerCar.getFront(other) == front then
 			setOwner(other)
 			Upright.set(other.Model, otherGuard.GoodFrame)
+			other.Guard = CarGuard.new(other.Model:GetPivot(), other.Vehicle.TopSpeed)
 		end
 	end
 end
@@ -102,10 +107,6 @@ end
 local function wake(car: Car)
 	if not car.Block:IsDescendantOf(workspace) then
 		return
-	end
-	-- The next owner's guard can't know where the car was before.
-	if ServerCar.getOwner(car) ~= car.Owner then
-		checkCar(car, 1 / GUARD_HZ)
 	end
 	car.StillSeconds = 0
 	car.Block.Anchored = false
@@ -198,6 +199,7 @@ function Module:AddCar(model: Model)
 		StillSeconds = 0,
 		Owner = nil,
 		Guard = nil,
+		WatchSeconds = 0,
 		HeldSeconds = 0,
 	}
 	car.Runner:Reset()
@@ -249,13 +251,17 @@ end
 
 local function guardCars(dt: number)
 	for _, car in cars do
+		checkCar(car, dt)
 		if car.HeldSeconds > 0 then
 			car.HeldSeconds -= dt
 			if car.HeldSeconds <= 0 then
 				wake(car)
 			end
-		else
-			checkCar(car, dt)
+		elseif not car.Owner then
+			car.WatchSeconds -= dt
+			if car.WatchSeconds <= 0 then
+				car.Guard = nil
+			end
 		end
 	end
 end

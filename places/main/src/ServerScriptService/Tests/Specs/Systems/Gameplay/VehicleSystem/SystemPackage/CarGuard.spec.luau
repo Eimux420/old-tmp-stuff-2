@@ -72,10 +72,10 @@ describe("CarGuard", function()
 		expect(isFine).toBe(true)
 	end)
 
+	-- When the news comes again, the car's speed reads 0 for a moment.
 	it("lets a car catch up after its connection was gone for 3 seconds", function()
-		go(TOP_STUDS * CHECK)
 		for _ = 1, 30 do
-			go(0, 0)
+			go(0, TOP_STUDS)
 		end
 
 		local answers = {}
@@ -95,18 +95,16 @@ describe("CarGuard", function()
 	end)
 
 	it("lets nobody save up more than 3 seconds by cutting the connection", function()
-		go(TOP_STUDS * CHECK)
 		for _ = 1, 100 do
-			go(0, 0)
+			go(0, TOP_STUDS)
 		end
 
 		expect(go(700, 0)).toBe(false)
 	end)
 
 	it("forgets a lost connection once the car has gone on for a while", function()
-		go(TOP_STUDS * CHECK)
 		for _ = 1, 30 do
-			go(0, 0)
+			go(0, TOP_STUDS)
 		end
 		for _ = 1, 40 do
 			go(TOP_STUDS * CHECK)
