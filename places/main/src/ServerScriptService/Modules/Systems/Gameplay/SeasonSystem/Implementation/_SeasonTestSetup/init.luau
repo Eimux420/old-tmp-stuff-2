@@ -1,5 +1,6 @@
 --!strict
 
+const HttpService = game:GetService("HttpService")
 const Players = game:GetService("Players")
 const RunService = game:GetService("RunService")
 
@@ -7,11 +8,13 @@ const NetClientService = require(
 	"@game/ServerScriptService/Modules/Systems/Core/NetSystem/SystemPackage/NetClientService"
 )
 const SeasonClientService = require("../SystemPackage/SeasonClientService")
+const SeasonReport = require("./SeasonReport")
 const SeasonSharedService = require("../SystemPackage/SeasonSharedService")
 const SeasonTest = require("./SeasonTest")
 const Vide = require("@game/ReplicatedStorage/Packages/vide")
 Vide.strict = RunService:IsStudio()
 
+const DeviceReports = require("@self/DeviceReports")
 const isIceRight = require("@self/isIceRight")
 const mountScreenAsync = require("@self/screen")
 
@@ -26,7 +29,8 @@ const GROUND_BELOW = 40
 
 --[[
 	The player's side of the season test: it shows the season while they are on
-	the season map, and the buttons that turn it.
+	the season map, the buttons that turn it, and the pass list. What the device
+	measures goes to the server (DeviceReports).
 ]]
 local Module = {}
 
@@ -35,6 +39,7 @@ local season = Vide.source("Winter" :: Season)
 local weather = Vide.source("Clear" :: Weather)
 local hour = Vide.source(SeasonTest.Day)
 local secondsLeft = Vide.source(nil :: number?)
+local results = Vide.source(nil :: SeasonTest.Results?)
 
 local function send(command: string, args: string?)
 	NetClientService:Fire("Dev", command, args)
@@ -65,8 +70,16 @@ local function onThereChanged()
 	isThere(isNowThere)
 	SeasonClientService:SetOn(isNowThere)
 	if isNowThere then
-		task.spawn(holdUntilGroundAsync)
+		task.spawn(function()
+			holdUntilGroundAsync()
+			DeviceReports.reportArrivalAsync()
+		end)
 	end
+end
+
+local function readResults()
+	local text = workspace:GetAttribute(SeasonTest.Results)
+	results(if typeof(text) == "string" then HttpService:JSONDecode(text) else nil)
 end
 
 local function readServer()
@@ -83,6 +96,11 @@ function Module:Init()
 end
 
 function Module:Start()
+	DeviceReports.start(function(report)
+		send(Commands.Report, SeasonReport.write(report))
+	end)
+	workspace:GetAttributeChangedSignal(SeasonTest.Results):Connect(readResults)
+	readResults()
 	RunService.PreRender:Connect(function()
 		if isThere() then
 			readServer()
@@ -98,6 +116,7 @@ function Module:Start()
 			return hour() == SeasonTest.Night
 		end,
 		SecondsLeft = secondsLeft,
+		Results = results,
 		OnTurn = function()
 			send(Commands.Turn)
 		end,
@@ -106,6 +125,9 @@ function Module:Start()
 		end,
 		OnWeather = function(wanted: Weather)
 			send(Commands.Weather, wanted)
+		end,
+		OnRun = function()
+			send(Commands.Run)
 		end,
 		OnLeave = function()
 			send(Commands.Leave)

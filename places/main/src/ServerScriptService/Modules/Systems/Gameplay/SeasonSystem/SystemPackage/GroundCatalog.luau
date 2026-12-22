@@ -5,7 +5,6 @@ const SeasonSharedService = require("./SeasonSharedService")
 type Season = SeasonSharedService.Season
 
 export type Look = {
-	Material: Enum.Material,
 	Colour: Color3,
 	-- What the wheels feel, by its name in GripCatalog
 	Surface: string,
@@ -15,6 +14,8 @@ export type Ground = {
 	Id: string,
 	-- The number of its terrain slot. 23 to 63 are free for our own.
 	Slot: number,
+	-- What the slot is made of, all year
+	Material: Enum.Material,
 	Winter: Look,
 	Summer: Look,
 }
@@ -22,26 +23,30 @@ export type Ground = {
 const Material = Enum.Material
 const rgb = Color3.fromRGB
 
-const FRESH_SNOW: Look =
-	{ Material = Material.Snow, Colour = rgb(238, 243, 250), Surface = "FreshSnow" }
-const PACKED_SNOW: Look =
-	{ Material = Material.Glacier, Colour = rgb(206, 218, 232), Surface = "PackedSnow" }
-const STREET: Look =
-	{ Material = Material.Asphalt, Colour = rgb(86, 88, 94), Surface = "DryAsphalt" }
-const CONCRETE: Look =
-	{ Material = Material.Concrete, Colour = rgb(140, 138, 130), Surface = "DryAsphalt" }
+const FRESH_SNOW: Look = { Colour = rgb(238, 243, 250), Surface = "FreshSnow" }
+const PACKED_SNOW: Look = { Colour = rgb(206, 218, 232), Surface = "PackedSnow" }
+const STREET: Look = { Colour = rgb(86, 88, 94), Surface = "DryAsphalt" }
+const CONCRETE: Look = { Colour = rgb(140, 138, 130), Surface = "DryAsphalt" }
 
 -- By level, from 1 (a soft top) to 3 (a mud hole)
 const MUD: { Look } = {
-	{ Material = Material.Ground, Colour = rgb(104, 80, 54), Surface = "Mud1" },
-	{ Material = Material.Mud, Colour = rgb(86, 64, 44), Surface = "Mud2" },
-	{ Material = Material.Mud, Colour = rgb(62, 46, 32), Surface = "Mud3" },
+	{ Colour = rgb(104, 80, 54), Surface = "Mud1" },
+	{ Colour = rgb(82, 60, 40), Surface = "Mud2" },
+	{ Colour = rgb(58, 42, 28), Surface = "Mud3" },
 }
 
 --[[
 	Every kind of ground, with its look in both seasons (file 06, section 12.3).
 	Each has a terrain slot of its own, also where two look the same in one
-	season: the turn changes the slots and never repaints the terrain.
+	season: the turn paints the slots and never the terrain.
+
+	A ground keeps its material all year, and only its colour turns. Roblox can
+	crash when a slot gets another material while the ground is being drawn
+	(docs/specs/season-test.md).
+
+	The material has to be one that Roblox draws smooth. Concrete, Brick and
+	WoodPlanks stand in whole blocks of 4 studs, and Rock, Slate, Basalt,
+	Cobblestone, CrackedLava and Ice are rough.
 ]]
 local Module = {}
 
@@ -49,69 +54,87 @@ Module.List = {
 	{
 		Id = "LoopRoad",
 		Slot = 23,
+		Material = Material.Asphalt,
 		Winter = PACKED_SNOW,
-		Summer = { Material = Material.Asphalt, Colour = rgb(74, 76, 82), Surface = "DryAsphalt" },
+		Summer = { Colour = rgb(74, 76, 82), Surface = "DryAsphalt" },
 	},
 	{
 		Id = "Lane",
 		Slot = 24,
+		Material = Material.Ground,
 		Winter = PACKED_SNOW,
-		Summer = { Material = Material.Ground, Colour = rgb(156, 134, 104), Surface = "Gravel" },
+		Summer = { Colour = rgb(156, 134, 104), Surface = "Gravel" },
 	},
 	{
 		Id = "DerelictLane",
 		Slot = 25,
+		Material = Material.Ground,
 		Winter = FRESH_SNOW,
-		Summer = { Material = Material.Ground, Colour = rgb(112, 102, 62), Surface = "Soil" },
+		Summer = { Colour = rgb(112, 102, 62), Surface = "Soil" },
 	},
 	{
 		Id = "BogTrack",
 		Slot = 26,
+		Material = Material.Ground,
 		Winter = PACKED_SNOW,
-		Summer = { Material = Material.Ground, Colour = rgb(84, 66, 48), Surface = "Soil" },
+		Summer = { Colour = rgb(84, 66, 48), Surface = "Soil" },
 	},
 	{
 		Id = "Bog",
 		Slot = 27,
+		Material = Material.Mud,
 		Winter = FRESH_SNOW,
-		Summer = { Material = Material.Mud, Colour = rgb(74, 70, 42), Surface = "Mud3" },
+		Summer = { Colour = rgb(74, 70, 42), Surface = "Mud3" },
 	},
 	{
 		Id = "Field",
 		Slot = 28,
+		Material = Material.Grass,
 		Winter = FRESH_SNOW,
-		Summer = { Material = Material.Grass, Colour = rgb(104, 146, 62), Surface = "Soil" },
+		Summer = { Colour = rgb(104, 146, 62), Surface = "Soil" },
 	},
 	{
 		Id = "ForestFloor",
 		Slot = 29,
+		Material = Material.LeafyGrass,
 		Winter = FRESH_SNOW,
-		Summer = { Material = Material.LeafyGrass, Colour = rgb(86, 110, 56), Surface = "Soil" },
+		Summer = { Colour = rgb(86, 110, 56), Surface = "Soil" },
 	},
 	{
 		Id = "Shore",
 		Slot = 30,
+		Material = Material.Sand,
 		Winter = FRESH_SNOW,
-		Summer = { Material = Material.Sand, Colour = rgb(204, 184, 142), Surface = "Soil" },
+		Summer = { Colour = rgb(204, 184, 142), Surface = "Soil" },
 	},
 	{
 		Id = "GravelTrack",
 		Slot = 31,
+		Material = Material.Ground,
 		Winter = FRESH_SNOW,
-		Summer = {
-			Material = Material.Ground,
-			Colour = rgb(178, 158, 124),
-			Surface = "LooseGravel",
-		},
+		Summer = { Colour = rgb(178, 158, 124), Surface = "LooseGravel" },
 	},
-	{ Id = "VillageStreet", Slot = 32, Winter = STREET, Summer = STREET },
-	{ Id = "FactoryRoad", Slot = 33, Winter = CONCRETE, Summer = CONCRETE },
+	{
+		Id = "VillageStreet",
+		Slot = 32,
+		Material = Material.Asphalt,
+		Winter = STREET,
+		Summer = STREET,
+	},
+	{
+		Id = "FactoryRoad",
+		Slot = 33,
+		Material = Material.Asphalt,
+		Winter = CONCRETE,
+		Summer = CONCRETE,
+	},
 	-- A stretch of lane that gets muddy. A slot of its own lets the mud show.
 	{
 		Id = "MuddyLane",
 		Slot = 34,
+		Material = Material.Ground,
 		Winter = PACKED_SNOW,
-		Summer = { Material = Material.Ground, Colour = rgb(156, 134, 104), Surface = "Gravel" },
+		Summer = { Colour = rgb(156, 134, 104), Surface = "Gravel" },
 	},
 } :: { Ground }
 

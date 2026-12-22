@@ -95,10 +95,6 @@ function Module:OnMidnightSet(handler: () -> ()): RBXScriptConnection
 	return workspace:GetAttributeChangedSignal(MIDNIGHT):Connect(handler)
 end
 
-function Module:OnMudChanged(groundId: string, handler: () -> ()): RBXScriptConnection
-	return workspace:GetAttributeChangedSignal(MUD .. groundId):Connect(handler)
-end
-
 function Module.other(season: Season): Season
 	return if season == "Winter" then "Summer" else "Winter"
 end

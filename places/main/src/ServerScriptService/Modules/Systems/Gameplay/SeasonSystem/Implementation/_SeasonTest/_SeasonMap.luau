@@ -89,15 +89,18 @@ function Module.buildAsync(): Numbers
 	return { Seconds = os.clock() - from, Trees = trees, Parts = countParts(map) }
 end
 
--- Parks the first cars in the farm yard.
-function Module.addCars(count: number)
+-- Parks the first cars in the farm yard and answers with them.
+function Module.addCars(count: number): { Model }
 	local yard = Places.getYard()
+	local cars: { Model } = {}
 	for index = 1, count do
 		local car = buildStandInKettu()
 		car:PivotTo(yard[index])
 		car.Parent = workspace
 		VehicleServerService:AddCar(car)
+		cars[index] = car
 	end
+	return cars
 end
 
 return Module

@@ -18,11 +18,15 @@ local function lookOf(ground: GroundCatalog.Ground, season: Season): GroundCatal
 	return GroundCatalog.getLook(ground, season, SeasonSharedService:GetMud(ground.Id))
 end
 
--- Gives every ground its look of the season.
+--[[
+	Gives every ground its look of the season. For the server only: its slots
+	travel to every device, also to those that join later, and overwrite what a
+	device has changed by itself.
+]]
 function Module.restyle(season: Season)
 	for _, ground in GroundCatalog.List do
-		local look = lookOf(ground, season)
-		workspace.Terrain:SetMaterialSlot(ground.Slot, look.Material, "", look.Colour)
+		local colour = lookOf(ground, season).Colour
+		workspace.Terrain:SetMaterialSlot(ground.Slot, ground.Material, "", colour)
 	end
 end
 
@@ -31,9 +35,9 @@ function Module.isStyled(season: Season): boolean
 	for _, ground in GroundCatalog.List do
 		local material: Enum.Material?, _, colour: Color3? =
 			workspace.Terrain:GetMaterialSlot(ground.Slot)
-		local look = lookOf(ground, season)
 		-- A slot stores its colour in whole steps of 1/255.
-		if material ~= look.Material or not colour or colour:ToHex() ~= look.Colour:ToHex() then
+		local wanted = lookOf(ground, season).Colour:ToHex()
+		if material ~= ground.Material or not colour or colour:ToHex() ~= wanted then
 			return false
 		end
 	end

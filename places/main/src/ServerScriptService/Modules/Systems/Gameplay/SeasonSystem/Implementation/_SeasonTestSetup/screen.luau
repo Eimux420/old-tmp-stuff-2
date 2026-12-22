@@ -6,10 +6,10 @@ const ScreenFacts = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/VehicleSystem/SystemPackage/ScreenFacts"
 )
 const SeasonSharedService = require("../../SystemPackage/SeasonSharedService")
-const Theme = require(
-	"@game/ServerScriptService/Modules/Systems/Gameplay/VehicleSystem/SystemPackage/DrivingScreen/Theme"
-)
+const SeasonTest = require("../SeasonTest")
+const Theme = require("./Theme")
 const Vide = require("@game/ReplicatedStorage/Packages/vide")
+const resultsPanel = require("./resultsPanel")
 
 const create = Vide.create
 const mount = Vide.mount
@@ -20,6 +20,8 @@ type Weather = SeasonSharedService.Weather
 
 const WIDTH = 270
 const BUTTON_HEIGHT = 48
+const BUTTONS = 5
+const GAP = 8
 
 export type Props = {
 	IsShown: () -> boolean,
@@ -28,9 +30,12 @@ export type Props = {
 	IsNight: () -> boolean,
 	-- Seconds until the next turn's fade starts, or nil while none is coming
 	SecondsLeft: () -> number?,
+	-- How the whole test stands, or nil before the first one
+	Results: () -> SeasonTest.Results?,
 	OnTurn: () -> (),
 	OnNight: (isNight: boolean) -> (),
 	OnWeather: (weather: Weather) -> (),
+	OnRun: () -> (),
 	OnLeave: () -> (),
 }
 
@@ -65,20 +70,20 @@ local function panel(props: Props, isOpen: () -> boolean): Frame
 	return create("Frame")({
 		Name = "Buttons",
 		LayoutOrder = 2,
-		Size = UDim2.fromOffset(WIDTH, 4 * BUTTON_HEIGHT + 3 * 8 + 16),
+		Size = UDim2.fromOffset(WIDTH, BUTTONS * BUTTON_HEIGHT + (BUTTONS + 1) * GAP),
 		BackgroundColor3 = Theme.Plate,
 		BackgroundTransparency = Theme.PlateTransparency,
 		Visible = isOpen,
 
 		create("UICorner")({ CornerRadius = Theme.Corner }),
 		create("UIPadding")({
-			PaddingTop = UDim.new(0, 8),
-			PaddingBottom = UDim.new(0, 8),
-			PaddingLeft = UDim.new(0, 8),
-			PaddingRight = UDim.new(0, 8),
+			PaddingTop = UDim.new(0, GAP),
+			PaddingBottom = UDim.new(0, GAP),
+			PaddingLeft = UDim.new(0, GAP),
+			PaddingRight = UDim.new(0, GAP),
 		}),
 		create("UIListLayout")({
-			Padding = UDim.new(0, 8),
+			Padding = UDim.new(0, GAP),
 			SortOrder = Enum.SortOrder.LayoutOrder,
 		}),
 		button({
@@ -117,8 +122,19 @@ local function panel(props: Props, isOpen: () -> boolean): Frame
 			end,
 		}),
 		button({
-			Name = "Leave",
+			Name = "Run",
 			LayoutOrder = 4,
+			Text = function()
+				local results = props.Results()
+				return if results and results.IsRunning
+					then "Stop the season test"
+					else "Start season test"
+			end,
+			Activated = props.OnRun,
+		}),
+		button({
+			Name = "Leave",
+			LayoutOrder = 5,
 			Text = "Back to the start",
 			Activated = props.OnLeave,
 		}),
@@ -126,7 +142,8 @@ local function panel(props: Props, isOpen: () -> boolean): Frame
 end
 
 --[[
-	The buttons of the season test, at the top left. On a small screen they
+	The season test's screen: its buttons at the top left, and the pass list at
+	the top right once the whole test has started. On a small screen the buttons
 	hide behind one button.
 ]]
 local function mountAsync(props: Props)
@@ -147,7 +164,7 @@ local function mountAsync(props: Props)
 				BackgroundTransparency = 1,
 
 				create("UIListLayout")({
-					Padding = UDim.new(0, 8),
+					Padding = UDim.new(0, GAP),
 					SortOrder = Enum.SortOrder.LayoutOrder,
 				}),
 				create("TextButton")({
@@ -170,6 +187,7 @@ local function mountAsync(props: Props)
 				}),
 				panel(props, isOpen),
 			}),
+			resultsPanel({ Results = props.Results, IsOpenAtFirst = ScreenFacts.isRoomy() }),
 		})
 	end, playerGui)
 end

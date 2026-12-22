@@ -12,6 +12,23 @@ const GroundCatalog = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/SeasonSystem/SystemPackage/GroundCatalog"
 )
 
+const Material = Enum.Material
+-- Measured on a Roblox server: the ones that stand as high as they are written.
+const SMOOTH = {
+	Material.Asphalt,
+	Material.Glacier,
+	Material.Grass,
+	Material.Ground,
+	Material.LeafyGrass,
+	Material.Limestone,
+	Material.Mud,
+	Material.Pavement,
+	Material.Salt,
+	Material.Sand,
+	Material.Sandstone,
+	Material.Snow,
+}
+
 local function look(id: string, season: any, mud: number): GroundCatalog.Look
 	local ground = GroundCatalog.getById(id)
 	assert(ground, `{id} is no ground`)
@@ -38,6 +55,12 @@ describe("GroundCatalog", function()
 					expect(GripCatalog.Surfaces[surface]).toBeDefined()
 				end
 			end
+		end
+	end)
+
+	it("is made of smooth materials, so the ground stands as high as the map says", function()
+		for _, ground in GroundCatalog.List do
+			expect(SMOOTH).toContain(ground.Material)
 		end
 	end)
 

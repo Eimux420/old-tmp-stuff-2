@@ -4,7 +4,6 @@ const Players = game:GetService("Players")
 const RunService = game:GetService("RunService")
 
 const ArrivedThings = require("./ArrivedThings")
-const GroundCatalog = require("./GroundCatalog")
 const SeasonFade = require("./SeasonFade")
 const SeasonGround = require("./SeasonGround")
 const SeasonSharedService = require("./SeasonSharedService")
@@ -50,9 +49,9 @@ const CARDS = {
 }
 
 --[[
-	Shows the season on this player's device: the ground, the sky and the
-	weather, and the fade that hides the turn. The picture comes back once the
-	new season is really there.
+	Shows the season on this player's device: the sky and the weather, and the
+	fade that hides the turn. The picture comes back once the new season is
+	really there.
 ]]
 local Module = setmetatable({}, SeasonSharedService)
 
@@ -95,10 +94,6 @@ function Module:RunChecks(): { [string]: boolean }
 	return answers
 end
 
-local function restyle()
-	SeasonGround.restyle(SeasonSharedService:GetSeason())
-end
-
 -- Whether this player stands where the turn has put them, with ground under
 -- them. Somebody who was in a seat can have moved themselves a moment later
 -- than the server did.
@@ -133,7 +128,6 @@ local function isAllRight(answers: { [string]: boolean }): boolean
 end
 
 local function onTurned()
-	restyle()
 	SeasonWeather.clear()
 	SeasonSky.set(
 		SeasonSharedService:GetSeason(),
@@ -218,8 +212,7 @@ local function step(dt: number)
 end
 
 --[[
-	Switches the season's sky, weather and fade on or off for this player. The
-	ground always follows the season.
+	Switches the season's sky, weather and fade on or off for this player.
 ]]
 function Module:SetOn(shouldBeOn: boolean)
 	if isOn == shouldBeOn then
@@ -246,12 +239,8 @@ end
 
 function Module:Start()
 	task.spawn(SeasonFade.mountAsync)
-	restyle()
 	Module:OnTurned(onTurned)
 	Module:OnMidnightSet(startFade)
-	for _, ground in GroundCatalog.List do
-		Module:OnMudChanged(ground.Id, restyle)
-	end
 	RunService.PreRender:Connect(step)
 end
 
