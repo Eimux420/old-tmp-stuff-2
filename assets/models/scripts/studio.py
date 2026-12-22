@@ -3,12 +3,13 @@
 python -X utf8 studio.py part <model> <model> ...         puts uploaded models together and checks them
 python -X utf8 studio.py car                              puts every part into its slot and measures it
 python -X utf8 studio.py pack <model> <model> ...         packs finished parts as text
-python -X utf8 studio.py save <file>                      writes the packed parts to ../rbxm
+python -X utf8 studio.py save <file> <model> <model> ...  writes these packed parts to ../rbxm
 
 Give what the first three print to the Studio MCP's `execute_luau`, in Edit mode, in a new empty
 Baseplate. Before "part", `insert_asset` has to put the uploaded models into Workspace.Imports, each
 under the name of its file. ../assets.json has the numbers that Roblox gave the uploads. "save" reads
 the answer of "pack", from any file that holds it: the chat's own log (.jsonl) will do.
+`check_rbxm.luau` checks the saved files.
 """
 
 import base64
@@ -137,7 +138,12 @@ end
 
 local report = {}
 for name, slot in Slots do
-	local model = workspace.Parts[slot.model]:Clone()
+	local source = workspace.Parts:FindFirstChild(slot.model)
+	if not source then
+		table.insert(report, string.format("%%s: EMPTY, because Workspace.Parts has no %%s", name, slot.model))
+		continue
+	end
+	local model = source:Clone()
 	local home = CFrame.new(slot.at[1], slot.at[2], slot.at[3]) * CFrame.Angles(0, math.rad(slot.turn), 0)
 	model.Name = name
 	local main, bolts = model.PrimaryPart, {}
@@ -151,11 +157,17 @@ for name, slot in Slots do
 		end
 	end
 	table.sort(bolts)
-	local mount = main.Mount.WorldCFrame
-	local _, angle = mount:ToObjectSpace(home):ToAxisAngle()
-	local off = (mount.Position - home.Position).Magnitude
-	local line = "%%s: Mount off by %%.4f studs and %%.2f degrees, bolts from the metal: %%s"
-	table.insert(report, string.format(line, name, off, math.deg(angle), table.concat(bolts, ", ")))
+	-- Where the corners of the file belong on the car. The Mount was just put on the slot, so its own
+	-- place would prove nothing.
+	local off = 0
+	for mesh, corners in slot.corners do
+		for _, corner in corners do
+			local place = home * Vector3.new(corner[1], corner[2], corner[3])
+			off = math.max(off, distance(model[mesh], model[mesh].CFrame:PointToObjectSpace(place)))
+		end
+	end
+	local line = "%%s: at most %%.4f studs from its place on the car, bolts from the metal: %%s"
+	table.insert(report, string.format(line, name, off, table.concat(bolts, ", ")))
 end
 table.sort(report)
 return table.concat(report, "\n")
@@ -225,8 +237,9 @@ def part(*names):
             "name": name,
             "middle": [round((a + b) / 2, 4) for a, b in zip(low, high)],
             "held": read("scripts", "wanted.json")["models"][name]["held"],
-            # The bolts sit in the rim and in the door, never in the tyre or the glass.
-            "main": next(mesh for mesh in meshes if mesh not in ("Tyre", "Glass")),
+            # The bolts sit in the rim and in the door, never in the tyre or the glass. So the first other
+            # mesh in the model's build() holds them, and only a model of bare glass has no other one.
+            "main": min(meshes, key=lambda mesh: mesh in ("Tyre", "Glass")),
             "meshes": meshes,
             "points": about["points"],
             "picture": f"rbxassetid://{numbers['pictures'][about['sheet']]}",
@@ -237,14 +250,23 @@ def part(*names):
 
 
 def car():
-    return CAR % json.dumps(read("scripts", "wanted.json")["slots"])
+    wanted, slots = read("scripts", "wanted.json"), {}
+    places = dict(wanted["slots"])
+    for name, about in wanted["models"].items():
+        # A second version of a part has no slot of its own, so it stands in the place of the first one.
+        if "try_in" in about:
+            places[name] = {**places[about["try_in"]], "model": name}
+    for name, slot in places.items():
+        meshes, shape = read("upload", "points.json")["models"][slot["model"]]["meshes"], corners(slot["model"])
+        slots[name] = {**slot, "corners": {mesh: telling(shape[mesh], box["middle"]) for mesh, box in meshes.items()}}
+    return CAR % json.dumps(slots)
 
 
 def pack(*names):
     return PACK % " ".join(names)
 
 
-def save(answers):
+def save(answers, *names):
     """A chat's log keeps every answer, so nobody has to type a file's text again. The newest one wins."""
     found = {}
     with open(answers, encoding="utf-8") as file:
@@ -253,11 +275,15 @@ def save(answers):
                 data = base64.b64decode(text)
                 assert (len(data), sum(data)) == (int(size), int(total)), f"{name} arrived broken"
                 found[name] = data
+    missing = [name for name in names if name not in found]
+    if missing or not names:
+        why = f"no whole answer of pack for {', '.join(missing)}" if names else "say which models"
+        sys.exit(f"Nothing saved: {why}")
     os.makedirs(os.path.join(MODELS, "rbxm"), exist_ok=True)
-    for name, data in found.items():
+    for name in names:
         with open(os.path.join(MODELS, "rbxm", name + ".rbxm"), "wb") as file:
-            file.write(data)
-        print(f"{name}.rbxm: {len(data) / 1024:.0f} kB")
+            file.write(found[name])
+        print(f"{name}.rbxm: {len(found[name]) / 1024:.0f} kB")
 
 
 def main():

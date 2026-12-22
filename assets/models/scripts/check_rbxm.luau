@@ -1,0 +1,177 @@
+--!strict
+
+local fs = require("@lune/fs")
+local process = require("@lune/process")
+local roblox = require("@lune/roblox")
+local serde = require("@lune/serde")
+
+-- Compares the finished parts in rbxm with the files from Blender (upload/points.json), with the
+-- numbers of the uploads (assets.json) and with the list (scripts/wanted.json). Run it from the top
+-- of the repo: lune run assets/models/scripts/check_rbxm.luau
+-- It can't read a mesh's collision shape. "studio.py part" says that one, in Studio.
+
+local MODELS = "assets/models/"
+-- Roblox rounds sizes and turns a little.
+local CLOSE = 0.0006
+
+local points = serde.decode("json", fs.readFile(MODELS .. "upload/points.json"))
+local assets = serde.decode("json", fs.readFile(MODELS .. "assets.json"))
+local wanted = serde.decode("json", fs.readFile(MODELS .. "scripts/wanted.json"))
+
+local failed, checked, furthest = 0, 0, 0
+
+local function same(what: string, found: any, expected: any)
+	checked += 1
+	if found ~= expected then
+		failed += 1
+		print(`NO  {what}: {found}, but it should be {expected}`)
+	end
+end
+
+local function near(what: string, found: any, expected: any)
+	local off = (found - expected).Magnitude
+	checked += 1
+	furthest = math.max(furthest, off)
+	-- Turned around, so that a number that isn't one counts as wrong too.
+	if not (off <= CLOSE) then
+		failed += 1
+		print(`NO  {what}: {found}, but it should be {expected}`)
+	end
+end
+
+local function vector(numbers: { number }): any
+	return roblox.Vector3.new(numbers[1], numbers[2], numbers[3])
+end
+
+local function link(number: number?): string
+	return if number then string.format("rbxassetid://%d", number) else "a number in assets.json"
+end
+
+local function checkMesh(name: string, about: any, part: any)
+	local what, mesh = `{name}, {part.Name}`, about.meshes[part.Name]
+	near(`{what}, middle`, part.CFrame.Position, vector(mesh.middle))
+	near(`{what}, size`, part.Size, vector(mesh.size))
+	-- Roblox turns a mesh half around when it comes in, and the part turns it back.
+	near(`{what}, right`, part.CFrame.RightVector, vector({ -1, 0, 0 }))
+	near(`{what}, up`, part.CFrame.UpVector, vector({ 0, 1, 0 }))
+	same(`{what}, mesh`, part.MeshContent.Uri, link((assets.meshes[name] or {})[part.Name]))
+	same(`{what}, anchored`, part.Anchored, false)
+
+	local surface = part:FindFirstChildOfClass("SurfaceAppearance")
+	local isPaint = string.sub(about.sheet or "", 1, 4) == "body"
+	local picture = link(assets.pictures[about.sheet])
+	if part.Name == "Glass" then
+		same(`{what}, has a picture`, surface ~= nil or part.TextureContent.Uri ~= nil, false)
+	elseif isPaint then
+		same(`{what}, picture under the paint`, surface and surface.ColorMapContent.Uri, picture)
+		same(`{what}, plain picture`, part.TextureContent.Uri, nil)
+	else
+		same(`{what}, picture`, part.TextureContent.Uri, picture)
+		same(`{what}, picture under paint`, surface, nil)
+	end
+end
+
+local function checkPoints(name: string, about: any, main: any)
+	local count = 0
+	for point, spot in about.points do
+		count += 1
+		local attachment = main:FindFirstChild(point)
+		same(`{name}, has {point}`, attachment ~= nil, true)
+		if attachment then
+			local place = main.CFrame * attachment.CFrame
+			near(`{name}, {point}`, place.Position, vector(spot.at))
+			if spot.out then
+				near(`{name}, {point} looks`, place.LookVector, vector(spot.out).Unit)
+			else
+				near(`{name}, {point} right`, place.RightVector, vector({ 1, 0, 0 }))
+				near(`{name}, {point} up`, place.UpVector, vector({ 0, 1, 0 }))
+			end
+		end
+	end
+	local found = 0
+	for _, thing in main.Parent:GetDescendants() do
+		if thing.ClassName == "Attachment" then
+			found += 1
+		end
+	end
+	same(`{name}, number of points`, found, count)
+end
+
+-- In the hands: where the middle of the whole part is, and where its right and up look.
+local function checkHold(name: string, about: any, model: any, main: any)
+	local low, high =
+		vector({ math.huge, math.huge, math.huge }), vector({ -math.huge, -math.huge, -math.huge })
+	for _, mesh in about.meshes do
+		low = low:Min(vector(mesh.middle) - vector(mesh.size) / 2)
+		high = high:Max(vector(mesh.middle) + vector(mesh.size) / 2)
+	end
+	local held, hold = wanted.models[name].held, model:GetAttribute("Hold")
+	same(`{name}, has a Hold`, hold ~= nil, true)
+	if hold then
+		local place = hold * main.CFrame:Inverse()
+		near(`{name}, middle in the hands`, place * ((low + high) / 2), vector(held.middle))
+		near(`{name}, right in the hands`, place.RightVector, vector(held.right))
+		near(`{name}, up in the hands`, place.UpVector, vector(held.up))
+	end
+end
+
+local known = {}
+local function remember(numbers: any)
+	for _, number in numbers do
+		if type(number) == "table" then
+			remember(number)
+		else
+			known[string.format("%d", number)] = true
+		end
+	end
+end
+remember(assets)
+
+for name, about in points.models do
+	local path = `{MODELS}rbxm/{name}.rbxm`
+	same(`{name}, has a file`, fs.isFile(path), true)
+	if not fs.isFile(path) then
+		continue
+	end
+	local file = fs.readFile(path)
+	-- Studio may add an asset of its own, such as the texture pack of a SurfaceAppearance.
+	for number in string.gmatch(file, "rbxassetid://(%d+)") do
+		same(`{name}, assets.json knows {number}`, known[number] == true, true)
+	end
+
+	local things = roblox.deserializeModel(file)
+	local model = things[1] :: any
+	same(`{name}, things in the file`, #things, 1)
+	same(`{name}, name`, model.Name, name)
+
+	local main = model.PrimaryPart
+	local meshes, welded = 0, 0
+	for _, thing in model:GetDescendants() do
+		if thing.ClassName == "MeshPart" then
+			meshes += 1
+			checkMesh(name, about, thing)
+		elseif thing.ClassName == "WeldConstraint" then
+			welded += 1
+			same(`{name}, {thing.Name} holds the main mesh`, thing.Part0, main)
+			same(`{name}, {thing.Name} holds`, `{thing.Part1.Name}Weld`, thing.Name)
+		end
+	end
+	local count = 0
+	for _ in about.meshes do
+		count += 1
+	end
+	same(`{name}, number of meshes`, meshes, count)
+	same(`{name}, number of welds`, welded, count - 1)
+	checkPoints(name, about, main)
+	checkHold(name, about, model, main)
+end
+
+for _, file in fs.readDir(MODELS .. "rbxm") do
+	same(`{file} is in points.json`, points.models[string.gsub(file, "%.rbxm$", "")] ~= nil, true)
+end
+
+if failed > 0 then
+	print(`{failed} of {checked} say no`)
+	process.exit(1)
+end
+print(`All {checked} say yes, and nothing is more than {string.format("%.4f", furthest)} studs off`)

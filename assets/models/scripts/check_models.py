@@ -46,6 +46,12 @@ BOLTS_APART = 0.10
 # A side with fewer pixels for a stud than this has no picture. Hidden sides have about 6.
 BARE = 2
 GLASS = "Glass"
+# A player who holds a part, counted from the HumanoidRootPart: how far it is above the ground, how far
+# the eyes are above it, and half the width (with both arms) and half the depth of the body.
+FEET, EYES, BODY_WIDE, BODY_DEEP = 3.0, 1.5, 1.9, 0.5
+# A part in the hands stays this far above the ground, and this many degrees around straight ahead
+# stay free, so that the player sees where to go.
+OVER_GROUND, VIEW_FREE = 0.3, 25
 
 
 # ---------- one file ----------
@@ -305,6 +311,7 @@ def check(name, wanted, folder, sheet_size, points):
     close = min(((a - b).length for i, a in enumerate(spots) for b in spots[i + 1 :]), default=BOLTS_APART)
     say("no two bolts in the same place", close >= BOLTS_APART, f"at least {close:.2f} apart" if len(spots) > 1 else "")
     say("the mount point is the zero point", points["points"]["Mount"]["at"] == [0, 0, 0])
+    lines += check_hands(wanted["held"], part)
 
     twin = wanted.get("mirror_of")
     if twin:
@@ -312,6 +319,39 @@ def check(name, wanted, folder, sheet_size, points):
         same = all(corners_of(mesh, 1) == corners_of(other.meshes[n], -1) for n, mesh in part.meshes.items())
         say(f"is {twin} in a mirror", same and part.count() == other.count())
     return lines, part
+
+
+def in_view(skin, aside):
+    """Whether a player who looks straight ahead sees something this many degrees aside of the middle."""
+    aside = math.radians(aside)
+    for k in range(36):
+        around = math.tau * k / 36
+        way = Vector((math.cos(around) * math.sin(aside), math.sin(around) * math.sin(aside), -math.cos(aside)))
+        if skin.ray_cast(Vector((0, EYES, 0)), way)[0]:
+            return True
+    return False
+
+
+def check_hands(held, part):
+    """The part the way a player carries it. `held` says where its middle is, and where its own right
+    and up look, all counted from the player's HumanoidRootPart."""
+    right, up = Vector(held["right"]), Vector(held["up"])
+    straight = max(abs(right.length - 1), abs(up.length - 1), abs(right.dot(up))) < 0.001
+    turn = Matrix((right, up, right.cross(up))).transposed().to_4x4()
+    middle = [(a + b) / 2 for a, b in zip(*part.box())]
+    place = Matrix.Translation(held["middle"]) @ turn @ Matrix.Translation(-Vector(middle))
+
+    points = [place @ p for p in part.points()]
+    low, high = ([side(p[k] for p in points) for k in range(3)] for side in (min, max))
+    in_front, beside = high[2] < -BODY_DEEP, low[0] > BODY_WIDE or high[0] < -BODY_WIDE
+    skin, ground = part.skin(place), FEET + low[1]
+    free = next((aside for aside in range(90) if in_view(skin, aside)), 90)
+    return [
+        ("in the hands: straight", straight, ""),
+        ("in the hands: in front of the player or beside them", in_front or beside, ""),
+        ("in the hands: above the ground", ground >= OVER_GROUND, f"{ground:.2f}"),
+        ("in the hands: the view ahead is free", free >= VIEW_FREE, f"{free} degrees around straight ahead"),
+    ]
 
 
 def corners_of(mesh, side):
