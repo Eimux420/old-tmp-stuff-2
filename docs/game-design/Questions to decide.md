@@ -5,7 +5,8 @@ updated: 2026-12-22
 # Questions to decide
 
 Your answers to the questions in the plan files. Every chat treats them as settled. Where an
-answer here differs from a plan file, this file wins.
+answer here differs from a plan file, this file wins. The one exception is section 17 of file 06,
+which settles the answers that clashed.
 
 ## Decided on 21 December 2026
 

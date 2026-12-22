@@ -728,15 +728,15 @@ Terrain is painted once and never repainted. Every kind of ground gets its own c
 | Village streets; factory road | Asphalt; Concrete | The same |
 
 - **Every kind of ground in this table gets its own slot from the first map on, also where two of them look the same in winter.** One slot cannot become two kinds of ground. The loop road and the lanes are the pair that is easiest to forget. A place has room for 41 slots of our own, and this table needs 11.
-- Grip comes from the road segment first (its season's surface and its level), and off the road from the slot and the season. So "Mud means slush" (file 04, section 5.8) holds in winter only. Wheel rays ignore water (`RaycastParams.IgnoreWater`), or cars would drive on the open lake.
-- Roblox's docs say slots work without Expanded Terrain. They do not say whether a client may restyle a slot by itself, or what a wheel ray reads on one. The season test answers both.
+- Grip comes from the road segment first (its season's surface and its level), and off the road from the slot and the season. The material alone is not enough, because gravel, loose gravel, earth and peat are all Ground in summer. So "Mud means slush" (file 04, section 5.8) holds in winter only. Wheel rays ignore water (`RaycastParams.IgnoreWater`), or cars would drive on the open lake.
+- Roblox's docs say slots work without Expanded Terrain. They do not say whether a client may restyle a slot by itself, or what a wheel ray reads on one. The week 1 test in file 04, section 5.8, answers the second. The season test answers the first, and reads the ray again after a slot is restyled.
 - `Terrain.Decoration` draws the grass blades. It is off on the low tier.
 
 ### 12.4 Ice, trees, snow and far houses
 
 - The LakeIce parts leave the world in summer and come back as they were in winter. The terrain water under them is always there.
 - Things that belong to one season (snowbanks, snow caps, leaves, straw bales) carry a tag for it.
-- Far models use SLIM, which bakes them in Roblox's cloud and does not allow changes while the game runs. So every building that is seen from far away is built without snow, and its snow cap is a far model of its own, or distant roofs would be bare in winter. Each forest and the far shore have a winter copy and a summer copy. At the turn the server moves the caps and copies that are not needed far outside the map with `PivotTo`, which the docs allow.
+- Far models use SLIM, which bakes them in Roblox's cloud and does not allow changes while the game runs. So every building is made without snow. Where a building is seen from far away, its snow cap is a far model of its own, or distant roofs would be bare in winter. Each forest and the far shore have a winter copy and a summer copy. At the turn the server moves the caps and copies that are not needed far outside the map with `PivotTo`, which the docs allow.
 - The jetties stand all year, so fewer things have to change.
 
 ### 12.5 What is saved
@@ -844,7 +844,7 @@ A full server with 8 real people comes later: from Phase 2 on, the Team Test at 
 | Phase | Summer work |
 |---|---|
 | 0 | The season test (section 13) |
-| 1 | Winter only. Every system asks the one season answer (12.1), every kind of ground gets its own terrain slot (12.3), and analytics record the season |
+| 1 | Winter only. Every system asks the one season answer (12.1). Every kind of ground gets its own terrain slot (12.3). Buildings are made without snow, and their snow caps are models of their own (12.4). Analytics record the season |
 | 2 | 1. The calendar, the turn and the private server record. 2. How summer looks: ground, trees, light. 3. Weather, the thunderstorm and the heatwave. 4. The body, new clothes and food. 5. The car: tyres, grip, mud, starting, engine heat and the Road Check. 6. Swimming, jetties, the rowboat and cars in the lake. 7. Grass cutting with the mowers, lake fishing, Mrs Aho's garden and the kick-sled's wheels. 8. Prices, fines, the winter list and matchmaking |
 | 3 | The gravel track and the Gravel Cup. Then dirt and washing, last |
 

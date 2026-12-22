@@ -4,7 +4,7 @@ Version 1, 20 December 2026. This is file 04 of the design plan: how to build Co
 
 "Server" means the Roblox game server. "Client" means one player's device. "Test" marks something we have not confirmed on Roblox, and every test goes on the Phase 0 checklist.
 
-File 06, section 12, says how the turn of the year is built. Two of its rules matter from the first map and the first system on: every kind of ground gets a terrain slot of its own, even where two kinds look the same in winter, and every system asks the server which season it is.
+File 06, section 12, says how the turn of the year is built. Three of its rules matter from the first map and the first system on. Every kind of ground gets a terrain slot of its own, even where two kinds look the same in winter. Buildings are made without snow, and the snow on a roof is a model of its own. Every system asks the server which season it is.
 
 ## How this plan was checked
 
@@ -315,8 +315,8 @@ The button is free, has a 60-second cooldown and works for any crew member. The 
 
 Our wheels never touch the ground physically, so Roblox's material friction does not apply to cars. Grip = surface grip x tyre factor x tyre condition x pressure factor x temperature factor. File 01 sets the numbers in its section 12.1 (see section 19, item 1).
 
-- Each wheel ray's `RaycastResult.Material` gives the surface: Asphalt is dry road, Glacier is packed snow, Snow is fresh snow, Mud is slush, and Ice is ice. Bridges and garage floors carry a `Surface` attribute. This is the winter reading; file 06, section 12.3, has summer's.
-- Custom terrain materials (`Terrain:SetMaterialSlot`) keep their base material's physics. The docs say a MaterialVariant's physical properties "aren't yet respected" on terrain slots. Test in week 1 what `RaycastResult.Material` returns on a custom slot: `ReadVoxels` reports every custom slot as Grass. If the ray does the same, the roads keep their slots, because summer needs them. The grip then comes from the road segment, and off the road from the slot's number, read with `ReadVoxelChannels` (file 06, section 12.3).
+- On a road, the road segment gives the surface in both seasons: its own ground, and its snow or mud level (file 06, section 12.3). A bridge counts as its road segment. Off the road, each wheel ray's `RaycastResult.Material` gives it: Asphalt is dry road, Glacier is packed snow, Snow is fresh snow, Mud is slush, and Ice is ice. That is the winter reading, and file 06, section 12.3, has summer's. Garage floors carry a `Surface` attribute.
+- Custom terrain materials (`Terrain:SetMaterialSlot`) keep their base material's physics. The docs say a MaterialVariant's physical properties "aren't yet respected" on terrain slots. Test in week 1 what `RaycastResult.Material` returns on a custom slot: `ReadVoxels` reports every custom slot as Grass. If the ray does the same, the roads still keep their slots, because summer needs them. Off the road the grip then comes from the slot's number, read with `ReadVoxelChannels` (file 06, section 13.6).
 - Deep snow adds drag from the road segment's snow depth (section 8.3).
 
 ### 5.9 Thin ice
@@ -753,7 +753,7 @@ Every phase ends with a pass on the low phone.
 |---|---|---|
 | Server Authority not ready for complex cars on cheap phones | We stay on option B with our own checks | Week-2 test. Shared Sim code keeps a later switch open |
 | Scriptable bindings on phones and under Server Authority | Touch driving is the core control | Week-1 test on a real phone |
-| What `RaycastResult.Material` returns on custom terrain slots | Wrong grip on custom-painted roads | Week-1 test. If they tell us nothing, the road segment and the slot's number give the grip (section 5.8) |
+| What `RaycastResult.Material` returns on custom terrain slots | Wrong grip on custom-painted roads | Week-1 test. On a road the segment gives the grip anyway. If the ray tells us nothing, the slot's number gives it off the road (section 5.8) |
 | The Character Controller Library is a beta | Not usable at launch | WalkSpeed set in one function |
 | VectorForce floating bug under Server Authority | Our chassis uses VectorForce | Test in the A copy. `ApplyImpulseAtPosition` as plan B |
 | Streaming pauses at race speed on 4G | Pauses during races | Test at 170 km/h. Larger minimum radius, stream ahead of fast cars |

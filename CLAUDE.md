@@ -30,8 +30,9 @@ touch as well as mouse and keyboard.
 - `docs/game-design/Start here.md` lists the plan files in reading order: 00 the main plan, 01 the
   car, 02 survival, 03 the world and economy, 04 the technical plan, 05 how a mechanic gets built
   (the nine steps in section 3, Phase 0 piece by piece in section 8), and 06 summer.
-- Files 00 to 05 give the winter rules. Read 06 beside them for every mechanic: it says what differs
-  in summer, and how code asks which season it is (section 12.1).
+- Files 00 to 05 give the winter rules. Read 06 beside them for every mechanic, map and building.
+  It says what differs in summer, how code asks which season it is (section 12.1), and how the first
+  map and its buildings are made so that summer fits later (sections 12.3 and 12.4).
 - `docs/game-design/Questions to decide.md` holds the developer's decisions. They are settled, and
   they win over the plan files, except on the points in file 06, section 17, where two answers
   clashed.

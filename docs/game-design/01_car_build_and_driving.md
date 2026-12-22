@@ -999,7 +999,7 @@ File 04's raycast chassis never lets the wheels touch the ground physically, so 
 
 grip = surface and tyre value × tyre condition × pressure factor × temperature factor × other factors
 
-The wheel's largest force is grip × the load on that wheel. File 04 reads the surface from the terrain under each wheel ray: Asphalt is dry asphalt, Glacier is packed snow, Snow is fresh snow, Mud is slush and Ice is ice. A road segment at snow level 1 to 3 (section 12.2) counts as fresh snow, or as slush in mild weather, whatever the terrain under it. Summer adds its own rows for gravel, grass, mud and wet asphalt (file 06, section 6.2).
+The wheel's largest force is grip × the load on that wheel. On a road, the road segment names the surface (file 04, section 5.8). Off the road, file 04 reads it from the terrain under each wheel ray: Asphalt is dry asphalt, Glacier is packed snow, Snow is fresh snow, Mud is slush and Ice is ice. A road segment at snow level 1 to 3 (section 12.2) counts as fresh snow, or as slush in mild weather, whatever the terrain under it. Summer adds its own rows for gravel, grass, mud and wet asphalt (file 06, section 6.2).
 
 | Surface | Summer tyres | Winter tyres | Studded tyres | Snow chains | Race studs (Open class) |
 |---|---|---|---|---|---|

@@ -260,8 +260,8 @@ The dirt on a car's body panel: clean, dusty or muddy.
 _Avoid_: dirt (dirty engine oil), mud level (for roads)
 
 **Studded tyre**:
-The winter tyre with metal studs, allowed on roads in winter only. Race studs are another tyre, for
-Open races.
+The tyre with metal studs, best on ice and allowed on roads in winter only. Race studs are another
+tyre, for Open races.
 _Avoid_: studs (alone, a stud is a length)
 
 **Work mode**:

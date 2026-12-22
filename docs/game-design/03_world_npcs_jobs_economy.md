@@ -833,7 +833,7 @@ Halvor's morning note mentions the best item: "Bengt has a gearbox. Looks like y
 
 ## 9. Races and the Ice Cup
 
-This section describes winter. Summer's gravel track, its rules and the Gravel Cup are in file 06, section 9. Classes, fees, prizes, race types and AI drivers are the same on both tracks.
+This section describes winter. Summer's gravel track, its rules and the Gravel Cup are in file 06, section 9. Classes, fees, prizes, race types and AI drivers are the same on both tracks. Only the AI cars' tyres change: summer tyres in summer, and race studs in Open (file 06, section 7).
 
 ### 9.1 The track, gates and race types
 

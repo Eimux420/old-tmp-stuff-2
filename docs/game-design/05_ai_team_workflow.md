@@ -97,6 +97,7 @@ The model maker works the way it did for Twig in your construction sim. Python s
 7. You look at the picture sheets and say yes. Only then do models go to Roblox.
 8. Before the first upload, switch on asset privacy (Creator Dashboard, Settings, Advanced, Asset Privacy) so other games can't use our models, as you decided for the construction sim.
 9. The Kettu's shape comes from several real 1970s cars mixed together, never from the Satsuma.
+10. Buildings are made without snow. The snow on a roof is a model of its own, so it can go away in summer (file 06, section 12.4).
 
 A Blender MCP, a plugin that lets Claude move things in an open Blender window, is optional. Scripts are better for a car with 55 parts that must fit, because they rebuild everything exactly. An MCP helps only with quick tweaks, and it needs `uv` and a Blender add-on installed first. Blender 5.2 is already on your PC.
 
@@ -112,7 +113,7 @@ A Blender MCP, a plugin that lets Claude move things in an open Blender window, 
 | 3 | `save-test` | Coder C, after the cold start | Does a farm with 55 part records save and load back exactly, with schema versions and test saves? |
 | 4, week 2 | `authority-test` | Coder A | Server Authority or driver-owned cars, with the pass table in file 04, section 4.4 |
 | 4, week 2 | Phone memory test | You, with the Main Tester | Where the cheap phone runs out of memory, so the budget can be set at 70% of that |
-| 4, week 2 | `season-test` | One coder | Can a server with 8 players turn from winter to summer and back, on the cheap phone? The pass table, the test map and the steps are in file 06, section 13 |
+| 5, week 2 | `season-test` | One coder | Can a server with 8 players turn from winter to summer and back, on the cheap phone? The pass table, the test map and the steps are in file 06, section 13 |
 
 The pieces in order 2 run at the same time. Phase 0 ends when you tag `phase-0`. Phase 1 gets the same kind of table, made from the roadmap in the main plan.
 

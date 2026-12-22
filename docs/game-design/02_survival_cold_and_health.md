@@ -402,7 +402,7 @@ Every 2 seconds the room closes part of the gap to its target:
 
 ### 7.2 Storage
 
-The fridge (12 slots) never freezes. The porch shelf (20 slots) freezes drinks and wet food in 30 s. It is free cold storage and a Nordic joke: in winter, the fridge is what stops food freezing. Kitchen shelves (20 slots) freeze only when the house falls below -5 °C. Food does not spoil at launch, because freezing already gives the fridge and porch a job.
+The fridge (12 slots) never freezes. The porch shelf (20 slots) freezes drinks and wet food in 30 s. It is free cold storage and a Nordic joke: in winter, the fridge is what stops food freezing. Kitchen shelves (20 slots) freeze only when the house falls below -5 °C. Food never spoils, in any season. In winter, freezing already gives the fridge and the porch a job.
 
 ### 7.3 The barn and the garage heater
 
