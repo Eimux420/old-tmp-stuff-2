@@ -15,7 +15,6 @@
         "OutdoorAmbient": [0.27451, 0.27451, 0.27451],
         "PrioritizeLightingQuality": false,
         "ShadowSoftness": 0.2,
-        "Technology": "Unified",
         "TimeOfDay": "06:43:00"
       }
     },
