@@ -5,6 +5,7 @@ const describe = JestGlobals.describe
 const expect = JestGlobals.expect
 const it = JestGlobals.it
 
+const Remotes = require("@game/ServerScriptService/Modules/Shared/Remotes")
 const ThingId = require("@game/ServerScriptService/Modules/Shared/ThingId")
 
 describe("ThingId.farmOfPlayer", function()
@@ -28,10 +29,18 @@ describe("ThingId.make", function()
 	end)
 
 	it("stays short enough for a message to the server", function()
-		-- Net lets 16 characters through (Shared/Remotes).
-		local farmId = ThingId.farmOfPlayer(99_999_999_999)
+		local longest = #ThingId.make(ThingId.farmOfPlayer(99_999_999_999), 1_000_000)
+		local tooShort = {}
 
-		expect(#ThingId.make(farmId, 1_000_000)).toBeLessThanOrEqual(16)
+		for _, remote in Remotes.List do
+			for _, arg in remote.Args do
+				if string.find(arg.Name, "Uid$") and (arg.MaxLength or 0) < longest then
+					table.insert(tooShort, `{remote.Name}.{arg.Name}`)
+				end
+			end
+		end
+
+		expect(tooShort).toEqual({})
 	end)
 end)
 

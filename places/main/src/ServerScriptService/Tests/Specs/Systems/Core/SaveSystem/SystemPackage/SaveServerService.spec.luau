@@ -1,0 +1,248 @@
+--!strict
+
+const JestGlobals = require("@game/ServerScriptService/Tests/Packages/JestGlobals")
+const beforeEach = JestGlobals.beforeEach
+const describe = JestGlobals.describe
+const expect = JestGlobals.expect
+const it = JestGlobals.it
+const jest = JestGlobals.jest
+
+const FakeCloud =
+	require("@game/ServerScriptService/Modules/Systems/Core/SaveSystem/SystemPackage/FakeCloud")
+const IdsDrawer =
+	require("@game/ServerScriptService/Modules/Systems/Core/SaveSystem/SystemPackage/IdsDrawer")
+const SaveTypes =
+	require("@game/ServerScriptService/Modules/Systems/Core/SaveSystem/SystemPackage/SaveTypes")
+
+type Service = typeof(require(
+	"@game/ServerScriptService/Modules/Systems/Core/SaveSystem/SystemPackage/SaveServerService"
+))
+type Stove = { logs: number }
+type Money = { cash: number }
+
+-- Two made-up systems, each with a drawer.
+const STOVE: SaveTypes.Drawer<Stove> = {
+	Record = "Farm",
+	Name = "stove",
+	Blank = function()
+		return { logs = 10 }
+	end,
+	Problem = function(stove: Stove)
+		return if stove.logs < 0 then `the stove has {stove.logs} logs` else nil
+	end,
+}
+const MONEY: SaveTypes.Drawer<Money> = {
+	Record = "Player",
+	Name = "money",
+	Blank = function()
+		return { cash = 300 }
+	end,
+	Problem = function()
+		return nil
+	end,
+}
+
+const ANNA_FARM = "a"
+const BEN_FARM = "b"
+
+local cloud: FakeCloud.FakeCloud
+local service: Service
+-- What the players read when they were sent out.
+local kicks: { string }
+
+local function newPlayer(userId: number): Player
+	return {
+		UserId = userId,
+		Name = `Player{userId}`,
+		Parent = game,
+		Kick = function(_player: any, message: string)
+			table.insert(kicks, message)
+		end,
+	} :: any
+end
+
+-- A server of its own on the same cloud.
+local function startServer(): Service
+	-- The service remembers its farms.
+	jest.resetModules()
+	local newService = require(
+		"@game/ServerScriptService/Modules/Systems/Core/SaveSystem/SystemPackage/SaveServerService"
+	)
+	newService:Use(cloud:AddServer().Store, { Current = 1, Steps = {}, Drawers = { IdsDrawer } })
+	newService:AddDrawer(STOVE)
+	newService:AddDrawer(MONEY)
+	return newService
+end
+
+describe("SaveServerService", function()
+	local anna: Player
+	local ben: Player
+
+	beforeEach(function()
+		cloud = FakeCloud.new()
+		kicks = {}
+		service = startServer()
+		anna = newPlayer(10)
+		ben = newPlayer(11)
+	end)
+
+	it("opens a record for a player and one for their farm", function()
+		service:OpenAsync(anna)
+
+		expect(service:PlayerDrawer(anna, MONEY)).toEqual({ cash = 300 })
+		expect(service:FarmDrawer(ANNA_FARM, STOVE)).toEqual({ logs = 10 })
+	end)
+
+	it("keeps the farms of two players apart", function()
+		service:OpenAsync(anna)
+		service:OpenAsync(ben)
+
+		local stove = service:FarmDrawer(ANNA_FARM, STOVE)
+		if stove then
+			stove.logs = 3
+		end
+
+		expect(service:FarmDrawer(ANNA_FARM, STOVE)).toEqual({ logs = 3 })
+		expect(service:FarmDrawer(BEN_FARM, STOVE)).toEqual({ logs = 10 })
+	end)
+
+	it("tells the other systems when a farm opens, with its drawers ready", function()
+		local heard: { any } = {}
+		service.FarmOpened:Connect(function(farmId, owner)
+			table.insert(heard, {
+				Farm = farmId,
+				Owner = owner.UserId,
+				Stove = service:FarmDrawer(farmId, STOVE),
+			})
+		end)
+
+		service:OpenAsync(anna)
+
+		expect(heard).toEqual({ { Farm = ANNA_FARM, Owner = 10, Stove = { logs = 10 } } })
+	end)
+
+	it("lets a system put its last touch to a farm that closes", function()
+		service.FarmSaving:Connect(function(farmId)
+			local stove = service:FarmDrawer(farmId, STOVE)
+			if stove then
+				stove.logs = 7
+			end
+		end)
+		service:OpenAsync(anna)
+		service:Close(anna)
+
+		local nextServer = startServer()
+		nextServer:OpenAsync(anna)
+
+		expect(nextServer:FarmDrawer(ANNA_FARM, STOVE)).toEqual({ logs = 7 })
+	end)
+
+	it("takes a farm away when its player leaves, and leaves the others", function()
+		local closed: { string } = {}
+		service.FarmClosed:Connect(function(farmId)
+			table.insert(closed, farmId)
+		end)
+		service:OpenAsync(anna)
+		service:OpenAsync(ben)
+
+		service:Close(anna)
+
+		expect(closed).toEqual({ ANNA_FARM })
+		expect(service:FarmDrawer(ANNA_FARM, STOVE)).toBeNil()
+		expect(service:PlayerDrawer(anna, MONEY)).toBeNil()
+		expect(service:FarmDrawer(BEN_FARM, STOVE)).toEqual({ logs = 10 })
+	end)
+
+	it("gives the farm back to a player who comes again", function()
+		service:OpenAsync(anna)
+		local stove = service:FarmDrawer(ANNA_FARM, STOVE)
+		if stove then
+			stove.logs = 2
+		end
+		service:Close(anna)
+
+		service:OpenAsync(newPlayer(10))
+
+		expect(service:FarmDrawer(ANNA_FARM, STOVE)).toEqual({ logs = 2 })
+	end)
+
+	it("does not close a farm for somebody who has just come back to it", function()
+		service:OpenAsync(anna)
+		service:Close(anna)
+		service:OpenAsync(newPlayer(10))
+
+		service:Close(anna)
+
+		expect(service:FarmDrawer(ANNA_FARM, STOVE)).toEqual({ logs = 10 })
+	end)
+
+	it("sends a player out whose save does not open, and opens no farm", function()
+		cloud.Failures = 1
+
+		service:OpenAsync(anna)
+
+		expect(kicks).toEqual({ "Your save could not load, please rejoin." })
+		expect(service:FarmDrawer(ANNA_FARM, STOVE)).toBeNil()
+	end)
+
+	it("sends a player out whose farm was opened on another server", function()
+		local closed: { string } = {}
+		service.FarmClosed:Connect(function(farmId)
+			table.insert(closed, farmId)
+		end)
+		service:OpenAsync(anna)
+
+		startServer():OpenAsync(newPlayer(10))
+
+		expect(#kicks).toBe(1)
+		expect(closed).toEqual({ ANNA_FARM })
+		expect(service:FarmDrawer(ANNA_FARM, STOVE)).toBeNil()
+	end)
+
+	describe("NewId", function()
+		it("gives every thing an id nobody else has", function()
+			service:OpenAsync(anna)
+			service:OpenAsync(ben)
+
+			expect(service:NewId(ANNA_FARM)).toBe("a.1")
+			expect(service:NewId(ANNA_FARM)).toBe("a.2")
+			expect(service:NewId(BEN_FARM)).toBe("b.1")
+		end)
+
+		it("counts on after the farm was closed", function()
+			service:OpenAsync(anna)
+			service:NewId(ANNA_FARM)
+			service:Close(anna)
+
+			local nextServer = startServer()
+			nextServer:OpenAsync(anna)
+
+			expect(nextServer:NewId(ANNA_FARM)).toBe("a.2")
+		end)
+
+		it("gives none for a farm that is not open", function()
+			expect(function()
+				service:NewId(ANNA_FARM)
+			end).toThrow("not open")
+		end)
+	end)
+
+	describe("AddDrawer", function()
+		it("turns down a second drawer with the same name", function()
+			expect(function()
+				service:AddDrawer(STOVE)
+			end).toThrow("stove")
+		end)
+
+		it("turns down a drawer that comes after the first farm", function()
+			service:OpenAsync(anna)
+
+			local late = table.clone(STOVE)
+			late.Name = "late"
+
+			expect(function()
+				service:AddDrawer(late)
+			end).toThrow("late")
+		end)
+	end)
+end)

@@ -1,5 +1,10 @@
 --!strict
 
+const MoneyDrawer = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/EconomySystem/Implementation/MoneyDrawer"
+)
+const SaveSchema =
+	require("@game/ServerScriptService/Modules/Systems/Core/SaveSystem/Implementation/SaveSchema")
 const SaveTypes =
 	require("@game/ServerScriptService/Modules/Systems/Core/SaveSystem/SystemPackage/SaveTypes")
 
@@ -25,7 +30,8 @@ end
 local function makeRoomForSecondFarm(save: SaveTypes.RawSave)
 	save.farms = { main = save.farm }
 	save.farm = nil
-	save.cash = save.money
+	save.farms.main.ids = { made = 3 }
+	save.player = { money = { cash = save.money } }
 	save.money = nil
 end
 
@@ -33,7 +39,7 @@ local function payBackDice(save: SaveTypes.RawSave)
 	local kept = {}
 	for _, part in save.farms.main.parts do
 		if part.t == "dice" then
-			save.cash += DICE_PRICE
+			save.player.money.cash += DICE_PRICE
 		else
 			table.insert(kept, part)
 		end
@@ -48,9 +54,7 @@ Module.Schema = {
 		makeRoomForSecondFarm,
 		payBackDice,
 	},
-	Blank = function()
-		return { schema = 4, cash = 500, farms = { main = { parts = {}, vehicles = {} } } }
-	end,
+	Drawers = { MoneyDrawer, table.unpack(SaveSchema.Drawers) },
 } :: SaveTypes.Schema
 
 -- As a store has them.
@@ -71,7 +75,8 @@ Module.Texts = {
 		],
 		"vehicles": [{ "v": "v1", "k": "kettu", "x": { "odo": 48211.5 } }]
 	} }]],
-	[[{ "schema": 3, "cash": 300, "farms": { "main": {
+	[[{ "schema": 3, "player": { "money": { "cash": 300 } }, "farms": { "main": {
+		"ids": { "made": 3 },
 		"parts": [
 			{ "u": "k2z", "t": "carb_single", "at": "car:v1:carb", "b": "8840", "c": 45.67, "q": 0 },
 			{ "u": "k30", "t": "dice", "at": "box:c4", "c": 100 },
@@ -79,7 +84,8 @@ Module.Texts = {
 		],
 		"vehicles": [{ "v": "v1", "k": "kettu", "x": { "odo": 48211.5 } }]
 	} } }]],
-	[[{ "schema": 4, "cash": 340, "farms": { "main": {
+	[[{ "schema": 4, "player": { "money": { "cash": 340 } }, "farms": { "main": {
+		"ids": { "made": 3 },
 		"parts": [
 			{ "u": "k2z", "t": "carb_single", "at": "car:v1:carb", "b": "8840", "c": 45.67, "q": 0 },
 			{ "u": "k31", "t": "oilpan", "at": "lost", "c": 90, "x": { "oil": 3.2 } }
@@ -90,9 +96,10 @@ Module.Texts = {
 
 Module.Expected = {
 	schema = 4,
-	cash = 340,
+	player = { money = { cash = 340 } },
 	farms = {
 		main = {
+			ids = { made = 3 },
 			parts = {
 				{ u = "k2z", t = "carb_single", at = "car:v1:carb", b = "8840", c = 45.67, q = 0 },
 				{ u = "k31", t = "oilpan", at = "lost", c = 90, x = { oil = 3.2 } },

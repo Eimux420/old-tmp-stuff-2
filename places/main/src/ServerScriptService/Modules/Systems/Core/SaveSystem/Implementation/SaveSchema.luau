@@ -1,8 +1,9 @@
 --!strict
 
-const Prices = require("@game/ServerScriptService/Modules/Shared/Data/Prices")
-
+const IdsDrawer = require("../SystemPackage/IdsDrawer")
+const PartsDrawer = require("./PartsDrawer")
 const SaveTypes = require("../SystemPackage/SaveTypes")
+const VehiclesDrawer = require("./VehiclesDrawer")
 
 --[[
 	The schema of the game's saves. It goes up by one with every change that
@@ -19,17 +20,16 @@ const SaveTypes = require("../SystemPackage/SaveTypes")
 	   still there, and empty.
 	3. Add a save of the new schema to Tests/Fixtures/Saves, and leave the
 	   older ones as they are.
+
+	A new system with a drawer of its own needs none of this: older saves get
+	a blank drawer, and an older server leaves one alone that it doesn't know.
 ]]
 local Module: SaveTypes.Schema = {
 	Current = 1,
 	Steps = {},
-	Blank = function()
-		return {
-			schema = 1,
-			cash = Prices.StartingCash,
-			farms = { main = { parts = {}, vehicles = {} } },
-		}
-	end,
+	-- The drawers of the save system itself. Every other system brings its own
+	-- (SaveServerService:AddDrawer).
+	Drawers = { IdsDrawer, PartsDrawer, VehiclesDrawer },
 }
 
 return Module

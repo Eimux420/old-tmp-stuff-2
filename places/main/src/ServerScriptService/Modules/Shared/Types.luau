@@ -7,10 +7,10 @@
 
 -- One real part in one farm's save.
 export type PartRecord = {
-	u: string, -- unique id on this farm, such as "k3f"
+	u: string, -- its id, from SaveServerService:NewId, such as "4ldqpds.2z"
 	t: string, -- part type id from Data/Parts, such as "carb_single"
-	-- Where it is: "car:v1:carb", "stand:s1:carb", "box:c4", "bp:12345",
-	-- "lost" or "world".
+	-- Where it is, such as "car:4ldqpds.1:carb". Shared/Places has every place
+	-- there is.
 	at: string,
 	-- Bolts, one digit each from 0 (loose) to 8 (tight), such as "8880".
 	b: string?,
@@ -19,13 +19,13 @@ export type PartRecord = {
 	q: number?,
 	-- Extra values from Data/PartValues, such as { oil = 3.2 }.
 	x: { [string]: number }?,
-	-- Position relative to its building, only when at is "world".
+	-- Where it lies, only when at is "world" or "ground" (Shared/Places).
 	p: { number }?,
 }
 
 -- One vehicle in one farm's save.
 export type VehicleRecord = {
-	v: string, -- vehicle id on this farm, such as "v1"
+	v: string, -- its id, such as "4ldqpds.1"
 	k: string, -- kind: "kettu", "van", "tuisku" or "kicksled"
 	-- The vehicle's own values from Data/PartValues, such as odo.
 	x: { [string]: number },
