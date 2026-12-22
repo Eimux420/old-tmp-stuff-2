@@ -17,6 +17,10 @@ SKY = "#C9D8E4"
 GREY = "#A7AFBC"
 VIEW = math.radians(24)
 
+# With a few Studio windows open the graphics card has no room left, and Blender stands still before
+# its first picture. DRAW_ON=cpu in front of the command draws on the processor, about 5 seconds each.
+ON_CPU = os.environ.get("DRAW_ON") == "cpu"
+
 
 def painted(sheet, pixels, paint):
     """A material with a texture sheet, coloured the way Roblox does it.
@@ -64,6 +68,23 @@ def plain(code, rough=0.8, clear=1.0):
     return made
 
 
+def one_sided():
+    """Roblox shows a face only from its front. On the processor Blender shows it from behind too."""
+    for made in bpy.data.materials:
+        if not made.use_backface_culling or not made.node_tree or made.node_tree.nodes.get("One sided"):
+            continue
+        nodes, links = made.node_tree.nodes, made.node_tree.links
+        out = next(n for n in nodes if n.type == "OUTPUT_MATERIAL")
+        front = out.inputs["Surface"].links[0].from_socket
+        blend, clear, side = (nodes.new(kind) for kind in (
+            "ShaderNodeMixShader", "ShaderNodeBsdfTransparent", "ShaderNodeNewGeometry"))
+        blend.name = "One sided"
+        links.new(side.outputs["Backfacing"], blend.inputs["Fac"])
+        links.new(front, blend.inputs[1])
+        links.new(clear.outputs["BSDF"], blend.inputs[2])
+        links.new(blend.outputs["Shader"], out.inputs["Surface"])
+
+
 def dress(thing, made):
     thing.data.materials.clear()
     thing.data.materials.append(made)
@@ -105,6 +126,12 @@ class Stage:
         scene = self.scene = bpy.context.scene
         scene.render.engine = "BLENDER_EEVEE"
         scene.eevee.taa_render_samples = 16
+        if ON_CPU:
+            scene.render.engine = "CYCLES"
+            scene.cycles.device, scene.cycles.samples, scene.cycles.use_denoising = "CPU", 32, True
+            scene.cycles.max_bounces, scene.cycles.transparent_max_bounces = 4, 16
+            # The other half of the processor stays free for the other programs.
+            scene.render.threads_mode, scene.render.threads = "FIXED", 8
         scene.view_settings.view_transform = "Standard"
         scene.view_settings.look = "None"
         scene.render.image_settings.file_format = "PNG"
@@ -158,6 +185,8 @@ class Stage:
 
     def shoot(self, name, size, eye, at, clear=False, sun=-1):
         """One picture. `eye` and `at` are places in the car's axes. `clear` leaves out the ground."""
+        if ON_CPU:
+            one_sided()
         bpy.context.view_layer.update()
         eye, at = AXES @ Vector(eye), AXES @ Vector(at)
         look = (at - eye).normalized()

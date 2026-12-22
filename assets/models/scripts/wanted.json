@@ -1,5 +1,5 @@
 {
- "car": {"triangles_at_most": 3500, "sheets": {"wheel": 256, "engine": 512, "body": 512}},
+ "car": {"triangles_at_most": 5900, "body": "kettu_shell", "sheets": {"wheel": 256, "engine": 512, "body": 512, "body_2": 1024}},
  "slots": {
   "wheel_fl": {"model": "wheel_steel", "at": [-2.357, 1.036, -4.286], "turn": 180},
   "wheel_fr": {"model": "wheel_steel", "at": [2.357, 1.036, -4.286], "turn": 0},
@@ -47,6 +47,11 @@
    "meshes": ["Bonnet"], "triangles_at_most": 200, "bolts": 4,
    "sheet": "body", "room": [0, 232, 512, 280],
    "held": {"middle": [2.40, -0.45, -0.30], "right": [0, 0, 1], "up": [1, 0, 0]}
+  },
+  "kettu_shell": {
+   "size": [5.68, 4.31, 14.08], "zero_point": "on the ground between the wheels", "above_ground": 0.62,
+   "meshes": ["Shell", "Glass"], "triangles_at_most": 2400, "bolts": 0,
+   "sheet": "body_2", "room": [0, 0, 1024, 1024], "collides": false
   }
  }
 }

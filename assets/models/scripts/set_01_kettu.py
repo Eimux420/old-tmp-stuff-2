@@ -1,6 +1,8 @@
-"""The first Kettu parts: wheel, battery, door, carburettor and bonnet.
+"""The Kettu's finished models: wheel, battery, door, carburettor, bonnet and the bare body.
 
-bash blender.sh -b --factory-startup -P set_01_kettu.py -- [another folder than ../upload]
+bash blender.sh -b --factory-startup -P set_01_kettu.py -- [another folder than ../upload] [sheets]
+
+`sheets`, like "body_2,wheel", builds only the models on these sheets again and leaves the others.
 
 Writes each model as a .glb, the texture sheets as .png, and `points.json`, which has the mount and
 bolt points. Change a number, run it again, and every part is made anew.
@@ -32,13 +34,14 @@ from textures import Texels, finish, save_png
 
 # Model: its script, its sheet, and its own room on that sheet as x, y, width and height in pixels.
 # A room never moves once its model is in Roblox. New models get the free places.
-SHEETS = {"wheel": 256, "engine": 512, "body": 512}
+SHEETS = {"wheel": 256, "engine": 512, "body": 512, "body_2": 1024}
 PARTS = {
     "wheel_steel": ("part_wheel", "wheel", (0, 0, 256, 256)),
     "battery_std": ("part_battery", "engine", (0, 0, 216, 232)),
     "carb_single": ("part_carburettor", "engine", (216, 0, 296, 312)),
     "door": ("part_door", "body", (0, 0, 512, 232)),
     "bonnet_steel": ("part_bonnet", "body", (0, 232, 512, 280)),
+    "kettu_shell": ("part_shell", "body_2", (0, 0, 1024, 1024)),
 }
 # Roblox can't mirror a mesh, so the door is made twice, once for each side.
 FILES = {"door": (("door_l", False), ("door_r", True))}
@@ -68,8 +71,9 @@ def paint(model, made):
 
 def model_meshes(made, plan, sheet):
     """The Blender meshes of a model, each named after its texture sheet."""
+    soft = made.get("soft")
     return [
-        make_mesh(name, shapes, None if name == GLASS else plan, "glass" if name == GLASS else sheet)
+        make_mesh(name, shapes, None if name == GLASS else plan, "glass" if name == GLASS else sheet, soft)
         for name, shapes in made["meshes"].items()
     ]
 
@@ -86,6 +90,22 @@ def looks_out(shapes, point):
                     best = far, face.normal()
     assert best[0] < 0.02, f"the bolt at {tuple(point)} is {best[0]:.3f} studs away from the model"
     return best[1]
+
+
+def keep_old(path, old):
+    """Puts an old .glb back if the new one differs only in the version of Blender's exporter. The models
+    in Roblox were made from the old files, so those stay as they are."""
+    def about(data):
+        length = int.from_bytes(data[12:16], "little")
+        words = json.loads(data[20 : 20 + length])
+        words["asset"].pop("generator", None)
+        return words, data[20 + length :]
+
+    with open(path, "rb") as file:
+        new = file.read()
+    if old and old != new and about(old) == about(new):
+        with open(path, "wb") as file:
+            file.write(old)
 
 
 def tidy(values):
@@ -110,9 +130,16 @@ def main():
     after = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else []
     folder = after[0] if after else os.path.join(MODELS, "upload")
     os.makedirs(folder, exist_ok=True)
-    sheets = {name: np.zeros((size, size, 3)) for name, size in SHEETS.items()}
-    models = {}
+    wanted = after[1].split(",") if len(after) > 1 else list(SHEETS)
+    sheets = {name: np.zeros((SHEETS[name], SHEETS[name], 3)) for name in wanted}
+    there, models = {}, {}
+    if len(wanted) < len(SHEETS):
+        with open(os.path.join(folder, "points.json"), encoding="utf-8") as file:
+            there = json.load(file)["models"]
     for model, (_, sheet, room) in PARTS.items():
+        if sheet not in wanted:
+            models.update({name: there[name] for name, _ in FILES.get(model, ((model, False),))})
+            continue
         made = part_of(model).build()
         plan, pixels = paint(model, made)
         if plan:
@@ -127,9 +154,15 @@ def main():
                 one = {
                     "meshes": {n: [mirrored(shape) for shape in s] for n, s in made["meshes"].items()},
                     "bolts": [(-x, y, z) for x, y, z in made["bolts"]],
+                    "soft": made.get("soft"),
                 }
             empty_scene()
-            size = save_glb(model_meshes(one, plan, sheet), os.path.join(folder, name + ".glb"))
+            path, old = os.path.join(folder, name + ".glb"), None
+            if os.path.exists(path):
+                with open(path, "rb") as file:
+                    old = file.read()
+            size = save_glb(model_meshes(one, plan, sheet), path)
+            keep_old(path, old)
             models[name] = {"sheet": sheet, **points_of(one["meshes"], one["bolts"])}
             print(f"{name}.glb: {size / 1024:.0f} kB")
     for name, pixels in sheets.items():

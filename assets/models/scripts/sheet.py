@@ -21,9 +21,10 @@ EDGE, HEAD = 14, 46
 NAMES = {
     "wheel_steel": "Wheel", "battery_std": "Battery", "carb_single": "Carburettor",
     "door_l": "Door, left and right", "bonnet_steel": "Bonnet",
+    "kettu_shell": "The bare body",
 }
 # The pictures get this name, so a new set needs a new one, or its pictures replace the old ones.
-SET = "Set 1"
+SET = "Set 2"
 
 
 def font(size, bold=True):
@@ -61,13 +62,13 @@ def on_the_car(single):
     wide, high = big[0].size
     little = (wide - EDGE) // 2, round((wide - EDGE) // 2 * small[0].height / small[0].width)
     sheet, pen = paper(2 * wide + 3 * EDGE, high + little[1] + 2 * HEAD + 3 * EDGE)
-    titles = "Bonnet and doors open. The grey car and engine are only for testing", "In the engine bay"
+    titles = "Bonnet and doors open. The grey engine, the lamps and the bumpers are only for testing", "In the engine bay"
     for k, (title, picture) in enumerate(zip(titles, big)):
         x = EDGE + k * (wide + EDGE)
         words(pen, (x + 4, EDGE + 6), title)
         sheet.paste(picture, (x, EDGE + HEAD))
     top = EDGE + HEAD + high + EDGE
-    words(pen, (EDGE + 4, top + 6), "Closed. The game can change the paint of the door and the bonnet to any colour")
+    words(pen, (EDGE + 4, top + 6), "Closed. The game can change the paint to any colour")
     for k, picture in enumerate(small):
         sheet.paste(picture.resize(little, Image.LANCZOS), (EDGE + k * (little[0] + EDGE), top + HEAD))
     return sheet
@@ -139,4 +140,5 @@ def main():
         print(path, sheet.size)
 
 
-main()
+if __name__ == "__main__":
+    main()

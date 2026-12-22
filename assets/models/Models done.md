@@ -7,6 +7,7 @@ The finished models of Cold Start, how to use them in the game, and how to build
 | Set | Branch | Models | State |
 |---|---|---|---|
 | 1, first Kettu parts | `kettu-models-1` | wheel, battery, door (left and right), carburettor, bonnet | finished and uploaded, saved in `rbxm`. Not in the game yet |
+| 2, the bare body | `kettu-body` | the shell with its rear and side windows | painted. The shape, the paint and the upload each wait for the developer's yes. Not in Roblox yet |
 
 What the developer decided for set 1 is in `docs/specs/kettu-models-1.md`, and the pictures are in
 `pictures`.
@@ -23,8 +24,9 @@ Sizes are measured in the finished files, in studs: right, up, back.
 | `door_l` | `door` | `door_l` | 1.01 x 3.69 x 4.14 | `Door`, `Glass` | 424 | 4 |
 | `door_r` | `door` | `door_r` | 1.01 x 3.69 x 4.14 | `Door`, `Glass` | 424 | 4 |
 | `bonnet_steel` | `bonnet_steel` | `bonnet` | 5.00 x 0.54 x 4.29 | `Bonnet` | 196 | 4 |
+| `kettu_shell` | none, it is the car itself | none | 5.68 x 4.31 x 14.08 | `Shell`, `Glass` | 1,762 | 0 |
 
-All parts of the set together, with four wheels and two doors, are 3,332 triangles.
+All parts of set 1 together, with four wheels and two doors, are 3,332 triangles, and 5,094 with the body.
 
 ## For the coders
 
@@ -159,18 +161,88 @@ How the parts work:
   **Permissions**, and add the numbers under `meshes`, `pictures` and `texture_packs` in
   `assets.json`. Press **Add**, then **Save Changes**. The game keeps this permission for good.
 
+### When the body comes
+
+The body will take the place of the block car in `buildStandInKettu.luau`. It is a little different, so
+these things change with it:
+
+- **Place.** `Mount` of `kettu_shell` is the car's zero point: on the ground, in the middle between the four
+  wheels. All slots in `points.json` count from there.
+- **Collisions.** `Shell` and `Glass` have `CanCollide` and `CanQuery` off, because the rough shape that Roblox
+  makes of the body is one solid block without a cabin. The car keeps simple blocks of its own for that. The
+  model has no `Hold`, because nobody carries it.
+- **Paint.** `Shell` gets its colour from its `Color`, like the doors and the bonnet.
+- **Seats.** Leave the block car's numbers behind. Its seats end at y 1.35, and the roof is at y 4.80
+  inside, so heads would go through it. A seat may end at y 1.10 at the most. A front seat has room from
+  x 0.60 to 2.15, so make it 1.5 wide around x 1.38. The rear places are at x 1.0 and z 2.4. In Roblox's
+  own sitting pose the arms go through the doors and the legs through the floor, so the car needs a pose
+  of its own. All of this counts on a head that ends 3.5 to 3.7 studs above the seat. Nobody has measured
+  that yet, so try it with a real player first.
+- **Eyes in the back.** Keep them at x 1.15 or further in. From further out, the wall comes nearer than
+  0.5 studs at the edge of a wide phone screen. Some phones don't draw what is that near
+  (`Camera.NearPlaneZ`), so the player would look out through the wall.
+- **Wheels.** `WheelRig.Update` shows a wheel as high as its spring lets it go, also past the bump stop.
+  From 0.32 studs up the tyre is in the wheel arch. With `math.min(contacts[index].Compression, 0.08)`
+  there, the same 0.08 m as `BumpTravel`, the wheel you see stays out of it, and the car drives as before.
+- **Wooden blocks.** On the first day the car stands on four of them. When they lie all the way under the
+  sills, the car seems to float. From x 1.6 to 2.8, around z 2.35 and -2.35, a player sees them
+  (`blocks()` in `test_car.py`).
+- **Driving camera.** From straight behind and 8 studs up, the tail hides all four wheels. They show from
+  15 degrees to the side, or from 4 studs up.
+- **Hulls.** The body reaches from z -6.74 to 7.35 and down to y 0.62. `HullLow` reaches from z -7.05 to
+  7.05 and down to y 0.80.
+- **Shadows.** `Shell`, the doors and the tyres throw the car's shadow. `Glass` and the small parts don't
+  (`docs/specs/light-settings.md`).
+
+## Places on the body
+
+Where the parts that still come go on it, in studs from the car's zero point. Of a pair it is the right
+one. All of it was measured with plain blocks, so try each finished part again.
+
+| Part | Its room | Its bolts |
+|---|---|---|
+| `corner_front` | The spring under the tower can be 0.40 thick, around x 1.68, between the arch and the wheel at full lock | On the tower, x 1.86, y 2.62, 0.30 around its middle. The two lower ones on the frame rail at y 0.8 |
+| `rack` | x -1.0 to 1.0, y 0.65 to 0.90, z -4.22 to -4.02, behind the beam. Its rods go through the rails, so it needs a rubber boot on each side to hide that | On the beam |
+| `axle_rear` | A tube 0.4 thick goes through the slots in the wheel arches and has room for its way up and down. Its middle can be 0.45 around when it stands still, and 0.38 when it moves with the wheels. The springs go at x 1.5, z 3.6 to 6.2 | At both ends of the springs |
+| `shocks_rear` | Up to y 1.72 | Under the floor there |
+| Engine | 0.70 is free on each side of a block that is 0.64 wide. The deep end of `oilpan` goes behind the beam, z -4.2 to -3.1 | Mounts on the rails, y 1.15, x 1.02 to 1.40, best at z -3.1 or -4.8. The third on the beam, y 0.86 |
+| `gearbox_4` | 0.64 wide and up to y 1.30, back to z -1.65. Behind that 0.4 wide and up to y 1.18 | On the engine |
+| `driveshaft` | 0.28 thick around y 1.0. It stands still while the axle moves, because its rear end can go up by only 0.05 | On the gearbox and the axle |
+| `radiator` | x -0.95 to 0.95, y 1.15 to 2.60, z -6.25 to -5.95. It can stand on the lower ledge, y 1.15 | On the ledge over the grille's window, y 2.46, z -6.42 to -6.30 |
+| `master_cyl` | x -1.38 to -0.95, y 2.0 to 2.45 on the wall behind the engine | On that wall |
+| `loom` | On the ledges beside the bay, y 2.46, x 1.40 to 2.24 | |
+| `heater` | x -0.60 to 0.60, y 1.65 to 2.30, z -2.0 to -1.4, over the tunnel | On the front wall |
+| `dash` | 4.6 wide, up to y 2.95 at z -2.0. With its lower edge at y 2.40 the legs have room | On the front wall |
+| `handbrake`, gear lever | On the tunnel, y 1.32, 0.88 wide | On the tunnel |
+| `seat_rear` | 3.36 wide, on the pan at y 0.95, z 2.47 to 3.45. The tunnel stands out of the pan by 0.37 between x -0.53 and 0.53, so the seat needs a hump there, up to y 1.36. Two players side by side are 4 studs wide, and there is room for that only up to z 2.90, so the back of the seat has to reach that far forward | On the pan |
+| `windscreen` | A hole from y 3.22 to 4.68, 4.71 wide below and 4.13 above, in a wall that is 0.13 thick | |
+| `wipers` | The strip under the windscreen, y 3.2, z -2.23 to -1.95. The open bonnet doesn't reach it | On the strip |
+| `headlights` | Holes of 0.385 around x 1.98, y 2.17, back to z -6.45 | In the corners of a square rim of at most 0.86 |
+| `rearlights` | A recess of 0.94 x 0.60 around x 1.93, y 2.25, 0.06 deep | In the recess |
+| `bumper_front` with the grille | y 1.02 to 1.36, at most 0.20 out from z -6.74. The grille goes into the recess, y 1.74 to 2.60 | On the flat front |
+| `bumper_rear` | y 1.02 to 1.36, at most 0.18 out from z 7.35 | On the flat back |
+| `tank_40` | x -0.92 to 1.68, y 0.74 to 1.16, z 5.20 to 6.95 | Under the floor of the boot |
+| `exhaust_stock` | The silencer beside the tank, x -1.60 to -1.10. The pipe under the floor, 0.17 thick, which leaves 0.44 to the ground | Under the floor |
+| `rollcage` | The hoop at z 2.0, its feet at x 2.0 on the floor, up to y 4.7. The rear feet on the wheel arches, y 2.48 | On the floor and the arches |
+| `lightbar` | The roof over the windscreen, 3.4 wide, z -0.6 to -0.2 | On the roof |
+| `skidplate`, `arb_front` | Under the rails, y 0.62. The plate from z -5.4 to -2.7, the bar at z -5.3 | On the rails |
+
+No part of the catalog has the pedals, the front indicators or the number plates. The body has flat room
+for all of them, so somebody has to decide which part brings them.
+
 ## The texture sheets
 
 Models share sheets, so that a phone loads few pictures. Each model has its own room on its sheet,
 and the free places are for later models. The next body panels need a sheet of their own. List it in
 `SHEETS` in `set_01_kettu.py` and in `sheets` in `wanted.json`. Its name has to start with `body`,
-like `body_2`, or the checker says no.
+like `body_3`, or the checker says no.
 
 | Sheet | Size | Rooms (x, y, width, height in pixels) |
 |---|---|---|
 | `wheel.png` | 256 x 256 | `wheel_steel` all of it |
 | `engine.png` | 512 x 512 | `battery_std` 0, 0, 216, 232. `carb_single` 216, 0, 296, 312 |
 | `body.png` | 512 x 512, see-through | `door_l` and `door_r` 0, 0, 512, 232. `bonnet_steel` 0, 232, 512, 280. It is full |
+| `body_2.png` | 1024 x 1024, see-through | `kettu_shell` all of it |
 
 A room can't move any more once its model is in Roblox, or the uploaded model shows the wrong
 picture. A new model on an old sheet needs a new upload of the sheet, and that gets a new number. The
@@ -203,9 +275,22 @@ python sheet.py <that folder>
 python rude_check.py <that folder> <another empty folder>
 ```
 
-The first line builds every file in `upload` in about 15 seconds. The second measures them against
-`wanted.json`, which is typed in from the list the developer checked, fits them onto a grey test
-Kettu, and looks how a player holds them. The others make the pictures.
+The first line builds every file in `upload` in about a minute. With `-- ../upload body_2` behind it, it builds
+only the models on that sheet. A file that differs only in the version of Blender's exporter stays as it is,
+because the models in Roblox were made from it. The second measures them against
+`wanted.json`, which is typed in from the list the developer checked, fits them onto the Kettu's body,
+turns and lifts the wheels as far as the game does, and looks how a player holds them. The others make
+the pictures.
+
+With a few Studio windows open the graphics card has no room left, and Blender stands still before its
+first picture. Put `DRAW_ON=cpu` in front of the command then, and it draws on the processor.
+
+These two lines show the body with set 1 on it. Without `painted` it is grey, straight from its script:
+
+```
+bash blender.sh -b --factory-startup -P look_shell.py -- <empty folder> painted
+python sheet_shell.py <that folder> painted
+```
 
 To make a new part:
 
@@ -226,10 +311,11 @@ To make a new part:
      z is behind them. The checker wants the part straight, in front of the player or beside them, at
      most 2.5 studs away, above the ground, and out of the view ahead.
    - Raise `triangles_at_most` under `car` by the limit of the new part. It is the limit for all parts
-     together, and set 1 takes 3,332 of its 3,500. The whole Kettu may have about 12,000 (file 04,
+     together, and set 1 and the body take 5,094 of its 5,900. The whole Kettu may have about 12,000 (file 04,
      section 13.1).
-4. Make room for it on the grey test car in `test_car.py`: a hole or a holder where it goes, and take
-   away the grey thing that stands there now, such as the bumpers.
+4. The grey test car in `test_car.py` is the real body from `part_shell.py`, with simple blocks for the
+   parts that have no model yet, such as the engine and the bumpers. Take away the block that stands
+   where the new part goes. The place for the part itself has to be in the body.
 5. Say in `VIEWS` in `pictures_01_kettu.py` from which three sides its pictures are taken. Give it a
    place in `ROW` there and a name in `NAMES` in `sheet.py`. For a new set, change `SET` in `sheet.py`
    too, or its pictures take the place of the old ones.
@@ -331,6 +417,11 @@ About the parts:
   lighter line in the texture meets the light.
 - A bolt that no player can reach is useless, so the checker looks at each one from 144 sides. The
   carburettor's bolts had to move outwards for it.
+- Both halves of the body share their pixels. So a part that is only on one side, like the petrol cap, must not
+  throw its painted shadow on the body, and spots near the middle of the roof make a butterfly. Scratches in
+  the middle of the boot lid made a smiling face, so near the middle the photo's marks fade out.
+- The front of the nose's inner wall looks to the back like the tail does, and both lay on the same pixels.
+  It cut the boot's lock in half. So `carve.py` gives the front and the back of the car their own.
 - Text needs about 100 pixels for a stud before it can be read. On the bonnet, with 60, the badge
   gets a bigger scale (`sizes` in `build()`).
 - The grain of a photo has to be weak on cast metal. At full strength the manifold looked like
@@ -338,10 +429,24 @@ About the parts:
 - The rude check found two things that nobody had meant: a bolt that stood upright on a short wedge,
   and round chips in the paint that looked like bullet holes. Flat bolt heads and flakes without an
   even shape are fine.
+- Big flat panels need crisp edges. With soft edges up to 35 degrees, as the small parts have them, the
+  roof and the sides of the body got dark wedges that follow single triangles. So the body names its
+  round surfaces in `soft` (in `build()`), and all its other edges are crisp from 10 degrees on.
+- Two lines of the body that nearly meet leave splinters, narrow faces that look like a tear in the metal
+  from close by. The foot of the windscreen post had them beside the bare door frame. `carve.py` stops
+  now when it finds one, and says where it is.
+- The driving camera on a small phone shows a gap of 0.03 studs as a row of dots. The gap around the boot
+  lid is 0.06 wide, and it shows as a line.
+- A body can look closed and still let light through beside a door, from one single side.
+  `check_models.py` measures how deep each gap goes in and says no from 0.7 on.
 
 About Blender:
 
 - Cutting a hole goes wrong when two faces lie exactly on each other. Let the cutter stick out.
+- The solver `EXACT` for cutting shapes lost the whole body at the rear wheel arch, without a message.
+  `MANIFOLD` did all of it. `carve.py` looks after every cut whether the skin is still closed.
+- Split a side into triangles before a cut only when its corners don't lie on one plane. The diagonals
+  of flat sides left a face that was there twice.
 - Blender's Python doesn't know Git Bash paths such as `/c/Users`. Give it `C:/Users`.
 - Blender writes into a file that all its faces have two sides, unless the material hides their backs
   (`use_backface_culling`). The scripts do that.

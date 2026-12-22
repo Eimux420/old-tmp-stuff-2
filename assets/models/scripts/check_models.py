@@ -37,6 +37,14 @@ APART = 0.015
 # The gap between a door or the bonnet and the body around it, and how far its edge may stick out or
 # lie too deep. A few corners may be wider.
 GAP, LEVEL = (0.015, 0.075), 0.06
+# What lies this much deeper than the panel is the bottom of the gap, and no longer the body beside it.
+# Behind a gap the body comes again at this depth at the latest, or light shines through.
+BOTTOM, DEEPEST = 0.10, 0.70
+# How the game moves the wheels (Chassis.luau and VehicleCatalog.luau): at full lock the front wheel on
+# the inside of the bend turns further than the outer one, in degrees. From rest a wheel goes up by 8 cm
+# and hangs down until its spring carries nothing, in front further than at the back.
+INNER, OUTER = 40.9, 30.4
+BUMP, HANG_FRONT, HANG_REAR = 0.286, 0.453, 0.347
 # How far a part may be from the car. The test car has no hubs, so its wheels are 0.26 studs away.
 IN_THE_AIR = 0.3
 # A player sees a bolt if at least this part of all views from above and from the side is free.
@@ -220,6 +228,20 @@ def flicker(one, two):
     return spots
 
 
+def between_wheels(part, wanted, slots):
+    """How far the body's zero point is from the ground in the middle between the wheels. Each wheel arch has
+    to go as far to the front of its wheel's slot as to the back, on both sides and up to the same height."""
+    low, high = part.box()
+    skin, ups, off = part.skin(), [], [abs(low[1] - wanted["above_ground"]), abs(low[0] + high[0]) / 2]
+    for name, slot in slots.items():
+        if name.startswith("wheel_"):
+            middle = Vector(slot["at"]) + Vector((math.copysign(0.2, slot["at"][0]), 0, 0))
+            up, front, back = (skin.ray_cast(middle, Vector(way))[3] or 99 for way in ((0, 1, 0), (0, 0, -1), (0, 0, 1)))
+            off.append(abs(front - back) / 2)
+            ups.append(up)
+    return max(*off, max(ups) - min(ups))
+
+
 def zero_point(kind, low, high, corners):
     """How far the zero point is off, as said in the list."""
     middle = [abs(low[k] + high[k]) / 2 for k in range(3)]
@@ -236,7 +258,7 @@ def zero_point(kind, low, high, corners):
     }[kind]
 
 
-def check(name, wanted, folder, sheet_size, points):
+def check(name, wanted, folder, sheet_size, points, slots):
     path = os.path.join(folder, name + ".glb")
     lines = []
 
@@ -266,7 +288,10 @@ def check(name, wanted, folder, sheet_size, points):
     size = [high[k] - low[k] for k in range(3)]
     fits = all(abs(size[k] - wanted["size"][k]) <= wanted["size"][k] * SIZE_OFF + SIZE_OFF_STUDS for k in range(3))
     say("size like in the list", fits, " x ".join(f"{v:.2f}" for v in size))
-    off = zero_point(wanted["zero_point"], low, high, part.points())
+    if "above_ground" in wanted:
+        off = between_wheels(part, wanted, slots)
+    else:
+        off = zero_point(wanted["zero_point"], low, high, part.points())
     say(f"zero point: {wanted['zero_point']}", off <= SAME_PLACE, f"{off:.3f} off")
     if "above_at_most" in wanted:
         say("fits under the bonnet", high[1] <= wanted["above_at_most"], f"{high[1]:.2f} above its zero point")
@@ -313,7 +338,9 @@ def check(name, wanted, folder, sheet_size, points):
     close = min(((a - b).length for i, a in enumerate(spots) for b in spots[i + 1 :]), default=BOLTS_APART)
     say("no two bolts in the same place", close >= BOLTS_APART, f"at least {close:.2f} apart" if len(spots) > 1 else "")
     say("the mount point is the zero point", points["points"]["Mount"]["at"] == [0, 0, 0])
-    lines += check_hands(wanted["held"], part)
+    # Nobody carries the body.
+    if "held" in wanted:
+        lines += check_hands(wanted["held"], part)
 
     twin = wanted.get("mirror_of")
     if twin:
@@ -396,7 +423,8 @@ def seams(skin, body, look, low, high):
     """The seam around a closed door or bonnet, seen from outside along `look`.
 
     Rays walk over the part's edges on many lines. Each place where they go from the body to the
-    part gives how wide the gap is and how far the part sticks out (or lies too deep, below zero).
+    part gives how wide the gap is, how far the part sticks out (or lies too deep, below zero) and how
+    deep the gap goes in.
     """
     lines, step, widest = 24, 0.005, 160
     found = []
@@ -413,10 +441,12 @@ def seams(skin, body, look, low, high):
             for i, (is_part, deep) in enumerate(row):
                 for j in range(i + 1, min(i + widest, len(row))):
                     next_part, next_deep = row[j]
-                    if next_deep > deep + 0.2:
+                    if next_deep > deep + BOTTOM:
                         continue
-                    if next_part != is_part and next_deep > deep - 0.2:
-                        found.append(((j - i - 1) * step, deep - next_deep if next_part else next_deep - deep))
+                    if next_part != is_part and next_deep > deep - BOTTOM:
+                        inside = max((d for _, d in row[i + 1 : j]), default=deep)
+                        found.append(((j - i - 1) * step, deep - next_deep if next_part else next_deep - deep,
+                                      inside - deep))
                     break
     return found
 
@@ -445,21 +475,21 @@ def grey_kettu():
         corners = [back @ thing.matrix_world @ v.co for v in shape.vertices]
         faces = [tuple(t.vertices) for t in shape.loop_triangles]
         car[thing.name] = BVHTree.FromPolygons(corners, faces)
-        if thing.name in ("Test body", "Test cabin", "Test strips"):
+        if thing.name == test_car.BODY:
             outside_faces += [tuple(len(outside) + i for i in face) for face in faces]
             outside += corners
     return car, BVHTree.FromPolygons(outside, outside_faces)
 
 
-def check_fit(slots, most, parts, points, car, body):
+def check_fit(slots, most, parts, points, car, body, shell):
     """All parts in their slots, on the grey test Kettu."""
     lines = []
 
     def say(question, good, seen=""):
         lines.append((question, bool(good), str(seen)))
 
-    total = sum(parts[s["model"]].count() for s in slots.values())
-    say("triangles of all parts on the car", total <= most, f"{total} of {most}")
+    total = shell.count() + sum(parts[s["model"]].count() for s in slots.values())
+    say("triangles of the body and all parts on it", total <= most, f"{total} of {most}")
     closed = {n: parts[s["model"]].skin(fitted(s)) for n, s in slots.items()}
     hits = [f"{n} in {c}" for n, one in closed.items() for c, two in car.items() if one.overlap(two)]
     say("no part sticks in the car", not hits, hits or "")
@@ -470,6 +500,19 @@ def check_fit(slots, most, parts, points, car, body):
            for n, s in slots.items()}
     loose = [n for n, gap in far.items() if gap > IN_THE_AIR]
     say("no part hangs in the air", not loose, loose or f"{max(far.values()):.3f}")
+
+    hits = []
+    for name, slot in slots.items():
+        if not name.startswith("wheel_"):
+            continue
+        (x, y, z), front = slot["at"], name.startswith("wheel_f")
+        # A turn to the right counts below zero, and the right wheel is on the inside then.
+        ways = [math.copysign(1, x) * turn for turn in (-INNER, -INNER / 2, 0, OUTER / 2, OUTER)] if front else [0]
+        for steer in ways:
+            for up in (-(HANG_FRONT if front else HANG_REAR), 0, BUMP):
+                skin = parts[slot["model"]].skin(fitted({"at": (x, y + up, z), "turn": slot["turn"] + steer}))
+                hits += [f"{name} in {c}, {steer} degrees, {up} up" for c, two in car.items() if skin.overlap(two)]
+    say("the wheels steer and move up and down without touching", not hits, hits[:4] or "")
 
     for name, slot in slots.items():
         if "opens" not in slot:
@@ -485,13 +528,15 @@ def check_fit(slots, most, parts, points, car, body):
         low, high = (matrix @ Vector(corner) for corner in parts[slot["model"]].box())
         look = Vector((0, -1, 0)) if slot["opens"]["around"][0] else Vector((-math.copysign(1, slot["at"][0]), 0, 0))
         edge = seams(closed[name], body, look, low, high)
-        wide, out = sorted(w for w, _ in edge), sorted(o for _, o in edge)
+        wide, out, inside = (sorted(one) for one in zip(*edge)) if edge else ([], [], [])
         few = len(edge) // 20
         say(f"an even gap around {name}",
             len(edge) == 96 and GAP[0] <= wide[few] and wide[-1 - few] <= GAP[1],
             f"{wide[few]:.3f} to {wide[-1 - few]:.3f}, at {len(edge)} places" if edge else "no edge found")
         say(f"{name} is level with the body", edge and -LEVEL <= out[0] and out[-1] <= LEVEL,
             f"{out[0]:.3f} to {out[-1]:.3f}" if edge else "no edge found")
+        say(f"no light through the gap around {name}", edge and inside[-1] <= DEEPEST,
+            f"{inside[-1]:.3f} deep at most" if edge else "no edge found")
 
     open_parts = {n: parts[s["model"]].skin(fitted(s, 1.0)) for n, s in slots.items()}
     things = [*car.values(), *open_parts.values()]
@@ -522,7 +567,7 @@ def check_list(wanted, points, folder):
     say("points.json has the slots of the list", not wrong and len(points["slots"]) == len(slots), wrong or "")
     # A worn or a better version of a part shares a slot. Its line in the list says which: "try_in".
     placed = {s["model"] for s in slots.values()} | {n for n, one in models.items() if "try_in" in one}
-    homeless = sorted(set(models) - placed)
+    homeless = sorted(set(models) - placed - {wanted["car"]["body"]})
     say("every model has a slot", not homeless, homeless or "")
 
     pictures, taken = {}, {}
@@ -562,9 +607,10 @@ def check_all(folder):
     models, slots, car = wanted["models"], wanted["slots"], wanted["car"]
     answers, parts = [("The list and the texture sheets", check_list(wanted, points, folder))], {}
     for name, one in models.items():
-        lines, parts[name] = check(name, one, folder, car["sheets"].get(one.get("sheet")), points["models"][name])
+        lines, parts[name] = check(name, one, folder, car["sheets"].get(one.get("sheet")),
+                                   points["models"][name], slots)
         answers.append((name, lines))
-    kettu = grey_kettu()
+    kettu = *grey_kettu(), parts[car["body"]]
     title, most = "All parts on the grey test Kettu", car["triangles_at_most"]
     answers.append((title, check_fit(slots, most, parts, points, *kettu)))
     for name, one in models.items():

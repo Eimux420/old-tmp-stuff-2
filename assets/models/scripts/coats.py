@@ -64,10 +64,11 @@ def oily(some, base, seed):
     return coat.shade(0.4 + 0.6 * some.light)
 
 
-def car_paint(some, seed=1, rust=1.0, wide=4.2):
+def car_paint(some, seed=1, rust=1.0, wide=4.2, deep=0.8):
     """The body colour, worn. See-through, so that the part's own colour in Roblox shows.
 
     Only what the years added is painted: faded places, stains, thin scratches, chips and rust.
+    `deep` is how strong the marks of the photo can get, for each pixel or for all.
     """
     source = photo["paint"]
     marks = some.photo(source, wide, (seed * 0.37, seed * 0.59))
@@ -77,9 +78,9 @@ def car_paint(some, seed=1, rust=1.0, wide=4.2):
     # Sun and frost fade what looks up. The photo gives stains and scratches.
     faded = smooth(0.25, 0.8, clouds(some.place, 1.3, seed)) * (0.06 + 0.10 * (some.normal[:, 1] > 0.6))
     coat.add(rgb("#F4E8DA"), faded)
-    coat.add(rgb("#1A1410"), 0.95 * np.clip(1 - light, 0, 0.8))
-    coat.add(rgb("#FBF3E8"), 0.75 * np.clip(light - 1, 0, 0.8))
-    coat.add(np.clip(marks * 1.15, 0, 1), rust * smooth(0.005, 0.09, marks[:, 0] - marks[:, 1]))
+    coat.add(rgb("#1A1410"), 0.95 * np.clip(1 - light, 0, deep))
+    coat.add(rgb("#FBF3E8"), 0.75 * np.clip(light - 1, 0, deep))
+    coat.add(np.clip(marks * 1.15, 0, 1), rust * np.minimum(deep / 0.8, 1) * smooth(0.005, 0.09, marks[:, 0] - marks[:, 1]))
     # Dirt in the corners, then edges: a light line where the paint wore thin, and rusty chips.
     coat.add(rgb("#4E3F30"), 0.55 * smooth(0.92, 0.35, some.light + 0.3 * (spots - 0.5)))
     coat.add(rgb("#FBF3E8"), 0.28 * smooth(0.028, 0.004, some.edge))

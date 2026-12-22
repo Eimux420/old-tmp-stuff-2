@@ -34,11 +34,13 @@ VIEWS = {
     "carb_single": ((-55, 22), (35, 28), (-65, 55)),
     "door_l": ((68, 10), (-72, 12), (20, 16)),
     "bonnet_steel": ((22, 34), (160, 38), (15, -38)),
+    "kettu_shell": ((38, 18), (-145, 20), (12, 48)),
 }
 # Where each part stands in the family picture: its place, and how it is turned and tilted.
 ROW = {
     "wheel_steel": (-4.6, -62, 0), "battery_std": (-2.4, 160, 0), "carb_single": (-0.4, 155, 0),
     "door_l": (3.1, 90, 0), "bonnet_steel": (8.7, 180, -78),
+    "kettu_shell": (19.5, 118, 0),
 }
 
 
@@ -81,6 +83,8 @@ class Parts:
         return [name for name, one in self.wanted["models"].items() if "mirror_of" not in one]
 
     def on_car(self, opened=0.0, colour=FOX):
+        """The painted body with every part of the list on it."""
+        self.add(self.wanted["car"]["body"], None, colour)
         for slot in self.wanted["slots"].values():
             self.add(slot["model"], fitted(slot, opened), colour)
 
@@ -118,7 +122,7 @@ def single_parts(folder, side=640):
             bpy.data.objects.remove(thing)
 
 
-def family_row(folder, size=(1800, 640)):
+def family_row(folder, size=(2600, 640)):
     """All parts next to a player, all in the same scale."""
     stage, parts = fresh(folder)
     stage.player(-8.4, 0, 180)
@@ -127,7 +131,7 @@ def family_row(folder, size=(1800, 640)):
         x, turn, tilt = ROW[model]
         made = parts.add(model)
         spots[model] = (x, stand(made, x, turn, tilt), 0)
-    stage.shoot("row", size, (0.4, 7.4, 53), (0.4, 2.45, 0))
+    stage.shoot("row", size, (8.0, 8.4, 77), (8.0, 2.45, 0))
     labels = {}
     for name, spot in spots.items():
         seen = world_to_camera_view(stage.scene, stage.camera, AXES @ Vector(spot))
@@ -137,15 +141,15 @@ def family_row(folder, size=(1800, 640)):
 
 
 def on_the_car(folder, size=(1300, 800)):
-    """The parts on the grey test Kettu: closed, open, and in three more colours."""
+    """The parts on the Kettu, with grey blocks for what is missing: closed, open, and in three more colours."""
     stage, parts = fresh(folder)
-    test_car.build()
+    test_car.build(body=False)
     parts.on_car(1.0)
     stage.shoot("car_open", size, (-15.5, 15.5, -28.5), (-1.2, 2.55, -1.2))
     stage.shoot("car_engine", size, (4.6, 8.6, -12.6), (0.75, 2.35, -4.5))
     for number, colour in enumerate((FOX, "#E9E4D4", "#2F5D8C", "#3F6B3A")):
         stage, parts = fresh(folder)
-        test_car.build()
+        test_car.build(body=False)
         parts.on_car(0.0, colour)
         stage.shoot(f"car_{number}", size, (-19.5, 8.0, -29.5), (-0.3, 2.2, 0.1), sun=1)
 
@@ -170,4 +174,5 @@ def main():
     print("DONE")
 
 
-main()
+if __name__ == "__main__":
+    main()
