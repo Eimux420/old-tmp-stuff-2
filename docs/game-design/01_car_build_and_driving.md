@@ -392,7 +392,7 @@ Work mode has 10 areas: engine bay, underside, front, rear, interior, the 4 whee
 | Plug in or unplug | Tap the plug icon | Click the plug icon | A / Cross |
 | Lift off a part at 0% | Tap the part, then Lift off | Click the part, then E | A / Cross, then X / Square |
 | Hoist the engine | Hold Lift for 3 s, then Lower for 3 s | Hold E | Hold X / Square |
-| Leave Work mode | Back button, top left | Esc | B / Circle |
+| Leave Work mode | Back button, top left | Q or Backspace (Roblox keeps Esc for its own menu) | B / Circle |
 
 Rings:
 

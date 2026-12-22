@@ -50,18 +50,33 @@ const tools: { [Player]: string? } = {}
 
 local folder: Folder? = nil
 
+local function humanoidOf(player: Player): Humanoid?
+	local character = player.Character
+	return if character then character:FindFirstChildOfClass("Humanoid") else nil
+end
+
 -- A living player's root part.
 local function bodyOf(player: Player): BasePart?
-	local character = player.Character
-	local humanoid = if character then character:FindFirstChildOfClass("Humanoid") else nil
+	local humanoid = humanoidOf(player)
 	if humanoid == nil or humanoid.Health <= 0 then
 		return nil
 	end
 	return humanoid.RootPart
 end
 
+-- The root part of a living player who is on their feet. Nobody works on a car
+-- from a seat: a player who asks for a part as they sit down would drive off
+-- with it in their hands.
+local function standingBodyOf(player: Player): BasePart?
+	local humanoid = humanoidOf(player)
+	if humanoid == nil or humanoid.Sit then
+		return nil
+	end
+	return bodyOf(player)
+end
+
 local function reaches(player: Player, position: Vector3): boolean
-	local body = bodyOf(player)
+	local body = standingBodyOf(player)
 	return body ~= nil and (body.Position - position).Magnitude <= PartConfig.Reach
 end
 
@@ -150,7 +165,7 @@ end
 -- The nearest car whose slot of this kind is in reach. FitPart names no car,
 -- and two cars may stand side by side.
 local function findSlotNear(player: Player, slotId: string): (Car?, Slot?)
-	local body = bodyOf(player)
+	local body = standingBodyOf(player)
 	if body == nil then
 		return nil, nil
 	end
@@ -344,6 +359,14 @@ function Module:RemovePlayer(player: Player)
 end
 
 --[[
+	Whether a player has a part in their hands. A seat asks this before it takes
+	them.
+]]
+function Module:IsCarrying(player: Player): boolean
+	return carried[player] ~= nil
+end
+
+--[[
 	Takes a loose part in the hands, or a tool. Every player has all the tools
 	in this test, and picking one up is how they switch. The real game uses
 	your fastest one by itself.
@@ -439,8 +462,8 @@ end
 
 --[[
 	Brings everything up to now: it counts the bolt steps everyone has done,
-	stops a player who is no longer near their bolt, and puts down what a dead
-	player carries.
+	stops a player who is no longer near their bolt or sits down, and puts down
+	what a dead player carries.
 ]]
 function Module:Update()
 	local now = os.clock()

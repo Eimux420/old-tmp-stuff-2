@@ -8,6 +8,8 @@ and three big buttons. SAVE keeps the farm as it is. MIX UP gives every part ano
 bolts and extra values, and all tiles turn red. LOAD throws that server away, opens the save on a new
 one, and the board counts how many of the 55 parts are the same again.
 
+![After MIX UP every tile is red, after LOAD every tile is green](save-test-board.jpg)
+
 ## The answer
 
 Yes. All 55 parts come back the same, field by field, also after a hundred saves in a row.
@@ -100,7 +102,7 @@ having two servers write one save.
 | A bad save is skipped, and nothing is repaired by itself while playing | A repair would hide the mistake, and it could be the wrong one |
 | An error inside the check also counts as a bad save | The check can't have words for every mistake |
 | The keys in a save are short words such as `farms` and `cash`, and one or two letters in the records | There is one `cash`, and hundreds of records |
-| The time when `te` was set is called `tet`, in real seconds | See https://github.com/Eimux420/cold-start/pull/13 |
+| The time when `te` was set is called `tet` and comes from `os.time()` | It is the same clock on every server. It went into the shared data with https://github.com/Eimux420/cold-start/pull/13 |
 
 ## How it is built
 
@@ -131,7 +133,43 @@ every write, so nobody has to remember to save.
 - Each older schema, a newer one, a broken schema number, a missing step, a step that breaks.
 - Eight kinds of broken text in the store, a store that is down, and an original that can't be put away.
 - Two servers: taking over, a crash, a last write that is stuck, and the quick rejoin.
-- The board's buttons, without the board: 20 rounds of save, mix up and load.
+- The board: 20 rounds of save, mix up and load without it, and once that it gets built with its 55
+  tiles and three buttons.
+
+## What I tried in Studio
+
+In Play, in an empty place of my own, on 22 December.
+
+| Tried | With | What happened |
+|---|---|---|
+| LOAD before the first SAVE | mouse, finger | "Nothing is saved yet. Press SAVE first." |
+| MIX UP before the first SAVE | mouse | The parts change, the tiles stay grey, and the board asks for SAVE |
+| SAVE, MIX UP, LOAD | mouse, finger | All green, all red, all green again. "55 of 55 parts are the same again." |
+| SAVE two and three times quickly | mouse, finger | One save, or the same save again |
+| MIX UP right after LOAD, while it still works | finger | It is ignored. 55 of 55 |
+| LOAD right after MIX UP, while it still works | mouse | It is ignored. The board asks for LOAD, and the next press works |
+| Going away after MIX UP | mouse | From 47 studs away nothing happens. From 27 studs away LOAD brings all 55 back |
+| Walking from the spawn to the board | finger | About 3 seconds. One finger turns the view, then holds the stick |
+| Turning the view with a finger that starts on a button | finger | Nothing gets pressed |
+
+The finger was a simulated one on Studio's Galaxy A06. Every module started, on the server and on the
+client, and neither log had an error.
+
+What I changed after seeing it:
+
+- The words with the result are right above the buttons now. They were at the top, and close to the
+  board a phone doesn't show the top.
+- The board stands further to the right, because the sign of the cold start test covered its corner.
+- The tiles say "Lost, 73.85%". "73.85% lost" sounded as if most of the part was gone.
+
+![The board on a simulated Galaxy A06, seen from where you press](save-test-phone.jpg)
+
+Not tried: two players at the board together, and a real data store.
+
+## Still needs a real phone
+
+- Whether you can read the words above the buttons from where you stop.
+- Whether a real thumb hits the buttons from there.
 
 ## Not in this pull request
 

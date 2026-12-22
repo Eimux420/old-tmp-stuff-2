@@ -16,16 +16,16 @@ const TestFarm = require("@self/TestFarm")
 local Module = {}
 
 -- To the right of the van, facing the spawn.
-const PLACE = CFrame.lookAt(Vector3.new(40, 0, -48), Vector3.zero)
+const PLACE = CFrame.lookAt(Vector3.new(47.5, 0, -55.5), Vector3.zero)
 -- The tiles change a few at a time, so that a change can be seen.
 const TILES_AT_ONCE = 5
 
 const PLACE_WORDS: { [string]: string } = {
-	car = "on the car",
-	stand = "on the stand",
-	bp = "in a backpack",
-	lost = "lost",
-	world = "in the yard",
+	car = "On the car",
+	stand = "On the stand",
+	bp = "In a backpack",
+	lost = "Lost",
+	world = "In the yard",
 }
 
 -- "12 Carburettor", without what file 01 adds after a comma or in brackets.
@@ -37,8 +37,8 @@ end
 
 local function stateOf(part: Types.PartRecord): string
 	local kind, detail = string.match(part.at, "^(%a+):?c?(%d*)")
-	local where = if kind == "box" then `in box {detail}` else PLACE_WORDS[kind :: string]
-	return `{part.c}% {where}`
+	local where = if kind == "box" then `In box {detail}` else PLACE_WORDS[kind :: string]
+	return `{where}, {part.c}%`
 end
 
 function Module:Start()
