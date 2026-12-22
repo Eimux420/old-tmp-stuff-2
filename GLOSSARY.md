@@ -34,6 +34,27 @@ The house, barn, shed, sauna, yard and everything on them, saved with its owner 
 free plot.
 _Avoid_: base, home (for the whole farm)
 
+**Yard**:
+The cleared ground in the middle of a plot.
+_Avoid_: farmyard, courtyard
+
+**Loop road**:
+The main road of Frostvik. It leaves the village in the west and comes back to it from the east.
+_Avoid_: highway, ring road
+
+**Lane**:
+A narrow road from the loop road to one farm or one house.
+_Avoid_: driveway (the piece of ground a player clears for a job)
+
+**Piece of road**:
+A stretch of road with an id, such as V1, W5 or F1. Each knows its name, its surface and which way
+it goes, and will have a snow level of its own.
+_Avoid_: section (of a road)
+
+**Snow wall**:
+The high bank of snow that closes a road where the built land ends.
+_Avoid_: snowbank (the low ones beside a road), barrier
+
 **Season**:
 The time of year on a server: winter or summer, 7 in-game days each. Everyone on the server shares
 it.
@@ -379,6 +400,18 @@ _Avoid_: licence (Greta's card), registration
 Having a sticker that is still good.
 _Avoid_: street legal
 
+### The screen
+
+**Borrow**:
+Taking the camera, the thumbstick, the chat, jumping or the seats' buttons from the player for a while,
+as a seat or Work mode does. It goes back to normal after the last borrower.
+_Avoid_: lock, disable, hijack
+
+**Unit**:
+The measure for everything drawn on the screen: a pixel on a phone and on a 1080p screen, and more on
+larger ones.
+_Avoid_: pixel (for a size we write)
+
 ### Driving
 
 **Chassis**:
@@ -470,6 +503,25 @@ _Avoid_: checklist (the car's "won't start" list), quest
 **Save**:
 Everything stored for one player: their cash and their farms.
 _Avoid_: profile, player data, slot (that is a place on the car)
+
+**Record**:
+Everything the game has to remember about one farm or one player. A save holds one of the player and
+one of each of their farms.
+_Avoid_: data, state, profile
+
+**Drawer**:
+The part of a record that belongs to one system, such as the money of a player. No other system
+changes it.
+_Avoid_: section, table, field
+
+**Id**:
+The name of one thing that nothing else on any farm has: its farm, a dot and a number.
+_Avoid_: uid (outside code), key
+
+**Place**:
+Where a thing is: on a vehicle, on an engine stand, in a box, a backpack, a cargo place or somebody's
+hands, on the ground, or in the Lost and Found.
+_Avoid_: location, position (that is the numbers of a thing on the ground)
 
 **Schema**:
 The number of a save's shape. It goes up by one with every change that an older server could not

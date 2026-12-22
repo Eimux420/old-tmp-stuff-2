@@ -124,7 +124,7 @@ refused 8 of the tries, and a try that works leaves no trace in Studio's log. My
 small files in your account, all made from Roblox's own pictures. Nothing uses them.
 
 The snow is now a variant without pictures, which draws one plain colour and stores nothing. Whether
-it gets a real pattern is row 43 of `docs/game-design/Questions to decide.md`.
+it gets a real pattern is row 51 of `docs/game-design/Questions to decide.md`.
 
 ### A car that is held keeps its speed
 

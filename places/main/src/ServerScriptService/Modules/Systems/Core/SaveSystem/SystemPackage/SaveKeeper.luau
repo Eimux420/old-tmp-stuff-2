@@ -62,7 +62,8 @@ export type SaveKeeper = typeof(setmetatable(
 	{} :: {
 		Setup: Setup,
 		Entries: { [string]: Entry? },
-		-- The newest opening of each save, until its player leaves.
+		-- The newest opening of each save, until the save is open or its player
+		-- leaves.
 		Openings: { [string]: Opening? },
 	},
 	Module
@@ -86,7 +87,7 @@ local function pack(self: SaveKeeper, key: string, entry: Entry): RawSave?
 			warn(`[Save] {key} is saved without its last touch: {reason}`)
 		end
 	end
-	local isDone, packed, problem = pcall(SaveRules.pack, save)
+	local isDone, packed, problem = pcall(SaveRules.pack, save, self.Setup.Schema.Drawers)
 	-- An error is a mistake the rules have no words for.
 	entry.Problem = if isDone then problem else tostring(packed)
 	if entry.Problem then
@@ -100,7 +101,7 @@ end
 local function read(self: SaveKeeper, key: string, raw: RawSave): (Save?, string?)
 	local store, schema = self.Setup.Store, self.Setup.Schema
 	if next(raw) == nil then
-		return schema.Blank(), nil
+		return SaveRules.blank(schema), nil
 	end
 	local result = Migration.run(raw, schema)
 	if result.Status == "Newer" then
@@ -112,10 +113,10 @@ local function read(self: SaveKeeper, key: string, raw: RawSave): (Save?, string
 		error(`its copy of schema {raw.schema} could not be put away`, 0)
 	end
 	local save = result.Save :: any
-	for _, note in SaveRules.mend(save) do
+	for _, note in SaveRules.mend(save, schema.Drawers) do
 		warn(`[Save] {key}: {note}`)
 	end
-	local problem = SaveRules.problem(save)
+	local problem = SaveRules.problem(save, schema.Drawers)
 	if problem then
 		error(problem, 0)
 	end
@@ -193,6 +194,7 @@ function Module.Open(self: SaveKeeper, key: string): (Save?, string?)
 		return nil, refusal or COULD_NOT_LOAD
 	end
 	entry.Save = save :: any
+	self.Openings[key] = nil
 	return entry.Save, nil
 end
 

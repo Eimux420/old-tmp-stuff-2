@@ -3,7 +3,8 @@
 const GroundCatalog = require("../../SystemPackage/GroundCatalog")
 const SeasonSharedService = require("../../SystemPackage/SeasonSharedService")
 const SeasonTestMap = require("../SeasonTestMap")
-const Shapes = require("./_Shapes")
+const Shapes =
+	require("@game/ServerScriptService/Modules/Systems/Gameplay/MapSystem/SystemPackage/Shapes")
 
 type Season = SeasonSharedService.Season
 
