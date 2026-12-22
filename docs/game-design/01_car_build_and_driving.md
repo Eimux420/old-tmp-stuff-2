@@ -1119,7 +1119,7 @@ Roblox lights reach at most 60 studs, so file 04 must fake the long beams, for e
 |---|---|---|---|
 | Steering assist (off, light, strong) | Light: limits steering angle at speed and catches small slides. Strong: also gently steers back along the road | Strong | Off |
 | Automatic gearbox | Shifts up at 5,500 rpm and down at 2,000 rpm; no clutch | On | Off |
-| Grip helper | Eases the throttle when the driven wheels spin more than 15% | On | Off |
+| Grip helper | Eases the throttle when the driven wheels spin more than 15% | On | On with keys, because a key is full throttle or none. Off on a gamepad |
 | Brake helper | Pulses the brakes when a wheel locks | On | Off |
 | Choke helper | Section 7.3 | On | On |
 

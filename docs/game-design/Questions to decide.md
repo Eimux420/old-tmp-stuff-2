@@ -32,6 +32,7 @@ answer here differs from a plan file, this file wins.
 | 20 December 2026 | How does the game look? | low-poly models with real photo textures, kept small for phones (main plan, section 10) |
 | 21 December 2026 | Where does the code live? | in the private GitHub repository `cold-start`, copied from your `roblox-game-template` with a fresh history |
 | 21 December 2026 | Keep Windows Smart App Control on, though it blocks `pesde`? | yes. `bash tools/get-packages.sh` copies in the packages CI installed instead (`CLAUDE.md`) |
+| 22 December 2026 | Which feels better in a turn on snow, the grip helper on or off? | on. So driving with keys starts with it on (file 01, section 12.7). A gamepad still starts with every assist off, and touch with all of them on |
 
 ## Still open
 
