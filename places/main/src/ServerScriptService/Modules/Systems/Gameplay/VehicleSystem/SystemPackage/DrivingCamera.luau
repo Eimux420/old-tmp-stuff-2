@@ -37,6 +37,8 @@ const STICK_RATE = 2.5
 const STICK_REST = 0.15
 const MOST_YAW = math.rad(130)
 const MOST_PITCH = math.rad(40)
+-- Looking up from behind the car lowers the camera, and it stays above the road.
+const MOST_PITCH_BEHIND = math.rad(15)
 -- How quickly the view turns back to the road once it is let go, a second
 const LOOK_RETURN_RATE = 3
 const LOOK_HOLD_SECONDS = 1
@@ -135,13 +137,20 @@ local function getChaseFrame(self: DrivingCamera, dt: number): CFrame
 	return CFrame.lookAt(eye, middle)
 end
 
+-- Turns the head by what a mouse, a finger or a stick did. A player can have
+-- up and down the other way round in Roblox's own settings.
+local function lookBy(self: DrivingCamera, right: number, up: number)
+	local settings = UserSettings():GetService("UserGameSettings")
+	self:Look(right, up * settings:GetCameraYInvertValue())
+end
+
 local function update(self: DrivingCamera, dt: number)
 	local camera = workspace.CurrentCamera
 	if not camera then
 		return
 	end
 	if self._Stick.Magnitude > STICK_REST then
-		self:Look(self._Stick.X * STICK_RATE * dt, self._Stick.Y * STICK_RATE * dt)
+		lookBy(self, self._Stick.X * STICK_RATE * dt, self._Stick.Y * STICK_RATE * dt)
 	end
 	if self._IsDriver and os.clock() - self._LookedAt > LOOK_HOLD_SECONDS then
 		local left = math.exp(-LOOK_RETURN_RATE * dt)
@@ -173,7 +182,7 @@ local function onInputChanged(self: DrivingCamera, input: InputObject)
 	local isMouse = input.UserInputType == Enum.UserInputType.MouseMovement
 		and UserInputService.MouseBehavior == Enum.MouseBehavior.LockCurrentPosition
 	if isMouse or input == self._Finger then
-		self:Look(input.Delta.X * LOOK_RATE, -input.Delta.Y * LOOK_RATE)
+		lookBy(self, input.Delta.X * LOOK_RATE, -input.Delta.Y * LOOK_RATE)
 	elseif input.KeyCode == Enum.KeyCode.Thumbstick2 then
 		self._Stick = Vector2.new(input.Position.X, input.Position.Y)
 	end
@@ -240,8 +249,9 @@ end
 
 -- Turns the head, in radians to the right and up.
 function Module.Look(self: DrivingCamera, right: number, up: number)
+	local highest = if self._View == "Seat" then MOST_PITCH else MOST_PITCH_BEHIND
 	self._Yaw = math.clamp(self._Yaw + right, -MOST_YAW, MOST_YAW)
-	self._Pitch = math.clamp(self._Pitch + up, -MOST_PITCH, MOST_PITCH)
+	self._Pitch = math.clamp(self._Pitch + up, -MOST_PITCH, highest)
 	self._LookedAt = os.clock()
 end
 

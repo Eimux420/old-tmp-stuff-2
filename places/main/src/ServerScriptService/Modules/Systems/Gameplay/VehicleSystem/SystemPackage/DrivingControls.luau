@@ -142,6 +142,9 @@ function Module.new(): DrivingControls
 	for name, keys in SEAT_KEYS do
 		events[name] = newAction(seated, name, bool, keys)
 	end
+	-- Does nothing by itself. The context keeps Shift from Roblox's shift lock,
+	-- which would change unseen while the car has the camera.
+	newAction(seated, "Shift", bool, { Enum.KeyCode.LeftShift, Enum.KeyCode.RightShift })
 
 	local function letGoOfAll()
 		letGo(driving)

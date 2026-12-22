@@ -137,7 +137,7 @@ camera, and the ring appears above their thumb without sliding there.
 
 ## What the specs check
 
-89 tests in 5 files, next to the ones that were there.
+92 tests in 5 files, next to the ones that were there.
 
 | File | What it checks |
 |---|---|

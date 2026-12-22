@@ -23,8 +23,10 @@ ones about seats and about the bolts.
 |---|---|---|
 | Where a passenger looks from | As high over their seat as the driver over theirs | Every seat looks over the seat in front of it, and a new car needs no new numbers |
 | A passenger who looks around | The view stays where they look. The driver's still turns back to the road | The driver needs the road. A passenger watches the lake or reads the map |
-| The right stick of a gamepad | Looks around in the car, for the driver too | The view for walking did that for passengers, so they would have lost it |
-| How the van keeps Shift for itself | Both Shift keys have an action of their own among the van's keys. With the newer walking scripts, Roblox's shift lock is an action too, with a lower priority | The setting that turns shift lock off (`DevEnableMouseLock`) is closed to a player's own script. The first try used it, and then the van's screen and keys never came up. The specs run with more rights, so they could not show that |
+| The right stick of a gamepad | Looks around in the car, for the driver too, always at the same speed | The view for walking did that for passengers, so they would have lost it. Roblox's own setting for the stick's speed can come with our settings screen |
+| Looking up from behind the car | At most 15 degrees. From the seat it is 40 | Looking up lowers that camera, and from about 21 degrees it was under the road |
+| Up and down the other way round | The car follows Roblox's own setting for it | The view for walking does, and passengers had that view before |
+| How the van and the Kettu keep Shift for themselves | Both Shift keys have an action of their own among the car's keys. With the newer walking scripts, Roblox's shift lock is an action too, with a lower priority | The setting that turns shift lock off (`DevEnableMouseLock`) is closed to a player's own script. The first try used it, and then the van's screen and keys never came up. The specs run with more rights, so they could not show that |
 | A player who already sits when the wheel comes | The server drops the request without an answer | It does that with every request that is not possible |
 
 ## How it was checked
@@ -51,7 +53,7 @@ The main chat played it in the developer's window, joined with pull request 10 (
 - The right trigger, with a test button under the pointer: one click on foot, none in the van, and
   none in Work mode, where it turns the bolt.
 - Shift with shift lock on: Roblox heard none of three presses in the van. Shift + C pushes the
-  choke in.
+  choke in. The Kettu got the same action after that round.
 - On the phone screen two quick taps on "Get out" leave the view as it was. One tap on View a second
   later changes it.
 
@@ -76,5 +78,7 @@ Once this is merged, wait until "Publish to staging" is green. Then the changes 
 
 ## Not tried
 
+- Three things that came in after that round: the limit when you look up from behind the car, the
+  setting for up and down, and Shift in the Kettu.
 - A real phone, and a real gamepad in the hand.
 - Two players at once. The rules for that are in the specs.
