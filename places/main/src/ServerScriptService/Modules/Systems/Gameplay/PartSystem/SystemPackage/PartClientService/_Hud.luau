@@ -531,6 +531,9 @@ function Module:Mount(playerGui: Instance, handlers: Handlers)
 		return create("ScreenGui")({
 			Name = "PartHud",
 			DisplayOrder = 5,
+			Enabled = function()
+				return HudState.Mode() ~= "Away"
+			end,
 			create("UIScale")({ Scale = Screen.scale }),
 			titlePanel(),
 			message(),

@@ -12,7 +12,9 @@ const source = Vide.source
 ]]
 local Module = {}
 
-export type Mode = "OnFoot" | "Carrying" | "Working"
+-- Away is for a player who is dead or in a seat: nothing shows then, and no key
+-- is heard. In a seat, the car has the screen, the keys and the camera.
+export type Mode = "OnFoot" | "Carrying" | "Working" | "Away"
 export type Way = "Tighten" | "Loosen"
 
 -- Seconds the answer to a press stays: some to notice it, and more for each

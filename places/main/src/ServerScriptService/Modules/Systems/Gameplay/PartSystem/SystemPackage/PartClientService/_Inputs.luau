@@ -38,7 +38,7 @@ export type Actions = {
 }
 
 local actions: Actions? = nil
--- On whenever the player is not in Work mode, beside one of the others.
+-- On while the player walks, beside one of the others.
 local walking: InputContext? = nil
 const byMode: { [string]: InputContext? } = {}
 
@@ -164,7 +164,7 @@ function Module:SetMode(mode: HudState.Mode)
 		end
 	end
 	if walking then
-		walking.Enabled = mode ~= "Working"
+		walking.Enabled = mode == "OnFoot" or mode == "Carrying"
 	end
 end
 

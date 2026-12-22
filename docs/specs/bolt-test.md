@@ -126,6 +126,10 @@ The design files leave these open, or the test needs something else than the gam
 First person is the view when you start, and third person is one press away, as you decided. The
 switch is part of this test, because the other two tests only have their view from the seat.
 
+When you sit in a car, this test sleeps. Its buttons are gone and its keys do nothing, because the
+car needs the screen, the keys and the camera. You can't sit down with a part in your hands or in
+the middle of a bolt: the button to get in shows again once you drop the part or step back.
+
 A press that can't work says why: "That bolt is tight", "Someone else has that bolt", "Comes after 3
 fits of this part". Players who asked their device for less motion get no pulse and no flying
 camera, and the ring appears above their thumb without sliding there.
@@ -155,11 +159,12 @@ of the screen and a real second player can't be tested like this, so I played th
 | Gamepad | The whole job with Studio's Controller Emulator, which sends the buttons and sticks of a controller. I have no real one |
 | Two players at one car | One server and two players on this PC, played by a script. Both turned bolts on the same wheel side by side, and each saw the other's name on the ring. A bolt that one had did nothing for the other. One left in the middle of a bolt, and the other one finished it. This was before my last fixes. I haven't played it with two players since, because that needs three more Studio windows and the PC had no memory left for them |
 | Two players press the same bolt at the same moment | The slower one's ring lets go right away and says "Someone else has that bolt". I tried this one alone, with a script in place of the second player |
+| All three tests in one game | The main chat played them together in your place Cold Start Staging. Four bolts went green there, with no errors. This test stayed awake in the driver's seat, so its View button lay over the car's "Get out", and Work mode could open while you drove. That is why it sleeps in a seat now |
 
 I play in an empty Baseplate that Rojo keeps up to date with this branch. For the last round I gave
-it the settings of Cold Start Staging: no streaming, its flat light under Roblox's plain sky, and its
-player settings. Two of them can't be set by a script, the old kind of light and the old kind of chat, so
-those can look different there.
+it the settings of Cold Start Staging: no streaming, its flat light under Roblox's plain sky, and
+its player settings. Two of them can't be set by a script, the old kind of light and the old kind of
+chat, so those can look different there.
 
 ## Trying it in Studio
 
@@ -262,6 +267,12 @@ each. I chose them by their names and their sound waves, so please listen to the
   there. `StarterGui:SetCore("ChatActive", false)` closes it.
 - `Net` lets 10 `Bolt` messages a second through. The server stops a turn by itself as well, so a
   message that gets lost never leaves a bolt turning.
+- Each of the three tests takes the screen, the keys, the camera and the buttons of the seats
+  (`ProximityPromptService.Enabled`) for itself and puts them back later. In one game they got in
+  each other's way. The real game needs one place that knows whether a player walks, carries, bolts
+  or sits, and the server should ask it before it seats someone.
+- A seat and a part next to each other both show E today, and only the seat hears it. The real game
+  needs one list of everything you can use where you stand.
 
 ## Not in this pull request
 

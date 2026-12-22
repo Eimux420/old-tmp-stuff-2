@@ -1,6 +1,7 @@
 --!strict
 
 const Players = game:GetService("Players")
+const ProximityPromptService = game:GetService("ProximityPromptService")
 
 const Bolting = require("@game/ServerScriptService/Modules/Shared/Sim/Bolting")
 const exhaustiveMatch = require("@game/ServerScriptService/Modules/Utilities/exhaustiveMatch")
@@ -58,11 +59,11 @@ local undoUntil = 0
 local undoPart: PartWorld.CarPart? = nil
 local workPart: PartWorld.CarPart? = nil
 
--- A living player's root part.
+-- The root part of a living player who sits in no seat.
 local function bodyOfPlayer(): BasePart?
 	local character = localPlayer.Character
 	local humanoid = if character then character:FindFirstChildOfClass("Humanoid") else nil
-	if humanoid == nil or humanoid.Health <= 0 then
+	if humanoid == nil or humanoid.Health <= 0 or humanoid.SeatPart then
 		return nil
 	end
 	return humanoid.RootPart
@@ -72,9 +73,10 @@ local function isInReach(carPart: PartWorld.CarPart, from: Vector3): boolean
 	return (carPart.Root.Position - from).Magnitude <= PartConfig.Reach
 end
 
--- Sends a request, unless the last one just left. Gives whether it did.
+-- Sends a request, unless the last one just left, or the player sat down since
+-- the last look. Gives whether it did.
 local function ask(name: string, ...: any): boolean
-	if os.clock() - lastAsk < ASK_GAP then
+	if bodyOfPlayer() == nil or os.clock() - lastAsk < ASK_GAP then
 		return false
 	end
 	lastAsk = os.clock()
@@ -98,9 +100,15 @@ local function checkTool()
 end
 
 local function setMode(mode: HudState.Mode)
-	if HudState.Mode() ~= mode then
-		HudState.Mode(mode)
-		Inputs:SetMode(mode)
+	if HudState.Mode() == mode then
+		return
+	end
+	HudState.Mode(mode)
+	Inputs:SetMode(mode)
+	-- Nobody takes a seat with full hands or in the middle of a bolt. In the
+	-- seat, the prompts are up to the car.
+	if mode ~= "Away" then
+		ProximityPromptService.Enabled = mode == "OnFoot"
 	end
 end
 
@@ -122,7 +130,6 @@ local function openWork(carPart: PartWorld.CarPart)
 	local isOpen = WorkMode:Open(spot, carParts, cars, function()
 		workPart = nil
 		ClearView:LetGo()
-		setMode("OnFoot")
 	end)
 	if isOpen then
 		stopOffering()
@@ -319,7 +326,7 @@ local function look()
 		undoPart = nil
 		WorkMode:Close()
 		stopOffering()
-		setMode("OnFoot")
+		setMode("Away")
 		HudState.UndoLeft(0)
 	end
 	checkTool()
@@ -377,6 +384,7 @@ end
 
 local function leaveWork()
 	WorkMode:Close()
+	look()
 end
 
 local function switchView()
