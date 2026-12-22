@@ -2,7 +2,7 @@
 
 Branch `light-settings`. A `Lighting` block in `places/main/default.project.json`, and a small spec
 that reads it back. Until now the file that CI publishes had no `Lighting` at all. Roblox then takes
-its oldest light, called Compatibility, which it has switched off. So each time you open Cold Start
+an old light called Compatibility, which it has switched off. So each time you open Cold Start
 Staging, Studio moves it to the next light and shows the pop up "Lighting Technology Migration". It
 also means that nothing in that place throws a shadow.
 
@@ -12,10 +12,10 @@ also means that nothing in that place throws a shadow.
 |---|---|---|---|
 | `GlobalShadows` | On | Off | The sun throws shadows |
 | `TimeOfDay` and `GeographicLatitude` | 06:43 and 45 | 14:00 and 41.7 | The sun stands 10 degrees high, as at noon in winter. A shadow is almost 6 times as long as the thing is tall. Before, the sun stood 55 degrees high |
-| `LightingStyle` | Realistic | Soft | Nothing yet. Car lights can throw real shadows once the cars have lights |
+| `LightingStyle` | Realistic | Soft | Finer light and shadows. Car lights can throw real shadows once the cars have lights |
 | `PrioritizeLightingQuality` | Off | Off | A weak phone gives up shadows first and still sees far down the road |
 | `Brightness`, `Ambient`, `OutdoorAmbient`, `EnvironmentDiffuseScale`, `EnvironmentSpecularScale`, `ShadowSoftness` | As in a new Baseplate | Roblox's oldest values | More difference between sun and shade, and metal that mirrors a little of the sky |
-| `Technology` | Future | Not in the file | No pop up in Studio |
+| `Technology` | Unified | Not in the file | No pop up in Studio |
 
 ## Why each one
 
@@ -51,9 +51,11 @@ found the way round it: an early hour on another latitude. These two numbers put
 branch has it at noon in winter. It stands still there until the clock moves it (file 04, section
 8.4).
 
-**The old setting.** `LightingStyle` and `PrioritizeLightingQuality` replace `Technology`, and
-Future is the old name for Realistic. It is in the file because Studio reads a missing `Technology`
-as Compatibility.
+**The old setting.** `LightingStyle` and `PrioritizeLightingQuality` replace `Technology`. It is
+still in the file because Studio reads a missing `Technology` as Compatibility. Future, the old name
+for Realistic, is the wrong value here: with it Roblox's server turned `PrioritizeLightingQuality`
+on by itself, whatever the file said. The spec found that on its first run. Unified leaves both new
+settings as they are.
 
 ## What stays out
 
@@ -72,7 +74,12 @@ gets the ones from here.
 
 ## What to look at before the merge
 
-Connect the window to this branch with Rojo, accept the changes in `Lighting`, and press Play.
+1. Connect the window to this branch with Rojo, and accept the changes in `Lighting`.
+2. In Cold Start Staging, delete `ColorGradingEffect` and `BloomEffect` under `Lighting`. Studio
+   made them when it moved the place to the next light. They change the colours, and the published
+   place won't have them.
+3. Press Play, press Esc, and open Settings. Set Graphics Mode to Manual and Graphics Quality to 10.
+   At the lowest levels Roblox draws no shadows, so you would look for them in vain.
 
 | Try this | This should happen |
 |---|---|
@@ -80,12 +87,13 @@ Connect the window to this branch with Rojo, accept the changes in `Lighting`, a
 | Drive the Kettu towards the sun and away from it | You see the road and the panel well both ways |
 | Walk round the car of the bolt test | The bolts on its dark side are easy to see. If not, `OutdoorAmbient` has to go up |
 | Look through the windscreens | You see what is behind them |
-| In Studio's settings, under Rendering, set the quality level to 3 | The shadows go, and the far end of the lanes stays |
+| Set Graphics Quality to 1, as a weak phone has it | The shadows go, and you still see the far end of the lanes |
 
 ## What to try right after the merge
 
 First close Cold Start Staging without saving. After the merge, wait until "Publish to staging" is
-green, and open the place again. The pop up about the light stays away.
+green, and open the place again. The pop up about the light stays away. For the long shadows, set
+Graphics Quality to 10 as above.
 
 ## Not checked
 
