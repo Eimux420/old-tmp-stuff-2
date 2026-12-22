@@ -1,16 +1,23 @@
 --!strict
 
 export type Season = "Winter" | "Summer"
+-- Wet is rain in summer and snowfall in winter.
+export type Weather = "Clear" | "Wet"
 
 const SEASON = "Season"
 const TURN = "SeasonTurn"
+const NEXT_TURN = "SeasonNextTurn"
 const MIDNIGHT = "SeasonMidnight"
+const WEATHER = "SeasonWeather"
+const HOUR = "SeasonHour"
 const MUD = "Mud_"
 
+const NOON = 12
+
 --[[
-	The one answer to "which season is it?" (file 06, section 12.1). The server
-	keeps it in attributes of the workspace, so a player who joins later reads
-	the same answer.
+	The one answer to "which season is it?" (file 06, section 12.1), and to what
+	goes with it. The server keeps all of it in attributes of the workspace, so
+	a player who joins later reads the same answers.
 ]]
 local Module = {}
 Module.__index = Module
@@ -22,6 +29,25 @@ Module.Dark = 1
 Module.FadeIn = 1
 Module.Fade = Module.FadeOut + Module.Dark + Module.FadeIn
 
+-- The names of the attributes, for the service that writes them.
+Module.Attributes = {
+	Season = SEASON,
+	Turn = TURN,
+	NextTurn = NEXT_TURN,
+	Midnight = MIDNIGHT,
+	Weather = WEATHER,
+	Hour = HOUR,
+	Mud = MUD,
+}
+
+-- The tags of things that belong to one season. A thing with a Things tag
+-- leaves the world in the other season. One with a Far tag moves far away
+-- instead, because Roblox makes far models only of things that stay.
+Module.Tags = {
+	Winter = { Things = "WinterThings", Far = "WinterFar" },
+	Summer = { Things = "SummerThings", Far = "SummerFar" },
+}
+
 function Module:GetSeason(): Season
 	return if workspace:GetAttribute(SEASON) == "Summer" then "Summer" else "Winter"
 end
@@ -31,9 +57,22 @@ function Module:GetTurn(): number
 	return (workspace:GetAttribute(TURN) :: number?) or 0
 end
 
--- The server time at which the fade of the last or the coming turn starts.
-function Module:GetMidnight(): number?
-	return workspace:GetAttribute(MIDNIGHT) :: number?
+--[[
+	The turn whose fade comes next or runs now, and the server time at which
+	that fade starts. Nil before the first one is set.
+]]
+function Module:GetMidnight(): (number?, number)
+	return workspace:GetAttribute(MIDNIGHT) :: number?,
+		(workspace:GetAttribute(NEXT_TURN) :: number?) or 0
+end
+
+function Module:GetWeather(): Weather
+	return if workspace:GetAttribute(WEATHER) == "Wet" then "Wet" else "Clear"
+end
+
+-- The hour of the in-game day, from 0 to 24.
+function Module:GetHour(): number
+	return (workspace:GetAttribute(HOUR) :: number?) or NOON
 end
 
 -- How deep the mud is on a kind of ground, from 0 to 3 (file 06, section 4.2).
@@ -56,13 +95,5 @@ end
 function Module.other(season: Season): Season
 	return if season == "Winter" then "Summer" else "Winter"
 end
-
--- The names of the attributes, for the service that writes them.
-Module.Attributes = {
-	Season = SEASON,
-	Turn = TURN,
-	Midnight = MIDNIGHT,
-	Mud = MUD,
-}
 
 return Module
