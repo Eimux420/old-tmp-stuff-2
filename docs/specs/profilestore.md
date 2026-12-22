@@ -40,7 +40,6 @@ ProfileStore does most of the work. Four things it leaves to us:
   there before is then only in Roblox's own history of the key, which goes back 30 days.
 - **The original of a migrated save.** It goes into a second store called `PreMigration`, under the same
   key.
-
 - **A player who leaves while their save is opening.** ProfileStore is told, and stops trying. Otherwise it
   could take the save away from the next server they join. Its mock store ignores this, so the specs hand
   it on themselves.
