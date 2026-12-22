@@ -1,6 +1,7 @@
 --!strict
 
 const ContextActionService = game:GetService("ContextActionService")
+const Players = game:GetService("Players")
 const UserInputService = game:GetService("UserInputService")
 
 const GAMEPAD = Enum.UserInputType.Gamepad1
@@ -22,9 +23,22 @@ function Module:IsTaken(): boolean
 	return next(takers) ~= nil
 end
 
+-- Roblox lets only a player's own device change what the trigger does, and
+-- the specs run where there is no player.
+local function setClicking(isClicking: boolean)
+	if not Players.LocalPlayer then
+		return
+	end
+	if isClicking then
+		ContextActionService:BindActivate(GAMEPAD, TRIGGER)
+	else
+		ContextActionService:UnbindActivate(GAMEPAD, TRIGGER)
+	end
+end
+
 local function stopClicking()
 	if Module:IsTaken() then
-		ContextActionService:UnbindActivate(GAMEPAD, TRIGGER)
+		setClicking(false)
 	end
 end
 
@@ -56,7 +70,7 @@ function Module:GiveBack(taker: string)
 		inputSwitched:Disconnect()
 		inputSwitched = nil
 	end
-	ContextActionService:BindActivate(GAMEPAD, TRIGGER)
+	setClicking(true)
 end
 
 return Module
