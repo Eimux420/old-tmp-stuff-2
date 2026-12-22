@@ -103,7 +103,11 @@ describe("VehicleCatalog", function()
 	it.each({ { Surface = "DryAsphalt" }, { Surface = "PackedSnow" } })(
 		"makes the Valko slower to pull away than the Kettu on $Surface",
 		function(row: { Surface: string })
-			expect(getSprint(VALKO, row.Surface)).toBeGreaterThan(getSprint(KETTU, row.Surface))
+			local seconds = getSprint(VALKO, row.Surface)
+
+			expect(seconds).toBeGreaterThan(getSprint(KETTU, row.Surface))
+			-- It gives up after 30.
+			expect(seconds).toBeLessThan(29)
 		end
 	)
 

@@ -58,7 +58,17 @@ local function addRobotCars(cars: { Model })
 	end
 end
 
+local function isTaken(car: Model): boolean
+	for _, child in car:GetChildren() do
+		if child:IsA("Seat") and child.Occupant then
+			return true
+		end
+	end
+	return false
+end
+
 -- A post with a button that brings some cars out, and clears them away again.
+-- A car with somebody in it stays.
 local function addPost(
 	parent: Instance,
 	frame: CFrame,
@@ -89,11 +99,15 @@ local function addPost(
 			prompt.ActionText = "Clear away"
 			return
 		end
-		for _, car in cars do
-			car:Destroy()
+		for index = #cars, 1, -1 do
+			if not isTaken(cars[index]) then
+				cars[index]:Destroy()
+				table.remove(cars, index)
+			end
 		end
-		table.clear(cars)
-		prompt.ActionText = "Bring out"
+		if #cars == 0 then
+			prompt.ActionText = "Bring out"
+		end
 	end)
 end
 
