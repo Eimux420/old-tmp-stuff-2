@@ -338,25 +338,6 @@ local function stopTurn(player: Player, item: Item, bolt: number, steps: number)
 	end
 end
 
-local function bringBackLost()
-	-- Before the ground far below takes the player, and what they carry.
-	for player, item in carried do
-		if item.Root.Position.Y < item.Home.Position.Y - LOST_DEPTH then
-			putDown(player, false)
-		end
-	end
-	for _, item in items do
-		if item.Record.at == PartSharedService.IN_WORLD then
-			local away = item.Root.Position - item.Home.Position
-			if away.Y < -LOST_DEPTH or away.Magnitude > LOST_DISTANCE then
-				item.Model:PivotTo(item.Home)
-				item.Root.AssemblyLinearVelocity = Vector3.zero
-				item.Root.AssemblyAngularVelocity = Vector3.zero
-			end
-		end
-	end
-end
-
 -- The lowest number no player here has. Clients pick each player's colour by it.
 local function freeCrewNumber(): number
 	local taken = {}
@@ -606,6 +587,29 @@ function Module:CountSteps()
 	end
 end
 
+--[[
+	Puts every part that fell off the world, or is too far away, back where it
+	started.
+]]
+function Module:BringBackLost()
+	-- Before the ground far below takes the player, and what they carry.
+	for player, item in carried do
+		if item.Root.Position.Y < item.Home.Position.Y - LOST_DEPTH then
+			putDown(player, false)
+		end
+	end
+	for _, item in items do
+		if item.Record.at == PartSharedService.IN_WORLD then
+			local away = item.Root.Position - item.Home.Position
+			if away.Y < -LOST_DEPTH or away.Magnitude > LOST_DISTANCE then
+				item.Model:PivotTo(item.Home)
+				item.Root.AssemblyLinearVelocity = Vector3.zero
+				item.Root.AssemblyAngularVelocity = Vector3.zero
+			end
+		end
+	end
+end
+
 function Module:Init()
 	NetServerService:On("PickUp", function(player: Player, itemUid: string)
 		self:PickUp(player, itemUid)
@@ -640,7 +644,9 @@ function Module:Start()
 	SchedulerSharedService:Every("PartBolts", BOLT_HZ, function()
 		self:CountSteps()
 	end)
-	SchedulerSharedService:Every("PartLost", 1, bringBackLost)
+	SchedulerSharedService:Every("PartLost", 1, function()
+		self:BringBackLost()
+	end)
 end
 
 return Module
