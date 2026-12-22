@@ -26,6 +26,9 @@ const SECONDS_BEFORE_STOP = 1
 -- How long the server gets to catch as well before it hears that the driver
 -- has let go of Start.
 const RELEASE_PATIENCE = 1
+-- How often the server hears that Start is still held. It lets go of it for a
+-- phone that has gone quiet.
+const SECONDS_BETWEEN_CRANKS = 1
 const SECONDS_BETWEEN_LOOKS = 0.2
 -- The engine's dice roll every half second. Coughs that kept that beat would
 -- sound like a clock, so each comes up to this much later.
@@ -81,6 +84,7 @@ type Driving = {
 	Twin: EngineTwin.Twin,
 	Dice: CrankDice.CrankDice,
 	IsStartHeld: boolean,
+	CrankSentAt: number,
 	Throttle: number,
 	-- When the server hears at the latest that Start was let go.
 	ReleaseBy: number?,
@@ -107,6 +111,11 @@ local function flush(drive: Driving)
 	drive.SentAt = os.clock()
 end
 
+local function sendCrank(drive: Driving)
+	drive.CrankSentAt = os.clock()
+	send(drive, Module.CrankControl, 1)
+end
+
 local function sendRelease(drive: Driving)
 	if drive.ReleaseBy ~= nil then
 		drive.ReleaseBy = nil
@@ -121,6 +130,7 @@ local function startDriving(engine: Engine): Driving
 		Twin = EngineTwin.new(engine.State),
 		Dice = CrankDice.new(Module:ReadSeed(engine.Model)),
 		IsStartHeld = false,
+		CrankSentAt = 0,
 		Throttle = 0,
 		ReleaseBy = nil,
 		Outbox = {},
@@ -154,6 +164,9 @@ local function stepDriving(drive: Driving, server: ColdStart.State, dt: number)
 		drive.Dice.Seed = Module:ReadSeed(engine.Model)
 	end
 
+	if drive.IsStartHeld and os.clock() - drive.CrankSentAt >= SECONDS_BETWEEN_CRANKS then
+		sendCrank(drive)
+	end
 	local releaseBy = drive.ReleaseBy
 	if releaseBy ~= nil then
 		local hasServerCaught = server.Phase == "Running"
@@ -240,7 +253,12 @@ local function stepEngine(engine: Engine, dt: number)
 	if drive ~= nil and drive.Engine == engine then
 		if isFresh then
 			drive.Twin = EngineTwin.new(server)
-			drive.IsStartHeld = false
+			if drive.IsStartHeld then
+				-- Start was pressed before the fresh engine got here, and the
+				-- server may be cranking it by now.
+				drive.IsStartHeld = false
+				drive.ReleaseBy = os.clock()
+			end
 		end
 		stepDriving(drive, server, dt)
 		engine.State = drive.Twin.State
@@ -277,17 +295,11 @@ local function addFollower(engine: Engine, newFollower: (engine: Engine) -> Foll
 	table.insert(list, newFollower(engine))
 end
 
-local function findSeat(model: Model): Seat?
-	local seat = model:FindFirstChild(Module.SeatName, true)
-	return if seat and seat:IsA("Seat") then seat else nil
-end
-
--- With streaming, the parts of a model can come after its tag.
 local function waitForSeatAsync(model: Model): Seat?
-	local seat = findSeat(model)
+	local seat = Module:FindSeat(model)
 	while seat == nil and CollectionService:HasTag(model, Module.Tag) do
 		task.wait(SECONDS_BETWEEN_LOOKS)
-		seat = findSeat(model)
+		seat = Module:FindSeat(model)
 	end
 	return seat
 end
@@ -386,7 +398,7 @@ function Module:PressStart(): boolean
 	end
 	sendRelease(drive)
 	flush(drive)
-	send(drive, Module.CrankControl, 1)
+	sendCrank(drive)
 	drive.Dice:StartCrank()
 	drive.IsStartHeld = true
 	return true

@@ -64,6 +64,7 @@ function Module.new(engine: Engine): Follower
 
 	local turns, fanTurns = 0, 0
 	local kick = 0
+	local isAtRest = false
 	local choke, throttle, keyTurn = 0, 0, 0
 
 	local function moveHandParts(dt: number)
@@ -86,6 +87,12 @@ function Module.new(engine: Engine): Follower
 		turns += turnsASecond * dt
 		fanTurns += math.min(turnsASecond, FASTEST_FAN) * dt
 		kick *= math.exp(-5 * dt)
+		-- It has over twenty parts, too many to move for nothing.
+		local isStill = engine.Rpm < 1 and kick < 0.01
+		if isStill and isAtRest then
+			return
+		end
+		isAtRest = isStill
 		local rock = 0
 		if state.Phase == "Cranking" then
 			rock = CRANK_ROCK * math.sin(2 * math.pi * STROKES_PER_TURN * turns)

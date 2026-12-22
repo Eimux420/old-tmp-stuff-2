@@ -34,7 +34,7 @@ export type Actions = {
 	SwitchView: () -> (),
 }
 
-type Light = { Shape: string, Word: string, Color: Color3 }
+type Light = { Shape: string, Word: string, Colour: Color3 }
 
 type LightSpec = {
 	Name: string,
@@ -71,11 +71,11 @@ Module.Caption = source("")
 
 local function batteryLook(light: ColdStart.BatteryLight): Light
 	if light == "Green" then
-		return { Shape = "●", Word = "Strong", Color = Theme.Green }
+		return { Shape = "●", Word = "Strong", Colour = Theme.Green }
 	elseif light == "Yellow" then
-		return { Shape = "▲", Word = "Weak", Color = Theme.Yellow }
+		return { Shape = "▲", Word = "Weak", Colour = Theme.Yellow }
 	elseif light == "Red" then
-		return { Shape = "■", Word = "Too weak", Color = Theme.Red }
+		return { Shape = "■", Word = "Too weak", Colour = Theme.Red }
 	else
 		return exhaustiveMatch(light)
 	end
@@ -83,11 +83,11 @@ end
 
 local function chokeLook(arrow: ColdStart.ChokeArrow): Light
 	if arrow == "OK" then
-		return { Shape = "●", Word = "Right", Color = Theme.Green }
+		return { Shape = "●", Word = "Right", Colour = Theme.Green }
 	elseif arrow == "More" then
-		return { Shape = "▲", Word = "More", Color = Theme.Yellow }
+		return { Shape = "▲", Word = "More", Colour = Theme.Yellow }
 	elseif arrow == "Less" then
-		return { Shape = "▼", Word = "Less", Color = Theme.Yellow }
+		return { Shape = "▼", Word = "Less", Colour = Theme.Yellow }
 	else
 		return exhaustiveMatch(arrow)
 	end
@@ -95,11 +95,11 @@ end
 
 local function fuelLook(light: ColdStart.FuelLight): Light
 	if light == "Dry" then
-		return { Shape = "●", Word = "Good", Color = Theme.Green }
+		return { Shape = "●", Word = "Good", Colour = Theme.Green }
 	elseif light == "Wet" then
-		return { Shape = "▲", Word = "Wet", Color = Theme.Yellow }
+		return { Shape = "▲", Word = "Wet", Colour = Theme.Yellow }
 	elseif light == "Flooded" then
-		return { Shape = "■", Word = "Flooded", Color = Theme.Red }
+		return { Shape = "■", Word = "Flooded", Colour = Theme.Red }
 	else
 		return exhaustiveMatch(light)
 	end
@@ -374,7 +374,7 @@ local function light(spec: LightSpec): Instance
 		create("UIStroke")({
 			Thickness = 2,
 			Color = function()
-				return look().Color
+				return look().Colour
 			end,
 		} :: any),
 		words({
@@ -383,7 +383,7 @@ local function light(spec: LightSpec): Instance
 			Size = UDim2.new(0, 22, 1, 0),
 			TextSize = 20,
 			TextColor3 = function()
-				return look().Color
+				return look().Colour
 			end,
 			Text = function()
 				return look().Shape

@@ -55,6 +55,26 @@ describe("EngineSharedService", function()
 		expect(read.LeanTime).toBeGreaterThan(0)
 	end)
 
+	it("lets everybody follow the revs in the first seconds after the catch", function()
+		local state = ColdStart.new(-20, 100, { Choke = 80 })
+		state.Phase = "Running"
+		for _, seconds in { 0.5, 1.2, 4.9, 30 } do
+			state.RunTime = seconds
+			EngineSharedService:WriteState(model, state, 0, 0)
+			local read = EngineSharedService:ReadState(model)
+			expect(math.abs(read.RunTime - seconds)).toBeLessThan(0.2)
+		end
+	end)
+
+	it("finds the driver's seat by the name the server wrote", function()
+		local seat = Instance.new("Seat")
+		seat.Name = "Front left"
+		seat.Parent = model
+		expect(EngineSharedService:FindSeat(model)).toBeNil()
+		EngineSharedService:WriteSeat(model, seat)
+		expect(EngineSharedService:FindSeat(model)).toBe(seat)
+	end)
+
 	it("reads back the setup the server wrote", function()
 		local setup: ColdStart.Setup = {
 			Air = -30,

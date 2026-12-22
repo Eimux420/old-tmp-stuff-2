@@ -7,14 +7,13 @@ const ColdStart = require("@game/ServerScriptService/Modules/Shared/Sim/ColdStar
 	it is in. Only the server writes them, and every client reads them, so a
 	player who joins late hears the same engine.
 
-	The model carries the tag Tag, the attribute Uid and one Seat with the name
-	SeatName, which holds the driver.
+	The model carries the tag Tag and the attributes Uid and Seat, the name of
+	the seat its driver sits in.
 ]]
 local Module = {}
 Module.__index = Module
 
 Module.Tag = "Engine"
-Module.SeatName = "DriverSeat"
 
 -- The controls of a CarControl message. Choke runs from 0 to 100 and throttle
 -- from 0 to 1. Crank is 1 while Start is held, and ignition 0 turns the engine
@@ -34,6 +33,8 @@ const LEAN_STEP = 0.5
 -- Nothing shows the exact time an engine has run, only its first minute's
 -- steam, stalls and smoke.
 const RUN_STEP = 5
+-- The revs shoot up at the catch and settle within the first seconds.
+const FIRST_RUN_STEP = 0.25
 const LONGEST_RUN = 90
 
 const DEFAULT_SETUP: ColdStart.Setup = {
@@ -46,6 +47,11 @@ const DEFAULT_SETUP: ColdStart.Setup = {
 
 local function round(value: number, step: number): number
 	return math.round(value / step) * step
+end
+
+local function roundRunTime(seconds: number): number
+	local step = if seconds < RUN_STEP then FIRST_RUN_STEP else RUN_STEP
+	return math.min(round(seconds, step), LONGEST_RUN)
 end
 
 local function readNumber(model: Model, name: string, default: number): number
@@ -61,6 +67,19 @@ end
 function Module:GetUid(model: Model): string
 	local uid = model:GetAttribute("Uid")
 	return if type(uid) == "string" then uid else ""
+end
+
+function Module:WriteSeat(model: Model, seat: Seat)
+	model:SetAttribute("Seat", seat.Name)
+end
+
+--[[
+	The driver's seat. With streaming it can arrive after its model.
+]]
+function Module:FindSeat(model: Model): Seat?
+	local name = model:GetAttribute("Seat")
+	local seat = if type(name) == "string" then model:FindFirstChild(name, true) else nil
+	return if seat and seat:IsA("Seat") then seat else nil
 end
 
 --[[
@@ -127,7 +146,7 @@ function Module:WriteState(model: Model, state: ColdStart.State, throttle: numbe
 	model:SetAttribute("Flooded", state.IsFlooded)
 	model:SetAttribute("FirstTry", state.FirstTry)
 	model:SetAttribute("Coughs", state.Coughs)
-	model:SetAttribute("RunTime", math.min(round(state.RunTime, RUN_STEP), LONGEST_RUN))
+	model:SetAttribute("RunTime", roundRunTime(state.RunTime))
 	model:SetAttribute("LeanTime", round(state.LeanTime, LEAN_STEP))
 	model:SetAttribute("RichTime", math.min(round(state.RichTime, RUN_STEP), LONGEST_RUN))
 end

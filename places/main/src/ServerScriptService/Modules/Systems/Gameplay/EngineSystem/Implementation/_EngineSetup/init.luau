@@ -87,11 +87,12 @@ function Module:Init()
 end
 
 function Module:Start()
-	local van = TestVan.build(AREA)
+	local van, seat = TestVan.build(AREA)
 	van:SetAttribute("Uid", VAN_UID)
 	van.Parent = workspace
 	EngineServerService:Add(
 		van,
+		seat,
 		ColdStart.new(ColdStartTest.StartAir, ColdStartTest.StartCharge),
 		table.clone(ColdStartTest.StartSetup)
 	)

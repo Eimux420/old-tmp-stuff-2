@@ -467,6 +467,8 @@ function Module.new(): { Instance }
 				local left = if Screen.isPhone() then EDGE else ABOVE + BELOW
 				return UDim2.new(0, width(), 1, -left)
 			end,
+			-- Without this a touch on a row's name reaches Start or the gas.
+			Active = true,
 			BackgroundColor3 = Theme.Panel,
 			Visible = Module.IsOpen,
 			ZIndex = 5,

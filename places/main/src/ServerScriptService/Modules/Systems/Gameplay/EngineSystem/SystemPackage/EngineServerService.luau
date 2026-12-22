@@ -17,6 +17,9 @@ const EngineSharedService = require("./EngineSharedService")
 const STEPS_A_SECOND = 10
 -- The longest an engine is caught up after a pause of the server.
 const LONGEST_STEP = 1
+-- The driver's device says once a second that Start is still held. After this
+-- much silence the phone or its connection has stopped, and nobody holds it.
+const LONGEST_SILENCE = 3
 
 export type Engine = {
 	Model: Model,
@@ -25,6 +28,8 @@ export type Engine = {
 	Setup: ColdStart.Setup,
 	Dice: CrankDice.CrankDice,
 	IsStartHeld: boolean,
+	-- When the driver's device last said that Start is held.
+	HeldAt: number,
 	Throttle: number,
 	SteppedAt: number,
 }
@@ -102,14 +107,18 @@ function Module:RegisterControl(name: string, control: Control)
 end
 
 --[[
-	Puts an engine in a model, which needs a Uid and a driver's seat. From then
-	on the driver's CarControl messages reach it, and its state is on the model.
+	Puts an engine in a model that has a Uid, with the seat its driver sits in.
+	From then on the driver's CarControl messages reach it, and its state is on
+	the model.
 ]]
-function Module:Add(model: Model, state: ColdStart.State, setup: ColdStart.Setup): Engine
+function Module:Add(
+	model: Model,
+	seat: Seat,
+	state: ColdStart.State,
+	setup: ColdStart.Setup
+): Engine
 	local uid = Module:GetUid(model)
-	local seat = model:FindFirstChild(Module.SeatName, true)
 	assert(uid ~= "" and engines[uid] == nil, "An engine's model needs a Uid of its own")
-	assert(seat and seat:IsA("Seat"), "An engine's model needs a driver's seat")
 	local engine: Engine = {
 		Model = model,
 		Seat = seat,
@@ -117,6 +126,7 @@ function Module:Add(model: Model, state: ColdStart.State, setup: ColdStart.Setup
 		Setup = setup,
 		Dice = CrankDice.new(math.random(1, 2 ^ 31 - 1)),
 		IsStartHeld = false,
+		HeldAt = 0,
 		Throttle = 0,
 		SteppedAt = os.clock(),
 	}
@@ -127,6 +137,7 @@ function Module:Add(model: Model, state: ColdStart.State, setup: ColdStart.Setup
 	model.Destroying:Connect(function()
 		engines[uid] = nil
 	end)
+	Module:WriteSeat(model, seat)
 	Module:Renew(engine, state, setup)
 	CollectionService:AddTag(model, Module.Tag)
 	return engine
@@ -159,6 +170,7 @@ function Module:Init()
 			engine.Dice:StartCrank()
 		end
 		engine.IsStartHeld = isHeld
+		engine.HeldAt = os.clock()
 	end)
 	Module:RegisterControl(Module.IgnitionControl, function(engine: Engine, value: number)
 		if value <= 0 then
@@ -168,8 +180,12 @@ function Module:Init()
 	NetServerService:On("CarControl", onCarControl)
 	SchedulerSharedService:Every("EngineServer", STEPS_A_SECOND, function()
 		for _, engine in engines :: { [string]: Engine } do
-			advance(engine)
-			publish(engine)
+			if engine.IsStartHeld and os.clock() - engine.HeldAt > LONGEST_SILENCE then
+				letGo(engine)
+			else
+				advance(engine)
+				publish(engine)
+			end
 		end
 	end)
 end

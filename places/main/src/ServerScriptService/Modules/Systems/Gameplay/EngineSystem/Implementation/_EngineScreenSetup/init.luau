@@ -82,6 +82,7 @@ end
 
 local function sitDown(engine: Engine)
 	isStartDown = false
+	isChokeDragged = false
 	lastMoment = nil
 	Controls.Caption(Captions.Welcome)
 	Seating.sit(engine.Seat)
@@ -143,6 +144,9 @@ local function followEngine(engine: Engine): Follower
 		Happen = function(moment: Moment)
 			if not wasDriven then
 				return
+			end
+			if moment == "Renew" then
+				isStartDown = false
 			end
 			local caption = Captions.of(moment, lastMoment, engine)
 			lastMoment = moment

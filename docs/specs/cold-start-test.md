@@ -3,8 +3,8 @@
 Branch `cold-start-test`. One of the small playable tests of Phase 0 (file 05, section 8). The
 question it answers: do the choke, the crank and the catch feel good, with sound?
 
-You sit in half a van in the snow, 60 studs ahead of the spawn. Its engine stands on a stand in
-front of you, so you see it shake. You pull the choke out and hold Start. The engine turns over,
+You sit in half a van in the snow, 60 studs straight ahead of the spawn, next to a blue sign. Its
+engine stands on a stand in front of you, so you see it shake. You pull the choke out and hold Start. The engine turns over,
 coughs, and catches or it doesn't, by the rules of file 01, section 7.3. The engine drives no
 wheels.
 
@@ -35,6 +35,13 @@ later (file 04, section 5.4). When the two disagree for more than 1.5 seconds th
 which looks like a start that failed. If only the server's engine caught, after the driver let go,
 the driver's device switches it off, so no engine ever starts by itself. Everybody else sees and
 hears what the server says.
+
+The driver's device says once a second that Start is still held. After 3 seconds of silence the
+server lets go of it, so a phone that freezes in the middle of a crank can't empty the battery.
+
+The driver's device knows the luck of the next crank ahead, because it rolls the same dice. A press
+too short to roll uses no luck up, so a cheater who skips to a lucky crank pays for it with the same
+battery as everybody else.
 
 The system is `Modules/Systems/Gameplay/EngineSystem`. `SystemPackage` holds what any car with an
 engine needs. `Implementation` holds this test: the van, the sounds, the dials, the controls and the

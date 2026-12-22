@@ -349,11 +349,11 @@ end
 local function buildSign(van: Model, at: CFrame)
 	local sign = newModel("Sign", van)
 	local wood: Look = { Color = WOOD, Material = Enum.Material.WoodPlanks, IsSolid = true }
-	-- On the roof, where the driver doesn't see it through the windscreen.
-	for _, x in { -2.6, 2.6 } do
-		block("Post", Vector3.new(0.4, 4, 0.4), at * CFrame.new(x, 8.7, -3.1), wood, sign)
+	-- Beside the way from the spawn, where it is behind the driver in both views.
+	for _, x in { 7, 21 } do
+		block("Post", Vector3.new(0.4, 6, 0.4), at * CFrame.new(x, 3, 19.5), wood, sign)
 	end
-	local board = block("Board", Vector3.new(20, 5, 0.5), at * CFrame.new(0, 10, -2.7), {
+	local board = block("Board", Vector3.new(20, 5, 0.5), at * CFrame.new(14, 5.5, 20), {
 		Color = Color3.fromRGB(34, 58, 92),
 	}, sign)
 	writeOn(board, Enum.NormalId.Back, {
@@ -363,10 +363,10 @@ local function buildSign(van: Model, at: CFrame)
 end
 
 --[[
-	The van at a spot on the ground, facing along its look direction. The caller
-	parents it.
+	The van at a spot on the ground, facing along its look direction, and its
+	driver's seat. The caller parents the van.
 ]]
-function Module.build(at: CFrame): Model
+function Module.build(at: CFrame): (Model, Seat)
 	local van = Instance.new("Model")
 	van.Name = "Cold start van"
 	-- The whole van arrives together, so a client never finds half of it.
@@ -400,7 +400,7 @@ function Module.build(at: CFrame): Model
 	seat:GetPropertyChangedSignal("Occupant"):Connect(function()
 		prompt.Enabled = seat.Occupant == nil
 	end)
-	return van
+	return van, seat
 end
 
 return Module
