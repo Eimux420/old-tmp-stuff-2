@@ -1,30 +1,56 @@
 --!strict
 
 const SoundService = game:GetService("SoundService")
-const Workspace = game:GetService("Workspace")
 
 --[[
 	What the player hears and feels: a click for every bolt step, and a light
 	buzz with it on phones and gamepads.
 ]]
 
-type SoundId = "Click" | "Tight" | "Fitted" | "Denied" | "PickUp" | "Drop"
+type SoundId = "Click" | "Tight" | "Done" | "Fitted" | "Denied" | "PickUp" | "Drop"
 
-type SoundSpec = {
+-- A short piece of a recording from the Creator Store (the list is in
+-- docs/specs/bolt-test.md).
+type Clip = {
 	Asset: string,
+	From: number, -- seconds into the recording
+	To: number,
 	Volume: number,
+	Speed: number,
 }
 
--- From the Creator Store (listed in docs/specs/bolt-test.md).
-const SOUNDS: { [SoundId]: SoundSpec } = {}
-
--- How many clicks may sound at once. The ratchet clicks ten times a second.
-const VOICES = 4
+const SOUNDS: { [SoundId]: { Clip } } = {
+	-- Three single clicks of a ratchet, in turn, so that no two in a row are
+	-- the same.
+	Click = {
+		{ Asset = "rbxassetid://9118047781", From = 0.485, To = 0.53, Volume = 0.65, Speed = 1 },
+		{ Asset = "rbxassetid://9118047781", From = 0.599, To = 0.64, Volume = 0.65, Speed = 1 },
+		{ Asset = "rbxassetid://9118047781", From = 0.669, To = 0.71, Volume = 0.65, Speed = 1 },
+	},
+	Tight = {
+		{ Asset = "rbxassetid://9116321026", From = 0.05, To = 0.2, Volume = 0.6, Speed = 0.7 },
+	},
+	Done = {
+		{ Asset = "rbxassetid://9126073318", From = 0.1, To = 0.9, Volume = 1.6, Speed = 1 },
+	},
+	Fitted = {
+		{ Asset = "rbxassetid://9116711303", From = 0, To = 0.36, Volume = 0.6, Speed = 0.85 },
+	},
+	Denied = {
+		{ Asset = "rbxassetid://9113767320", From = 0.13, To = 0.22, Volume = 0.6, Speed = 1.5 },
+	},
+	PickUp = {
+		{ Asset = "rbxassetid://9116643017", From = 0.1, To = 0.42, Volume = 0.35, Speed = 1.1 },
+	},
+	Drop = {
+		{ Asset = "rbxassetid://9113767320", From = 0.13, To = 0.5, Volume = 0.9, Speed = 1 },
+	},
+}
 
 local Module = {}
 
 const players: { [string]: { AudioPlayer } } = {}
-const nextVoice: { [string]: number } = {}
+const turns: { [string]: number } = {}
 local buzz: HapticEffect? = nil
 local thump: HapticEffect? = nil
 
@@ -35,7 +61,7 @@ local function newBuzz(strength: number, milliseconds: number): HapticEffect
 		FloatCurveKey.new(0, strength, Enum.KeyInterpolationMode.Constant),
 		FloatCurveKey.new(milliseconds, 0, Enum.KeyInterpolationMode.Constant),
 	})
-	effect.Parent = Workspace
+	effect.Parent = workspace
 	return effect
 end
 
@@ -47,37 +73,34 @@ function Module.setUp()
 	folder.Name = "PartSounds"
 	local output = Instance.new("AudioDeviceOutput")
 	output.Parent = folder
-	for id, spec in SOUNDS do
-		local voices = {}
-		for voice = 1, VOICES do
+	for id, clips in SOUNDS do
+		local list = {}
+		for index, clip in clips do
 			local player = Instance.new("AudioPlayer")
-			player.Name = `{id}{voice}`
-			player.Asset = spec.Asset
-			player.Volume = spec.Volume
+			player.Name = `{id}{index}`
+			player.Asset = clip.Asset
+			player.Volume = clip.Volume
+			player.PlaybackRegion = NumberRange.new(clip.From, clip.To)
 			player.Parent = folder
 			local wire = Instance.new("Wire")
 			wire.SourceInstance = player
 			wire.TargetInstance = output
 			wire.Parent = player
-			voices[voice] = player
+			list[index] = player
 		end
-		players[id] = voices
+		players[id] = list
 	end
 	folder.Parent = SoundService
 	buzz = newBuzz(0.35, 18)
 	thump = newBuzz(0.8, 45)
 end
 
-local function play(id: SoundId, speed: number)
-	local voices = players[id]
-	if voices == nil then
-		return
-	end
-	local voice = (nextVoice[id] or 0) % VOICES + 1
-	nextVoice[id] = voice
-	local player = voices[voice]
-	player.PlaybackSpeed = speed
-	player.TimePosition = 0
+local function play(id: SoundId, pitch: number)
+	local index = (turns[id] or 0) % #SOUNDS[id] + 1
+	turns[id] = index
+	local clip, player = SOUNDS[id][index], players[id][index]
+	player.PlaybackSpeed = clip.Speed * pitch
+	player.TimePosition = clip.From
 	player:Play()
 end
 
@@ -91,12 +114,17 @@ function Module.click(step: number)
 	end
 end
 
--- A bolt that reaches its end.
+-- A bolt that is tight.
 function Module.tight()
 	play("Tight", 1)
 	if thump then
 		thump:Play()
 	end
+end
+
+-- A part whose bolts are all tight.
+function Module.done()
+	play("Done", 1)
 end
 
 function Module.fitted()

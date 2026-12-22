@@ -1,7 +1,6 @@
 --!strict
 
 const CollectionService = game:GetService("CollectionService")
-const Workspace = game:GetService("Workspace")
 
 const FitRules = require("../FitRules")
 const PartSharedService = require("../PartSharedService")
@@ -34,7 +33,7 @@ local Module = {}
 -- A streamed-in model may come before its parts, so what has no root yet is
 -- left out until the next look.
 local function readItem(model: Instance): Item?
-	if not model:IsA("Model") or not model:IsDescendantOf(Workspace) then
+	if not model:IsA("Model") or not model:IsDescendantOf(workspace) then
 		return nil
 	end
 	local root = model.PrimaryPart

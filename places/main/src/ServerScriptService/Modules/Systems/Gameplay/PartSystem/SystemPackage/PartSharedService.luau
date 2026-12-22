@@ -15,6 +15,10 @@ const Parts = require("@game/ServerScriptService/Modules/Shared/Data/Parts")
 	A car's model has the tag CAR_TAG and a Uid. Its PrimaryPart has one
 	attachment for each slot, with the slot's id as its name. BuiltIn lists
 	the slots that count as filled though no part of this system is in them.
+
+	A player has the attributes Tool, the id of the tool in their hand, and
+	CrewNumber, which gives their colour. FitsOf reads how often they have
+	fitted a kind of part.
 ]]
 local Module = {}
 Module.__index = Module
@@ -27,6 +31,14 @@ Module.IN_WORLD = "world"
 Module.TIGHTEN = "tighten"
 Module.LOOSEN = "loosen"
 const STOP = "stop"
+
+-- One for each player of a crew. None of them is a ring's yellow or green.
+const CREW_COLORS = {
+	Color3.fromRGB(96, 165, 255),
+	Color3.fromRGB(255, 122, 190),
+	Color3.fromRGB(64, 220, 205),
+	Color3.fromRGB(255, 160, 70),
+}
 
 const SIDES: { [string]: string? } = {
 	corner_fl = "left",
@@ -70,6 +82,28 @@ function Module:ReadStop(mode: string): number?
 	return if steps then tonumber(steps) else nil
 end
 
+function Module:FitsAttribute(partType: string): string
+	return `Fits_{partType}`
+end
+
+--[[
+	How often a player has fitted a kind of part until all its bolts were
+	tight. Their Know-how of it comes from this number.
+]]
+function Module:FitsOf(player: Player, partType: string): number
+	local fits = player:GetAttribute(self:FitsAttribute(partType))
+	return if typeof(fits) == "number" then fits else 0
+end
+
+--[[
+	The colour a player's name and rings have for the others.
+]]
+function Module:CrewColor(player: Player): Color3
+	local number = player:GetAttribute("CrewNumber")
+	local index = if typeof(number) == "number" then number else 1
+	return CREW_COLORS[(index - 1) % #CREW_COLORS + 1]
+end
+
 --[[
 	A part's short name: "Wheel" for "Wheel (steel rim and tyre)".
 ]]
@@ -83,12 +117,18 @@ function Module:PartName(partType: string): string
 end
 
 --[[
+	What goes in a slot: "Front corner".
+]]
+function Module:ShortSlotName(slotId: string): string
+	local slot = Parts.Slots[slotId]
+	return if slot and slot.Factory then self:PartName(slot.Factory) else slotId
+end
+
+--[[
 	What goes in a slot, and where: "Front corner, right".
 ]]
 function Module:SlotName(slotId: string): string
-	local slot = Parts.Slots[slotId]
-	local name = if slot and slot.Factory then self:PartName(slot.Factory) else slotId
-	local side = SIDES[slotId]
+	local name, side = self:ShortSlotName(slotId), SIDES[slotId]
 	return if side then `{name}, {side}` else name
 end
 

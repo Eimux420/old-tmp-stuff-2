@@ -1,7 +1,5 @@
 --!strict
 
-const Workspace = game:GetService("Workspace")
-
 const PartServerService = require("../SystemPackage/PartServerService")
 const PartSharedService = require("../SystemPackage/PartSharedService")
 const Shapes = require("@self/Shapes")
@@ -63,7 +61,7 @@ local function buildSigns(parent: Instance)
 		parent,
 		"Steps",
 		Vector3.new(8, 4.6, 0.3),
-		CFrame.lookAlong(Vector3.new(-49.5, 5.6, 14), Vector3.new(0.35, 0, -1))
+		CFrame.lookAlong(Vector3.new(-49.5, 5.6, 17.5), Vector3.new(0.35, 0, -1))
 	)
 	local label = Shapes.words(
 		steps,
@@ -96,10 +94,14 @@ local function buildBench(parent: Instance)
 	end
 end
 
--- Lays a part on the bench with its outer side up.
-local function onBench(model: Model, x: number, height: number)
+-- Lays a loose part on the bench with its outer side up.
+local function addLoose(uid: string, partType: string, model: Model, x: number, height: number)
 	local at = BENCH + Vector3.new(x, BENCH_TOP + height, 0)
 	model:PivotTo(CFrame.new(at) * CFrame.Angles(0, 0, math.pi / 2))
+	PartServerService:AddPart(
+		{ u = uid, t = partType, at = PartSharedService.IN_WORLD, c = 100 },
+		model
+	)
 end
 
 function Module:Start()
@@ -116,7 +118,7 @@ function Module:Start()
 	buildBench(area)
 	local car = TestCar.build(CAR_PLACE)
 	car.Parent = area
-	area.Parent = Workspace
+	area.Parent = workspace
 
 	-- The head and the rear brakes stand for parts this test leaves out.
 	PartServerService:AddCar(CAR_UID, car, { "head", "brakes_r" })
@@ -125,12 +127,11 @@ function Module:Start()
 		{ u = "corner1", t = "corner_front", at = corner, b = "88888", c = 100 },
 		TestParts.corner()
 	)
-	local wheel = TestParts.wheel()
-	onBench(wheel, 0, 0.32)
-	PartServerService:AddPart(
-		{ u = "wheel1", t = "wheel_steel", at = PartSharedService.IN_WORLD, c = 100 },
-		wheel
-	)
+	-- The first wheel goes on at once. The right side needs its corner first,
+	-- which shows the orange shape and the red X.
+	addLoose("wheel1", "wheel_steel", TestParts.wheel(), 0, 0.32)
+	addLoose("wheel2", "wheel_steel", TestParts.wheel(), 2.8, 0.32)
+	addLoose("corner2", "corner_front", TestParts.corner(), -2.8, 1.5)
 end
 
 return Module

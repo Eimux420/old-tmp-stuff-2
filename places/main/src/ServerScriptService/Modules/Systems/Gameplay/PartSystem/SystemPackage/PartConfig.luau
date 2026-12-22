@@ -40,6 +40,11 @@ return {
 	-- How near a carried part shows its ghost (file 01, section 5.1).
 	GHOST_REACH = 6,
 
+	-- How many times a player fits a kind of part until its rings show the bolt
+	-- sizes, and until Tighten all works on it (file 01, section 5.4).
+	FITS_FOR_SIZES = 1,
+	FITS_FOR_ALL = 3,
+
 	UNDO_TIME = 10,
 	-- The server allows this much more, for a message on its way.
 	UNDO_SLACK = 1,

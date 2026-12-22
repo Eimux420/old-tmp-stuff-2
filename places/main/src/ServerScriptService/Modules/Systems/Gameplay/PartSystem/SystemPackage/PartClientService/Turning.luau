@@ -1,0 +1,305 @@
+--!strict
+
+const Players = game:GetService("Players")
+
+const Bolting = require("@game/ServerScriptService/Modules/Shared/Sim/Bolting")
+const NetClientService = require(
+	"@game/ServerScriptService/Modules/Systems/Core/NetSystem/SystemPackage/NetClientService"
+)
+
+const PartConfig = require("../PartConfig")
+const PartSharedService = require("../PartSharedService")
+const PartWorld = require("./PartWorld")
+
+--[[
+	The player's own hands on the bolts. A turn shows at once, timed by the
+	rules the server uses too, and the server's answer wins in the end (file
+	04, section 7.3).
+
+	It does not know what presses it. A ring, a trigger, the scroll wheel and
+	Tighten all come here alike, and a "tap on, tap off" setting can too (file
+	04, section 10.3): one tap presses, the next one lets go.
+]]
+
+export type Bolt = {
+	Key: string, -- from Module.key
+	Item: PartWorld.Item,
+	CarUid: string,
+	SlotId: string,
+	Number: number, -- which of the part's bolts, from 1
+}
+
+-- Why a bolt does not turn.
+export type Refusal =
+	"Held" -- by another player
+	| "AtEnd" -- it is as tight, or as loose, as it gets
+	| "Busy" -- this player's last two turns are not done yet
+
+type Held = {
+	Bolt: Bolt,
+	Turn: Bolting.Turn,
+}
+
+-- A turn that runs for as many steps as the wheel was scrolled.
+type Scrolled = {
+	Bolt: Bolt,
+	Turn: Bolting.Turn,
+	Wanted: number,
+	IsStopped: boolean,
+}
+
+-- Where a bolt came to, until the server says so too.
+type Guess = {
+	Step: number,
+	Until: number,
+}
+
+-- How long the client keeps to its own answer, in seconds. The server's
+-- comes a message there and back later.
+const GUESS_TIME = 1
+-- Part of a step before the end of a scrolled turn when the client lets go.
+-- Later notches still join in until then, and the server hears it in time.
+const SCROLL_LEAD = 0.5
+
+local Module = {}
+
+const queue: Bolting.Queue = {}
+const guesses: { [string]: Guess } = {}
+local toolId = PartConfig.FirstTool
+local held: Held? = nil
+local scrolled: Scrolled? = nil
+-- The bolts Tighten all looks after, or nil while it is off.
+local rest: { Bolt }? = nil
+local onStep: ((key: string, step: number) -> ())? = nil
+
+function Module.key(uid: string, bolt: number): string
+	return `{uid}:{bolt}`
+end
+
+--[[
+	Sets who hears of every step this player turns.
+]]
+function Module.listen(heard: (key: string, step: number) -> ())
+	onStep = heard
+end
+
+function Module.useTool(newToolId: string)
+	toolId = newToolId
+end
+
+-- The bolt's step as the server last said, or this player's own last answer
+-- while that is newer.
+local function restingStep(bolt: Bolt, now: number): number
+	local bolts = bolt.Item.Model:GetAttribute("Bolts")
+	local known = if typeof(bolts) == "string" then bolts else bolt.Item.Bolts
+	local step = if bolt.Number <= #known then Bolting.stepOf(known, bolt.Number) else 0
+	local guess = guesses[bolt.Key]
+	if guess == nil then
+		return step
+	elseif guess.Step == step or now > guess.Until then
+		guesses[bolt.Key] = nil
+		return step
+	end
+	return guess.Step
+end
+
+local function isOn(job: Bolting.Job, bolt: Bolt): boolean
+	return job.Uid == bolt.Item.Uid and job.Bolt == bolt.Number
+end
+
+--[[
+	How far a bolt shows, from 0 to 8, parts of a step included.
+]]
+function Module.levelOf(bolt: Bolt, now: number): number
+	for index = #queue, 1, -1 do
+		local job = queue[index]
+		if isOn(job, bolt) and (index == 1 or now >= job.Turn.StartsAt) then
+			return job.Turn.From + job.Turn.Sign * Bolting.progress(job.Turn, now)
+		end
+	end
+	return restingStep(bolt, now)
+end
+
+-- Where the bolt will be once this player's turns are done.
+local function endOf(bolt: Bolt, now: number): number
+	local last = queue[#queue]
+	if last and isOn(last, bolt) then
+		return last.Turn.From + last.Turn.Sign * last.Turn.Steps
+	end
+	return restingStep(bolt, now)
+end
+
+--[[
+	Whether the player's hands are on this bolt right now.
+]]
+function Module.isTurning(bolt: Bolt): boolean
+	local job = queue[1]
+	return job ~= nil and isOn(job, bolt)
+end
+
+local function send(bolt: Bolt, mode: string)
+	NetClientService:Fire("Bolt", bolt.CarUid, bolt.SlotId, bolt.Number, mode)
+end
+
+local function start(bolt: Bolt, sign: number): (Bolting.Turn?, Refusal?)
+	local turner = PartWorld.turnerOf(bolt.Item, bolt.Number)
+	if turner ~= nil and turner ~= Players.LocalPlayer.UserId then
+		return nil, "Held"
+	end
+	local now = os.clock()
+	local step = endOf(bolt, now)
+	if step == (if sign > 0 then Bolting.STEPS else 0) then
+		return nil, "AtEnd"
+	end
+	local tool = PartConfig.ToolById[toolId]
+	assert(tool, "useTool only gets tools from PartConfig")
+	local seconds = tool.BoltSeconds * (if sign < 0 then PartConfig.LOOSEN_FACTOR else 1)
+	local turn = Bolting.push(queue, bolt.Item.Uid, bolt.Number, step, sign, seconds, now)
+	if turn == nil then
+		return nil, "Busy"
+	end
+	send(bolt, if sign > 0 then PartSharedService.TIGHTEN else PartSharedService.LOOSEN)
+	return turn, nil
+end
+
+-- Ends a turn after this many steps, unless it ends by then anyway.
+local function stop(bolt: Bolt, turn: Bolting.Turn, steps: number, now: number)
+	if now < Bolting.endsAt(turn) and steps < turn.Steps then
+		Bolting.stopAfter(turn, steps, now)
+		send(bolt, PartSharedService:StopMode(steps))
+	end
+end
+
+--[[
+	Takes the hands off the bolt. The step that has begun still finishes. It
+	stops Tighten all too.
+]]
+function Module.letGo()
+	rest = nil
+	local current = held
+	if current then
+		held = nil
+		local now = os.clock()
+		stop(current.Bolt, current.Turn, Bolting.letGo(current.Turn, now), now)
+	end
+end
+
+--[[
+	Turns a bolt until letGo: 1 tightens it, -1 loosens it. Gives why not when
+	it does not turn.
+]]
+function Module.press(bolt: Bolt, sign: number): Refusal?
+	Module.letGo()
+	local turn: Bolting.Turn?, refusal: Refusal? = start(bolt, sign)
+	if turn then
+		held = { Bolt = bolt, Turn = turn }
+	end
+	return refusal
+end
+
+--[[
+	Turns a bolt one step. Quick calls add up, and the bolt follows at the
+	tool's speed.
+]]
+function Module.nudge(bolt: Bolt, sign: number): Refusal?
+	local current = scrolled
+	if
+		current
+		and not current.IsStopped
+		and current.Bolt == bolt
+		and current.Turn.Sign == sign
+		and os.clock() < Bolting.endsAt(current.Turn)
+	then
+		current.Wanted += 1
+		return nil
+	end
+	Module.letGo()
+	local turn: Bolting.Turn?, refusal: Refusal? = start(bolt, sign)
+	if turn then
+		scrolled = { Bolt = bolt, Turn = turn, Wanted = 1, IsStopped = false }
+	end
+	return refusal
+end
+
+--[[
+	Tightens these bolts one after another, at the tool's speed, until letGo
+	or until all of them are tight.
+]]
+function Module.tightenAll(bolts: { Bolt })
+	Module.letGo()
+	rest = table.clone(bolts)
+end
+
+function Module.isTighteningAll(): boolean
+	return rest ~= nil
+end
+
+local function finishScroll(now: number)
+	local current = scrolled
+	if current == nil or current.IsStopped then
+		return
+	end
+	if Bolting.progress(current.Turn, now) >= current.Wanted - SCROLL_LEAD then
+		current.IsStopped = true
+		stop(current.Bolt, current.Turn, current.Wanted, now)
+	end
+end
+
+-- Takes the next bolt of Tighten all once the last one is done. It comes back
+-- to a bolt another player holds.
+local function goOn(now: number)
+	local bolts = rest
+	if bolts == nil or #queue > 0 then
+		return
+	end
+	local isDone = true
+	for _, bolt in bolts do
+		if endOf(bolt, now) < Bolting.STEPS then
+			isDone = false
+			local turn = start(bolt, 1)
+			if turn then
+				held = { Bolt = bolt, Turn = turn }
+				return
+			end
+		end
+	end
+	if isDone then
+		rest = nil
+		held = nil
+	end
+end
+
+local function onMoved(job: Bolting.Job, step: number)
+	if onStep then
+		onStep(Module.key(job.Uid, job.Bolt), step)
+	end
+end
+
+local function onEnded(job: Bolting.Job)
+	guesses[Module.key(job.Uid, job.Bolt)] = {
+		Step = job.Turn.From + job.Turn.Sign * job.Turn.Steps,
+		Until = os.clock() + GUESS_TIME,
+	}
+end
+
+--[[
+	Counts the steps done by now. It runs every frame of Work mode.
+]]
+function Module.run(now: number)
+	finishScroll(now)
+	Bolting.run(queue, now, onMoved, onEnded)
+	goOn(now)
+end
+
+--[[
+	Forgets everything, when Work mode ends. A step that has begun is still
+	finished by the server.
+]]
+function Module.clear()
+	Module.letGo()
+	scrolled = nil
+	table.clear(queue)
+	table.clear(guesses)
+end
+
+return Module

@@ -5,6 +5,8 @@ const TweenService = game:GetService("TweenService")
 const Bolting = require("@game/ServerScriptService/Modules/Shared/Sim/Bolting")
 const Vide = require("@game/ReplicatedStorage/Packages/vide")
 
+const Screen = require("./Screen")
+
 const create = Vide.create
 
 --[[
@@ -45,6 +47,7 @@ export type BoltRing = typeof(setmetatable(
 		Head: Frame,
 		Scale: UIScale, -- grows while the ring is held
 		KickScale: UIScale,
+		Size: TextLabel,
 		Owner: TextLabel,
 		Outline: UIStroke,
 		Line: Frame,
@@ -79,7 +82,7 @@ local function round(): Instance
 	return create("UICorner")({ CornerRadius = UDim.new(0.5, 0) })
 end
 
-function Module.new(rings: GuiObject, lines: GuiObject, boltSize: number?): BoltRing
+function Module.new(rings: GuiObject, lines: GuiObject): BoltRing
 	local segments: { Path2D } = {}
 	for segment = 1, Bolting.STEPS do
 		local path = create("Path2D")({ Name = `Segment{segment}`, Color3 = EMPTY }) :: Path2D
@@ -112,6 +115,18 @@ function Module.new(rings: GuiObject, lines: GuiObject, boltSize: number?): Bolt
 		ZIndex = 3,
 		bars,
 	}) :: Frame
+	local size = create("TextLabel")({
+		Name = "Size",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromScale(0.3, 0.3),
+		BackgroundTransparency = 1,
+		Font = Enum.Font.GothamBold,
+		Text = "",
+		TextColor3 = WORDS,
+		TextScaled = true,
+		ZIndex = 4,
+	}) :: TextLabel
 	local owner = create("TextLabel")({
 		Name = "Owner",
 		AnchorPoint = Vector2.new(0.5, 0),
@@ -136,18 +151,7 @@ function Module.new(rings: GuiObject, lines: GuiObject, boltSize: number?): Bolt
 		kickScale,
 		growing,
 		head,
-		create("TextLabel")({
-			Name = "Size",
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromScale(0.5, 0.5),
-			Size = UDim2.fromScale(0.3, 0.3),
-			BackgroundTransparency = 1,
-			Font = Enum.Font.GothamBold,
-			Text = if boltSize then tostring(boltSize) else "",
-			TextColor3 = WORDS,
-			TextScaled = true,
-			ZIndex = 4,
-		}),
+		size,
 	}
 	for _, segment in segments do
 		table.insert(dial, segment)
@@ -203,6 +207,7 @@ function Module.new(rings: GuiObject, lines: GuiObject, boltSize: number?): Bolt
 		Head = head,
 		Scale = scale,
 		KickScale = kickScale,
+		Size = size,
 		Owner = owner,
 		Outline = outline,
 		Line = line,
@@ -242,9 +247,10 @@ function Module.Place(self: BoltRing, place: Vector2, bolt: Vector2, width: numb
 end
 
 --[[
-	Shows how far the bolt is, from 0 to 8, parts of a step included.
+	Shows how far the bolt is, from 0 to 8, parts of a step included. headLevel
+	is how far its head looks turned.
 ]]
-function Module.Show(self: BoltRing, level: number)
+function Module.Show(self: BoltRing, level: number, headLevel: number)
 	if level == self.Level then
 		return
 	end
@@ -262,22 +268,35 @@ function Module.Show(self: BoltRing, level: number)
 		self.Growing.Color3 = PARTLY
 		drawArc(self.Growing, start, start + (SEGMENT - GAP) * part)
 	end
-	-- The head pulls against the step, then gives way with the click.
-	self.Head.Rotation = (done + part ^ 3) * SEGMENT
+	self.Head.Rotation = headLevel * SEGMENT
 end
 
 -- A short jump, on every click of the ratchet.
 function Module.Kick(self: BoltRing)
+	if Screen.isCalm() then
+		return
+	end
 	self.KickScale.Scale = 1
 	TweenService:Create(self.KickScale, KICK, { Scale = 1.14 }):Play()
 end
 
 --[[
-	Makes the ring bigger while it is held. A finger covers it, so on touch it
-	grows out from under the finger.
+	Makes the ring this many times bigger while it is held, over the others.
 ]]
 function Module.Hold(self: BoltRing, scale: number)
-	TweenService:Create(self.Scale, GROW, { Scale = scale }):Play()
+	self.Button.ZIndex = if scale > 1 then 2 else 1
+	if Screen.isCalm() then
+		self.Scale.Scale = scale
+	else
+		TweenService:Create(self.Scale, GROW, { Scale = scale }):Play()
+	end
+end
+
+--[[
+	Shows the bolt's size in mm on its head, or nothing.
+]]
+function Module.ShowSize(self: BoltRing, size: number?)
+	self.Size.Text = if size then tostring(size) else ""
 end
 
 --[[

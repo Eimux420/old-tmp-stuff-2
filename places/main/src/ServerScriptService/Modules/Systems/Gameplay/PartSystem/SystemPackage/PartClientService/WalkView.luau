@@ -1,0 +1,37 @@
+--!strict
+
+const Players = game:GetService("Players")
+
+--[[
+	The view while walking: through the player's own eyes, or from behind
+	them, one press apart (Questions to decide, 8). It only tells Roblox's own
+	camera how to follow. A seat and Work mode bring their own cameras.
+]]
+
+-- How near and how far the view from behind may go, in studs.
+const NEAREST, FARTHEST = 8, 16
+const IN_THE_HEAD = 0.5
+
+local Module = {}
+
+local isBehind = false
+
+function Module.isBehind(): boolean
+	return isBehind
+end
+
+function Module.setBehind(isNowBehind: boolean)
+	isBehind = isNowBehind
+	local player = Players.LocalPlayer
+	if isNowBehind then
+		player.CameraMode = Enum.CameraMode.Classic
+		player.CameraMaxZoomDistance = FARTHEST
+		-- The camera is in the head, and this pushes it out.
+		player.CameraMinZoomDistance = NEAREST
+	else
+		player.CameraMinZoomDistance = IN_THE_HEAD
+		player.CameraMode = Enum.CameraMode.LockFirstPerson
+	end
+end
+
+return Module

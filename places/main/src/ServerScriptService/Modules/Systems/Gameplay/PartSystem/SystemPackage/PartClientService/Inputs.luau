@@ -4,9 +4,9 @@ const ReplicatedStorage = game:GetService("ReplicatedStorage")
 const UserInputService = game:GetService("UserInputService")
 
 --[[
-	The keys and gamepad buttons of carrying, fitting and Work mode, as Input
-	Action System contexts (file 04, section 10.1). Buttons on the screen call
-	the same functions, so nothing here is only for one device.
+	The keys and gamepad buttons of walking, carrying, fitting and Work mode,
+	as Input Action System contexts (file 04, section 10.1). Buttons on the
+	screen call the same functions, so nothing here is only for one device.
 
 	Roblox keeps Esc for its own menu, so Q leaves Work mode instead. Q and
 	the gamepad's B always mean "put away": drop, or go back.
@@ -38,6 +38,8 @@ local function newButton(context: InputContext, name: string, keys: { Enum.KeyCo
 	return action
 end
 
+-- On whenever the player is not in Work mode, beside one of the next two.
+const Walking = newContext("PartsWalking", 400, false)
 const OnFoot = newContext("PartsOnFoot", 500, false)
 const Carrying = newContext("PartsCarrying", 600, false)
 const WorkMode = newContext("PartsWorkMode", 2000, true)
@@ -46,15 +48,26 @@ Module.OnFoot = OnFoot
 Module.Carrying = Carrying
 Module.WorkMode = WorkMode
 
+Module.SwitchView = newButton(Walking, "SwitchView", { Enum.KeyCode.V, Enum.KeyCode.DPadUp })
 Module.Use = newButton(OnFoot, "Use", { Enum.KeyCode.E, Enum.KeyCode.ButtonX })
 Module.Fit = newButton(Carrying, "Fit", { Enum.KeyCode.E, Enum.KeyCode.ButtonX })
 Module.Drop = newButton(Carrying, "Drop", { Enum.KeyCode.Q, Enum.KeyCode.ButtonB })
 Module.Leave =
 	newButton(WorkMode, "Leave", { Enum.KeyCode.Q, Enum.KeyCode.Backspace, Enum.KeyCode.ButtonB })
 Module.LiftOff = newButton(WorkMode, "LiftOff", { Enum.KeyCode.E, Enum.KeyCode.ButtonX })
-Module.Undo = newButton(WorkMode, "Undo", { Enum.KeyCode.Z, Enum.KeyCode.ButtonY })
+Module.Undo = newButton(WorkMode, "Undo", { Enum.KeyCode.Z })
 Module.Tighten = newButton(WorkMode, "Tighten", { Enum.KeyCode.ButtonR2 })
 Module.Loosen = newButton(WorkMode, "Loosen", { Enum.KeyCode.ButtonL2 })
+-- A tap of the gamepad's Y is Undo. Held, it is Tighten all.
+Module.TightenAll = newButton(WorkMode, "TightenAll", { Enum.KeyCode.F })
+Module.UndoOrAll = newButton(WorkMode, "UndoOrAll", { Enum.KeyCode.ButtonY })
+-- One key for each tool in PartConfig, in its order.
+Module.Tools = {
+	newButton(WorkMode, "Tool1", { Enum.KeyCode.One }),
+	newButton(WorkMode, "Tool2", { Enum.KeyCode.Two }),
+	newButton(WorkMode, "Tool3", { Enum.KeyCode.Three }),
+}
+Module.NextTool = newButton(WorkMode, "NextTool", { Enum.KeyCode.ButtonR3 })
 
 -- Both read every frame while Work mode is on.
 Module.Orbit = Instance.new("InputAction")
@@ -91,9 +104,10 @@ do
 end
 
 --[[
-	Turns on one of the three contexts, or none.
+	Turns on one of the three contexts.
 ]]
-function Module.use(context: InputContext?)
+function Module.use(context: InputContext)
+	Walking.Enabled = context ~= WorkMode
 	OnFoot.Enabled = context == OnFoot
 	Carrying.Enabled = context == Carrying
 	WorkMode.Enabled = context == WorkMode

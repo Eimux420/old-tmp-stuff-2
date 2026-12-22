@@ -2,13 +2,13 @@
 
 const CollectionService = game:GetService("CollectionService")
 const TweenService = game:GetService("TweenService")
-const Workspace = game:GetService("Workspace")
 
 const PartSharedService = require("../PartSharedService")
+const Screen = require("./Screen")
 
 --[[
-	The see-through copy of a carried part that shows where it goes. There is
-	one at a time.
+	The see-through copy of a carried part that shows where it goes on the car.
+	There is one at a time.
 ]]
 
 const PULSE = TweenInfo.new(
@@ -18,11 +18,23 @@ const PULSE = TweenInfo.new(
 	-1, -- for ever
 	true
 )
+-- The carried part is between the player's eyes and the ghost, so it turns
+-- this see-through while the ghost is there.
+const CARRIED_FADE = 0.6
 
 local Module = {}
 
 local shown: Model? = nil
 local shownKey = ""
+local carried: Model? = nil
+
+local function fadeCarried(model: Model, fade: number)
+	for _, part in model:GetDescendants() do
+		if part:IsA("BasePart") then
+			part.LocalTransparencyModifier = fade
+		end
+	end
+end
 
 -- A copy of the part that nothing can touch and the game does not take for a
 -- real one.
@@ -50,7 +62,9 @@ local function makeCopy(model: Model, color: Color3): Model
 	outline.FillTransparency = 0.55
 	outline.DepthMode = Enum.HighlightDepthMode.Occluded
 	outline.Parent = copy
-	TweenService:Create(outline, PULSE, { FillTransparency = 0.85 }):Play()
+	if not Screen.isCalm() then
+		TweenService:Create(outline, PULSE, { FillTransparency = 0.85 }):Play()
+	end
 	return copy
 end
 
@@ -58,6 +72,10 @@ function Module.hide()
 	if shown then
 		shown:Destroy()
 		shown = nil
+	end
+	if carried then
+		fadeCarried(carried, 0)
+		carried = nil
 	end
 	shownKey = ""
 end
@@ -78,9 +96,11 @@ function Module.show(key: string, model: Model, slot: Attachment, color: Color3)
 	end
 	local copy = makeCopy(model, color)
 	copy:PivotTo(slot.WorldCFrame * mount.CFrame:Inverse())
-	copy.Parent = Workspace
+	copy.Parent = workspace
 	shown = copy
 	shownKey = key
+	carried = model
+	fadeCarried(model, CARRIED_FADE)
 end
 
 return Module

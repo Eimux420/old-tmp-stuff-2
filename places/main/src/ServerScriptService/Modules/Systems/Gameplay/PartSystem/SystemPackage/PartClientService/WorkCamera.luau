@@ -1,6 +1,6 @@
 --!strict
 
-const Workspace = game:GetService("Workspace")
+const Screen = require("./Screen")
 
 --[[
 	The close camera of Work mode. It looks at one point and moves around it on
@@ -27,6 +27,7 @@ export type WorkCamera = typeof(setmetatable(
 	{} :: {
 		Target: Vector3,
 		Ahead: CFrame, -- looks out of the bolts, level with the ground
+		Lower: number,
 		-- Where the camera is, and where the controls want it.
 		Sideways: number,
 		Up: number,
@@ -38,16 +39,18 @@ export type WorkCamera = typeof(setmetatable(
 		-- The view to come from and to go back to.
 		StartPlace: CFrame,
 		StartFieldOfView: number,
+		StartType: Enum.CameraType,
 	},
 	Module
 ))
 
 --[[
 	Takes over the camera. target is the point to look at, out the way the
-	bolts face, and distance how far away to start.
+	bolts face, and distance how far away to start. lower is how far under the
+	middle of the screen the target is, in pixels at a scale of 1.
 ]]
-function Module.open(target: Vector3, out: Vector3, distance: number): WorkCamera
-	local camera = Workspace.CurrentCamera
+function Module.open(target: Vector3, out: Vector3, distance: number, lower: number): WorkCamera
+	local camera = workspace.CurrentCamera
 	local level = Vector3.new(out.X, 0, out.Z)
 	-- Bolts that look straight up have no side of their own, so the camera
 	-- stays on the side it comes from.
@@ -59,10 +62,12 @@ function Module.open(target: Vector3, out: Vector3, distance: number): WorkCamer
 		level = Vector3.zAxis
 	end
 	local start = math.clamp(distance, NEAREST, FARTHEST)
+	local startType = camera.CameraType
 	camera.CameraType = Enum.CameraType.Scriptable
 	return setmetatable({
 		Target = target,
 		Ahead = CFrame.lookAlong(target, level),
+		Lower = lower,
 		Sideways = FIRST_SIDEWAYS,
 		Up = FIRST_UP,
 		Distance = start,
@@ -72,6 +77,7 @@ function Module.open(target: Vector3, out: Vector3, distance: number): WorkCamer
 		OpenedAt = os.clock(),
 		StartPlace = camera.CFrame,
 		StartFieldOfView = camera.FieldOfView,
+		StartType = startType,
 	}, Module)
 end
 
@@ -86,28 +92,33 @@ function Module.Zoom(self: WorkCamera, factor: number)
 end
 
 function Module.Step(self: WorkCamera, dt: number)
-	local camera = Workspace.CurrentCamera
+	local camera = workspace.CurrentCamera
 	local follow = 1 - math.exp(-FOLLOW * dt)
 	self.Sideways += (self.WantSideways - self.Sideways) * follow
 	self.Up += (self.WantUp - self.Up) * follow
 	self.Distance += (self.WantDistance - self.Distance) * follow
 
 	local turned = self.Ahead * CFrame.Angles(0, self.Sideways, 0) * CFrame.Angles(self.Up, 0, 0)
+	-- What a pixel is at the target. A camera that goes up sees it lower.
+	local pixel = 2 * math.tan(math.rad(FIELD_OF_VIEW / 2)) * self.Distance / camera.ViewportSize.Y
 	local place = CFrame.lookAt(turned * Vector3.new(0, 0, -self.Distance), self.Target)
-	local opened = math.clamp((os.clock() - self.OpenedAt) / OPEN_TIME, 0, 1)
+		* CFrame.new(0, self.Lower * Screen.scale() * pixel, 0)
+	local opened = if Screen.isCalm()
+		then 1
+		else math.clamp((os.clock() - self.OpenedAt) / OPEN_TIME, 0, 1)
 	local eased = 1 - (1 - opened) ^ 3
 	camera.CFrame = self.StartPlace:Lerp(place, eased)
 	camera.FieldOfView = math.lerp(self.StartFieldOfView, FIELD_OF_VIEW, eased)
 end
 
 --[[
-	Gives the camera back to Roblox's own camera scripts.
+	Puts the camera back the way it was.
 ]]
 function Module.Close(self: WorkCamera)
-	local camera = Workspace.CurrentCamera
+	local camera = workspace.CurrentCamera
 	camera.FieldOfView = self.StartFieldOfView
 	camera.CFrame = self.StartPlace
-	camera.CameraType = Enum.CameraType.Custom
+	camera.CameraType = self.StartType
 end
 
 return Module

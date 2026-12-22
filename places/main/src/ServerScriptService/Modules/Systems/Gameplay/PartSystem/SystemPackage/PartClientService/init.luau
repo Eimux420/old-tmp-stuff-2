@@ -2,7 +2,6 @@
 
 const Players = game:GetService("Players")
 const UserInputService = game:GetService("UserInputService")
-const Workspace = game:GetService("Workspace")
 
 const Bolting = require("@game/ServerScriptService/Modules/Shared/Sim/Bolting")
 const NetClientService = require(
@@ -13,6 +12,7 @@ const SchedulerSharedService = require(
 	"@game/ServerScriptService/Modules/Systems/Core/SchedulerSystem/SystemPackage/SchedulerSharedService"
 )
 
+const Body = require("@self/Body")
 const Feedback = require("@self/Feedback")
 const FitRules = require("./FitRules")
 const Ghost = require("@self/Ghost")
@@ -22,12 +22,16 @@ const Markers = require("@self/Markers")
 const PartConfig = require("./PartConfig")
 const PartSharedService = require("./PartSharedService")
 const PartWorld = require("@self/PartWorld")
+const Screen = require("@self/Screen")
+const Turning = require("@self/Turning")
+const WalkView = require("@self/WalkView")
 const WorkMode = require("@self/WorkMode")
 
 -- Times a second the client looks at what is in reach.
 const LOOK_HZ = 10
--- How much looking away from a thing counts against it, in studs.
-const LOOK_WEIGHT = 4
+-- How much looking away from a thing counts against it, in studs. It is more
+-- than a player's reach, so what they look at comes before what is nearer.
+const LOOK_WEIGHT = 10
 -- How near a slot must be to say that a part does not go there.
 const WRONG_REACH = 4
 -- Seconds between two asks of the same kind, so a double tap is one ask.
@@ -47,6 +51,8 @@ type Offer = {
 	At: Vector3,
 	Text: string,
 	Color: Color3,
+	-- False for a spot that only says why the part does not go there.
+	IsPossible: boolean,
 	Act: () -> (),
 }
 
@@ -65,6 +71,9 @@ local lastAsk = 0
 -- The part this player just fitted, while it may be taken back.
 local undoUid: string? = nil
 local undoUntil = 0
+-- The part Work mode showed last, and its bolt score.
+local shownUid = ""
+local scoreShown = 0
 
 local function rootOfPlayer(): BasePart?
 	local character = localPlayer.Character
@@ -97,14 +106,18 @@ end
 -- How far something is, as if things the player does not look at were
 -- farther away.
 local function weigh(at: Vector3, from: Vector3): number
-	local way = at - from
-	local look = Workspace.CurrentCamera.CFrame.LookVector
-	local flatWay = Vector3.new(way.X, 0, way.Z)
-	local flatLook = Vector3.new(look.X, 0, look.Z)
-	if flatWay.Magnitude < 0.1 or flatLook.Magnitude < 0.1 then
-		return way.Magnitude
+	local view = workspace.CurrentCamera.CFrame
+	local way, look = at - view.Position, view.LookVector
+	if WalkView.isBehind() then
+		-- From behind, the player looks along the ground.
+		way = (at - from) * Vector3.new(1, 0, 1)
+		look *= Vector3.new(1, 0, 1)
 	end
-	return way.Magnitude + (1 - flatWay.Unit:Dot(flatLook.Unit)) * LOOK_WEIGHT
+	local distance = (at - from).Magnitude
+	if way.Magnitude < 0.1 or look.Magnitude < 0.1 then
+		return distance
+	end
+	return distance + (1 - way.Unit:Dot(look.Unit)) * LOOK_WEIGHT
 end
 
 local function setMode(mode: Hud.Mode)
@@ -118,29 +131,6 @@ local function setMode(mode: Hud.Mode)
 		Inputs.use(Inputs.Carrying)
 	else
 		Inputs.use(Inputs.OnFoot)
-	end
-end
-
--- Roblox's own walking controls and the player's body, which would both be
--- in the way of the close camera.
-local function setBody(isWorking: boolean)
-	local scripts = localPlayer:FindFirstChildOfClass("PlayerScripts")
-	local playerModule = if scripts then scripts:FindFirstChild("PlayerModule") else nil
-	if playerModule and playerModule:IsA("ModuleScript") then
-		local controls = (require(playerModule) :: any):GetControls()
-		if isWorking then
-			controls:Disable()
-		else
-			controls:Enable()
-		end
-	end
-	local character = localPlayer.Character
-	if character then
-		for _, part in character:GetDescendants() do
-			if part:IsA("BasePart") then
-				part.LocalTransparencyModifier = if isWorking then 1 else 0
-			end
-		end
 	end
 end
 
@@ -161,14 +151,16 @@ local function openWork(item: PartWorld.Item)
 		end
 	end
 	local isOpen = WorkMode.open(carUid, spot, function()
-		setBody(false)
+		Body.letGo()
 		setMode("OnFoot")
 	end)
 	if isOpen then
 		Markers.show({})
 		Ghost.hide()
 		offer = nil
-		setBody(true)
+		-- A tight part can only be loosened.
+		Hud.IsLoosening(Bolting.score(item.Bolts) == 1)
+		Body.hold()
 		setMode("Working")
 	end
 end
@@ -209,6 +201,7 @@ local function offersOnFoot(
 				At = at,
 				Text = `Pick up {string.lower(PartSharedService:PartName(item.Type))}`,
 				Color = BLUE,
+				IsPossible = true,
 				Act = function()
 					ask("PickUp", item.Uid)
 				end,
@@ -223,6 +216,7 @@ local function offersOnFoot(
 						At = at,
 						Text = `Work on {string.lower(PartSharedService:SlotName(slotId))}`,
 						Color = BLUE,
+						IsPossible = true,
 						Act = function()
 							openWork(item)
 						end,
@@ -245,11 +239,13 @@ local function offerSlot(item: PartWorld.Item, car: PartWorld.Car, point: Attach
 		At = point.WorldPosition,
 		Text = "",
 		Color = RED,
+		IsPossible = false,
 		Act = Feedback.denied,
 	}
 	if answer == "Fits" then
 		new.Text = `Fit {string.lower(name)}`
 		new.Color = GREEN
+		new.IsPossible = true
 		new.Act = function()
 			fit(item, slotId)
 		end
@@ -257,9 +253,9 @@ local function offerSlot(item: PartWorld.Item, car: PartWorld.Car, point: Attach
 		new.Text = `{PartSharedService:SlotName(first)} goes on first`
 		new.Color = ORANGE
 	elseif answer == "Taken" then
-		new.Text = "✕ This spot is taken"
+		new.Text = "This spot is taken"
 	else
-		new.Text = `✕ {name} does not go here`
+		new.Text = `{name} does not go here`
 	end
 	return new
 end
@@ -321,13 +317,23 @@ local function showOffers(offers: { Offer }, from: Vector3)
 			Key = new.Key,
 			Place = new.Place,
 			Text = new.Text,
-			Hint = hint,
+			Hint = if new.IsPossible then hint else "",
 			Color = new.Color,
 			IsNear = new == best,
+			HasCross = new.Color == RED,
 			Tap = new.Act,
 		})
 	end
 	Markers.show(markers)
+end
+
+-- Says what the player learned when a fit has counted (file 01, section 5.4).
+local function showKnowHow(fits: number)
+	if fits == PartConfig.FITS_FOR_SIZES then
+		Hud.say("You know this part now. Its rings show the bolt sizes.")
+	elseif fits == PartConfig.FITS_FOR_ALL then
+		Hud.say("New: Tighten all works on this part.")
+	end
 end
 
 -- The title, bolt score and buttons of Work mode.
@@ -344,10 +350,22 @@ local function updateWork(items: { PartWorld.Item })
 	Hud.State(Bolting.state(item.Bolts))
 	Hud.CanLiftOff(score == 0)
 	Hud.UndoLeft(if item.Uid == undoUid then math.max(0, math.ceil(undoUntil - os.clock())) else 0)
+	local fits = PartSharedService:FitsOf(localPlayer, item.Type)
+	if shownUid == item.Uid then
+		if score == 1 and scoreShown < 1 then
+			Feedback.done()
+		end
+		if fits > Hud.Fits() then
+			showKnowHow(fits)
+		end
+	end
+	Hud.Fits(fits)
+	shownUid, scoreShown = item.Uid, score
 end
 
 local function look()
 	debug.profilebegin("PartLook")
+	Hud.Scale(Screen.scale())
 	Hud.IsTouch(Inputs.isTouch())
 	Hud.IsGamepad(Inputs.isGamepad())
 	local items = PartWorld.items()
@@ -422,28 +440,76 @@ end
 
 local function pickTool(toolId: string)
 	Hud.Tool(toolId)
+	Turning.useTool(toolId)
 	NetClientService:Fire("PickUp", toolId)
 end
 
-function Module:Start()
-	Feedback.setUp()
-	Hud.mount({
-		Back = WorkMode.close,
-		Drop = drop,
-		Undo = undo,
-		LiftOff = liftOff,
-		PickTool = pickTool,
-	})
-	WorkMode.setUp()
+local function pickNextTool()
+	for index, tool in PartConfig.Tools do
+		if tool.Id == Hud.Tool() then
+			pickTool(PartConfig.Tools[index % #PartConfig.Tools + 1].Id)
+			return
+		end
+	end
+end
+
+local function switchView()
+	WalkView.setBehind(not WalkView.isBehind())
+end
+
+local function connectInputs()
+	Inputs.SwitchView.Pressed:Connect(switchView)
 	Inputs.Use.Pressed:Connect(useOffer)
 	Inputs.Fit.Pressed:Connect(useOffer)
 	Inputs.Drop.Pressed:Connect(drop)
 	Inputs.Leave.Pressed:Connect(WorkMode.close)
 	Inputs.LiftOff.Pressed:Connect(liftOff)
 	Inputs.Undo.Pressed:Connect(undo)
-	Inputs.use(Inputs.OnFoot)
-	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(look)
-	SchedulerSharedService:Every("PartLook", LOOK_HZ, look)
+	Inputs.TightenAll.Pressed:Connect(function()
+		WorkMode.pressAll()
+	end)
+	Inputs.TightenAll.Released:Connect(function()
+		if WorkMode.letGoAll() then
+			WorkMode.explainAll()
+		end
+	end)
+	Inputs.UndoOrAll.Pressed:Connect(function()
+		WorkMode.pressAll()
+	end)
+	Inputs.UndoOrAll.Released:Connect(function()
+		if WorkMode.letGoAll() then
+			undo()
+		end
+	end)
+	for index, action in Inputs.Tools do
+		action.Pressed:Connect(function()
+			pickTool(PartConfig.Tools[index].Id)
+		end)
+	end
+	Inputs.NextTool.Pressed:Connect(pickNextTool)
+end
+
+function Module:Start()
+	Feedback.setUp()
+	connectInputs()
+	task.spawn(function()
+		local playerGui = localPlayer:WaitForChild("PlayerGui")
+		Hud.mount(playerGui, {
+			Back = WorkMode.close,
+			Drop = drop,
+			Undo = undo,
+			LiftOff = liftOff,
+			PickTool = pickTool,
+			PressAll = WorkMode.pressAll,
+			SwitchView = switchView,
+		})
+		Markers.setUp(playerGui)
+		WorkMode.setUp(playerGui)
+		WalkView.setBehind(false)
+		Inputs.use(Inputs.OnFoot)
+		UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(look)
+		SchedulerSharedService:Every("PartLook", LOOK_HZ, look)
+	end)
 end
 
 return Module

@@ -23,8 +23,11 @@ const WHEEL_WIDTH, WHEEL_HEIGHT = 0.58, 2.07
 -- How far the wheel's bolts are from its middle.
 const WHEEL_BOLTS = 0.2
 
--- Turns a part's outer side towards the player who holds it.
-const FACE_PLAYER = CFrame.Angles(0, -math.pi / 2, 0)
+-- Where a part sits in the hands: its outer side towards the player, and low,
+-- so it does not hide the car from the player's own eyes.
+local function heldLow(down: number): CFrame
+	return CFrame.new(0, -down, -1.8) * CFrame.Angles(0, -math.pi / 2, 0)
+end
 
 function Module.wheel(): Model
 	local model = Instance.new("Model")
@@ -55,7 +58,7 @@ function Module.wheel(): Model
 		Shapes.bolt(tyre, bolt, at, Vector3.xAxis)
 	end
 	Shapes.join(model, tyre)
-	model:SetAttribute("Hold", CFrame.new(0, -0.35, -1.7) * FACE_PLAYER)
+	model:SetAttribute("Hold", heldLow(0.8))
 	return model
 end
 
@@ -106,7 +109,7 @@ function Module.corner(): Model
 		Shapes.bolt(upright, bolt, upright.CFrame:PointToObjectSpace(at), Vector3.xAxis)
 	end
 	Shapes.join(model, upright)
-	model:SetAttribute("Hold", CFrame.new(0, -0.6, -1.7) * FACE_PLAYER)
+	model:SetAttribute("Hold", heldLow(1.2))
 	return model
 end
 
