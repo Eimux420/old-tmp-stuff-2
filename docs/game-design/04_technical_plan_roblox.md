@@ -434,6 +434,7 @@ Use Persistent models rarely, as the docs warn. Before teleports (health centre,
 
 ### 8.4 Clock, weather and light
 
+- The project file sets the light every device starts with (`docs/specs/light-settings.md`). `LightingStyle` is Realistic, because only that gives car lights clear shadows. `PrioritizeLightingQuality` is off, so a weak phone gives up shadows before view distance. The sun stands at a winter noon until the clock moves it. The phone memory test in week 2 also tries Soft, which a script can set on a weak phone.
 - `Lighting.ClockTime` does not move by itself. The server publishes a clock anchor as attributes. Clients compute the time from `Workspace:GetServerTimeNow()` with the main plan's curve (75 seconds per in-game hour by day, twice as fast at night). A second curve maps hours onto `ClockTime`, so the sky is light from about 08:30 to 15:30. Tune `GeographicLatitude` for a low sun.
 - The server publishes the season, the weather type, the next type and blend times, sets `Workspace.GlobalWind`, and computes the temperature used for survival. Clients drive Atmosphere, Clouds and snow particles.
 - Nights are blue, never black, with northern lights on clear nights. Only the 8 nearest car lights are real SpotLights (4 on the low tier), and only your own car's lights cast shadows. Windows glow with emissive surfaces.
