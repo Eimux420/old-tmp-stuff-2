@@ -188,6 +188,14 @@ _Avoid_: death, dead, dying
 What a player has learned about one part type, at level 0, 1 or 2.
 _Avoid_: skill, XP, experience
 
+**State**:
+What a player is doing: walking, carrying, bolting, reading or sitting. It decides which keys work.
+_Avoid_: mode (Work mode is a camera)
+
+**Slow-down**:
+What makes a player walk slower for a while, such as a heavy part or hunger. Several of them multiply.
+_Avoid_: debuff, penalty
+
 ### The car
 
 **Kettu**:
@@ -401,6 +409,19 @@ Having a sticker that is still good.
 _Avoid_: street legal
 
 ### The screen
+
+**Use**:
+Something a player can do where they stand, such as opening a door, picking up a part or sitting down.
+It has a place and words. The button does the best one.
+_Avoid_: interaction, prompt, action
+
+**Reach**:
+How near a player has to be to use something.
+_Avoid_: range, radius
+
+**Dot**:
+The small round mark on something in reach while the button is on something else.
+_Avoid_: marker, icon
 
 **Borrow**:
 Taking the camera, the thumbstick, the chat, jumping or the seats' buttons from the player for a while,
