@@ -1,5 +1,5 @@
 {
   "attributes": {
-    "ClientOnly": true
+    "IgnoreLoader": true
   }
 }

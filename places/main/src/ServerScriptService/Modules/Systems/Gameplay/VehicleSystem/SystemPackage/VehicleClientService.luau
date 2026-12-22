@@ -11,11 +11,13 @@ const Vide = require("@game/ReplicatedStorage/Packages/vide")
 const source = Vide.source
 
 const ChassisRunner = require("./ChassisRunner")
+const DriverInput = require("./ServerAuthority/DriverInput")
 const DrivingAssists = require("./DrivingAssists")
 const DrivingCamera = require("./DrivingCamera")
 const DrivingControls = require("./DrivingControls")
 const DrivingScreen = require("./DrivingScreen")
 const GripCatalog = require("./GripCatalog")
+const PredictedDriving = require("./ServerAuthority/PredictedDriving")
 const SchedulerSharedService = require(
 	"@game/ServerScriptService/Modules/Systems/Core/SchedulerSystem/SystemPackage/SchedulerSharedService"
 )
@@ -25,6 +27,7 @@ const Units = require("./Units")
 const VehicleSharedService = require("./VehicleSharedService")
 const VehicleTypes = require("./VehicleTypes")
 const WheelRig = require("./WheelRig")
+const putUpright = require("./putUpright")
 const standBeside = require("./standBeside")
 
 const TOUCH_SETTINGS: DrivingAssists.Settings = {
@@ -52,12 +55,6 @@ const NO_READINGS: VehicleTypes.Readings = {
 
 const SCREEN_HZ = 15
 const KMH_PER_STUD = Units.MetresPerStud * 3.6
--- Studs the car is lifted when it is put back on its wheels
-const UPRIGHT_LIFT = 3
--- That works for a car that leans over, or that is about to be stuck: one with
--- a lower up direction than this, or slower than this many studs per second.
-const LEANING_UP = 0.7
-const STUCK_SPEED = 5
 const UPRIGHT_PAUSE = 2
 -- The server needs a moment to take the car over from its driver.
 const HAND_OVER_SECONDS = 1
@@ -81,13 +78,15 @@ type Sitting = {
 
 --[[
 	Drives the car whose driver's seat this player sits in. The driver's device
-	owns the car's physics, so it runs the whole chassis itself.
+	owns the car's physics, so it runs the whole chassis itself. In a place with
+	Server Authority it only says what the driver does.
 ]]
 local Module = setmetatable({}, VehicleSharedService)
 
 local controls: DrivingControls.DrivingControls
 local drive: Drive? = nil
-local findRoad: ((position: Vector3) -> Vector3?)? = nil
+-- With Server Authority only
+local driverInput: DriverInput.DriverInput? = nil
 -- The seat this player sits in, in any car.
 local sitting: Sitting? = nil
 -- The car this player just stopped driving, until the server holds it up.
@@ -113,14 +112,6 @@ local function getSettings(): DrivingAssists.Settings
 	return if ScreenFacts.isGamepad() then DrivingAssists.AllOff else KEY_SETTINGS
 end
 
---[[
-	Tells the strong steering assist which way the road goes at a place, or nil
-	where there is none.
-]]
-function Module:SetRoadFinder(finder: (position: Vector3) -> Vector3?)
-	findRoad = finder
-end
-
 -- The chat window lies over the driving screen and takes its clicks. Answers
 -- whether it was open. Both calls fail in a game without Roblox's chat.
 local function closeChat(): boolean
@@ -140,7 +131,9 @@ local function stopDriving()
 	drive = nil
 	isDriving(false)
 	controls:SetDriving(false)
-	leftCar = { Runner = ended.Runner, SecondsLeft = HAND_OVER_SECONDS }
+	if not Module.HasServerAuthority then
+		leftCar = { Runner = ended.Runner, SecondsLeft = HAND_OVER_SECONDS }
+	end
 	ended.Camera:Destroy()
 	ended.Humanoid:SetStateEnabled(Enum.HumanoidStateType.Jumping, true)
 	-- Also when another system had them off as the driver sat down, because a
@@ -155,11 +148,16 @@ local function startDriving(model: Model, vehicle: VehicleTypes.Vehicle, humanoi
 	local block = model.PrimaryPart
 	assert(block, "A car needs its MassBlock as PrimaryPart")
 	leftCar = nil
+	local runner: ChassisRunner.ChassisRunner = PredictedDriving:GetRunner(model)
+		or ChassisRunner.new(model, vehicle)
+	if not Module.HasServerAuthority then
+		runner:Reset()
+	end
 	drive = {
 		Model = model,
 		Block = block,
 		Humanoid = humanoid,
-		Runner = ChassisRunner.new(model, vehicle),
+		Runner = runner,
 		Rig = WheelRig.new(model),
 		Camera = DrivingCamera.new(model, block, vehicle),
 		StopMeter = StopMeter.newState(),
@@ -187,7 +185,7 @@ end
 local function onSeated(humanoid: Humanoid, isSeated: boolean, seat: Instance?)
 	local left = sitting
 	leaveCar()
-	if left and not isSeated then
+	if left and not isSeated and not Module.HasServerAuthority then
 		standBeside(humanoid, left.Seat)
 	end
 	local model = if isSeated and seat then seat:FindFirstAncestorOfClass("Model") else nil
@@ -236,37 +234,34 @@ local function step(dt: number)
 	debug.profilebegin("VehicleChassis")
 	local runner = current.Runner
 	local pressed = controls:Read()
-	runner:Step({
-		Controls = pressed,
-		Settings = getSettings(),
-		Road = if findRoad then findRoad(current.Block.Position) else nil,
-	}, tyre(), dt)
+	if driverInput then
+		driverInput:Send(pressed, getSettings(), tyre())
+	else
+		runner:Step({
+			Controls = pressed,
+			Settings = getSettings(),
+			Road = Module:FindRoad(current.Block.Position),
+		}, tyre(), dt)
+	end
 	current.Rig:Update(runner.Contacts, runner.State, dt)
 	local speed = current.Block.AssemblyLinearVelocity.Magnitude * KMH_PER_STUD
 	current.StopMeter = StopMeter.step(current.StopMeter, speed, pressed.Brake > 0, dt)
 	debug.profileend()
 end
 
--- Puts a car that lies on its side or its roof back on its wheels, and frees
--- one that is stuck.
-local function putUpright()
+local function onPutUpright()
 	local current = drive
 	if not current or os.clock() - current.UprightAt < UPRIGHT_PAUSE then
 		return
 	end
-	local pivot = current.Model:GetPivot()
-	local speed = current.Block.AssemblyLinearVelocity.Magnitude
-	if pivot.UpVector.Y > LEANING_UP and speed > STUCK_SPEED then
+	if driverInput then
+		driverInput:PutUpright()
+	elseif not putUpright(current.Model, current.Block) then
 		return
 	end
 	current.UprightAt = os.clock()
 	-- This is no stop to measure, so the brake counts as let go.
 	current.StopMeter = StopMeter.step(current.StopMeter, 0, false, 0)
-	local ahead = pivot.LookVector * Vector3.new(1, 0, 1)
-	local level = if ahead.Magnitude > 0.1 then ahead.Unit else Vector3.zAxis
-	current.Model:PivotTo(CFrame.lookAlong(pivot.Position + Vector3.new(0, UPRIGHT_LIFT, 0), level))
-	current.Block.AssemblyLinearVelocity = Vector3.zero
-	current.Block.AssemblyAngularVelocity = Vector3.zero
 end
 
 local function switchView()
@@ -277,7 +272,9 @@ local function switchView()
 end
 
 local function leave()
-	if sitting then
+	if driverInput then
+		driverInput:Leave()
+	elseif sitting then
 		sitting.Humanoid.Sit = false
 	end
 end
@@ -285,10 +282,15 @@ end
 function Module:Start()
 	controls = DrivingControls.new()
 	controls:OnPressed("SwitchView", switchView)
-	controls:OnPressed("PutUpright", putUpright)
+	controls:OnPressed("PutUpright", onPutUpright)
 	controls:OnPressed("Leave", leave)
 
 	local player = Players.LocalPlayer
+	if Module.HasServerAuthority then
+		task.spawn(function()
+			driverInput = DriverInput.newAsync(player)
+		end)
+	end
 	player.CharacterAdded:Connect(watchCharacterAsync)
 	player.CharacterRemoving:Connect(leaveCar)
 	if player.Character then

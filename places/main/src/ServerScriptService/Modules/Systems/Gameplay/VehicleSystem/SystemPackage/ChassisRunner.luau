@@ -1,8 +1,8 @@
 --!strict
 
+const CarState = require("./CarState")
 const Chassis = require("@game/ServerScriptService/Modules/Shared/Sim/Chassis")
 const DrivingAssists = require("./DrivingAssists")
-const EngineSim = require("@game/ServerScriptService/Modules/Shared/Sim/EngineSim")
 const GripCatalog = require("./GripCatalog")
 const Units = require("./Units")
 const VehicleSim = require("./VehicleSim")
@@ -56,6 +56,8 @@ export type ChassisRunner = typeof(setmetatable(
 		_Force: VectorForce,
 		_Torque: Torque,
 		_RayParams: RaycastParams,
+		-- Whether each step pushes the car once, instead of setting its forces
+		_HasImpulses: boolean,
 		-- What each wheel's ray hit: a material's name, or "Air"
 		_Materials: { string },
 		_Surfaces: { GripCatalog.Surface? },
@@ -63,23 +65,6 @@ export type ChassisRunner = typeof(setmetatable(
 	},
 	Module
 ))
-
--- The engine's state lives on the car and not in here, so the car could run
--- under Server Authority. Until then only the driver's device sees it change:
--- an attribute that a client writes does not reach the server.
-local function writeEngine(model: Model, engine: EngineSim.State)
-	model:SetAttribute("Rpm", engine.Rpm)
-	model:SetAttribute("Gear", engine.Gear)
-	model:SetAttribute("ShiftSecondsLeft", engine.ShiftSecondsLeft)
-end
-
-local function readEngine(model: Model): EngineSim.State
-	return {
-		Rpm = model:GetAttribute("Rpm") :: number,
-		Gear = model:GetAttribute("Gear") :: number,
-		ShiftSecondsLeft = model:GetAttribute("ShiftSecondsLeft") :: number,
-	}
-end
 
 --[[
 	The model holds a MassBlock with the VectorForce and the Torque that the
@@ -113,17 +98,19 @@ function Module.new(model: Model, vehicle: VehicleTypes.Vehicle): ChassisRunner
 		}
 	end
 
-	local state = VehicleSim.newState(vehicle)
-	writeEngine(model, state.Engine)
 	return setmetatable({
 		Contacts = contacts,
-		State = state,
+		State = CarState.load(model) or VehicleSim.newState(vehicle),
 		_Model = model,
 		_Vehicle = vehicle,
 		_Block = block,
 		_Force = force,
 		_Torque = torque,
 		_RayParams = rayParams,
+		-- Server Authority compares every property digit by digit. The forces
+		-- of the server and of a device differ by a hair in each step, and that
+		-- made the device work out its last steps again 20 times a second.
+		_HasImpulses = workspace.AuthorityMode == Enum.AuthorityMode.Server,
 		_Materials = table.create(4, "Air"),
 		_Surfaces = {},
 		_Speed = 0,
@@ -162,7 +149,16 @@ local function castWheel(self: ChassisRunner, index: number, tyre: GripCatalog.T
 	self._Surfaces[index] = surface
 end
 
--- Drives the car for a frame of dt seconds.
+-- Puts the car back to first gear at idle, for somebody who sits down to drive.
+function Module.Reset(self: ChassisRunner)
+	self.State = VehicleSim.newState(self._Vehicle)
+	CarState.save(self._Model, self.State)
+end
+
+--[[
+	Drives the car for a frame of dt seconds. What the car remembers lives on
+	the car, so a car that was taken back in time goes on from there.
+]]
 function Module.Step(
 	self: ChassisRunner,
 	driver: VehicleSim.Driver,
@@ -176,17 +172,29 @@ function Module.Step(
 	local block = self._Block
 	local velocity = block.AssemblyLinearVelocity * METRES
 	self._Speed = velocity:Dot(block.CFrame.LookVector)
-	self.State.Engine = readEngine(self._Model)
-	local state, output = VehicleSim.step(self.State, driver, self._Vehicle, {
+	local before = CarState.load(self._Model) or self.State
+	local state, output = VehicleSim.step(before, driver, self._Vehicle, {
 		Rotation = block.CFrame.Rotation,
 		Velocity = velocity,
 		AngularVelocity = block.AssemblyAngularVelocity,
 		Gravity = workspace.Gravity * METRES,
 	}, self.Contacts, dt)
 	self.State = state
-	writeEngine(self._Model, state.Engine)
+	CarState.save(self._Model, state)
 
 	local force, torque = output.Force / NEWTONS, output.Torque / NEWTON_METRES
+	if self._HasImpulses then
+		-- The weight stays with the constant force. A push that carries it for
+		-- a whole step throws the car up first and lets it fall for the rest.
+		local mass = self._Vehicle.Definition.Mass / Units.KilogramsPerMassUnit
+		local lift = Vector3.yAxis * mass * workspace.Gravity
+		if self._Force.Force ~= lift then
+			self._Force.Force = lift
+		end
+		block:ApplyImpulse((force - lift) * dt)
+		block:ApplyAngularImpulse(torque * dt)
+		return
+	end
 	if (force - self._Force.Force).Magnitude > LEAST_CHANGE then
 		self._Force.Force = force
 	end
