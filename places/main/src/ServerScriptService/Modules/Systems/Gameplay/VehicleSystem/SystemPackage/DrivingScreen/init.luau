@@ -245,19 +245,34 @@ local function drivingScreen(props: Props): ScreenGui
 	})
 end
 
--- What a passenger sees: the way out, with its key.
+-- A button's words, and below them the key that does the same.
+local function withKey(
+	words: string,
+	keys: { Key: string, Xbox: string, PlayStation: string }
+): () -> string
+	return function()
+		if ScreenFacts.isTouch() then
+			return words
+		elseif ScreenFacts.isPlayStation() then
+			return `{words}\n{keys.PlayStation}`
+		end
+		return `{words}\n{if ScreenFacts.isGamepad() then keys.Xbox else keys.Key}`
+	end
+end
+
+-- What a passenger sees: the view and the way out, with their keys.
 local function ridingScreen(props: Props): ScreenGui
+	local view = topButton({
+		Name = "SwitchView",
+		Text = withKey("View", { Key = "V", Xbox = "RS", PlayStation = "R3" }),
+		LayoutOrder = 1,
+	})
+	cleanup(props.Controls:BindButton("SwitchView", view))
+	-- At the edge, where the driver has it too.
 	local leave = topButton({
 		Name = "Leave",
-		Text = function()
-			if ScreenFacts.isTouch() then
-				return "Get out"
-			elseif ScreenFacts.isPlayStation() then
-				return "Get out\nTriangle"
-			end
-			return if ScreenFacts.isGamepad() then "Get out\nY" else "Get out\nX"
-		end,
-		LayoutOrder = 1,
+		Text = withKey("Get out", { Key = "X", Xbox = "Y", PlayStation = "Triangle" }),
+		LayoutOrder = 2,
 	})
 	cleanup(props.Controls:BindButton("Leave", leave))
 
@@ -267,7 +282,7 @@ local function ridingScreen(props: Props): ScreenGui
 		ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets,
 
 		create("UIScale")({ Scale = ScreenFacts.uiScale }),
-		topRow({ leave }),
+		topRow({ view, leave }),
 	})
 end
 

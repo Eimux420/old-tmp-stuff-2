@@ -81,6 +81,10 @@ function Module.new(): Inputs
 	padKeys.Down = Enum.KeyCode.DPadDown
 	padKeys.Parent = pad
 
+	-- Shift goes with C. This context keeps it from Roblox's shift lock, which
+	-- listens to it from a lower one.
+	newAction(context, "Shift", button, { Enum.KeyCode.LeftShift, Enum.KeyCode.RightShift })
+
 	local inputs: Inputs = {
 		Context = context,
 		Crank = crank,

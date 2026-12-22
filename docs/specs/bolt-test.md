@@ -17,8 +17,9 @@ yet, and the bolts of its wheel sit 0.1 studs nearer to the car.
 
 Yes, it works by touch. On the smallest phone in Studio's simulator, a Samsung Galaxy A06, one thumb
 is enough for the whole job: pick up, fit, tighten, loosen, take off. Every ring is 54 pixels wide
-there and no two rings overlap. Whether it is fun is for you to say. I can measure it and look at
-it, but I can't feel or hear it.
+there and no two rings overlap. Whether it is fun was for you to say, because I can't feel or hear
+it. You played the three tests on your PC on 22 December 2026, and your answer was "All three feel
+good". A real phone is still open.
 
 What works well:
 
@@ -136,7 +137,7 @@ camera, and the ring appears above their thumb without sliding there.
 
 ## What the specs check
 
-89 tests in 5 files, next to the ones that were there.
+92 tests in 5 files, next to the ones that were there.
 
 | File | What it checks |
 |---|---|
@@ -163,8 +164,8 @@ of the screen and a real second player can't be tested like this, so I played th
 
 I play in an empty Baseplate that Rojo keeps up to date with this branch. For the last round I gave
 it the settings of Cold Start Staging: no streaming, its flat light under Roblox's plain sky, and
-its player settings. Two of them can't be set by a script, the old kind of light and the old kind of
-chat, so those can look different there.
+its player settings. No script can set the old kind of light, so that can look different there. The
+chat is the same kind since the branch `place-settings`.
 
 ## Trying it in Studio
 
@@ -172,25 +173,24 @@ chat, so those can look different there.
 
 1. Open your place **Cold Start Staging** in Studio. If Studio asks about a recovery file, click
    **Ignore**.
-2. Write "connect the bolts" to the main chat, and wait until it says ready.
-3. Click the blue triangle at the top left to play (or press F5). You stand on grey ground.
-4. Look around with the mouse and walk with W, A, S and D. Turn left at the sign BOLT TEST and go to
+2. Click the blue triangle at the top left to play (or press F5). You stand on grey ground.
+3. Look around with the mouse and walk with W, A, S and D. Turn left at the sign BOLT TEST and go to
    the orange car. The bench with the loose parts stands to the left of it.
-5. Look at a wheel on the bench and press E. Now you carry it.
-6. Carry it to the front of the car. A green wheel shows where it goes. Press E.
-7. The camera moves close. Hold the left mouse button on a ring until all its pieces are green. Do
+4. Look at a wheel on the bench and press E. Now you carry it.
+5. Carry it to the front of the car. A green wheel shows where it goes. Press E.
+6. The camera moves close. Hold the left mouse button on a ring until all its pieces are green. Do
    all four.
-8. Press 3 for the ratchet. Hold the right mouse button on a ring to loosen that bolt, then tighten
+7. Press 3 for the ratchet. Hold the right mouse button on a ring to loosen that bolt, then tighten
    it again. Do the same with 1 (wrench) and 2 (socket set), and feel the difference.
-9. Press Q to step back. On the other side of the car the front corner goes on first, and then the
+8. Press Q to step back. On the other side of the car the front corner goes on first, and then the
    second wheel. Bring the wheel first and its shape is orange.
-10. Take a wheel off again: loosen its four bolts and press E for Lift off. In the first 10 seconds
-    after you fit a part there is a red Undo button too. Z puts the part back in your hands.
-11. Fit it again and make it tight. That is your third wheel, so the screen says that Tighten all
+9. Take a wheel off again: loosen its four bolts and press E for Lift off. In the first 10 seconds
+   after you fit a part there is a red Undo button too. Z puts the part back in your hands.
+10. Fit it again and make it tight. That is your third wheel, so the screen says that Tighten all
     works now. Loosen its bolts, then hold F for one second. All four turn by themselves.
-12. Press Q to step back if you are still at the bolts. Then press V to see yourself from behind,
+11. Press Q to step back if you are still at the bolts. Then press V to see yourself from behind,
     and V again to go back.
-13. Click the red square at the top left to stop. If Studio asks you to save, choose **Don't Save**.
+12. Click the red square at the top left to stop. If Studio asks you to save, choose **Don't Save**.
 
 ### As a phone
 
@@ -270,7 +270,8 @@ each. I chose them by their names and their sound waves, so please listen to the
 - Each of the three tests takes the screen, the keys, the camera and the buttons of the seats
   (`ProximityPromptService.Enabled`) for itself and puts them back later. In one game they got in
   each other's way. The real game needs one place that knows whether a player walks, carries, bolts
-  or sits, and the server should ask it before it seats someone.
+  or sits. The server has its own check since `seat-fixes`: nobody sits down with a part in their
+  hands, and nobody in a seat gets a part.
 - A seat and a part next to each other both show E today, and only the seat hears it. The real game
   needs one list of everything you can use where you stand.
 

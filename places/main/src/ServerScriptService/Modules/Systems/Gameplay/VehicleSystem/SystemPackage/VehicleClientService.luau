@@ -68,7 +68,6 @@ type Drive = {
 	Humanoid: Humanoid,
 	Runner: ChassisRunner.ChassisRunner,
 	Rig: WheelRig.WheelRig,
-	Camera: DrivingCamera.DrivingCamera,
 	StopMeter: StopMeter.State,
 	UprightAt: number,
 	HadChat: boolean,
@@ -77,6 +76,7 @@ type Drive = {
 type Sitting = {
 	Humanoid: Humanoid,
 	Seat: BasePart,
+	Camera: DrivingCamera.DrivingCamera,
 }
 
 --[[
@@ -141,7 +141,6 @@ local function stopDriving()
 	isDriving(false)
 	controls:SetDriving(false)
 	leftCar = { Runner = ended.Runner, SecondsLeft = HAND_OVER_SECONDS }
-	ended.Camera:Destroy()
 	ended.Humanoid:SetStateEnabled(Enum.HumanoidStateType.Jumping, true)
 	-- Also when another system had them off as the driver sat down, because a
 	-- player on a phone can't walk without them.
@@ -161,7 +160,6 @@ local function startDriving(model: Model, vehicle: VehicleTypes.Vehicle, humanoi
 		Humanoid = humanoid,
 		Runner = ChassisRunner.new(model, vehicle),
 		Rig = WheelRig.new(model),
-		Camera = DrivingCamera.new(model, block, vehicle),
 		StopMeter = StopMeter.newState(),
 		UprightAt = 0,
 		HadChat = closeChat(),
@@ -178,6 +176,7 @@ local function leaveCar()
 	if not sitting then
 		return
 	end
+	sitting.Camera:Destroy()
 	sitting = nil
 	isRiding(false)
 	controls:SetSeated(false)
@@ -196,7 +195,11 @@ local function onSeated(humanoid: Humanoid, isSeated: boolean, seat: Instance?)
 		return
 	end
 
-	sitting = { Humanoid = humanoid, Seat = seat }
+	sitting = {
+		Humanoid = humanoid,
+		Seat = seat,
+		Camera = DrivingCamera.new(model, seat, vehicle),
+	}
 	controls:SetSeated(true)
 	-- The prompts of the car's other seats would cover the road, and they
 	-- take the key that shifts up.
@@ -270,9 +273,8 @@ local function putUpright()
 end
 
 local function switchView()
-	local current = drive
-	if current then
-		current.Camera:SwitchView()
+	if sitting then
+		sitting.Camera:SwitchView()
 	end
 end
 

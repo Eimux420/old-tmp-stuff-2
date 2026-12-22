@@ -8,10 +8,11 @@ stand-in Kettu made of simple parts, which you drive on asphalt, snow and ice.
 **Does the raycast car drive well on asphalt, snow and ice, by touch too?** As far as I can measure,
 yes. On all five surfaces it pulls away, steers and stops straight, and it lands softly after a
 jump. The keys work, and so does a finger on the pedals and arrows in Studio's phone simulator. On
-ice with studded tyres it stops from 50 km/h in 25 m, as file 01 asks. Whether it feels good is for
-the developer to say. With every assist off, full gas in a bend on snow spins the car round, as it
-does with a real car that drives its rear wheels. So a drive with keys starts with the grip helper
-on (see "Which assists are on at the start").
+ice with studded tyres it stops from 50 km/h in 25 m, as file 01 asks. The developer drove it on the
+PC on 22 December 2026 and said about the three tests: "All three feel good". A real phone is still
+open. With every assist off, full gas in a bend on snow spins the car round, as it does with a real
+car that drives its rear wheels. So a drive with keys starts with the grip helper on (see "Which
+assists are on at the start").
 
 **Which material does each wheel's ray see?** The one it stands on: Asphalt, Glacier (packed snow),
 Snow (fresh snow), Mud (slush) or Ice, and the screen shows it for each wheel. On a custom terrain
@@ -36,9 +37,9 @@ fills it, and Ice terrain is bumpy (up to 0.55 studs, 15 cm). Ice here is a flat
   drive. By touch every assist starts on, with keys only the grip helper, and with a gamepad none
   (file 01, section 12.7). On a phone and in a small window the Setup button opens and closes the
   list.
-- **Two views**: from the driver's seat, and from behind the car.
-- **Riding along**: three more seats. A passenger keeps the walking camera, and sees one button at
-  the top right: "Get out", with its key.
+- **Two views**: from your seat, and from behind the car.
+- **Riding along**: three more seats. A passenger has the same two views, and sees two buttons at
+  the top right: "View" and "Get out", with their keys.
 
 | | Keys | Gamepad | Touch |
 |---|---|---|---|
@@ -46,7 +47,7 @@ fills it, and Ice terrain is bumpy (up to 0.55 studs, 15 cm). Ice here is a flat
 | Steer | A and D, or the arrows | Left stick | Two arrows under the left thumb |
 | Handbrake | Space | B | Button above the pedals |
 | Gear up and down | E and Q | RB and LB | Buttons above the arrows, when the gears are not automatic |
-| Change the view | V | Right stick press | View button |
+| Change the view, from any seat | V | Right stick press | View button |
 | Put the car on its wheels | R | D-pad down | Upright button |
 | Tyres and help | A click in the Setup list | View button, then the stick and A | Setup button |
 | Get out, from any seat | X | Y | Get out button |
@@ -122,7 +123,7 @@ of their forces. With every assist on, a stop from 50 km/h on packed snow takes 
 | The View button of a gamepad | Picks buttons on the screen, and D-pad down puts the car upright | Roblox keeps the View button for that, so the car never heard it. It also opens the Setup list to a gamepad |
 | Space and the jump button | The driving keys come before Roblox's own (priority 1000, file 04, section 10.1), and the driver can't jump | A jump would throw you out of the seat |
 | Ice | A flat part, and not terrain | Ice made of terrain is bumpy, and a lake is flat |
-| Look around | Drag with the right mouse button, or with a finger beside the buttons | The view turns back to the road by itself |
+| Look around | Drag with the right mouse button or with a finger beside the buttons, or use a gamepad's right stick | The driver's view turns back to the road by itself. A passenger's stays where they look |
 
 ## Numbers
 
@@ -229,16 +230,16 @@ The pull request has the exact clicks, once with mouse and keyboard and once as 
 ## The place it was tested in
 
 A new Baseplate, set like Cold Start Staging: no streaming, the lighting of a Rojo build, and the
-same jumping and camera settings. No script can set these three:
+same jumping and camera settings. No script can set these two:
 
 - `Lighting.Technology` stayed as it was, so the light can look a bit different in Cold Start
   Staging.
 - `Workspace.SignalBehavior` can't be read either, but a test showed that events run deferred there
   too.
-- `Workspace.PlayerScriptsUseInputActionSystem` is on in a new Baseplate and off in Cold Start
-  Staging. So Roblox's older walking scripts run there. They take the left stick before the car
-  hears it, and a gamepad can't steer. Keys and touch are fine. A small pull request of its own for
-  `places/main/default.project.json` turns the newer scripts on.
+
+A new Baseplate runs Roblox's newer walking scripts. The older ones take the left stick before the
+car hears it, so a gamepad can't steer. Cold Start Staging has the newer ones since the branch
+`place-settings`.
 
 The main chat has also played it in Cold Start Staging, joined with the bolt test and the cold start
 test.
@@ -282,6 +283,3 @@ test.
   snow banks.
 - Lights, horn, sounds, damage, fuel, and the parts of the real car.
 - Tilt steering. File 01 has it as a setting.
-- Looking around with the right stick of a gamepad.
-- A passenger can't switch between first and third person with V. On foot that key belongs to the
-  bolt test, which sleeps while you sit in a car. Phase 1 can give the key one owner.
