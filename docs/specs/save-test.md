@@ -54,8 +54,9 @@ new part are left out. The farm in the game keeps all its decimals.
 These are put right when a save loads, each with a line in the server's log:
 
 - The second part with an id that is there twice is taken out. The first one stays.
-- An extra value outside its range moves to the nearest end of it. One that belongs to no such part
-  goes away, and the part has the value of a new one there.
+- An extra value outside its range moves to the nearest end of it, on a part and on a vehicle. One that
+  doesn't belong there goes away, and counts as new. So we can make a range smaller later, and old farms
+  still load.
 
 ## A new schema
 

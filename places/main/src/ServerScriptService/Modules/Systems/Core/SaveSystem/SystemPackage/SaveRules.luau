@@ -175,8 +175,8 @@ local function shortenVehicle(vehicle: VehicleRecord)
 	vehicle.x = kept
 end
 
--- The nearest value that may stand under this key, or nil when none is near.
-local function nearestValid(partType: string, key: string, value: number): number?
+-- The nearest value a part may have under this key, or nil when none is near.
+local function nearestOfPart(partType: string, key: string, value: number): number?
 	local values = PartValues.ByType[partType]
 	local rule = values and values[key]
 	if rule == nil or not isFinite(value) then
@@ -186,24 +186,50 @@ local function nearestValid(partType: string, key: string, value: number): numbe
 	return if PartValues.isValid(partType, key, nearest) then nearest else nil
 end
 
--- Moves the extra values into their ranges. One that can't be moved goes, and
--- the part has the value of a new one there.
-local function mendValues(part: PartRecord, notes: { string })
-	if part.x == nil then
-		return
+-- The same for a vehicle.
+local function nearestOfVehicle(key: string, value: number): number?
+	local rule = VEHICLE_VALUES[key]
+	if rule == nil or not isFinite(value) then
+		return nil
 	end
+	local nearest = math.clamp(value, rule.Min, rule.Max)
+	return if isVehicleValue(rule, nearest) then nearest else nil
+end
+
+-- Moves extra values into their ranges. One that can't be moved goes, and its
+-- owner has the value of a new one there.
+local function mendValues(
+	owner: string,
+	values: { [string]: number },
+	nearestTo: (key: string, value: number) -> number?,
+	notes: { string }
+): { [string]: number }
 	local kept: { [string]: number } = {}
-	for key, value in part.x do
-		local nearest = nearestValid(part.t, key, value)
+	for key, value in values do
+		local nearest = nearestTo(key, value)
 		if nearest ~= value then
-			local now = nearest or "as new"
-			table.insert(notes, `part {part.u} ({part.t}) had {key} = {value}, now {now}`)
+			table.insert(notes, `{owner} had {key} = {value}, now {nearest or "as new"}`)
 		end
 		if nearest then
 			kept[key] = nearest
 		end
 	end
+	return kept
+end
+
+local function mendPart(part: PartRecord, notes: { string })
+	if part.x == nil then
+		return
+	end
+	local kept = mendValues(`part {part.u} ({part.t})`, part.x, function(key, value)
+		return nearestOfPart(part.t, key, value)
+	end, notes)
 	part.x = if next(kept) then kept else nil
+end
+
+local function mendVehicle(vehicle: VehicleRecord, notes: { string })
+	local owner = `vehicle {vehicle.v} ({vehicle.k})`
+	vehicle.x = mendValues(owner, vehicle.x, nearestOfVehicle, notes)
 end
 
 -- The first part or vehicle with each id. The others would be free copies.
@@ -289,7 +315,10 @@ function Module.mend(save: Save): { string }
 		farm.parts = withoutCopies(farm.parts, partId, notes)
 		farm.vehicles = withoutCopies(farm.vehicles, vehicleId, notes)
 		for _, part in farm.parts do
-			mendValues(part, notes)
+			mendPart(part, notes)
+		end
+		for _, vehicle in farm.vehicles do
+			mendVehicle(vehicle, notes)
 		end
 	end
 	return notes
