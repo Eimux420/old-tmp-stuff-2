@@ -255,7 +255,7 @@ Choose B if it passes every line. Choose A only if B fails a line that A passes.
 | Server Authority | Built for it | Unknown | Works if forces come from shared code |
 | Winter grip | Only Roblox material friction | Own tyre model, needs rework | Full control from our tables |
 | Parts that change mass and power | Not designed for it | Large codebase to change | Designed for it |
-| Phone cost and fling risk | Several constraints per wheel; wheel joints can explode | Same | 4 raycasts and 4 forces; no wheel joints |
+| Phone cost and fling risk | Several constraints per wheel; wheel joints can explode | Same | 4 raycasts, one force and one torque; no wheel joints |
 
 Recommendation: a custom raycast chassis. Winter grip is a core mechanic, the car changes with every part, and phones need the cheapest physics. Use the Racing template and A-Chassis as references for how driving should feel.
 
@@ -266,16 +266,16 @@ A raycast sends an invisible line and reports what it hits. Each physics step, o
 1. Cast a short ray down from each wheel point (a sphere cast at snowbank edges), ignoring the car itself.
 2. Turn the hit distance into a spring and damper force, clamped so a deep hit never launches the car.
 3. Compute drive, brake and cornering forces at the contact point, limited by grip (section 5.8) times the load on that wheel.
-4. Apply each wheel's force with one VectorForce. Test `ApplyImpulseAtPosition` as an alternative.
+4. Add up the forces of the four wheels and put them on the car with one `VectorForce` and one `Torque`. `chassis-test` compared this in a simulation with a push each frame (`ApplyImpulseAtPosition`). With the push, a parked car hangs 34 to 94 mm too high and shakes.
 5. Below 0.5 studs/s with the brake on, hold the car still so it does not creep.
 
-The body collides through 2 to 6 simple parts, and the wheels are only visual. Keep the default gravity (196.2 studs/s², about 5.6 times real), because changing it also changes jumping. Tune the springs to it. File 01's grip values are real-world friction numbers, so step 3 uses each wheel's load at real gravity, which is its spring load divided by 5.6. With the full spring load, cars would corner and brake 5.6 times harder than real cars.
+The body collides through 2 to 6 simple parts, and the wheels are only visual. Keep the default gravity (196.2 studs/s², about 5.6 times real), because changing it also changes jumping. The car itself lives in real gravity: while its wheels carry it, the chassis holds up the rest of Roblox's pull. So file 01's real-world numbers for grip, springs and weight work as they are, and nothing is divided by 5.6. In the air the car falls like everything else in Roblox. How the test's car does all this, with its measured numbers, is in `docs/specs/chassis-test.md`.
 
 ### 5.3 How installed parts join the car
 
 - The server clones the part model, lines up its "Mount" attachment with the slot's attachment, and welds it to the car's root part with a WeldConstraint. The car stays one assembly.
 - Installed parts have `CanCollide`, `CanTouch` and `CastShadow` off and `Massless` on. Turning off collisions on bolted parts was MSC's best optimisation.
-- Weight comes from data. After every fit or removal, the server recomputes the build stats and resizes an invisible `MassBlock` to the total mass and centre of mass. Seated characters are massless and count as 75 kg. Fix the kilogram-to-Roblox-mass conversion in week 1.
+- Weight comes from data. After every fit or removal, the server recomputes the build stats and resizes an invisible `MassBlock` to the total mass and centre of mass. Seated characters are massless and count as 75 kg. One of Roblox's mass units is 21.952 kg (`Units.luau` in `VehicleSystem`).
 - Doors and the bonnet turn on a Motor6D that clients animate from an attribute.
 - Seats are plain `Seat`s, not `VehicleSeat`s, because our input actions drive the car and the server sets ownership.
 
@@ -316,7 +316,7 @@ The button is free, has a 60-second cooldown and works for any crew member. The 
 Our wheels never touch the ground physically, so Roblox's material friction does not apply to cars. Grip = surface grip x tyre factor x tyre condition x pressure factor x temperature factor. File 01 sets the numbers in its section 12.1 (see section 19, item 1).
 
 - On a road, the road segment gives the surface in both seasons: its own ground, and its snow or mud level (file 06, section 12.3). A bridge counts as its road segment. Off the road, each wheel ray's `RaycastResult.Material` gives it: Asphalt is dry road, Glacier is packed snow, Snow is fresh snow, Mud is slush, and Ice is ice. That is the winter reading, and file 06, section 12.3, has summer's. Garage floors carry a `Surface` attribute.
-- Custom terrain materials (`Terrain:SetMaterialSlot`) keep their base material's physics. The docs say a MaterialVariant's physical properties "aren't yet respected" on terrain slots. Test in week 1 what `RaycastResult.Material` returns on a custom slot: `ReadVoxels` reports every custom slot as Grass. If the ray does the same, the roads still keep their slots, because summer needs them. Off the road the grip then comes from the slot's number, read with `ReadVoxelChannels` (file 06, section 13.6).
+- Custom terrain materials (`Terrain:SetMaterialSlot`) keep their base material's physics. The docs say a MaterialVariant's physical properties "aren't yet respected" on terrain slots. A wheel ray returns the slot's base material: `chassis-test` tried it with Snow, Ice and Asphalt. So our own terrain looks work with the grip table, but two slots with the same base look the same to a wheel. On a road that does not matter, because the segment gives the surface. Off the road the slot's number tells them apart, read with `ReadVoxelChannels` (file 06, section 13.6). `ReadVoxels` does not help: it reports every custom slot as Grass.
 - Deep snow adds drag from the road segment's snow depth (section 8.3).
 
 ### 5.9 Thin ice
@@ -385,7 +385,7 @@ Items of 25 kg or more, and glass, have two handles. With a crewmate on each han
 1. Near the car, the client shows a ghost outline on the nearest empty slot within 6 studs that accepts the held part.
 2. "Fit" asks the server, which fits the part with all bolts at 0.
 3. In Work mode, holding a bolt ring sends "tighten" and releasing sends "stop". The server times the bolt at the tool's speed, so a hacked client cannot bolt instantly. The client shows progress at once and corrects it to the server's answer.
-4. With know-how of 3 or more, a long press tightens all bolts in order.
+4. From Know-how 2, which is 3 fits (file 01, section 5.4), a long press tightens all bolts in order.
 
 ### 7.4 Limits, cleanup and Lost and Found
 
@@ -427,6 +427,7 @@ Use Persistent models rarely, as the docs warn. Before teleports (health centre,
 - Road snow: the server stores the snow depth (0 to 30 cm) of each road segment from file 03. Blizzards add snow, and plows and Tuisku's blade remove it. Clients scale a snowbank mesh per segment.
 - Tyre ruts and footprints are client-only pooled strips that fade (200 per device, 60 on the low tier). We do not deform terrain or use EditableMesh.
 - Custom terrain materials add looks such as dirty roadside snow and dark ice. Scripts can use them in any place; only Studio's terrain tools need Expanded Terrain. Each kind of ground gets a slot of its own, because the turn of the year restyles whole slots (file 06, section 12.3).
+- For whoever builds the map, from `chassis-test`: the surface of terrain stands 2 studs above the block that fills it, and Ice terrain is bumpy, up to 0.55 studs (15 cm). So smooth ice is made of parts, like the lake (section 5.9).
 - SLIM gives distant models light versions built in the cloud (`Model.LevelOfDetail`). Use it for village house shells, the church, the factory ruins, the radar station, forests and the far shore. It needs streaming, a published place and Team Create, and skips anything that moves by physics, animates, or has particles or a Humanoid, so never use it on farms or vehicles. A script may move a whole model with `PivotTo`, and the turn of the year does. Buildings are built without snow, and their snow caps are far models of their own (file 06, section 12.4).
 - Procedural models (models built from parameters) speed up fences, spruce markers, log piles and power lines in Studio.
 - Thin ice zones are invisible anchored parts with `IceCm` and `Lane` attributes (section 5.9).
@@ -520,7 +521,7 @@ In the Input Action System (IAS), an InputContext is a set of controls that is s
 |---|---|---|---|---|
 | Menus | 3000 | Yes | A full-screen menu is open | Navigate, Confirm, Back |
 | WorkMode | 2000 | Yes | In Work mode | Pick area, Tighten, Loosen, Tighten all, Next bolt, Exit |
-| ColdStart | 1500 | No | Driver seat, engine off | Choke (Direction1D), Crank (Bool, hold), Ignition |
+| ColdStart | 1500 | No | Driver seat, also while the engine runs: the choke still needs a hand then, and the Start button stops the engine | Choke (Direction1D), Crank (Bool, hold), Ignition |
 | Driving | 1000 | Yes | Driver seat | Throttle and Brake (Direction1D), Steer (Direction2D, X used), Handbrake, Shift, Lights, Horn, Camera, Exit |
 | Carrying | 600 | No | Holding something | Drop, Throw, Fit |
 | OnFoot | 500 | No | Walking | Interact, Grab, Sprint, Push |
@@ -548,7 +549,8 @@ end
 
 - `Fire` throws an error on a binding that is not Scriptable, and it is ignored while the action or context is off.
 - The pedals read the thumb's height, so touch players get part throttle. Steering uses buttons or optional tilt (`UserInputService:GetDeviceGravity()`), sent as `Fire(Vector2.new(x, 0))`.
-- Week-1 tests on a real phone: `Fire` in every context, gamepad triggers on Direction1D actions (not documented), hiding the walking thumbstick while driving, and for option A, whether `Fire` values reach `BindToSimulation`.
+- What `chassis-test` and `cold-start-test` showed in Studio: in its phone simulator, `Fire` moves the pedals, the steering, the choke and Start by touch, and `GuiService.TouchControlsEnabled = false` hides the walking thumbstick. Gamepad triggers do move a Direction1D action, though Roblox's docs don't say so: half a pull is half gas, and the first tenth of the way does nothing.
+- Still open: the same by touch on a real phone, and for option A, whether `Fire` values reach `BindToSimulation`.
 
 ### 10.3 Other input and UI rules
 
@@ -752,10 +754,10 @@ Every phase ends with a pass on the low phone.
 | Risk or question | Impact | Plan |
 |---|---|---|
 | Server Authority not ready for complex cars on cheap phones | We stay on option B with our own checks | Week-2 test. Shared Sim code keeps a later switch open |
-| Scriptable bindings on phones and under Server Authority | Touch driving is the core control | Week-1 test on a real phone |
-| What `RaycastResult.Material` returns on custom terrain slots | Wrong grip on custom-painted roads | Week-1 test. On a road the segment gives the grip anyway. If the ray tells us nothing, the slot's number gives it off the road (section 5.8) |
+| Scriptable bindings on phones and under Server Authority | Touch driving is the core control | They work in Studio's phone simulator (section 10.2). A real phone and the week-2 test are still to come |
+| What `RaycastResult.Material` returns on custom terrain slots | Wrong grip on custom-painted roads | Answered by `chassis-test`: the slot's base material. On a road the segment gives the grip anyway. Off the road the slot's number tells two slots with the same base apart (section 5.8) |
 | The Character Controller Library is a beta | Not usable at launch | WalkSpeed set in one function |
-| VectorForce floating bug under Server Authority | Our chassis uses VectorForce | Test in the A copy. `ApplyImpulseAtPosition` as plan B |
+| VectorForce floating bug under Server Authority | Our chassis uses VectorForce | Test in the A copy. `ApplyImpulseAtPosition` as plan B, though a parked car shakes with it (section 5.2) |
 | Streaming pauses at race speed on 4G | Pauses during races | Test at 170 km/h. Larger minimum radius, stream ahead of fast cars |
 | The turn of the year on a cheap phone | A long hang or a memory crash when the whole map changes | The season test, on the PC in week 2 and on a real phone before summer is built, and two ways out (file 06, sections 13.2 and 13.5) |
 | Unknown memory limit of 2 to 3 GB phones | Crashes on the most common devices | Find the crash point. Budget at 70% |

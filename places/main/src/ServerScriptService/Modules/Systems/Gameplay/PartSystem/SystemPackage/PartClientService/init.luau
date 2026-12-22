@@ -42,6 +42,9 @@ const LOOK_HZ = 10
 const ASK_GAP = 0.3
 -- Seconds after a switch of tools when the server's answer is here for sure.
 const SWITCH_TIME = 1
+-- Seconds that View does nothing after a seat. It comes up under a finger that
+-- has just tapped "Get out", and a quick finger taps twice.
+const VIEW_PAUSE = 0.5
 
 const localPlayer = Players.LocalPlayer
 
@@ -50,6 +53,8 @@ local offer: Offers.Offer? = nil
 local carriedUid: string? = nil
 local lastAsk = 0
 local lastSwitch = 0
+-- When the player last got out of a seat, or came back to life.
+local backAt = 0
 -- Hears the server's answer to the last ask to fit a part.
 local fitAnswer: RBXScriptConnection? = nil
 -- The part this player fitted last, and until when they may take it back.
@@ -100,8 +105,11 @@ local function checkTool()
 end
 
 local function setMode(mode: HudState.Mode)
-	if HudState.Mode() == mode then
+	local before = HudState.Mode()
+	if before == mode then
 		return
+	elseif before == "Away" then
+		backAt = os.clock()
 	end
 	HudState.Mode(mode)
 	Inputs:SetMode(mode)
@@ -388,7 +396,9 @@ local function leaveWork()
 end
 
 local function switchView()
-	WalkView:SetBehind(not WalkView:IsBehind())
+	if os.clock() - backAt >= VIEW_PAUSE then
+		WalkView:SetBehind(not WalkView:IsBehind())
+	end
 end
 
 local function connectInputs()

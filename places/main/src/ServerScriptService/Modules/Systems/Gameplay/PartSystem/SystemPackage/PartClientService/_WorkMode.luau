@@ -5,6 +5,7 @@ const RunService = game:GetService("RunService")
 const UserInputService = game:GetService("UserInputService")
 
 const Bolting = require("@game/ServerScriptService/Modules/Shared/Sim/Bolting")
+const RightTrigger = require("@game/ServerScriptService/Modules/Utilities/RightTrigger")
 const exhaustiveMatch = require("@game/ServerScriptService/Modules/Utilities/exhaustiveMatch")
 const Vide = require("@game/ReplicatedStorage/Packages/vide")
 
@@ -30,6 +31,7 @@ const create = Vide.create
 local Module = {}
 
 const RENDER_STEP = "PartWorkMode"
+const TRIGGER_TAKER = "WorkMode"
 
 -- Slots of one car that are worked on together.
 export type Spot = {
@@ -277,6 +279,7 @@ function Module:Open(
 	onClose = closed
 	camera = WorkCamera.new(middle, out, 2.6 + widest * 4)
 	LookAround:Use(camera)
+	RightTrigger:Take(TRIGGER_TAKER)
 	if gui then
 		gui.Enabled = true
 	end
@@ -294,6 +297,7 @@ function Module:Close()
 	camera = nil
 	RunService:UnbindFromRenderStep(RENDER_STEP)
 	LookAround:Use(nil)
+	RightTrigger:GiveBack(TRIGGER_TAKER)
 	Targets:Clear()
 	TightenAll:LetGo()
 	HudState.IsTighteningAll(false)

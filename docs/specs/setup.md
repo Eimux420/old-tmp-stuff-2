@@ -256,8 +256,8 @@ Tuisku's own part types, which come with the van.
 Every key of file 01, section 14.2, with the part types it belongs to, its unit, its range or
 allowed values, its step where file 01 gives one, and its value when new. `crk` belongs to every
 part type, and `pl` to every type that plugs into the loom. `chain` belongs to `wheel_steel` but
-only means something on the rear wheels. The values each vehicle keeps (`te`, `cab`, `odo`, `stk`,
-`frost`, `sunk`) are listed too, with whether they are saved.
+only means something on the rear wheels. The values each vehicle keeps (`te`, `tet` for when `te`
+was set, `cab`, `odo`, `stk`, `frost`, `sunk`) are listed too, with whether they are saved.
 
 `PartValues.isValid(typeId, key, value)` says whether a value may stand in a saved part: a finite
 number, inside its range, one of its allowed values where there is a list, and a whole number for
@@ -371,7 +371,9 @@ follows the choice in brackets.
    factory 14.5 or the Road Check's 15.5, while 13.8 and 13.0 are on the grid. (The data keeps the
    step as written, and `isValid` checks only the range.)
 3. File 04 says a vehicle saves "te and the time it was set", but no file names the key for that
-   time. (Left out; the save test names it.)
+   time. (The save test named it `tet`. It holds `os.time()`, whole real seconds, because each
+   server has its own in-game clock and a parked engine also cools while its farm is not loaded.
+   An in-game hour is 75 real seconds by day and 37.5 by night.)
 4. Upgrades that bring a new slot don't say what must be fitted first. (Taken from the "Fits"
    column where it names a place: the harnesses need their seat, the rally gauges the dashboard,
    the grille cover the front bumper and grille, and the block heater the block, as section 7.5

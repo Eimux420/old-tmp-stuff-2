@@ -1,5 +1,5 @@
 ---
-status: the main plan and summer are decided, and you check file 06 next
+status: the main plan and summer are decided, and rows 36 to 42 wait for your answer
 updated: 2026-12-22
 ---
 # Questions to decide
@@ -66,9 +66,23 @@ December, so there section 17 wins. Everywhere else this file wins.
 | 21 December 2026 | Where does the code live? | in the private GitHub repository `cold-start`, copied from your `roblox-game-template` with a fresh history |
 | 21 December 2026 | Keep Windows Smart App Control on, though it blocks `pesde`? | yes. `bash tools/get-packages.sh` copies in the packages CI installed instead (`CLAUDE.md`) |
 | 22 December 2026 | Which feels better in a turn on snow, the grip helper on or off? | on. So driving with keys starts with it on (file 01, section 12.7). A gamepad still starts with every assist off, and touch with all of them on |
+| 22 December 2026 | How do the driving, the bolts and the cold engine feel? | "All three feel good". So the three tests have passed on the PC. The phone is still open, because you have no cheap one yet (file 05, section 8) |
 
 ## Still open
 
-No question about the main plan or summer is open. Two technical ones wait in
-`docs/specs/setup.md`, under "For you to decide later". A new question goes here in a table: the
-question, and your idea for an answer.
+No question about the main plan or summer is open. The three tests of Phase 0 left these seven. Say
+yes to the recommended answer, or say what you want instead. Until then the game stays as it is.
+
+| # | Question | Recommended answer |
+|---|---|---|
+| 36 | Should there be a Loosen all, like Tighten all? Taking a wheel off is four bolts by hand every time | yes, with the same rule: once you have fitted that part 3 times |
+| 37 | Should quick taps in the rhythm of the clicks turn a bolt faster than holding it? | no. You said the bolts feel good, so holding stays the way to do it. If it gets dull on a whole car, we try the taps |
+| 38 | Should the buttons in Work mode be as big as Roblox's jump button on a small phone too (file 04, section 10.3)? They are 60 pixels high there, and the jump button is 70 | no. Four of them stand above each other at each side, and four of 70 don't fit. A real phone shows whether 60 is enough |
+| 39 | How early should players get the socket set? All 200 bolts take 8 minutes with the wrench, and under 5 with the socket set | as planned: a player alone buys it in the third session, about an hour in, before the engine work starts (file 03, section 8.3) |
+| 40 | Should the Kettu be quicker? It takes 19.5 seconds from 0 to 100 km/h, and the plan says 16 | a little. If 93% of the engine's power reaches the wheels instead of 85% (file 01, section 8.2), the top speed goes from 124 to the plan's 130 km/h, and 0 to 100 takes about 17.5 seconds. That is worked out and not driven yet. For 16 seconds the top speed would go up to 138 |
+| 41 | Do the van's starter, its catch and its idle sound like one engine to you? They are different recordings, and the chats can't hear them | keep them for now, and make one set of sounds from one old engine with the engine sounds in Phase 2. If one sounds wrong to you now, say which, and it goes first |
+| 42 | Should the phone buzz for a moment when the engine catches? | yes, a short buzz, like the one for each click of a bolt. You feel it on a real phone before it stays |
+
+An answered row keeps its number and moves up to the decided ones. A new question goes in the table
+here with the next number: the question, and your idea for an answer. Two technical ones wait in
+`docs/specs/setup.md`, under "For you to decide later".

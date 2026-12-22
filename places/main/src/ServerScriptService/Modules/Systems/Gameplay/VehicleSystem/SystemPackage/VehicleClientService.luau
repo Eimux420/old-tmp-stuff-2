@@ -30,6 +30,7 @@ const VehicleSharedService = require("./VehicleSharedService")
 const VehicleTypes = require("./VehicleTypes")
 const WheelRig = require("./WheelRig")
 const standBeside = require("./standBeside")
+const watchSeat = require("./watchSeat")
 
 const TOUCH_SETTINGS: DrivingAssists.Settings = {
 	Steering = "Strong",
@@ -73,7 +74,6 @@ type Drive = {
 	-- The car on this one's rope
 	Towed: TowedCar?,
 	Rig: WheelRig.WheelRig,
-	Camera: DrivingCamera.DrivingCamera,
 	StopMeter: StopMeter.State,
 	UprightAt: number,
 	HadChat: boolean,
@@ -82,6 +82,7 @@ type Drive = {
 type Sitting = {
 	Humanoid: Humanoid,
 	Seat: BasePart,
+	Camera: DrivingCamera.DrivingCamera,
 }
 
 --[[
@@ -142,7 +143,6 @@ local function stopDriving()
 	if not Module.HasServerAuthority then
 		leftCar = { Drive = ended, SecondsLeft = HAND_OVER_SECONDS }
 	end
-	ended.Camera:Destroy()
 	ended.Humanoid:SetStateEnabled(Enum.HumanoidStateType.Jumping, true)
 	-- Also when another system had them off as the driver sat down, because a
 	-- player on a phone can't walk without them.
@@ -168,7 +168,6 @@ local function startDriving(model: Model, vehicle: VehicleTypes.Vehicle, humanoi
 		Runner = runner,
 		Towed = nil,
 		Rig = WheelRig.new(model),
-		Camera = DrivingCamera.new(model, block, vehicle),
 		StopMeter = StopMeter.newState(),
 		UprightAt = 0,
 		HadChat = closeChat(),
@@ -185,25 +184,30 @@ local function leaveCar()
 	if not sitting then
 		return
 	end
+	sitting.Camera:Destroy()
 	sitting = nil
 	isRiding(false)
 	controls:SetSeated(false)
 	ProximityPromptService.Enabled = true
 end
 
-local function onSeated(humanoid: Humanoid, isSeated: boolean, seat: Instance?)
+local function onSeatChanged(humanoid: Humanoid, seat: BasePart?)
 	local left = sitting
 	leaveCar()
-	if left and not isSeated and not Module.HasServerAuthority then
+	if left and not seat and not Module.HasServerAuthority then
 		standBeside(humanoid, left.Seat)
 	end
-	local model = if isSeated and seat then seat:FindFirstAncestorOfClass("Model") else nil
+	local model = if seat then seat:FindFirstAncestorOfClass("Model") else nil
 	local vehicle = if model then Module:GetVehicle(model) else nil
-	if not (seat and seat:IsA("BasePart") and model and vehicle) then
+	if not (seat and model and vehicle) then
 		return
 	end
 
-	sitting = { Humanoid = humanoid, Seat = seat }
+	sitting = {
+		Humanoid = humanoid,
+		Seat = seat,
+		Camera = DrivingCamera.new(model, seat, vehicle),
+	}
 	controls:SetSeated(true)
 	-- The prompts of the car's other seats would cover the road, and they
 	-- take the key that shifts up.
@@ -218,13 +222,10 @@ end
 local function watchCharacterAsync(character: Model)
 	local humanoid = character:WaitForChild("Humanoid", 30)
 	if humanoid and humanoid:IsA("Humanoid") then
-		humanoid.Seated:Connect(function(isSeated: boolean, seat: Instance?)
-			onSeated(humanoid, isSeated, seat)
+		watchSeat(humanoid, function(seat: BasePart?)
+			onSeatChanged(humanoid, seat)
 		end)
 		humanoid.Died:Connect(leaveCar)
-		if humanoid.SeatPart then
-			onSeated(humanoid, true, humanoid.SeatPart)
-		end
 	end
 end
 
@@ -291,9 +292,8 @@ local function onPutUpright()
 end
 
 local function switchView()
-	local current = drive
-	if current then
-		current.Camera:SwitchView()
+	if sitting then
+		sitting.Camera:SwitchView()
 	end
 end
 

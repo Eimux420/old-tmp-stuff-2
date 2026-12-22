@@ -118,6 +118,8 @@ A Blender MCP, a plugin that lets Claude move things in an open Blender window, 
 
 The pieces in order 2 run at the same time. Phase 0 ends when you tag `phase-0`. The tag does not wait for order 5, because only summer work needs that test. Phase 1 gets the same kind of table, made from the roadmap in the main plan.
 
+On 22 December 2026 `setup` and the three tests of order 2 went into `main`. The main chat played the tests joined in your place, Cold Start Staging, and you said "All three feel good". So they have passed on the PC. The phone is still open, because you have no cheap Android phone yet. The list "Still needs a real phone" in `docs/specs/chassis-test.md`, `bolt-test.md` and `cold-start-test.md` says what to try on it.
+
 ## 9. What only you can do
 
 - Make the three experiences in the Creator Dashboard and give the chats their place ids.
