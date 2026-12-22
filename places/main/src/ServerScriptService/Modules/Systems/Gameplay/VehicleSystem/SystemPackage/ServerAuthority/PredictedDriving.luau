@@ -18,6 +18,9 @@ const SETUP = "Setup"
 const FOLLOWED = "Followed"
 const UPRIGHT_AT = "UprightAt"
 
+-- In Studio the server and the device share one MicroProfiler.
+const PROFILE = if RunService:IsServer() then "VehicleServer" else "VehicleDevice"
+
 const NOBODY = 0
 const UPRIGHT_PAUSE = 2
 
@@ -108,7 +111,7 @@ local function stepCar(model: Model, car: Car, dt: number)
 end
 
 local function step(dt: number)
-	debug.profilebegin("VehicleSimulation")
+	debug.profilebegin(PROFILE)
 	for model, car in cars do
 		local isKnown = isServer
 			or RunService:GetPredictionStatus(car.Block) ~= Enum.PredictionStatus.None

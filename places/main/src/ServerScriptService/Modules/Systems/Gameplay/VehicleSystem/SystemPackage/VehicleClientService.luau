@@ -256,7 +256,7 @@ local function step(dt: number)
 	if not current then
 		return
 	end
-	debug.profilebegin("VehicleChassis")
+	debug.profilebegin("VehicleDriver")
 	local runner = current.Runner
 	local pressed = controls:Read()
 	if driverInput then

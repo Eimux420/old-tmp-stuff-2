@@ -213,11 +213,13 @@ function Module:Tow(tower: Model, towed: Model)
 end
 
 local function holdCars(dt: number)
+	debug.profilebegin("VehicleServer")
 	for _, car in cars do
 		if not getOwner(car) and not car.Block.Anchored then
 			car.Runner:Hold(dt)
 		end
 	end
+	debug.profileend()
 end
 
 -- Puts back a car that its driver's device moved in a way that no car can.
