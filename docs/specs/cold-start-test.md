@@ -8,6 +8,10 @@ engine stands on a stand in front of you, so you see it shake. You pull the chok
 Start. The engine turns over, coughs, and catches or it doesn't, by the rules of file 01, section
 7.3. The engine drives no wheels.
 
+![A laptop, with the engine running](cold-start-test-laptop.jpg)
+
+![A small phone, right after the engine flooded](cold-start-test-phone.jpg)
+
 ## The answer so far
 
 Yes, with one open end: Claude played it in Studio but can't hear. The sounds were measured, and the

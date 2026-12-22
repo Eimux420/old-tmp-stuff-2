@@ -43,6 +43,8 @@ const ABOVE = 58
 const BELOW = 200
 -- How far a finger goes sideways before it moves a slider.
 const SIDEWAYS = 8
+-- The longest a slider waits for the server to take over its new value.
+const LONGEST_ANSWER = 1.5
 
 --[[
 	The developer's panel: how cold and how weak the next start is, and the
@@ -166,8 +168,10 @@ local function switch(spec: SwitchSpec): Instance
 end
 
 local function slider(spec: SliderSpec): Instance
-	-- Where a finger holds the slider, until it lets go.
+	-- Where a finger holds the slider, or has left it until the server answers.
+	-- Without that wait the knob jumps back for a moment.
 	local dragged = source(nil :: number?)
+	local moveCount = 0
 	local track: Frame
 
 	local function value(): number
@@ -181,25 +185,39 @@ local function slider(spec: SliderSpec): Instance
 		dragged(math.round(spec.Left + (spec.Right - spec.Left) * math.clamp(along, 0, 1)))
 	end
 
+	local function letGoAsync(final: number)
+		local movesBefore = moveCount
+		local since = os.clock()
+		spec.Set(final)
+		while spec.Read() ~= final and os.clock() - since < LONGEST_ANSWER do
+			task.wait()
+		end
+		if moveCount == movesBefore then
+			dragged(nil)
+		end
+	end
+
 	-- A finger that goes up or down scrolls the list, and leaves the slider it
 	-- came down on alone. A mouse has its wheel for that.
 	local function press(input: InputObject)
 		local from = Vector2.new(input.Position.X, input.Position.Y)
 		local isMouse = input.UserInputType == Enum.UserInputType.MouseButton1
+		local hasSlid = false
 		Drag.follow(input, function(position)
 			local moved = position - from
 			if isMouse or math.abs(moved.X) > math.max(SIDEWAYS, math.abs(moved.Y)) then
 				isSliding(true)
+				hasSlid = true
 			end
-			if isSliding() then
+			if hasSlid then
+				moveCount += 1
 				drag(position)
 			end
 		end, function()
 			isSliding(false)
 			local final = dragged()
-			if final ~= nil then
-				spec.Set(final)
-				dragged(nil)
+			if hasSlid and final ~= nil then
+				task.spawn(letGoAsync, final)
 			end
 		end)
 	end
