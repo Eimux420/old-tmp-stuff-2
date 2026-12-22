@@ -1,7 +1,6 @@
 --!strict
 
 const exhaustiveMatch = require("@game/ServerScriptService/Modules/Utilities/exhaustiveMatch")
-const Parts = require("@game/ServerScriptService/Modules/Shared/Data/Parts")
 
 const FitRules = require("../FitRules")
 const Palette = require("./_Palette")
@@ -20,11 +19,18 @@ local Module = {}
 -- studs. At 10, the nearer of two parts side by side won while the player
 -- looked straight at the other one.
 const LOOK_WEIGHT = 30
--- How near a slot must be to say that a part does not go there, and how much
--- that counts against it, in studs. So a slot the part does go in wins, unless
--- the player looks away from it at the other one.
+-- How near a slot must be to say that a part does not go there.
 const WRONG_REACH = 5
-const WRONG_WEIGHT = 3
+-- How much an answer counts against its slot, in studs. So a slot where the
+-- part goes wins, unless the player looks at another one. A wheel's slot is in
+-- the same place as the front corner's, and "taken" tells a player with a
+-- wheel more there than "wrong".
+const ANSWER_WEIGHTS: { [FitRules.Answer]: number } = {
+	Fits = 0,
+	Blocked = 0,
+	Taken = 3,
+	Wrong = 4,
+}
 
 export type Kind =
 	"PickUp"
@@ -140,45 +146,53 @@ local function slotText(
 	return exhaustiveMatch(answer)
 end
 
+local function newSlotOffer(
+	carPart: PartWorld.CarPart,
+	car: PartWorld.Car,
+	point: Attachment,
+	answer: FitRules.Answer,
+	first: string?
+): Offer
+	local slotId = point.Name
+	return {
+		Key = `{car.Uid}:{slotId}:{answer}`,
+		Kind = answer,
+		CarPart = carPart,
+		SlotId = slotId,
+		Place = point,
+		Text = slotText(carPart.Type, slotId, answer, first),
+		Look = LOOKS[answer],
+	}
+end
+
 --[[
 	What the best slot near the player says to the part in their hands.
 ]]
 function Module.carrying(carPart: PartWorld.CarPart, cars: { PartWorld.Car }, from: Vector3): Offer?
-	local part = Parts.Types[carPart.Type]
-	if part == nil then
-		return nil
-	end
-	local best: { Point: Attachment, Car: PartWorld.Car }? = nil
+	local best: Offer? = nil
 	local lightest = math.huge
 	for _, car in cars do
 		for _, point in car.Root:GetChildren() do
 			if not point:IsA("Attachment") then
 				continue
 			end
-			local isOwn = table.find(part.Slots, point.Name) ~= nil
-			local reach = if isOwn then PartConfig.GhostReach else WRONG_REACH
-			local weight = weigh(point.WorldPosition, from) + (if isOwn then 0 else WRONG_WEIGHT)
-			if (point.WorldPosition - from).Magnitude <= reach and weight < lightest then
-				best = { Point = point, Car = car }
+			local distance = (point.WorldPosition - from).Magnitude
+			if distance > PartConfig.GhostReach then
+				continue
+			end
+			local answer: FitRules.Answer, first: string? =
+				FitRules.check(carPart.Type, point.Name, car.IsFilled)
+			if answer == "Wrong" and distance > WRONG_REACH then
+				continue
+			end
+			local weight = weigh(point.WorldPosition, from) + ANSWER_WEIGHTS[answer]
+			if weight < lightest then
+				best = newSlotOffer(carPart, car, point, answer, first)
 				lightest = weight
 			end
 		end
 	end
-	if best == nil then
-		return nil
-	end
-	local slotId = best.Point.Name
-	local answer: FitRules.Answer, first: string? =
-		FitRules.check(carPart.Type, slotId, best.Car.IsFilled)
-	return {
-		Key = `{best.Car.Uid}:{slotId}:{answer}`,
-		Kind = answer,
-		CarPart = carPart,
-		SlotId = slotId,
-		Place = best.Point,
-		Text = slotText(carPart.Type, slotId, answer, first),
-		Look = LOOKS[answer],
-	}
+	return best
 end
 
 --[[

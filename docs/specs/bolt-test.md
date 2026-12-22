@@ -8,9 +8,10 @@ West of the spawn stands a car on blocks without its front wheels, and a bench w
 pick up a wheel, carry it to the car and fit it on the green ghost. Work mode opens, and you hold a
 ring for each bolt until it is green.
 
-The car, the wheel and the front corner are stand-ins made of plain parts. They have the sizes and
-the points of the model maker's models (`Mount`, `Bolt1` to `Bolt4`), so the real ones can take
-their place later.
+The car, the wheel and the front corner are stand-ins made of plain parts. Their points have the
+same names as in the model maker's models (`Mount`, `Bolt1` to `Bolt4`), so the real ones can take
+their place later. Two things differ from the branch `kettu-models-1` today: it has no front corner
+yet, and the bolts of its wheel sit 0.1 studs nearer to the car.
 
 ## The answer
 
@@ -51,7 +52,7 @@ What I would change:
 |---|---|---|---|
 | Pick up, fit, work on a part | Tap its button | E, or click its button | X |
 | Drop | Drop button | Q | B |
-| First or third person | View button | V | D-pad up |
+| First or third person, outside Work mode | View button | V | D-pad up |
 | Tighten a bolt | Hold its ring | Hold the left mouse button on the ring, or scroll up | Hold RT |
 | Loosen a bolt | Switch to Loosen, hold the ring | Hold the right mouse button, or scroll down | Hold LT |
 | Tighten all, after 3 fits | Hold the button for 1 second | Hold F | Hold Y |
@@ -66,20 +67,24 @@ What I would change:
 Everything is in `Modules/Systems/Gameplay/PartSystem`, and the bolt rules are in
 `Modules/Shared/Sim/Bolting.luau`.
 
-- **The server decides.** `PartServerService` holds every part's record, who carries it, what is in
+- The server decides. `PartServerService` holds every part's record, who carries it, what is in
   each slot and how far each bolt is. It checks the distance, the tool, the part and the slot for
   every request, and drops a request that is not possible.
-- **The server times every bolt.** `Bolt` sends `tighten`, `loosen`, or `stop1` to `stop8`, which
+- The server times every bolt. `Bolt` sends `tighten`, `loosen`, or `stop1` to `stop8`, which
   says after how many steps the player let go. A stop can only end a turn earlier, so a changed
   client can't make a bolt faster. The server also stops a turn by itself: at the end of the bolt,
   when the player walks away, or when they leave.
-- **The client shows a turn at once.** It runs the same rules, so the ring, the click and the tool
+- The client shows a turn at once. It runs the same rules, so the ring, the click and the tool
   don't wait for the server. The server's answer wins in the end.
-- **What clients see is on the parts.** Each part has the attributes `At` (where it is), `Bolts`
+- What clients see is on the parts. Each part has the attributes `At` (where it is), `Bolts`
   (one digit from 0 to 8 for each bolt) and `Turn1`, `Turn2`, ... (whose hands are on that bolt).
-- **No bolt is an instance.** A ring is drawn over the bolt's point, as file 01, section 5.2 says.
-- `Implementation/_BoltTest` builds the car, the bench and the signs. Take that folder out and the
-  rest still works.
+- No bolt is an instance. A ring is drawn over the bolt's point, as file 01, section 5.2 says.
+- Work mode's camera and rings, and the buttons that float over things, move in every frame, right
+  before it is drawn. They are the only two loops outside the scheduler. It runs after the drawing,
+  so there they would lag behind the camera.
+- `Implementation/_PartSetup` says which slots are one area and what the sides are called.
+  `Implementation/_BoltTest` builds the car, the bench and the signs. Take the second one out and
+  the rest still works.
 
 ## What I picked, and why
 
@@ -90,9 +95,9 @@ The design files leave these open, or the test needs something else than the gam
 | Choice | Why |
 |---|---|
 | Q or Backspace leaves Work mode, not Esc | Roblox keeps Esc for its own menu, and a game can't take it |
-| Buttons in Work mode are 124 by 48 pixels. File 04, section 10.3 says no button is smaller than Roblox's jump button, which is 70 by 70 | Four of them stand above each other at each side, and a small phone has 280 pixels for that. At 70 pixels each they don't fit. 48 is what a finger needs |
+| Buttons in Work mode are 60 pixels high on the Galaxy A06. File 04, section 10.3 says no button is smaller than Roblox's jump button, which is 70 there | Four of them stand above each other at each side, and that phone has 280 pixels for them. A bigger screen gets up to 70. With a mouse they are 48 |
 | Tighten all works after 3 fits | File 04, section 7.3 says after Know-how 3. File 01, section 5.4 says Know-how 2, which is 3 fits, and has the whole table |
-| Every fit counts for Know-how | File 01, section 5.4 counts the same part once per in-game hour. Here you would wait an hour to try Tighten all |
+| Every fit counts for Know-how | File 01, section 5.4 counts the same part once per in-game hour, which is 75 seconds by day. Here you fit the same two wheels again and again, and would stand and wait |
 | Three tools to switch between in Work mode | In the game you buy them, and the fastest is used by itself. Here you compare 2.4, 1.4 and 0.8 seconds with one tap |
 | On a gamepad, tapping Y is Undo and holding it is Tighten all | File 01 gives Y to Tighten all and names no button for Undo |
 | Lift off is one button, without tapping the part first | One spot of the car has one part on top, so there is nothing to choose |
@@ -106,25 +111,27 @@ The design files leave these open, or the test needs something else than the gam
 | Which part comes first? | A wheel, then the front corner under it | Everyone knows what to do with a wheel. Its four nuts are only 0.28 studs apart, which is the hardest case for the rings |
 | What happens when you let go halfway? | Steps that are done stay, and the step that has begun still finishes | A short tap always gives one click, and no work is lost |
 | What is a carried part's `at` in the record? | `hands:` and the player's user id | File 04 has no word for it yet. It is never saved like this: a part goes back to `world` when its player leaves |
-| May you tighten a part that has another one on it? | Yes, but not loosen it | Nothing goes wrong when it gets tighter. If it could get loose, the wheel would sit on nothing |
+| Can a wheel go on a corner whose bolts are loose? | Yes. Those bolts are behind the wheel then, so you take the wheel off again to reach them | The plan only says that the corner goes on first |
 | Which car does `FitPart` mean? | The nearest one with that slot | The remote names no car, and two cars can stand side by side |
 | How does Undo work? | The player who fitted the part can take it back for 10 seconds, bolted or not. The server allows 11, for a slow connection | A wrong part costs one tap |
-| Lift off or Undo? | Undo while its 10 seconds run, then Lift off | Both would do the same thing, and a small phone has no room for both |
+| Lift off or Undo? | Undo while its 10 seconds run, then Lift off. E does nothing in those 10 seconds and says "Use Undo to take it off again" | Both would do the same thing, and a small phone has no room for both. E also fits the part, so a second quick press would take it off again |
+| Where is Undo when you have left Work mode? | At the bottom in the middle, until its 10 seconds are over | You may see the mistake only once you stand back |
+| What about the chat window? | Work mode closes it, and opens it again when you leave | On a PC it lies over the Back button and takes the clicks |
 | Which way does the switch on a phone stand? | On Loosen when the part is tight, else on Tighten | It is what you came to do |
 | Where does the ring go under a thumb? | It hops out from under it, up or to the side, and grows | The thumb would cover the steps you want to see. The tool's handle shows them too |
-| Which thing gets the button when two are near? | The one you look at | Two wheels lie side by side on the bench |
-| What if a part falls off the world? | It comes back to where it started, also when it falls with the player | File 01, section 5.7: parts are never lost |
+| Which thing gets the button when two are near? | The one you look at. A spot where the part fits wins over one that turns it down | Two wheels lie side by side on the bench, and the spots at the front of the car are close together |
+| What if a part falls off the world? | It comes back to where it started, also when it falls with the player or Roblox deletes it down there | File 01, section 5.7: parts are never lost |
 
 First person is the view when you start, and third person is one press away, as you decided. The
 switch is part of this test, because the other two tests only have their view from the seat.
 
-A press that can't work always says why: "That bolt is tight", "Someone else has that bolt", "Comes
-after 3 fits of this part". Players who asked their device for less motion get no hop, no pulse and
-no flying camera.
+A press that can't work says why: "That bolt is tight", "Someone else has that bolt", "Comes after 3
+fits of this part". Players who asked their device for less motion get no pulse and no flying
+camera, and the ring appears above their thumb without sliding there.
 
 ## What the specs check
 
-82 tests in 5 files, next to the ones that were there.
+88 tests in 5 files, next to the ones that were there.
 
 | File | What it checks |
 |---|---|
@@ -132,7 +139,7 @@ no flying camera.
 | `FitRules` | Which answer a part gets at a spot, what sits on top of what, and the bolt sizes |
 | `RingLayout` | Rings never overlap, also for the four bolts of a wheel and the eight of a cylinder head, and they stay on the screen |
 | `PartSharedService` | How a place on the car and a stop are written and read back |
-| `PartServerService` | Picking up, dropping, fitting, bolting, taking off, Undo, Know-how and two players at one part. Also what the server turns down: too far away, a dead player, someone else's bolt, a part under another one, a stop that claims too much |
+| `PartServerService` | Picking up, dropping, fitting, bolting, taking off, Undo, Know-how and two players at one part. Parts that fall off the world, and players who die or leave with one in their hands. Also what the server turns down: too far away, a dead player, someone else's bolt, a part under another one, a stop that claims too much |
 
 I tried each rule the other way round once, to see that a test notices it. Falling parts, the look
 of the screen and a real second player can't be tested like this, so I played those.
@@ -173,7 +180,8 @@ those can look different there.
     after you fit a part there is a red Undo button too. Z puts the part back in your hands.
 11. Fit a wheel and make it tight three times in all. From then on, hold F for one second and all
     four bolts turn by themselves.
-12. Press V to see yourself from behind.
+12. Press Q to step back if you are still at the bolts. Then press V to see yourself from behind,
+    and V again to go back.
 13. Click the red square at the top left to stop. If Studio asks you to save, choose **Don't Save**.
 
 ### As a phone
@@ -228,7 +236,7 @@ each. I chose them by their names and their sound waves, so please listen to the
 |---|---|
 | Should there be a Loosen all too? | Yes, after 3 fits, like Tighten all |
 | Should taps in the rhythm of the clicks be faster than holding? | Only if holding feels dull to you. Play it first |
-| Should Work mode show buttons as big as Roblox's jump button? | No. Then a small phone has no room for the four at the right |
+| Should every button in Work mode be as big as Roblox's jump button on a small phone too? | No. They are 60 pixels there and the jump button is 70. For 70, one of the four at the right has to go somewhere else |
 
 ## Worth knowing for the real one
 
@@ -237,6 +245,10 @@ each. I chose them by their names and their sound waves, so please listen to the
 - A part that is put down without any speed can stay asleep in the air. A push of 1 stud a second
   wakes it.
 - Work mode switches Roblox's own thumbstick and camera off, and puts them back when you leave.
+- A finger that slides onto a button also sends that button `InputBegan`. The input's
+  `UserInputState` is `Change` then, and `Begin` for a real press.
+- Roblox's chat window covers the top left of a PC screen, 475 by 178 pixels, and takes every click
+  there. `StarterGui:SetCore("ChatActive", false)` closes it.
 - `Net` lets 10 `Bolt` messages a second through. The server stops a turn by itself as well, so a
   message that gets lost never leaves a bolt turning.
 
@@ -245,6 +257,10 @@ each. I chose them by their names and their sound waves, so please listen to the
 - The other areas of Work mode (engine bay, underside, interior and so on) and the wrench marker
   over each. A button on the part opens Work mode here.
 - Tapping the ghost or the part itself. You tap its button.
+- The grey shape for an empty slot. You see a shape only with the right part in your hands.
+- Throwing a part. You put it down.
+- A Tighten all that waits when you step away. Here it stops, and you start it again.
+- The setting that keeps Work mode from opening by itself after you fit a part.
 - Halvor's note card for a part you never fitted, and a part's tag.
 - The torch helper, the "Need part" ping, and the switch that says who may take parts off.
 - What cold, gloves and tiredness do to the time for a bolt.

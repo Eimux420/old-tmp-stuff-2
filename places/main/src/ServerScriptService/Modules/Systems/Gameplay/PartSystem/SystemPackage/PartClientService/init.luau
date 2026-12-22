@@ -69,16 +69,14 @@ local function isInReach(carPart: PartWorld.CarPart, from: Vector3): boolean
 	return (carPart.Root.Position - from).Magnitude <= PartConfig.Reach
 end
 
-local function canAsk(): boolean
-	return os.clock() - lastAsk >= ASK_GAP
-end
-
--- Sends a request, unless the last one just left.
-local function ask(name: string, ...: any)
-	if canAsk() then
-		lastAsk = os.clock()
-		NetClientService:Fire(name, ...)
+-- Sends a request, unless the last one just left. Gives whether it did.
+local function ask(name: string, ...: any): boolean
+	if os.clock() - lastAsk < ASK_GAP then
+		return false
 	end
+	lastAsk = os.clock()
+	NetClientService:Fire(name, ...)
+	return true
 end
 
 local function setMode(mode: HudState.Mode)
@@ -119,7 +117,7 @@ end
 
 -- Asks to fit the part, and opens Work mode on it once the server has.
 local function fit(carPart: PartWorld.CarPart, slotId: string)
-	if not canAsk() then
+	if not ask("FitPart", carPart.Uid, slotId) then
 		return
 	end
 	if fitAnswer then
@@ -134,7 +132,6 @@ local function fit(carPart: PartWorld.CarPart, slotId: string)
 			openWork(fitted)
 		end
 	end)
-	ask("FitPart", carPart.Uid, slotId)
 end
 
 -- Asks for a part on a car, back in the hands.
@@ -324,9 +321,8 @@ local function liftOff()
 end
 
 local function drop()
-	if carriedUid then
+	if carriedUid and ask("Drop", false) then
 		Feedback:Drop()
-		ask("Drop", false)
 	end
 end
 
