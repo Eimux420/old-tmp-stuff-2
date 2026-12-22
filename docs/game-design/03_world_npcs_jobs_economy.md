@@ -921,7 +921,7 @@ Every weekend in winter. Summer weekends have the Gravel Cup, so there is a cup 
 | Sunday 07:00 to 08:15 | Late entry, starting from the back |
 | Sunday 08:30, 12:00 and 15:30 | Stock, Modified and Open finals, 262 s apart. The floodlights cover the last one |
 
-One entry fee per class covers the heats and the final. On Sunday, 10:00 to 15:00, Oskari runs Road Checks in the paddock (file 01), and Frosty reports live. No storm comes on the last day of a season (file 06, section 2.1), so the finals run on time.
+One entry fee per class covers the heats and the final. On Sunday, 10:00 to 15:00, Oskari runs Road Checks in the paddock (file 01), and Frosty reports live. No storm starts on a Sunday (file 06, section 2.1), so the finals run on time.
 
 ### 9.6 Greta and Halvor
 

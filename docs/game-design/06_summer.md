@@ -51,7 +51,7 @@ Goals:
 | 3, to summer | 8 h 39 min |
 | 4, to winter | 11 h 34 min |
 
-No storm, cold snap or heatwave starts on the last day of a season, so the cup finals always run on time. A storm that would start then becomes Snowfall or Rain. A cold snap that began on Saturday evening still lasts until 10:00 on Sunday.
+No storm, cold snap or heatwave starts on a Sunday or on the last day of a season, so the cup finals always run on time. A storm that would start then becomes Snowfall or Rain. A cold snap that began on Saturday evening still lasts until 10:00 on Sunday.
 
 ### 2.2 How players see it coming
 
@@ -60,7 +60,7 @@ No storm, cold snap or heatwave starts on the last day of a season, so the cup f
 | Always | The loading screen, the paper map and Halvor's notebook show the season and the days left: "Summer, day 3 of 7. The lake freezes on Monday." or "Winter, day 5 of 7. The ice melts on Monday." |
 | From Saturday 07:00 | Every radio report says the turn is coming. The forecast card gets a badge in its corner with the days left: a green leaf for summer, an ice crystal for winter |
 | The last day, 05:00 | Halvor's note, also for a farm that loads later that day. In winter: "Last day of ice. Be off the lake before six tonight." In summer: "Winter tonight. Water out, antifreeze in. Summer oil out too." |
-| The last winter day, 16:24 | A banner with a 2-minute countdown: "Soft ice at 18:00. Drive off the lake." The drivers in the Open final do not get this one, because their track holds longer, and the next one reaches them after the race (2.3) |
+| The last winter day, 16:24 | A banner with a 2-minute countdown: "Soft ice at 18:00. Drive off the lake." Drivers in a race at that moment do not get this one, because the track holds longer for them, and the next one reaches them after the race (2.3) |
 | The last winter day, 18:00 | The banner changes: "Soft ice. Leave your car where it stands. It goes home free at midnight." |
 | The last day, 21:24 | A banner with a 2-minute countdown to the turn |
 | Midnight | The screen fades for 3 seconds and shows a card: "Summer comes to Frostvik" or "Winter comes to Frostvik" |
@@ -76,7 +76,7 @@ From 18:00 to midnight (6 min 15 s) the lake no longer carries cars.
 | Who breaks through | Every car, tractor and truck with somebody in the driver's seat, after the usual 2 s and 3 s (file 04, section 5.9). The lightest is the Kettu, 915 kg with its driver. A ridden snowmobile (an update after launch, 295 to 370 kg) breaks only the open ice, and the lanes still carry it |
 | Who does not | People on foot, and kick-sleds even with two people (162 kg). As on a mild day, only the thin zones break under them (file 02, section 9.1). An empty parked car stands until midnight and then goes home free |
 | How it looks | Dark and wet, with puddles, and a red flag stands at every ramp. Anyone who joins after 16:24 gets the banner of that moment as soon as they are in |
-| Greta's track | The ice track and the shore strip to her hut hold until 2 minutes after the last race has ended, because the Open final starts at 15:30 and ends at about 18:18. When it ends, everybody there gets a 2-minute countdown of their own: "The track is going soft. Drive ashore." When that runs out they get the 18:00 banner as well (2.2) |
+| Greta's track | The ice track and the shore strip to her hut go soft at 18:00 too, or 2 minutes after the last race has ended if that is later. On a cup Sunday it is later, because the Open final starts at 15:30 and ends at about 18:18. When a race ends after 16:24, everybody there gets a 2-minute countdown of their own: "The track is going soft. Drive ashore." When that runs out they get the 18:00 banner as well (2.2) |
 | Pekka | Skips his lake run that day |
 | A car that sinks | Costs the usual 350 D (Tuisku 450) and comes home at 07:00 on Monday (file 03, section 8.1) |
 
@@ -97,7 +97,7 @@ The turn runs on the server behind the 3-second fade, in this order:
 | Everybody on the server | Dry, with a full warmth bar |
 | People on the lake, in the water or in a boat | They stand on the nearest shore of the mainland with everything they carried |
 | People on Hauki Island | At the turn to summer the same, so nobody is cut off. At the turn to winter they stay and can walk home over the ice |
-| Cars, tractors and sleds standing on the lake or on Hauki Island | They go to their own farm's yard, free, with their load |
+| Cars, tractors, trailers and sleds standing on the lake or on Hauki Island | They go to their own farm's yard, free, with their load. A trailer goes home also when nothing pulls it |
 | Job trucks on the lake | Back in their bay at the depot, free |
 | Cars that sank before midnight | Bengt brings them at 07:00 for the usual price |
 | Loose things on the ice, in the water or in a rowboat | To the Lost and Found crate of the farm that owns them |
@@ -134,7 +134,7 @@ A private server remembers its season, its day and its time, and goes on where i
 |---|---|
 | Saved | The season, the day (1 to 7), the time, and the night the owner has set for a turn, under the private server's own id. Nothing about any player |
 | When | At 06:00 every in-game day, after each turn, when the owner uses the button below, and when the server closes |
-| Not saved | The weather. The server starts with Snowfall in winter and Cloudy in summer |
+| Not saved | The weather: the server starts with Snowfall in winter and Cloudy in summer. The heats of a cup weekend: their points are gone. Whoever is on the server when it closes, also the last player to leave, gets back the entry fee of every final that has not run, and can enter again later |
 | First start, no record yet | Winter, Monday 07:30, as on a public server. The server then writes its first record |
 | The record cannot be read | The server starts in winter and does not write over the record |
 
@@ -142,7 +142,7 @@ The owner of a private server gets a button in the server menu: "Turn the year t
 
 - Pressed before 12:00, it means tonight. Pressed later, it means tomorrow night. The button says which night it is and that the rest of the week is skipped. From Saturday 12:00 the button is off, because the year turns on Sunday night anyway.
 - The 12:00 radio report announces it, and Halvor's note for the last day (2.2) comes with it. Until then the owner can take it back.
-- That day counts as the last day of the season: no storm, cold snap or heatwave starts after the announcement, and a winter evening gets soft ice (2.3).
+- That day counts as the last day of the season: no storm, cold snap or heatwave starts (2.1), and a winter evening gets soft ice (2.3). If the button was pressed that same morning, this begins with the 12:00 report. Weather that the radio has already announced still comes.
 - The next day is Monday, day 1 of 7.
 - Public servers never show the button.
 
@@ -192,7 +192,7 @@ The four weather slots a day stay as they are (file 02, section 3.2). Chance of 
 | Rain | 25 | 35 | 27 | 13 |
 | Thunderstorm | 30 | 40 | 30 | 0 |
 
-- At most one thunderstorm per in-game day, at least 30 minutes between two of them, none during a heatwave and none on the last day of summer. One that breaks a limit becomes Rain.
+- At most one thunderstorm per in-game day, at least 30 minutes between two of them, none during a heatwave, and none on a Sunday or on the last day of summer (2.1). One that breaks a limit becomes Rain.
 - One sunny or cloudy morning in four is foggy.
 - A simulation of 12,000 summers with these rules gives 1.7 thunderstorms a summer, or one per 4.1 in-game days. 9 summers in 100 have none, and 76 in 100 have a heatwave. Of all the time, 30% is sunny, 26% cloudy, 27% rain, 8% heatwave and 3% morning fog, and 6% falls in slots with a thunderstorm.
 
@@ -225,7 +225,7 @@ The four weather slots a day stay as they are (file 02, section 3.2). Chance of 
 | Weather | Roads | People |
 |---|---|---|
 | Sunny | Mud dries 1 level every 4 minutes | Dry 0.01 a second outdoors |
-| Cloudy, fog, and any dry night | Mud dries 1 level every 8 minutes | Dry 0.005 a second outdoors |
+| Cloudy, fog, and any dry night (22:00 to 06:00) | Mud dries 1 level every 8 minutes | Dry 0.005 a second outdoors |
 | Rain | Mud grows 1 level every 8 minutes, up to level 1. Asphalt grips 0.8 times as well | Get damp: 0.01 wetness every 10 s, up to 0.4 |
 | Thunderstorm | Mud grows 1 level every 2 minutes, up to level 2 or 3 (4.2). Asphalt × 0.8 | As in rain |
 | Heatwave | Mud dries 1 level every 2 minutes | Dry 0.01 a second, and get Hot |
@@ -670,8 +670,9 @@ A page in Halvor's notebook with four ticks. It appears on the first morning of 
 | Firewood | 40 logs on the rack |
 | A warm coat | The farm's owner has a coat of warmth 5 or more: winter jacket, down parka or insulated coverall |
 
+- A tick shows how things are now. It goes away again when the logs are burned, so all four have to be true at the same moment. Only the day of the last pay is saved (12.5).
 - The fourth tick pays 100 D at once, split evenly between the farm's owner and the crew members who are on the server. Each of them gets the badge "Ready for winter" the first time.
-- The same farm gets it again after it has been loaded for 7 more in-game days (farm days), counted like the factory bins (file 03, section 3.4). Hopping from one summer server to the next earns nothing.
+- After that the page stays away until the farm has been loaded for 7 more in-game days (farm days), counted like the factory bins (file 03, section 3.4). If that moment falls in a summer, the page comes back right then. Hopping from one summer server to the next earns nothing.
 - Tuisku does not count for the list.
 - When the list is done, Halvor writes: "Good. Now let it snow."
 
@@ -700,7 +701,7 @@ The first hour (main plan, section 6) runs on the same steps. This is what diffe
 
 - The server owns the season, the day and the time of the next turn, beside the clock (file 04, section 8.4). Clients read them. No system guesses the season from the weather or the date.
 - Prices, jobs and parts that differ by season stand in `Shared/Data` with a winter and a summer value (section 15), and every system keeps its own numbers in the same way. A value with only one number is the same all year.
-- Phase 1 has no summer, but its code already asks this one place. It is always told "winter". While a server keeps one season, nothing of the turn runs: no days left, no countdown, no soft ice and no notes for the last day. One rule stays, on every Sunday: no storm, cold snap or heatwave starts (2.1), because the cup finals run that day.
+- Phase 1 has no summer, but its code already asks this one place. It is always told "winter". While a server keeps one season, nothing of the turn runs: no days left, no countdown, no soft ice and no notes for the last day. The Sunday rule stays (2.1): no storm, cold snap or heatwave starts on a Sunday, because the cup finals run that day.
 - No new remote is needed: the season goes out with the clock, the card uses the banner, and the button of a private server's owner is a server setting.
 
 ### 12.2 The turn on the server
@@ -746,7 +747,7 @@ Terrain is painted once and never repainted. Every kind of ground gets its own c
 | Farm | Loose tyres with type and tread, the grime levels, the farm day the winter list last paid, the season the farm saw last |
 | Private server | Its own record (2.7), by `PrivateServerId`, in its own data store |
 | Player | One word for matchmaking (12.7), in the player's save. Roblox reads it from there |
-| Never saved | The season of a public server, mud, rowboats, the fallen tree |
+| Never saved | The season of a public server, mud, rowboats, the fallen tree, the heats of a cup weekend |
 
 A vehicle's engine temperature is worked out from the air of the server it loads on, as today.
 
@@ -818,12 +819,12 @@ Part 1, on your PC (the PC list):
 1. Close other programs and every Studio window you do not need. The test opens nine more, one for each player and one for the server, and they need a lot of memory.
 2. Open the test place in Studio and connect Rojo, as the pull request says.
 3. In the bar at the top of Studio, open the list of test modes and choose "Server & Clients". Set 8 clients and press Play (or F7).
-4. Press "Start season test" in the server window. All the players walk, swim and drive by themselves.
+4. Press "Start season test" in the server window. All the players walk, swim and drive by themselves. Twice a player leaves and a new one joins, so a window closes and another one opens. The test does that itself (line 3).
 5. Read the panel at the end. Lines 1 to 5 are green or red.
 6. Press "End Session" in any of the windows. That closes them all.
 7. Press F5 to play alone. Press "Turn the year", walk and drive in both seasons, and decide line 6.
 
-Nine windows may be too many for your PC. It has 31 GB of memory, and one Studio window took 4 to 5 GB of it on 22 December 2026. If it gets very slow or a window closes by itself, stop and set 4 clients in step 3. The test then puts 4 robot players in the empty places, so the server still turns the year for 8, and line 1 counts the 4 real ones. The coder tries this first and tells you which number to set.
+Nine windows may be too many for your PC. It has 31 GB of memory, and one Studio window took 4 to 5 GB of it on 22 December 2026. If it gets very slow or Studio crashes, stop and set 4 clients in step 3. The test then puts 4 robot players in the empty places, so the server still turns the year for 8, and line 1 counts the 4 real ones. The coder tries this first and tells you which number to set.
 
 Part 2, on the cheap phone, in the online test place (the phone list):
 
@@ -848,7 +849,7 @@ A full server with 8 real people comes later: from Phase 2 on, the Team Test at 
 
 - Does `SetMaterialSlot` called on one client change only that client, and does a player who joins later need it again? If a client cannot do it, the server restyles the slots for everybody.
 - What does `RaycastResult.Material` return on a custom slot, before and after it is restyled? If it cannot tell two slots apart, `Terrain:ReadVoxelChannels` gives the slot's number at any spot.
-- Does Studio let a new player join after one has left? Its docs allow up to 8 simulated players in one test. If it does not, the test starts with two players fewer, and those two join during and after the first turn.
+- Does Studio let a new player join after one has left? The test does it by script with `StudioTestService`: `LeaveTest` on a client lets that player go, and `AddPlayers(1)` on the server brings a new one. The docs allow up to 8 simulated players in one test, and do not say if a player who has left still counts. If it does, the test starts with two players fewer, and those two join during and after the first turn.
 - Do grass blades show on a custom slot that is made from Grass?
 - Can `Lighting.ClockTime` and `GeographicLatitude` keep the sun low over the trees from 23:00 to 03:00, without moonlight or stars? If they cannot, the sun stands still at its 23:00 place and moves to the morning side at 03:00, hidden by the mist.
 - Do SLIM models keep their light version after `PivotTo` moves them away and back? And when they leave the world?
@@ -922,7 +923,7 @@ Some of the 22 answers did not fit together, or did not fit a winter rule, when 
 | The ice goes soft at 18:00, after the finals. The last final ends at about 18:18 | Greta's track and the way ashore hold until 2 minutes after the last race (2.3) |
 | Cars break through soft ice, and cars on the lake go home free at midnight. Every parked car would have sunk by then | Only a car with a driver breaks through. A parked car stands until midnight (2.3) |
 | Lanes hold 5,000 kg, so no car would ever break through | Soft ice has a strength of 0.15 (2.3) |
-| A storm moves a final to the next free hour, and winter's Sunday has none | No storm on the last day of a season (2.1) |
+| A storm moves a final to the next free hour, and winter's Sunday has none | No storm starts on a Sunday or on the last day of a season (2.1) |
 | Warmth falls only when wet, but the winter formula also chills dry people below 10 °C, and summer nights are colder than that | In summer the formula runs only while you are wet (5.1) |
 | Mud works like road snow, but road snow stops summer tyres first, and they should be the best in summer | In mud they count as winter tyres for getting stuck, and they grip best (4.2 and 6.2) |
 | Studded tyres are not allowed in summer, but the way to the final asks for them | Owning four is enough until winter (9.4) |

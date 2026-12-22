@@ -96,7 +96,7 @@ The server picks the weather for four slots a day: morning 06:00 to 11:00 (6 min
 | Blizzard | 10 | 20 | 70 | 0 | 0 |
 | Mild | 5 | 35 | 25 | 0 | 35 |
 
-- At most one blizzard per in-game day, at least 30 real minutes between blizzards, and none on the last day of winter. A blizzard that breaks a limit becomes Snowfall. That gives about one blizzard every 4 in-game days (about 1 h 40 min of real time), so an hour of play meets one about half the time.
+- At most one blizzard per in-game day, at least 30 real minutes between blizzards, and none on a Sunday or on the last day of winter (file 06, section 2.1). A blizzard that breaks a limit becomes Snowfall. That gives about one blizzard every 4 in-game days (about 1 h 40 min of real time), so an hour of play meets one about half the time.
 - The server always knows the next slot's weather, so that part of the forecast is always right.
 
 ### 3.3 Weather events
@@ -111,7 +111,7 @@ The server picks the weather for four slots a day: morning 06:00 to 11:00 (6 min
 
 | Cold snap step | What happens |
 |---|---|
-| Roll | 15% chance at 12:00, at most once per in-game week, and never on the last day of winter |
+| Roll | 15% chance at 12:00, at most once per in-game week, and never on a Sunday or on the last day of winter |
 | Warning | In the 12:00 report, then a banner 2 real minutes before 18:00: "Cold snap tonight. Fill the stove. Plug in the car." |
 | Event | 18:00 to 10:00 (15 real minutes). Unheated houses cool 1.5 times faster, porch food freezes in 10 s, lake ice gets stronger |
 | Reward | Badge "Cold snap survivor": stay through a whole cold snap without a KO |
@@ -607,8 +607,8 @@ All values are starting values. File 04 should load them from one config module 
 | Clock (2.1) | Day hour 75 s, night hour 37.5 s (22:00 to 06:00). New server 07:30 Monday, Snowfall |
 | Light (2.2, 2.3) | Dawn 07:00, day 08:30 to 15:30, dusk to 17:00. Daylight by weather 100, 75, 70, 65, 45%. Night 30% (cloud 25%, blizzard 22%). Northern lights 19:00 to 05:00: clear 70%, cloudy 15%, cold snap 100% |
 | Weather (3.1, 3.2) | Weather table, hour curve F, slot chance table. Daily offset -3 to +3 °C. Blend 60 s |
-| Blizzard (3.2, 3.3) | 1 a day at most, 30 real minutes apart, none on the last day of winter. Warning 2 min, build-up 30 s, storm 3 to 5 min, power cut 30% |
-| Cold snap (3.3) | 15% at 12:00, 1 a week at most, not on the last day of winter, 18:00 to 10:00. House cooling ×1.5, porch freezing 10 s |
+| Blizzard (3.2, 3.3) | 1 a day at most, 30 real minutes apart, none on a Sunday or on the last day of winter. Warning 2 min, build-up 30 s, storm 3 to 5 min, power cut 30% |
+| Cold snap (3.3) | 15% at 12:00, 1 a week at most, not on a Sunday or on the last day of winter, 18:00 to 10:00. House cooling ×1.5, porch freezing 10 s |
 | Forecast (3.6) | Tomorrow right 80% of the time |
 | Zones and ice (3.4, 3.5) | Zone table. Ice strength: clear ×1.1, mild ×0.7, cold snap ×1.3, others ×1.0. Road snow +1 level per 8 min (snowfall) or 2 min (blizzard) |
 | Needs (4.1 to 4.3) | Hunger 30 min, thirst 20, energy 50. Rate table. Stages: warmth 50, 35, 15%. Hunger and thirst 40, 20, 10%. Energy 25, 10, 5%. Stage penalties in 4.3 |

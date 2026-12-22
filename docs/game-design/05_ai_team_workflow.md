@@ -116,7 +116,7 @@ A Blender MCP, a plugin that lets Claude move things in an open Blender window, 
 | 4, week 2 | `season-test` | One coder | Can a server with 8 players turn from winter to summer and back? The PC list, the test map and the steps are in file 06, section 13 |
 | 5, once there is a cheap phone | The season test on the phone | You, with the coder | Does the phone keep its picture and its memory through 6 turns? It runs after the phone memory test and before any summer work (the phone list in file 06, section 13.2) |
 
-The pieces in order 2 run at the same time. Phase 0 ends when you tag `phase-0`. Phase 1 gets the same kind of table, made from the roadmap in the main plan.
+The pieces in order 2 run at the same time. Phase 0 ends when you tag `phase-0`. The tag does not wait for order 5, because only summer work needs that test. Phase 1 gets the same kind of table, made from the roadmap in the main plan.
 
 ## 9. What only you can do
 
