@@ -1,4 +1,4 @@
-"""The Kettu's finished models: wheel, battery, door, carburettor, bonnet and the bare body.
+"""The Kettu's models: set 1, the bare body (set 2), and the parts that stand on it on the first day (set 3).
 
 bash blender.sh -b --factory-startup -P set_01_kettu.py -- [another folder than ../upload] [sheets]
 
@@ -28,13 +28,13 @@ from mathutils import Vector
 from mathutils.geometry import closest_point_on_tri
 
 import coats
-from kettu_shape import SLOTS
+from kettu_shape import SLOTS, STANDS
 from shared import MODELS, Plan, empty_scene, make_mesh, mirrored, save_glb
 from textures import Texels, finish, save_png
 
 # Model: its script, its sheet, and its own room on that sheet as x, y, width and height in pixels.
 # A room never moves once its model is in Roblox. New models get the free places.
-SHEETS = {"wheel": 256, "engine": 512, "body": 512, "body_2": 1024}
+SHEETS = {"wheel": 256, "engine": 512, "body": 512, "body_2": 1024, "chassis": 512, "cabin": 512}
 PARTS = {
     "wheel_steel": ("part_wheel", "wheel", (0, 0, 256, 256)),
     "battery_std": ("part_battery", "engine", (0, 0, 216, 232)),
@@ -42,9 +42,17 @@ PARTS = {
     "door": ("part_door", "body", (0, 0, 512, 232)),
     "bonnet_steel": ("part_bonnet", "body", (0, 232, 512, 280)),
     "kettu_shell": ("part_shell", "body_2", (0, 0, 1024, 1024)),
+    "corner_front": ("part_corner", "chassis", (0, 0, 288, 288)),
+    "axle_rear": ("part_axle", "chassis", (288, 0, 224, 288)),
+    "brakes_rear": ("part_brakes_rear", "chassis", (0, 288, 160, 224)),
+    "rack": ("part_rack", "chassis", (160, 288, 208, 224)),
+    "block_wood": ("part_wood", "chassis", (368, 288, 144, 224)),
+    "dash": ("part_dash", "cabin", (0, 0, 512, 312)),
+    "heater": ("part_heater", "cabin", (0, 312, 224, 200)),
+    "windscreen": ("part_windscreen", "cabin", (224, 312, 96, 96)),
 }
-# Roblox can't mirror a mesh, so the door is made twice, once for each side.
-FILES = {"door": (("door_l", False), ("door_r", True))}
+# Roblox can't mirror a mesh, so the door and the front corner are made twice, once for each side.
+FILES = {"door": (("door_l", False), ("door_r", True)), "corner_front": (("corner_front_l", True), ("corner_front_r", False))}
 # This mesh has no picture on it. Roblox makes it clear.
 GLASS = "Glass"
 
@@ -112,8 +120,9 @@ def tidy(values):
     return [round(float(v), 4) + 0.0 for v in values]
 
 
-def points_of(meshes, bolts):
-    """What Roblox needs to know: its own zero point is the middle of a mesh, not the mount point."""
+def points_of(meshes, bolts, more):
+    """What Roblox needs to know: its own zero point is the middle of a mesh, not the mount point. `more` has
+    points that are no bolts, by name, each with its place and the way it looks."""
     whole = [shape for shapes in meshes.values() for shape in shapes]
     about = {"meshes": {}, "points": {"Mount": {"at": [0.0, 0.0, 0.0]}}}
     for name, shapes in meshes.items():
@@ -122,6 +131,8 @@ def points_of(meshes, bolts):
         about["meshes"][name] = {"middle": tidy((low + high) / 2), "size": tidy(high - low)}
     for number, bolt in enumerate(bolts, 1):
         about["points"][f"Bolt{number}"] = {"at": tidy(bolt), "out": tidy(looks_out(whole, Vector(bolt)))}
+    for name, (at, out) in more.items():
+        about["points"][name] = {"at": tidy(at), "out": tidy(out)}
     return about
 
 
@@ -163,15 +174,15 @@ def main():
                     old = file.read()
             size = save_glb(model_meshes(one, plan, sheet), path)
             keep_old(path, old)
-            models[name] = {"sheet": sheet, **points_of(one["meshes"], one["bolts"])}
+            models[name] = {"sheet": sheet, **points_of(one["meshes"], one["bolts"], one.get("points", {}))}
             print(f"{name}.glb: {size / 1024:.0f} kB")
     for name, pixels in sheets.items():
         path = os.path.join(folder, name + ".png")
         save_png(path, pixels)
         print(f"{name}.png: {os.path.getsize(path) / 1024:.0f} kB")
-    slots = {name: {"at": list(at), "turn": turn} for name, (at, turn) in SLOTS.items()}
+    slots, stands = ({name: {"at": list(at), "turn": turn} for name, (at, turn) in some.items()} for some in (SLOTS, STANDS))
     with open(os.path.join(folder, "points.json"), "w", encoding="utf-8", newline="\n") as file:
-        json.dump({"models": models, "slots": slots}, file, indent=1)
+        json.dump({"models": models, "slots": slots, "stands": stands}, file, indent=1)
         file.write("\n")
     print(f"DONE in {time.time() - start:.1f} s")
 

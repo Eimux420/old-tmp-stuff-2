@@ -8,9 +8,10 @@ The finished models of Cold Start, how to use them in the game, and how to build
 |---|---|---|---|
 | 1, first Kettu parts | `kettu-models-1` | wheel, battery, door (left and right), carburettor, bonnet | finished and uploaded, saved in `rbxm`. Not in the game yet |
 | 2, the bare body | `kettu-body` | the shell with its rear and side windows | painted. The shape, the paint and the upload each wait for the developer's yes. Not in Roblox yet |
+| 3, the parts of the first day | `kettu-models-2b` | front corner (left and right), rear axle, rear brakes, steering rack, heater, dashboard, windscreen, wooden block | in grey. Not in Roblox yet |
 
-What the developer decided for set 1 is in `docs/specs/kettu-models-1.md`, and the pictures are in
-`pictures`.
+What was decided is in `docs/specs/kettu-models-1.md`, `kettu-body.md` and `kettu-models-2b.md`, and the
+pictures are in `pictures`.
 
 ## The models
 
@@ -25,8 +26,18 @@ Sizes are measured in the finished files, in studs: right, up, back.
 | `door_r` | `door` | `door_r` | 1.01 x 3.69 x 4.14 | `Door`, `Glass` | 424 | 4 |
 | `bonnet_steel` | `bonnet_steel` | `bonnet` | 5.00 x 0.54 x 4.29 | `Bonnet` | 196 | 4 |
 | `kettu_shell` | none, it is the car itself | none | 5.68 x 4.31 x 14.08 | `Shell`, `Glass` | 1,762 | 0 |
+| `corner_front_l` | `corner_front` | `corner_fl` | 1.29 x 2.20 x 1.02 | `Strut`, `Hub` | 546 | 5 |
+| `corner_front_r` | `corner_front` | `corner_fr` | 1.29 x 2.20 x 1.02 | `Strut`, `Hub` | 546 | 5 |
+| `axle_rear` | `axle_rear` | `axle` | 3.91 x 0.74 x 2.53 | `Springs`, `Axle` | 344 | 4 |
+| `brakes_rear` | `brakes_rear` | `brakes_r` | 4.69 x 0.90 x 0.90 | `Drums` | 236 | 4 |
+| `rack` | `rack` | `rack` | 3.58 x 1.87 x 3.57 | `Rack` | 388 | 4 |
+| `heater` | `heater` | `heater` | 1.64 x 0.60 x 0.74 | `Heater` | 176 | 4 |
+| `dash` | `dash` | `dash` | 4.57 x 0.77 x 0.96 | `Dash`, `Gauges` | 228 | 2 |
+| `windscreen` | `windscreen` | `windscreen` | 4.69 x 1.44 x 0.99 | `Seal`, `Glass`, `Cracks` | 188 | 0 |
+| `block_wood` | none, it is no car part | `stand_fl`, `stand_fr`, `stand_rl`, `stand_rr` | 1.20 x 0.62 x 0.90 | `Wood` | 48 | 0 |
 
 All parts of set 1 together, with four wheels and two doors, are 3,332 triangles, and 5,094 with the body.
+With set 3 on it too, the car has 7,746. The four blocks are not counted in that.
 
 ## For the coders
 
@@ -161,6 +172,21 @@ How the parts work:
   **Permissions**, and add the numbers under `meshes`, `pictures` and `texture_packs` in
   `assets.json`. Press **Add**, then **Save Changes**. The game keeps this permission for good.
 
+### When the parts of the first day come
+
+- **What moves.** `Hub` steers and goes up and down with its front wheel. `Axle` and the whole of
+  `brakes_rear` go up and down with the rear wheels. `Strut` and `Springs` stay on the body. In the file all
+  of them are where they are at the car's normal height. The spring and the damper are in `Strut`,
+  so they stand still while the wheel moves.
+- **What comes off first.** The bolts of `brakes_rear` show only when the rear wheels are off. Those of
+  `axle_rear` show only from below. The two lower bolts of a front corner
+  are in the engine bay.
+- **Extra points.** `rack` has `Wheel`, the place of the steering wheel, and it looks along the column at the
+  driver. `dash` has `Speed`, `Revs` and `Temperature`, the middles of the three gauges, for the needles.
+- **Windscreen.** `Cracks` is the broken glass. Hide it for a new windscreen.
+- **Wooden blocks.** Their places are under `stands` in `points.json`. They carry the frame while no wheel is
+  on. When the wheels are on, the car stands on those, so take the blocks away.
+
 ### When the body comes
 
 The body will take the place of the block car in `buildStandInKettu.luau`. It is a little different, so
@@ -185,8 +211,8 @@ these things change with it:
   From 0.32 studs up the tyre is in the wheel arch. With `math.min(contacts[index].Compression, 0.08)`
   there, the same 0.08 m as `BumpTravel`, the wheel you see stays out of it, and the car drives as before.
 - **Wooden blocks.** On the first day the car stands on four of them. When they lie all the way under the
-  sills, the car seems to float. From x 1.6 to 2.8, around z 2.35 and -2.35, a player sees them
-  (`blocks()` in `test_car.py`).
+  sills, the car seems to float. From x 1.6 to 2.8, around z 2.35 and -2.35, a player sees them. So `stands`
+  puts them there.
 - **Driving camera.** From straight behind and 8 studs up, the tail hides all four wheels. They show from
   15 degrees to the side, or from 4 studs up.
 - **Hulls.** The body reaches from z -6.74 to 7.35 and down to y 0.62. `HullLow` reaches from z -7.05 to
@@ -243,6 +269,8 @@ like `body_3`, or the checker says no.
 | `engine.png` | 512 x 512 | `battery_std` 0, 0, 216, 232. `carb_single` 216, 0, 296, 312 |
 | `body.png` | 512 x 512, see-through | `door_l` and `door_r` 0, 0, 512, 232. `bonnet_steel` 0, 232, 512, 280. It is full |
 | `body_2.png` | 1024 x 1024, see-through | `kettu_shell` all of it |
+| `chassis.png` | 512 x 512 | `corner_front` 0, 0, 288, 288. `axle_rear` 288, 0, 224, 288. `brakes_rear` 0, 288, 160, 224. `rack` 160, 288, 208, 224. `block_wood` 368, 288, 144, 224. It is full |
+| `cabin.png` | 512 x 512 | `dash` 0, 0, 512, 312. `heater` 0, 312, 224, 200. `windscreen` 224, 312, 96, 96. The rest is free |
 
 A room can't move any more once its model is in Roblox, or the uploaded model shows the wrong
 picture. A new model on an old sheet needs a new upload of the sheet, and that gets a new number. The
@@ -285,7 +313,8 @@ the pictures.
 With a few Studio windows open the graphics card has no room left, and Blender stands still before its
 first picture. Put `DRAW_ON=cpu` in front of the command then, and it draws on the processor.
 
-These two lines show the body with set 1 on it. Without `painted` it is grey, straight from its script:
+These two lines show the body with the parts on it. Without `painted` it is grey, straight from its script.
+With `day` as well, the second line makes the sheet of the first day:
 
 ```
 bash blender.sh -b --factory-startup -P look_shell.py -- <empty folder> painted
@@ -311,14 +340,19 @@ To make a new part:
      z is behind them. The checker wants the part straight, in front of the player or beside them, at
      most 2.5 studs away, above the ground, and out of the view ahead.
    - Raise `triangles_at_most` under `car` by the limit of the new part. It is the limit for all parts
-     together, and set 1 and the body take 5,094 of its 5,900. The whole Kettu may have about 12,000 (file 04,
+     together, and the sets 1 to 3 take 7,746 of its 8,700. The whole Kettu may have about 12,000 (file 04,
      section 13.1).
+   - `set` is the number of its set. The pictures show only the newest one.
+   - `moves` names the meshes that go with the wheels, `off_first` the parts that hide its bolts, and
+     `from_below` says that the player lies under the car for them.
+   - `goes_through` has the boxes, from the part's zero point, where a rod may go through metal. Keep them
+     small, because the checker doesn't look for faults in there.
 4. The grey test car in `test_car.py` is the real body from `part_shell.py`, with simple blocks for the
    parts that have no model yet, such as the engine and the bumpers. Take away the block that stands
    where the new part goes. The place for the part itself has to be in the body.
 5. Say in `VIEWS` in `pictures_01_kettu.py` from which three sides its pictures are taken. Give it a
-   place in `ROW` there and a name in `NAMES` in `sheet.py`. For a new set, change `SET` in `sheet.py`
-   too, or its pictures take the place of the old ones.
+   place in `ROW` there and a name in `NAMES` in `sheet.py`. For a new set, change `SET` there
+   and `NUMBER` in `sheet.py`, or its pictures take the place of the old ones.
 
 ## Getting a model into Roblox
 

@@ -22,9 +22,14 @@ NAMES = {
     "wheel_steel": "Wheel", "battery_std": "Battery", "carb_single": "Carburettor",
     "door_l": "Door, left and right", "bonnet_steel": "Bonnet",
     "kettu_shell": "The bare body",
+    "corner_front_r": "Front corner, left and right", "axle_rear": "Rear axle", "brakes_rear": "Rear brakes",
+    "rack": "Steering rack with column", "heater": "Heater", "dash": "Dashboard", "windscreen": "Windscreen",
+    "block_wood": "Wooden block, four of them",
 }
-# The pictures get this name, so a new set needs a new one, or its pictures replace the old ones.
-SET = "Set 2"
+# The pictures get this name, so a new set needs a new one, or its pictures replace the old ones. The number
+# is the one in wanted.json and pictures_01_kettu.py.
+NUMBER = 3
+SET = f"Set {NUMBER}"
 
 
 def font(size, bold=True):
@@ -75,20 +80,21 @@ def on_the_car(single):
 
 
 def different():
-    """All models of the list, without mirror images, like in the pictures."""
+    """The models of this set, without mirror images, like in the pictures."""
     with open(os.path.join(MODELS, "scripts", "wanted.json"), encoding="utf-8") as file:
-        return {name: one for name, one in json.load(file)["models"].items() if "mirror_of" not in one}
+        return {name: one for name, one in json.load(file)["models"].items()
+                if one["set"] == NUMBER and "mirror_of" not in one}
 
 
 def numbers(pen, left, top):
     """The empty place on the sheet tells how big each part is and how much of its budget it takes."""
     wanted = different()
-    columns = (0, 330, 700, 1010)
+    columns = (0, 420, 790, 1100)
     for x, title in zip(columns, ("Part", "Wide x high x long, cm", "Triangles", "Bolts")):
         words(pen, (left + x, top), title, 28)
     for k, model in enumerate(wanted):
         size, triangles = measured(model)
-        name = "Door, with mirror" if model == "door_l" else NAMES[model].split(",")[0]
+        name = NAMES[model].split(",")[0]
         cells = (name, " x ".join(f"{v * 28:.0f}" for v in size),
                  f"{triangles} of {wanted[model]['triangles_at_most']}", str(wanted[model]["bolts"]))
         for x, cell in zip(columns, cells):

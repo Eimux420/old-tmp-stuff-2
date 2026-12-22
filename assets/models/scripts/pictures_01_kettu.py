@@ -1,4 +1,4 @@
-"""Pictures of the first Kettu parts, made from the finished files, not from the scripts.
+"""Pictures of the newest set of Kettu parts, made from the finished files, not from the scripts.
 
 bash blender.sh -b --factory-startup -P pictures_01_kettu.py -- <folder for the pictures> [parts,row,car,rude]
 
@@ -27,6 +27,8 @@ from shared import AXES, MODELS, empty_scene
 
 UPLOAD = os.path.join(MODELS, "upload")
 FOX = "#D9641E"
+# The set that gets its own pictures. Its number stands with each model in wanted.json.
+SET = 3
 # The views of each part: heading and how far from above, for the sheet with single parts.
 VIEWS = {
     "wheel_steel": ((-55, 14), (55, 10), (-90, 0)),
@@ -35,12 +37,22 @@ VIEWS = {
     "door_l": ((68, 10), (-72, 12), (20, 16)),
     "bonnet_steel": ((22, 34), (160, 38), (15, -38)),
     "kettu_shell": ((38, 18), (-145, 20), (12, 48)),
+    "corner_front_r": ((-60, 12), (20, 14), (120, 16)),
+    "axle_rear": ((35, 24), (180, 20), (30, -35)),
+    "brakes_rear": ((-55, 14), (55, 14), (0, 8)),
+    "rack": ((35, 30), (150, 24), (90, 10)),
+    "heater": ((165, 14), (205, 18), (15, 14)),
+    "dash": ((180, 14), (150, 24), (20, 24)),
+    "windscreen": ((25, 12), (0, 4), (170, 12)),
+    "block_wood": ((35, 24), (-50, 14), (0, 0)),
 }
 # Where each part stands in the family picture: its place, and how it is turned and tilted.
 ROW = {
     "wheel_steel": (-4.6, -62, 0), "battery_std": (-2.4, 160, 0), "carb_single": (-0.4, 155, 0),
     "door_l": (3.1, 90, 0), "bonnet_steel": (8.7, 180, -78),
     "kettu_shell": (19.5, 118, 0),
+    "corner_front_r": (-5.2, 110, 0), "brakes_rear": (-1.6, 200, 0), "axle_rear": (3.5, 195, 0), "rack": (8.2, 150, 0),
+    "heater": (11.3, 20, 0), "dash": (14.8, 10, 0), "windscreen": (20.3, 185, 0), "block_wood": (24.2, 30, 0),
 }
 
 
@@ -79,8 +91,8 @@ class Parts:
         return made
 
     def different(self):
-        """All models of the list. One that is the mirror image of another needs no pictures of its own."""
-        return [name for name, one in self.wanted["models"].items() if "mirror_of" not in one]
+        """The models of the newest set. One that is the mirror image of another needs no pictures of its own."""
+        return [name for name, one in self.wanted["models"].items() if one["set"] == SET and "mirror_of" not in one]
 
     def on_car(self, opened=0.0, colour=FOX):
         """The painted body with every part of the list on it."""
@@ -131,7 +143,9 @@ def family_row(folder, size=(2600, 640)):
         x, turn, tilt = ROW[model]
         made = parts.add(model)
         spots[model] = (x, stand(made, x, turn, tilt), 0)
-    stage.shoot("row", size, (8.0, 8.4, 77), (8.0, 2.45, 0))
+    ends = [x for x, _, _ in spots.values()]
+    middle, half = (min(ends) + max(ends)) / 2, (max(ends) - min(ends)) / 2 + 2.6
+    stage.shoot("row", size, (middle, 8.4, 4.7 * half), (middle, 2.45, 0))
     labels = {}
     for name, spot in spots.items():
         seen = world_to_camera_view(stage.scene, stage.camera, AXES @ Vector(spot))

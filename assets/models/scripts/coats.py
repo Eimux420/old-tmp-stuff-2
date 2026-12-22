@@ -157,6 +157,11 @@ def leather(some, seed=6):
     return coat.shade(0.35 + 0.65 * some.light)
 
 
+def grey_coat(code):
+    """One plain colour with soft shadows, for a part that is not painted yet."""
+    return lambda some: Coat(some, rgb(code)).shade(0.35 + 0.65 * some.light)
+
+
 COMMON = {
     "paint": car_paint,
     "chrome": chrome,

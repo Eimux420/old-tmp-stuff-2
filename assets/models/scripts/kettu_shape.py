@@ -92,4 +92,21 @@ SLOTS = {
     "door_l": ((-HALF, 2.0, -1.97), 0),
     "door_r": ((HALF, 2.0, -1.97), 0),
     "bonnet": ((0.0, 3.22, BONNET_REAR), 0),
+    # Set 3. The zero point of a front corner, and of the axle with its brakes, is on the line of the wheels.
+    "corner_fl": ((-TRACK, RADIUS, -AXLE), 0),
+    "corner_fr": ((TRACK, RADIUS, -AXLE), 0),
+    "axle": ((0.0, RADIUS, AXLE), 0),
+    "brakes_r": ((0.0, RADIUS, AXLE), 0),
+    "rack": ((0.0, 0.78, -4.12), 0),
+    "heater": ((0.0, 2.0, -2.215), 0),
+    "dash": ((0.0, 2.68, -2.09), 0),
+    "windscreen": ((0.0, 3.22, -1.953), 0),
+}
+
+# Where the four stacks of beams stand under the body in the barn. They are no parts of the car.
+STANDS = {
+    "stand_fl": ((-2.2, 0.0, -2.35), 0),
+    "stand_fr": ((2.2, 0.0, -2.35), 0),
+    "stand_rl": ((-2.2, 0.0, 2.35), 0),
+    "stand_rr": ((2.2, 0.0, 2.35), 0),
 }
