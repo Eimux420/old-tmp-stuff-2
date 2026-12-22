@@ -34,10 +34,10 @@ fills it, and Ice terrain is bumpy (up to 0.55 studs, 15 cm). Ice here is a flat
 
 | | Keys | Gamepad | Touch |
 |---|---|---|---|
-| Gas and brake | W and S, or the arrows | RT and LT | Pedals on the right. The higher your thumb, the harder it presses |
-| Steer | A and D, or the arrows | Left stick | Two arrow buttons on the left |
-| Handbrake | Space | B | Button on the left |
-| Gear up and down | E and Q | RB and LB | Buttons in the middle, when the gears are not automatic |
+| Gas and brake | W and S, or the arrows | RT and LT | Pedals under the right thumb. The higher the thumb, the harder it presses |
+| Steer | A and D, or the arrows | Left stick | Two arrows under the left thumb |
+| Handbrake | Space | B | Button above the pedals |
+| Gear up and down | E and Q | RB and LB | Buttons above the arrows, when the gears are not automatic |
 | Change the view | V | Right stick press | View button |
 | Put the car on its wheels | R | View button | Upright button |
 | Get out | X | Y | Get out button |
@@ -50,8 +50,9 @@ weight, and `Shared/Sim/EngineSim.luau` the engine, clutch and gears. The week 2
 can run the same two under Server Authority.
 
 The driver's device owns the car's physics (file 04, section 4.3, option B). When you get out, the
-server takes the car over and holds it with the same code and the handbrake on. A car that has stood
-still for 10 seconds with nobody within 30 studs is anchored.
+server takes the car over and holds it with the same code and all its brakes on. Your device keeps
+holding it for one more second, until the server has it. A car that has stood still for 10 seconds
+with nobody within 30 studs is anchored.
 
 **The car lives in real gravity.** Roblox pulls 5.6 times harder than the real world, and file 01's
 numbers are real ones. While its wheels carry it, the chassis holds up the rest of that pull.
@@ -81,6 +82,12 @@ end of each step, so a slow phone doesn't need extra small steps.
 | Fresh snow | Holds the car back with 3% of its weight | File 01's snow level 1 |
 | Which wheels lock first | The front ones, always | The car then slides straight on instead of spinning round |
 | Steering with keys, helpers off | The hands turn the wheel more slowly at speed | A key is all or nothing, and full lock at 60 km/h always spins the car |
+| Backing up with steering help | The faster you go, the less the front wheels turn. They use at most half of the grip | They are the car's tail then. Without this, a held arrow at 30 km/h spun the car round on every surface |
+| Getting out | You stand beside the car on your own side. With something in the way there, you stand on the other side, and else on the roof | Your body would get stuck in the car, and a rolling car would trip you |
+| Upright | Works for a car that leans far over or nearly stands still | It would otherwise stop a car that drives fast |
+| A pick in the Setup panel on a phone | Closes the panel | It covers the steering |
+| Space and the jump button | The driving keys come before Roblox's own (priority 1000, file 04, section 10.1), and the driver can't jump | A jump would throw you out of the seat |
+| Ice | A flat part, and not terrain | Ice made of terrain is bumpy, and a lake is flat |
 | Look around | Drag with the right mouse button, or with a finger beside the buttons | The view turns back to the road by itself |
 
 ## Numbers
@@ -104,17 +111,20 @@ Measured in Studio in Play on 22 December 2026, on the developer's PC, at 26 to 
 
 ## What the specs check
 
-They drive a Kettu without a place around it, on a flat plane.
+Most of them drive a Kettu without a place around it, on a flat plane.
 
 - **Chassis**: a parked car stays within 2 cm for 20 seconds, on the flat and on a 10% slope. It
   stops within 10% of the design's distances on ice, packed snow and asphalt. It keeps its nose
   ahead when it brakes in a slight turn on ice. It stays down after a 3 m drop, at 60, 30 and 15
-  frames a second.
+  frames a second. A hitch of 0.2 seconds in a landing or a stop throws it nowhere.
 - **Engine**: it idles at a stop, drives in the right direction in every kind of gear, stops pushing
   at the rev limit and during a gear change, and holds the car back when you let go of the gas.
 - **Helpers**: the gearbox shifts up and down, and backs up when you hold the brake. The grip helper
-  pulls away faster on ice. The brake helper lets you steer while braking hard. With all helpers on,
-  full gas and full steering never spin the car on snow or ice.
+  pulls away faster on ice. The brake helper lets you steer while braking hard, forwards and
+  backwards. With all helpers on, full gas and full steering never spin the car on snow or ice, and
+  nor does full steering while it backs up at 30 km/h.
+- **Wheel rays**: with asphalt, packed snow, ice and nothing under the four wheels, each wheel reads
+  its own material and grip. The forces of a car that stands still don't change.
 - **Grip table**: the numbers of file 01, section 12.1, for each terrain material of file 04,
   section 5.8.
 
