@@ -45,12 +45,6 @@ local function getSurfaceOf(name: string): string?
 	return if hit then SeasonGround.getSurface(hit) else nil
 end
 
--- The variant that a terrain slot is drawn with.
-local function getVariant(slot: number): string
-	local _, variant: string? = workspace.Terrain:GetMaterialSlot(slot)
-	return variant or ""
-end
-
 local function newRobot(place: Vector2, height: number): Model
 	local body = Instance.new("Model")
 	local root = Instance.new("Part")
@@ -150,22 +144,6 @@ describe("the season test's map", function()
 			game:GetService("HttpService"):JSONEncode(SeasonServerService:GetTimings())
 		)
 		robot:Destroy()
-	end, SLOW)
-
-	it("lets winter's patterns load before the year turns to it", function()
-		local field = GroundCatalog.getById("Field")
-		assert(field, "There is a field")
-		expect(getVariant(GroundCatalog.getNextSlot(field))).toBe("")
-
-		SeasonServerService:TurnYear(0)
-
-		expect(getVariant(GroundCatalog.getNextSlot(field))).toBe("SnowOnGrass")
-		expect(getVariant(field.Slot)).toBe("")
-		waitForTurn()
-		expect(getVariant(field.Slot)).toBe("SnowOnGrass")
-
-		SeasonServerService:TurnYear(0)
-		waitForTurn()
 	end, SLOW)
 
 	it("feels mud on the lane where the server lets it lie", function()

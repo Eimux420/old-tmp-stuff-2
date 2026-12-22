@@ -20,17 +20,6 @@ local function lookOf(ground: GroundCatalog.Ground, season: Season): GroundCatal
 	return GroundCatalog.getLook(ground, season, SeasonSharedService:GetMud(ground.Id))
 end
 
-local function fillSlot(slot: number, ground: GroundCatalog.Ground, look: GroundCatalog.Look)
-	local material: Enum.Material? = workspace.Terrain:GetMaterialSlot(slot)
-	-- Another material can crash every device that draws terrain, also when
-	-- nothing is painted with the slot.
-	assert(
-		not material or material == ground.Material,
-		`Terrain slot {slot} has another material than {ground.Id} needs. Clear it in Studio.`
-	)
-	workspace.Terrain:SetMaterialSlot(slot, ground.Material, look.Variant or "", look.Colour)
-end
-
 --[[
 	Gives every ground its look of the season. For the server only: its slots
 	travel to every device, also to those that join later, and overwrite what a
@@ -38,19 +27,20 @@ end
 ]]
 function Module.restyle(season: Season)
 	for _, ground in GroundCatalog.List do
-		fillSlot(ground.Slot, ground, lookOf(ground, season))
-	end
-end
-
---[[
-	Lets every device load the ground's patterns of the season that comes next,
-	for the server only. A pattern that no slot holds takes a second or more to
-	show, and ContentProvider:PreloadAsync can't load variants.
-]]
-function Module.loadNext(season: Season)
-	for _, ground in GroundCatalog.List do
-		local look = GroundCatalog.getLook(ground, season, 0)
-		fillSlot(GroundCatalog.getNextSlot(ground), ground, look)
+		local look = lookOf(ground, season)
+		local material: Enum.Material? = workspace.Terrain:GetMaterialSlot(ground.Slot)
+		-- Another material can crash every device that draws terrain, also when
+		-- nothing is painted with the slot.
+		assert(
+			not material or material == ground.Material,
+			`Terrain slot {ground.Slot} has another material than {ground.Id} needs`
+		)
+		workspace.Terrain:SetMaterialSlot(
+			ground.Slot,
+			ground.Material,
+			look.Variant or "",
+			look.Colour
+		)
 	end
 end
 

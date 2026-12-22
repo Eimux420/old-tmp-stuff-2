@@ -17,7 +17,7 @@ export type Look = {
 
 export type Ground = {
 	Id: string,
-	-- The number of its terrain slot, from 23 to 42 (see getNextSlot)
+	-- The number of its terrain slot. 23 to 63 are free for our own.
 	Slot: number,
 	-- What the slot is made of, all year
 	Material: Enum.Material,
@@ -30,9 +30,6 @@ const rgb = Color3.fromRGB
 
 const STREET: Look = { Colour = rgb(86, 88, 94), Surface = "DryAsphalt" }
 const CONCRETE: Look = { Colour = rgb(140, 138, 130), Surface = "DryAsphalt" }
-
--- Slots 23 to 63 are free for our own, enough for two for each ground.
-const NEXT_SLOT = 20
 
 -- By level, from 1 (a soft top) to 3 (a mud hole)
 const MUD: { Look } = {
@@ -171,14 +168,6 @@ end
 
 function Module.getById(id: string): Ground?
 	return byId[id]
-end
-
---[[
-	The ground's second slot, which holds its look of the coming season. No
-	terrain is painted with it (SeasonGround.loadNext).
-]]
-function Module.getNextSlot(ground: Ground): number
-	return ground.Slot + NEXT_SLOT
 end
 
 --[[

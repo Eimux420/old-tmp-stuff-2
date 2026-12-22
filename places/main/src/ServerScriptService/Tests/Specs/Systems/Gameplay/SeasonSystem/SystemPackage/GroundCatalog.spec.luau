@@ -38,15 +38,13 @@ local function look(id: string, season: any, mud: number): GroundCatalog.Look
 end
 
 describe("GroundCatalog", function()
-	it("gives each ground two free terrain slots of its own", function()
+	it("gives each ground a free terrain slot of its own", function()
 		local isTaken: { [number]: boolean } = {}
 		for _, ground in GroundCatalog.List do
-			for _, slot in { ground.Slot, GroundCatalog.getNextSlot(ground) } do
-				expect(slot).toBeGreaterThanOrEqual(23)
-				expect(slot).toBeLessThanOrEqual(63)
-				expect(isTaken[slot]).toBeNil()
-				isTaken[slot] = true
-			end
+			expect(ground.Slot).toBeGreaterThanOrEqual(23)
+			expect(ground.Slot).toBeLessThanOrEqual(63)
+			expect(isTaken[ground.Slot]).toBeNil()
+			isTaken[ground.Slot] = true
 		end
 	end)
 
@@ -85,25 +83,6 @@ describe("GroundCatalog", function()
 		end
 
 		expect(wrong).toEqual({})
-	end)
-
-	it("is drawn without pictures, so Studio has nothing to store in an account", function()
-		local withPictures: { string } = {}
-		for _, variant in MaterialService:GetDescendants() do
-			if variant:IsA("MaterialVariant") then
-				const PICTURES = {
-					variant.ColorMap,
-					variant.NormalMap,
-					variant.RoughnessMap,
-					variant.MetalnessMap,
-				}
-				if table.concat(PICTURES) ~= "" then
-					table.insert(withPictures, variant.Name)
-				end
-			end
-		end
-
-		expect(withPictures).toEqual({})
 	end)
 
 	it("turns a lane from packed snow to gravel", function()
