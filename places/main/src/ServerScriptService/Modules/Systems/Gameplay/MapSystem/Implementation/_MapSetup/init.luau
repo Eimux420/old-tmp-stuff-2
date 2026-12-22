@@ -7,7 +7,10 @@ const SeasonServerService = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/SeasonSystem/SystemPackage/SeasonServerService"
 )
 const Shapes = require("../SystemPackage/Shapes")
+const Signs = require("@self/_Signs")
 const TestCar = require("@self/_TestCar")
+const TestGrounds = require("@self/_TestGrounds")
+const Village = require("@self/_Village")
 const Yards = require("@self/_Yards")
 const newRest = require("../SystemPackage/newRest")
 
@@ -26,6 +29,11 @@ local map: Folder
 local function buildAsync()
 	local from = os.clock()
 	local rest = newRest()
+	Shapes.makeConeAsync()
+	Village.build(map)
+	Signs.build(map)
+	TestGrounds.build(map)
+	rest()
 	Land.write(FIRST + 1, math.huge, rest)
 	Land.layIce(map)
 	rest()
@@ -33,7 +41,6 @@ local function buildAsync()
 	rest()
 	Yards.build(map)
 	rest()
-	Shapes.makeConeAsync()
 	local trees = Forest.build(map, rest)
 	print(
 		string.format(

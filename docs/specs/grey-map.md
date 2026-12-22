@@ -7,7 +7,7 @@ map lives in Git.
 ## What it has
 
 - **The village.** Mirja's shop with the job board beside its door, the church with its tower of 90
-  studs, six houses with numbered mailboxes, and 11 street lamps along 700 studs of street. A test
+  studs, six houses with numbered mailboxes, and 12 street lamps along 700 studs of street. A test
   car waits there.
 - **The road west.** 6,264 studs of loop road from the middle of the village, with snowbanks and
   poles on both sides. After 4,600 studs a lane goes to farm 1, and after 5,900 one goes to farm 2,
@@ -59,7 +59,10 @@ the attribute `House`. The job board is `JobBoard` there, and the shop `Shop`.
    shows no forest until winter comes back.
 4. **The village street is as wide as the loop road** (30 studs), because it is the loop road.
 5. **Gentle land.** The road goes up and down by a few studs only. The hills begin 80 studs beside it.
-6. **The arrows on the signs are drawn** out of small bars, because the font has no arrows.
+6. **Snowbanks and poles are soft.** In the first drive the car climbed a hard bank and hung on it
+   with two wheels in the air, and a player would have been stuck. Now it drives through them into
+   the fresh snow beside the road.
+7. **The arrows on the signs are drawn** out of small bars, because the font has no arrows.
 
 ## Still open
 
