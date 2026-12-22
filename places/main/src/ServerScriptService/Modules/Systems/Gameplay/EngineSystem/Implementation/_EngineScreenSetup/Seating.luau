@@ -2,6 +2,7 @@
 
 const GuiService = game:GetService("GuiService")
 const Players = game:GetService("Players")
+const StarterGui = game:GetService("StarterGui")
 const StarterPlayer = game:GetService("StarterPlayer")
 
 -- Where the driver first looks: ahead, and down at the dials.
@@ -17,17 +18,33 @@ type Sitting = {
 	Seat: Seat,
 	-- How far away the camera was before the driver sat down.
 	Zoom: number,
+	WasChatOpen: boolean,
 }
 
 --[[
 	What the driver's seat changes for this player: first person, no jumping out
-	by accident, and no thumbstick under the controls. All of it is set back
-	when they get out.
+	by accident, no thumbstick under the controls and no chat window over them.
+	All of it is set back when they get out.
 ]]
 local Module = {}
 
 local sitting: Sitting? = nil
 local isFirstPerson = true
+
+-- An open chat window lies over "Get out" and takes its clicks. Both calls
+-- fail while Roblox still loads the chat.
+local function isChatOpen(): boolean
+	local isRead, isOpen = pcall(function(): any
+		return StarterGui:GetCore("ChatActive")
+	end)
+	return isRead and isOpen == true
+end
+
+local function setChatOpen(isOpen: boolean)
+	pcall(function()
+		StarterGui:SetCore("ChatActive", isOpen)
+	end)
+end
 
 -- The only way to move Roblox's own camera nearer or further is its limit.
 local function zoomTo(distance: number)
@@ -67,9 +84,11 @@ function Module.sit(seat: Seat)
 		Humanoid = humanoid,
 		Seat = seat,
 		Zoom = (camera.CFrame.Position - camera.Focus.Position).Magnitude,
+		WasChatOpen = isChatOpen(),
 	}
 	humanoid:SetStateEnabled(Enum.HumanoidStateType.Jumping, false)
 	GuiService.TouchControlsEnabled = false
+	setChatOpen(false)
 	setView(true)
 	look(seat)
 end
@@ -84,6 +103,9 @@ function Module.leave()
 	end
 	sitting = nil
 	GuiService.TouchControlsEnabled = true
+	if old.WasChatOpen then
+		setChatOpen(true)
+	end
 	Players.LocalPlayer.CameraMode = StarterPlayer.CameraMode
 	zoomTo(old.Zoom)
 

@@ -105,6 +105,7 @@ The design files leave these open, or the first try felt wrong.
 | The choke helper only ever pushes the choke in, by at most 10% a second | It must not fight the driver's hand |
 | The second try of the first cold start needs 1.5 seconds, and the engine it starts can't stall from too little choke | The third try can catch with the choke right in, and a promised start that dies at once is worse than none |
 | The van's keys stay on while the engine runs, and take W, A and Space away from walking | The choke still needs a hand while the engine warms up, and A or Space would throw you out of the seat. File 04, section 10.1, turns them off there |
+| Roblox's chat window closes when you sit down, and opens again when you get out | On a computer it lies over "Get out" and takes its clicks. The / key still opens it, and typing there doesn't touch the van |
 | The server keeps the exact numbers in a table and puts rounded ones on the van | Fewer messages. If the `authority-test` picks Server Authority, the exact ones have to move onto the van too |
 
 Left out, because this van has no parts to wear out yet: battery condition, spark plugs, timing,
@@ -171,12 +172,19 @@ Two more to try:
 
 ## Where it was played
 
-In a new Baseplate in Studio: with mouse and keyboard on a 1366 x 768 screen, with touches on a
-simulated Samsung Galaxy A06, and with Studio's virtual gamepad.
+In a new Baseplate in Studio, set as close to Cold Start Staging as a script can: deferred events, no
+streaming, and none of the Baseplate's own light and sky. It was played with mouse and keyboard on a
+1366 x 768 screen and in a small window, with touches on a simulated Samsung Galaxy A06, and with
+Studio's virtual gamepad. All of them were also tried with the Baseplate's own settings.
 
-Not tried in Cold Start Staging yet. It has deferred events, as a new Baseplate does, so the controls
-should act the same there. It has no lighting of its own, so the snow and the sky can look
-different. Two players at once are not tried either.
+A script can't set these three, so they can differ in Cold Start Staging:
+
+- `Workspace.PlayerScriptsUseInputActionSystem`: whether Roblox's walking scripts run in their new or
+  their older form. If A on a gamepad doesn't turn the engine there, look here first.
+- `TextChatService.ChatVersion`: which chat Roblox shows.
+- `MaterialService.Use2022Materials`: whether snow, metal and wood have Roblox's new or old look.
+
+Not tried: Cold Start Staging itself, and two players at once.
 
 ## Still needs a real phone
 
