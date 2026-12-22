@@ -67,6 +67,12 @@ server takes the car over and holds it with the same code and all its brakes on.
 holding it for one more second, until the server has it. A car that has stood still for 10 seconds
 with nobody within 30 studs is anchored.
 
+**People go through the car they sat in until they are out of it.** Your own device puts you beside
+the car at once. The server and a driver see you in the seat about 0.25 seconds longer, and there
+the car pushed itself away from you: it jumped 0.4 to 0.6 studs, and once 2.7. So nothing of a body
+touches the car from the moment it sits down until it has been outside for up to a second. Now the
+car jumps 0.00 studs, in ten exits from all four seats.
+
 **The car lives in real gravity.** Roblox pulls 5.6 times harder than the real world, and file 01's
 numbers are real ones. While its wheels carry it, the chassis holds up the rest of that pull.
 Springs, hills, body roll and braking then work with file 01's numbers as they are. In the air the
@@ -201,6 +207,8 @@ Most of them drive a Kettu without a place around it, on a flat plane.
   however long the frame is.
 - **Wheel rays**: with asphalt, packed snow, ice and nothing under the four wheels, each wheel reads
   its own material and grip. The forces of a car that stands still don't change.
+- **People in the car**: they weigh nothing and go through the car, and so does what they take in
+  hand. They get their weight back when they get up.
 - **Grip table**: the numbers of file 01, section 12.1, for each terrain material of file 04,
   section 5.8.
 

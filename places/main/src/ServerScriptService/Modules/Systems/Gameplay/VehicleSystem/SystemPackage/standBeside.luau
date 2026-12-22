@@ -1,5 +1,7 @@
 --!strict
 
+const SeatedBody = require("./SeatedBody")
+
 -- Studs from the car's middle to where the player stands, to the side and up
 const STEP_OUT = Vector2.new(5.5, 3.5)
 -- Studs of room a player needs around them
@@ -38,6 +40,7 @@ local function standBeside(humanoid: Humanoid, seat: BasePart)
 	character:PivotTo(CFrame.lookAlong(place, outward))
 	root.AssemblyLinearVelocity = Vector3.zero
 	root.AssemblyAngularVelocity = Vector3.zero
+	SeatedBody.makeSolid(character)
 end
 
 return standBeside

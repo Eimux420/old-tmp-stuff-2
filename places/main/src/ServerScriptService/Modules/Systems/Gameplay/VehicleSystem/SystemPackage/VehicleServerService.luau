@@ -7,6 +7,7 @@ const ChassisRunner = require("./ChassisRunner")
 const SchedulerSharedService = require(
 	"@game/ServerScriptService/Modules/Systems/Core/SchedulerSystem/SystemPackage/SchedulerSharedService"
 )
+const SeatedBody = require("./SeatedBody")
 const VehicleSharedService = require("./VehicleSharedService")
 
 -- A parked car freezes after standing still this many seconds with nobody
@@ -18,6 +19,10 @@ const STILL_SPEED = 0.5
 const PARKING_CHECK_HZ = 2
 -- Studs that a player can have moved since their device triggered a prompt
 const PROMPT_SLACK = 6
+-- A driver sees somebody who gets out move later than the server does, so the
+-- car stays open for them this much longer.
+const OUTSIDE_SECONDS = 1
+const LEAVER_CHECK_HZ = 2
 
 type Car = {
 	Model: Model,
@@ -29,17 +34,11 @@ type Car = {
 	StillSeconds: number,
 }
 
-type Rider = {
-	-- What was made massless for the seat, to undo it
-	Parts: { BasePart },
-	-- Sees what the player takes in hand while they sit
-	Added: RBXScriptConnection,
-}
-
 local Module = setmetatable({}, VehicleSharedService)
 
 const cars: { Car } = {}
-const riders: { [Humanoid]: Rider? } = {}
+-- Everybody who got out, and for how many seconds they are outside their car
+const leavers: { [SeatedBody.SeatedBody]: number } = {}
 
 local function isAnyoneNear(position: Vector3): boolean
 	for _, player in Players:GetPlayers() do
@@ -50,40 +49,6 @@ local function isAnyoneNear(position: Vector3): boolean
 		end
 	end
 	return false
-end
-
--- A seated player weighs nothing, because the driving physics goes by the
--- car's own numbers. A body that Roblox weighs would tip the car to its side.
-local function setLight(humanoid: Humanoid)
-	local character = humanoid.Parent
-	if not character then
-		return
-	end
-	local parts = {}
-	local function lighten(item: Instance)
-		if item:IsA("BasePart") and not item.Massless then
-			item.Massless = true
-			table.insert(parts, item)
-		end
-	end
-	for _, item in character:GetDescendants() do
-		lighten(item)
-	end
-	riders[humanoid] = {
-		Parts = parts,
-		Added = character.DescendantAdded:Connect(lighten),
-	}
-end
-
-local function setHeavy(humanoid: Humanoid)
-	local rider = riders[humanoid]
-	if rider then
-		rider.Added:Disconnect()
-		for _, part in rider.Parts do
-			part.Massless = false
-		end
-	end
-	riders[humanoid] = nil
 end
 
 -- Lets the car move, for its driver only. Roblox forgets who owns a part when
@@ -100,6 +65,7 @@ end
 local function watchSeat(car: Car, seat: Seat)
 	local prompt = seat:FindFirstChildOfClass("ProximityPrompt")
 	local seated: Humanoid? = nil
+	local body: SeatedBody.SeatedBody? = nil
 
 	if prompt then
 		prompt.Triggered:Connect(function(player: Player)
@@ -119,26 +85,23 @@ local function watchSeat(car: Car, seat: Seat)
 	end
 
 	seat:GetPropertyChangedSignal("Occupant"):Connect(function()
-		local left = seated
 		local occupant = seat.Occupant
-		if occupant == left then
+		if occupant == seated then
 			return
 		end
 		seated = occupant
 		if prompt then
 			prompt.Enabled = occupant == nil
 		end
-		if left then
-			setHeavy(left)
+		if body then
+			body:GetUp()
+			leavers[body] = 0
 		end
-		if occupant then
-			setLight(occupant)
-		end
+		local character = if occupant then occupant:FindFirstAncestorOfClass("Model") else nil
+		body = if character then SeatedBody.new(character, car.Model) else nil
 
 		if seat == car.DriverSeat then
-			car.Driver = if occupant and occupant.Parent
-				then Players:GetPlayerFromCharacter(occupant.Parent)
-				else nil
+			car.Driver = if character then Players:GetPlayerFromCharacter(character) else nil
 		end
 		-- A passenger's body is part of the car too, and brings its own owner.
 		wake(car)
@@ -212,9 +175,23 @@ local function freezeParkedCars(dt: number)
 	end
 end
 
+local function letGoOfLeavers(dt: number)
+	for body, seconds in leavers do
+		if body:IsInside() then
+			leavers[body] = 0
+		elseif seconds + dt < OUTSIDE_SECONDS then
+			leavers[body] = seconds + dt
+		else
+			body:Destroy()
+			leavers[body] = nil
+		end
+	end
+end
+
 function Module:Start()
 	RunService.PreSimulation:Connect(holdParkedCars)
 	SchedulerSharedService:Every("VehicleParking", PARKING_CHECK_HZ, freezeParkedCars)
+	SchedulerSharedService:Every("VehicleLeavers", LEAVER_CHECK_HZ, letGoOfLeavers)
 end
 
 return Module
