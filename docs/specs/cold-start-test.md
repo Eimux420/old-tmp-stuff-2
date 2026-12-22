@@ -14,8 +14,8 @@ Start. The engine turns over, coughs, and catches or it doesn't, by the rules of
 
 ## The answer so far
 
-Yes, with one open end: Claude played it in Studio but can't hear. The sounds were measured, and the
-developer's ears have the last word on them.
+Yes. The developer played it on the PC on 22 December 2026 and said about the three tests: "All
+three feel good". A real phone is still open. Claude can't hear, so the sounds were only measured.
 
 What feels good:
 
@@ -181,12 +181,8 @@ streaming, and none of the Baseplate's own light and sky. It was played with mou
 1366 x 768 screen and in a small window, with touches on a simulated Samsung Galaxy A06, and with
 Studio's virtual gamepad. All of them were also tried with the Baseplate's own settings.
 
-A script can't set these three, so they can differ in Cold Start Staging:
-
-- `Workspace.PlayerScriptsUseInputActionSystem`: whether Roblox's walking scripts run in their new or
-  their older form. If A on a gamepad doesn't turn the engine there, look here first.
-- `TextChatService.ChatVersion`: which chat Roblox shows.
-- `MaterialService.Use2022Materials`: whether snow, metal and wood have Roblox's new or old look.
+The walking scripts, the chat and the 2022 materials are the same in Cold Start Staging since the
+branch `place-settings`. With the older walking scripts, A on a gamepad doesn't turn the engine.
 
 The main chat also played it in the developer's own place, joined with the bolt test and the driving
 test. The choke, a start, the gas and both views work there.

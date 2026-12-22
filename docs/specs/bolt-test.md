@@ -17,8 +17,9 @@ yet, and the bolts of its wheel sit 0.1 studs nearer to the car.
 
 Yes, it works by touch. On the smallest phone in Studio's simulator, a Samsung Galaxy A06, one thumb
 is enough for the whole job: pick up, fit, tighten, loosen, take off. Every ring is 54 pixels wide
-there and no two rings overlap. Whether it is fun is for you to say. I can measure it and look at
-it, but I can't feel or hear it.
+there and no two rings overlap. Whether it is fun was for you to say, because I can't feel or hear
+it. You played the three tests on your PC on 22 December 2026, and your answer was "All three feel
+good". A real phone is still open.
 
 What works well:
 
@@ -163,8 +164,8 @@ of the screen and a real second player can't be tested like this, so I played th
 
 I play in an empty Baseplate that Rojo keeps up to date with this branch. For the last round I gave
 it the settings of Cold Start Staging: no streaming, its flat light under Roblox's plain sky, and
-its player settings. Two of them can't be set by a script, the old kind of light and the old kind of
-chat, so those can look different there.
+its player settings. No script can set the old kind of light, so that can look different there. The
+chat is the same kind since the branch `place-settings`.
 
 ## Trying it in Studio
 
