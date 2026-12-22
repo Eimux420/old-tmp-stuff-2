@@ -145,7 +145,7 @@ of the screen and a real second player can't be tested like this, so I played th
 | Samsung Galaxy A06, by touch | The whole job with both kinds of part, Undo, Tighten all, dragging, pinching, and two thumbs at once |
 | iPhone 7 and iPad | Carrying and Work mode fit on the screen |
 | Gamepad | Every button's action on the simulator's Xbox screen, set off by a script. I have no real controller |
-| Two players at one car | Only in the specs so far, with two stand-ins for players |
+| Two players at one car | One server and two players on this PC, played by a script. Both grabbed at the same moment and one got the wheel. Then both turned bolts on it side by side, and each saw the other's name on the ring. A press on a bolt in use said "Someone else has that bolt". One player left in the middle of a bolt, and the other one finished it |
 
 I play in an empty Baseplate that Rojo keeps up to date with this branch. The file `game` in the
 steps below is built from the same files, but I did not open it myself. A script checked that it
