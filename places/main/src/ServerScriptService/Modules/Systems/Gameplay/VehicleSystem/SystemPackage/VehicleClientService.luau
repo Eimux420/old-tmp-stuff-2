@@ -33,7 +33,14 @@ const TOUCH_SETTINGS: DrivingAssists.Settings = {
 	HasGripHelper = true,
 	HasBrakeHelper = true,
 }
-const DESK_SETTINGS = DrivingAssists.AllOff
+-- A key is full throttle or none. Without the grip helper that spins the car
+-- round in every bend on snow.
+const KEY_SETTINGS: DrivingAssists.Settings = {
+	Steering = "Off",
+	HasAutomaticGearbox = false,
+	HasGripHelper = true,
+	HasBrakeHelper = false,
+}
 const NO_READINGS: VehicleTypes.Readings = {
 	Speed = 0,
 	Revs = 0,
@@ -64,8 +71,12 @@ type Drive = {
 	Camera: DrivingCamera.DrivingCamera,
 	StopMeter: StopMeter.State,
 	UprightAt: number,
-	HadTouchControls: boolean,
 	HadChat: boolean,
+}
+
+type Sitting = {
+	Humanoid: Humanoid,
+	Seat: BasePart,
 }
 
 --[[
@@ -78,13 +89,13 @@ local controls: DrivingControls.DrivingControls
 local drive: Drive? = nil
 local findRoad: ((position: Vector3) -> Vector3?)? = nil
 -- The seat this player sits in, in any car.
-local takenSeat: BasePart? = nil
--- Whether prompts were on when this player sat down, or nil outside a car.
-local hadPrompts: boolean? = nil
+local sitting: Sitting? = nil
 -- The car this player just stopped driving, until the server holds it up.
 local leftCar: { Runner: ChassisRunner.ChassisRunner, SecondsLeft: number }? = nil
 
 const isDriving = source(false)
+-- Whether this player sits in a car, but not at its wheel
+const isRiding = source(false)
 const readings = source(NO_READINGS)
 -- Metres that the last stop from 50 km/h took
 const lastStop = source(nil :: number?)
@@ -93,7 +104,13 @@ const tyre = source("Winter" :: GripCatalog.Tyre)
 const pickedSettings = source(nil :: DrivingAssists.Settings?)
 
 local function getSettings(): DrivingAssists.Settings
-	return pickedSettings() or if ScreenFacts.isTouch() then TOUCH_SETTINGS else DESK_SETTINGS
+	local picked = pickedSettings()
+	if picked then
+		return picked
+	elseif ScreenFacts.isTouch() then
+		return TOUCH_SETTINGS
+	end
+	return if ScreenFacts.isGamepad() then DrivingAssists.AllOff else KEY_SETTINGS
 end
 
 --[[
@@ -122,11 +139,13 @@ local function stopDriving()
 	end
 	drive = nil
 	isDriving(false)
-	controls:SetEnabled(false)
+	controls:SetDriving(false)
 	leftCar = { Runner = ended.Runner, SecondsLeft = HAND_OVER_SECONDS }
 	ended.Camera:Destroy()
 	ended.Humanoid:SetStateEnabled(Enum.HumanoidStateType.Jumping, true)
-	GuiService.TouchControlsEnabled = ended.HadTouchControls
+	-- Also when another system had them off as the driver sat down, because a
+	-- player on a phone can't walk without them.
+	GuiService.TouchControlsEnabled = true
 	if ended.HadChat then
 		StarterGui:SetCore("ChatActive", true)
 	end
@@ -145,43 +164,47 @@ local function startDriving(model: Model, vehicle: VehicleTypes.Vehicle, humanoi
 		Camera = DrivingCamera.new(model, block, vehicle),
 		StopMeter = StopMeter.newState(),
 		UprightAt = 0,
-		HadTouchControls = GuiService.TouchControlsEnabled,
 		HadChat = closeChat(),
 	}
 	-- A jump throws a seated player out of the seat.
 	humanoid:SetStateEnabled(Enum.HumanoidStateType.Jumping, false)
 	GuiService.TouchControlsEnabled = false
-	controls:SetEnabled(true)
+	controls:SetDriving(true)
 	isDriving(true)
 end
 
 local function leaveCar()
 	stopDriving()
-	if hadPrompts ~= nil then
-		ProximityPromptService.Enabled = hadPrompts
-		hadPrompts = nil
+	if not sitting then
+		return
 	end
+	sitting = nil
+	isRiding(false)
+	controls:SetSeated(false)
+	ProximityPromptService.Enabled = true
 end
 
 local function onSeated(humanoid: Humanoid, isSeated: boolean, seat: Instance?)
+	local left = sitting
 	leaveCar()
-	if takenSeat and not isSeated then
-		standBeside(humanoid, takenSeat)
+	if left and not isSeated then
+		standBeside(humanoid, left.Seat)
 	end
-	takenSeat = nil
 	local model = if isSeated and seat then seat:FindFirstAncestorOfClass("Model") else nil
 	local vehicle = if model then Module:GetVehicle(model) else nil
 	if not (seat and seat:IsA("BasePart") and model and vehicle) then
 		return
 	end
 
-	takenSeat = seat
+	sitting = { Humanoid = humanoid, Seat = seat }
+	controls:SetSeated(true)
 	-- The prompts of the car's other seats would cover the road, and they
 	-- take the key that shifts up.
-	hadPrompts = ProximityPromptService.Enabled
 	ProximityPromptService.Enabled = false
 	if seat.Name == VehicleSharedService.DriverSeat then
 		startDriving(model, vehicle, humanoid)
+	else
+		isRiding(true)
 	end
 end
 
@@ -254,9 +277,8 @@ local function switchView()
 end
 
 local function leave()
-	local current = drive
-	if current then
-		current.Humanoid.Sit = false
+	if sitting then
+		sitting.Humanoid.Sit = false
 	end
 end
 
@@ -275,6 +297,7 @@ function Module:Start()
 
 	task.spawn(DrivingScreen.mountAsync, {
 		IsDriving = isDriving,
+		IsRiding = isRiding,
 		Controls = controls,
 		Readings = readings,
 		LastStop = lastStop,
@@ -291,6 +314,9 @@ function Module:Start()
 	RunService.PreSimulation:Connect(step)
 	SchedulerSharedService:Every("VehicleScreen", SCREEN_HZ, function()
 		if drive then
+			-- A system that took them away before the drive may give them back
+			-- now, right over the steering buttons.
+			GuiService.TouchControlsEnabled = false
 			readings(drive.Runner:GetReadings())
 			lastStop(drive.StopMeter.LastStop)
 		end

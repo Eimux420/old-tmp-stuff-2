@@ -10,6 +10,7 @@ const RENDER_NAME = "VehicleCamera"
 
 const SEAT_FIELD_OF_VIEW = 75
 const CHASE_FIELD_OF_VIEW = 70
+const WALKING_FIELD_OF_VIEW = 70
 -- The part of the car's nodding and leaning that the driver's head follows. It
 -- grows to all of it for a car that goes over, between these two heights of
 -- the car's up direction, because nothing is halfway between level and on the
@@ -43,7 +44,8 @@ export type View = "Seat" | "Chase"
 
 --[[
 	The driver's two views: from the seat, and from behind the car. It moves the
-	camera only while it is on, and puts back what it found.
+	camera only while it is on, and then gives it back to Roblox's own walking
+	camera.
 ]]
 local Module = {}
 Module.__index = Module
@@ -60,8 +62,6 @@ export type DrivingCamera = typeof(setmetatable(
 		-- The finger that looks around
 		_Finger: InputObject?,
 		_ChaseFrame: CFrame,
-		_FoundType: Enum.CameraType,
-		_FoundFieldOfView: number,
 		_Hidden: { BasePart },
 		_Connections: { RBXScriptConnection },
 	},
@@ -177,7 +177,6 @@ local function onInputEnded(self: DrivingCamera, input: InputObject)
 end
 
 function Module.new(model: Model, block: BasePart, vehicle: VehicleTypes.Vehicle): DrivingCamera
-	local camera = workspace.CurrentCamera
 	local self = setmetatable({
 		_View = "Seat" :: View,
 		_Model = model,
@@ -188,8 +187,6 @@ function Module.new(model: Model, block: BasePart, vehicle: VehicleTypes.Vehicle
 		_LookedAt = 0,
 		_Finger = nil,
 		_ChaseFrame = model:GetPivot().Rotation,
-		_FoundType = camera.CameraType,
-		_FoundFieldOfView = camera.FieldOfView,
 		_Hidden = {},
 		_Connections = {},
 	}, Module) :: DrivingCamera
@@ -247,8 +244,10 @@ function Module.Destroy(self: DrivingCamera)
 	stopLooking(self)
 	local camera = workspace.CurrentCamera
 	if camera then
-		camera.CameraType = self._FoundType
-		camera.FieldOfView = self._FoundFieldOfView
+		-- Not what it had before the drive: another system may have held the
+		-- camera at that moment, and the player could never look around again.
+		camera.CameraType = Enum.CameraType.Custom
+		camera.FieldOfView = WALKING_FIELD_OF_VIEW
 	end
 end
 

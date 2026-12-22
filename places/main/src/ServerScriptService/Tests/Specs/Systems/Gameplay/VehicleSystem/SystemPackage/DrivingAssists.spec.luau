@@ -272,4 +272,26 @@ describe("DrivingAssists", function()
 			expect(getMostSlide(car, 4)).toBeLessThan(25)
 		end
 	)
+
+	it.each({
+		{ surface = "Slush" },
+		{ surface = "PackedSnow" },
+		{ surface = "FreshSnow" },
+		{ surface = "Ice" },
+	})(
+		"keeps the car from spinning on $surface with only the grip helper",
+		function(row: { surface: string })
+			local car = TestCar.new({
+				Surface = row.surface,
+				Tyre = "Winter",
+				Speed = 40,
+				Gear = 2,
+				Settings = withAssists({ HasGripHelper = true }),
+			})
+			car.Controls.Throttle = 1
+			car.Controls.Steer = 1
+
+			expect(getMostSlide(car, 4)).toBeLessThan(30)
+		end
+	)
 end)

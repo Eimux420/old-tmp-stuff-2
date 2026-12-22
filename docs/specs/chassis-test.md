@@ -9,9 +9,9 @@ stand-in Kettu made of simple parts, which you drive on asphalt, snow and ice.
 yes. On all five surfaces it pulls away, steers and stops straight, and it lands softly after a
 jump. The keys work, and so does a finger on the pedals and arrows in Studio's phone simulator. On
 ice with studded tyres it stops from 50 km/h in 25 m, as file 01 asks. Whether it feels good is for
-the developer to say, and they have not driven it yet. With the assists off, full gas in a bend on
-snow spins the car round, as it does with a real car that drives its rear wheels. My advice on that
-is under "Which assists should be on".
+the developer to say. With every assist off, full gas in a bend on snow spins the car round, as it
+does with a real car that drives its rear wheels. So a drive with keys starts with the grip helper
+on (see "Which assists are on at the start").
 
 **Which material does each wheel's ray see?** The one it stands on: Asphalt, Glacier (packed snow),
 Snow (fresh snow), Mud (slush) or Ice, and the screen shows it for each wheel. On a custom terrain
@@ -33,9 +33,12 @@ fills it, and Ice terrain is bumpy (up to 0.55 studs, 15 cm). Ice here is a flat
   gets an orange frame. After a stop from 50 km/h or more you see how many metres it took. With the
   gears by hand, a hint says when to shift and how to back up.
 - **The Setup list**: summer, winter or studded tyres, and every driving assist, to switch while you
-  drive. By touch the assists start switched on, and with keys or a gamepad switched off (file 01,
-  section 12.7). On a phone and in a small window the Setup button opens and closes the list.
+  drive. By touch every assist starts on, with keys only the grip helper, and with a gamepad none
+  (file 01, section 12.7). On a phone and in a small window the Setup button opens and closes the
+  list.
 - **Two views**: from the driver's seat, and from behind the car.
+- **Riding along**: three more seats. A passenger keeps the walking camera, and sees one button at
+  the top right: "Get out", with its key.
 
 | | Keys | Gamepad | Touch |
 |---|---|---|---|
@@ -46,7 +49,7 @@ fills it, and Ice terrain is bumpy (up to 0.55 studs, 15 cm). Ice here is a flat
 | Change the view | V | Right stick press | View button |
 | Put the car on its wheels | R | D-pad down | Upright button |
 | Tyres and help | A click in the Setup list | View button, then the stick and A | Setup button |
-| Get out | X | Y | Get out button |
+| Get out, from any seat | X | Y | Get out button |
 
 Those are the Xbox names of the gamepad's buttons. A PlayStation gamepad shows its own names on the
 screen: R2 and L2, Circle, R1 and L1, Triangle, Cross, and Create for the View button.
@@ -103,6 +106,8 @@ of their forces. With every assist on, a stop from 50 km/h on packed snow takes 
 | Grip helper | It also eases the gas when the rear wheels slide sideways | With the gas down in a slide, a car with rear-wheel drive spins round |
 | Prompts of other things | Hidden while you sit in the car | E is gear up, and it would also pick something up |
 | Getting out | You stand beside the car on your own side. With something in the way there, you stand on the other side, and else on the roof | Your body would get stuck in the car, and a rolling car would trip you |
+| The gear keys right after you sit down | They do nothing for half a second | E sits you down, and it is also gear up. Three quick presses left the car standing in third gear |
+| After a ride | You always get the normal camera and the thumbstick back, whatever was there as you sat down | The bolt test can hold the camera at that moment. Giving that back would leave you with a camera that stands still, and on a phone you could not walk |
 | Upright | Works for a car that leans far over or nearly stands still | It would otherwise stop a car that drives fast |
 | A pick in the Setup list on a phone | Closes the list | It covers the steering |
 | The chat window | Closes while you drive, and opens again when you get out | It lies over the wheels' panel and takes the clicks of the Setup list |
@@ -141,14 +146,27 @@ The car always stopped straight. "Assists on" is every assist, as a phone starts
 - **What the screen draws**: as a Galaxy A06 in the simulator 109 draw calls and 65,585 triangles.
   The low phone may have 600 and 500,000.
 
-## Which assists should be on
+## Which assists are on at the start
 
-File 01, section 12.7 starts keys and gamepads with every assist off, and so does this test. **My
-advice: start keys with the grip helper on.** A key is full gas or none, and the Kettu drives its
-rear wheels.
+By touch all of them, and with a gamepad none (file 01, section 12.7). With keys only the **grip
+helper**: a key is full gas or none, and the Kettu drives its rear wheels. The developer chose that
+on 22 December 2026 ("On is better"). It is one table in the code, `KEY_SETTINGS` in
+`VehicleClientService`, so it is quick to change if they like the car better without it.
 
-I let a simulated beginner weave from side to side for 30 seconds with the gas key held down, 12
-times for each box, with automatic gears. This is how often the car spun round:
+This is what it does in a bend, played in Studio with real keys. Full gas and D were held for 4
+seconds, on winter tyres:
+
+| | Grip helper on | Grip helper off |
+|---|---|---|
+| Packed snow, first gear | Slides 3° at most, and drives on at 18 km/h | Slides 108°: it spins round and nearly stops |
+| Ice, from 40 km/h in second gear | Slides 18° at most | Slides 153°: it ends up backwards |
+
+It costs no speed. In the simulation outside Studio, the car gets from a standstill to 50 km/h on
+packed snow in 8.1 seconds with it and in 8.8 without, on ice with studded tyres in 9.2 and 10.5,
+and on asphalt in 5.2 both ways.
+
+I also let a simulated beginner weave from side to side for 30 seconds with the gas key held down,
+12 times for each box, with automatic gears. This is how often the car spun round:
 
 | | Assists off | Only the light steering assist | Only the grip helper |
 |---|---|---|---|
@@ -160,7 +178,6 @@ times for each box, with automatic gears. This is how often the car spun round:
 | Ice, winter tyres | 0 of 12, but only 5 m driven | 0 of 12, 5 m | 0 of 12, 44 m |
 
 The steering assist alone does not help, because it is the gas that throws the back of the car out.
-The developer decides after driving it both ways.
 
 ## What the specs check
 
@@ -175,8 +192,10 @@ Most of them drive a Kettu without a place around it, on a flat plane.
 - **Assists**: the gearbox shifts up and down, and backs up when you hold the brake. The grip helper
   pulls away faster on ice. The brake helper lets you steer while braking hard, forwards and
   backwards. With all assists on, full gas and full steering never spin the car on snow or ice, and
-  nor does full steering while it backs up at 30 km/h. The held brake stops a car that rolls the
-  wrong way down a slope. The steering turns the car back along the road, and lets it cross one.
+  nor does full steering while it backs up at 30 km/h. With only the grip helper on, as keys start,
+  full gas and full steering don't spin it on slush, snow or ice either. The held brake stops a car
+  that rolls the wrong way down a slope. The steering turns the car back along the road, and lets it
+  cross one.
 - **Frame rate**: with every assist on, a stop takes the same metres at 60, 30 and 15 frames a
   second, and weaving over ice at full gas ends in no spin. One press of a gear key is one gear,
   however long the frame is.
@@ -193,7 +212,7 @@ The pull request has the exact clicks, once with mouse and keyboard and once as 
 |---|---|
 | Full gas on the asphalt lane | 50 km/h after about 5 seconds, 100 km/h after about 20 |
 | Full brake from more than 50 km/h, on each lane | The car stops straight, and the screen shows how many metres it took |
-| Full gas in a bend on packed snow, first with the assists off, then with all of them on | Off: the back of the car swings round. On: it slides a little and stays on the road |
+| Full gas in a bend on packed snow with keys, first as it starts, then with the grip helper off | As it starts: it slides a little and stays on the road. Off: the back of the car swings round |
 | The ice lane with winter tyres, then with studded tyres | With winter tyres it barely pulls away. With studded tyres it stops in half the distance |
 | Slowly across all the lanes | Each wheel shows the new material as it gets there |
 | The jump at about 60 km/h | The car lands and stays down |
@@ -202,13 +221,22 @@ The pull request has the exact clicks, once with mouse and keyboard and once as 
 ## The place it was tested in
 
 A new Baseplate, set like Cold Start Staging: no streaming, the lighting of a Rojo build, and the
-same jumping and camera settings. No script can set two things. `Lighting.Technology` stayed as it
-was, so the light can look a bit different in Cold Start Staging. `Workspace.SignalBehavior` can't
-be read either, but a test showed that events run deferred there too.
+same jumping and camera settings. No script can set these three:
+
+- `Lighting.Technology` stayed as it was, so the light can look a bit different in Cold Start
+  Staging.
+- `Workspace.SignalBehavior` can't be read either, but a test showed that events run deferred there
+  too.
+- `Workspace.PlayerScriptsUseInputActionSystem` is on in a new Baseplate and off in Cold Start
+  Staging. So Roblox's older walking scripts run there. They take the left stick before the car
+  hears it, and a gamepad can't steer. Keys and touch are fine. A small pull request of its own for
+  `places/main/default.project.json` turns the newer scripts on.
+
+The main chat has also played it in Cold Start Staging, joined with the bolt test and the cold start
+test.
 
 ## Not tried yet
 
-- Cold Start Staging itself.
 - Two players at once.
 - A real gamepad in the hand. Every button works on the Xbox and PlayStation 5 gamepads that Studio
   simulates.
@@ -247,3 +275,5 @@ be read either, but a test showed that events run deferred there too.
 - Lights, horn, sounds, damage, fuel, and the parts of the real car.
 - Tilt steering. File 01 has it as a setting.
 - Looking around with the right stick of a gamepad.
+- A passenger can't switch between first and third person with V. On foot that key belongs to the
+  bolt test, which sleeps while you sit in a car. Phase 1 can give the key one owner.

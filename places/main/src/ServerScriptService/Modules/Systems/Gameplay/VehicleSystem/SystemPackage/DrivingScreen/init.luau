@@ -47,6 +47,8 @@ const HINT_TEXT_SIZE = 16
 
 export type Props = {
 	IsDriving: () -> boolean,
+	-- Whether the player sits in a car, but not at its wheel
+	IsRiding: () -> boolean,
 	Controls: DrivingControls.DrivingControls,
 	Readings: () -> VehicleTypes.Readings,
 	-- Metres that the last stop from 50 km/h took
@@ -58,13 +60,14 @@ export type Props = {
 }
 
 --[[
-	What the driver sees over the world while driving, made of Vide.
+	What the driver sees over the world while driving, and a passenger while
+	riding along, made of Vide.
 ]]
 local Module = {}
 
 local function topButton(props: {
 	Name: string,
-	Text: string,
+	Text: string | () -> string,
 	LayoutOrder: number,
 	Visible: (() -> boolean)?,
 	Activated: (() -> ())?,
@@ -83,6 +86,24 @@ local function topButton(props: {
 		Activated = props.Activated,
 
 		create("UICorner")({ CornerRadius = Theme.Corner }),
+	})
+end
+
+-- The buttons at the top right.
+local function topRow(buttons: { TextButton }): Frame
+	return create("Frame")({
+		Name = "TopButtons",
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -16, 0, 8),
+		Size = UDim2.fromOffset(340, 72),
+		BackgroundTransparency = 1,
+
+		create("UIListLayout")({
+			FillDirection = Enum.FillDirection.Horizontal,
+			HorizontalAlignment = Enum.HorizontalAlignment.Right,
+			Padding = UDim.new(0, 8),
+		}),
+		buttons,
 	})
 end
 
@@ -108,23 +129,7 @@ local function topButtons(props: {
 	local leave = topButton({ Name = "Leave", Text = "Get out", LayoutOrder = 4 })
 	cleanup(props.Controls:BindButton("Leave", leave))
 
-	return create("Frame")({
-		Name = "TopButtons",
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -16, 0, 8),
-		Size = UDim2.fromOffset(340, 72),
-		BackgroundTransparency = 1,
-
-		create("UIListLayout")({
-			FillDirection = Enum.FillDirection.Horizontal,
-			HorizontalAlignment = Enum.HorizontalAlignment.Right,
-			Padding = UDim.new(0, 8),
-		}),
-		upright,
-		view,
-		setup,
-		leave,
-	})
+	return topRow({ upright, view, setup, leave })
 end
 
 local function getKeys(): { string }
@@ -240,13 +245,40 @@ local function drivingScreen(props: Props): ScreenGui
 	})
 end
 
+-- What a passenger sees: the way out, with its key.
+local function ridingScreen(props: Props): ScreenGui
+	local leave = topButton({
+		Name = "Leave",
+		Text = function()
+			if ScreenFacts.isTouch() then
+				return "Get out"
+			elseif ScreenFacts.isPlayStation() then
+				return "Get out\nTriangle"
+			end
+			return if ScreenFacts.isGamepad() then "Get out\nY" else "Get out\nX"
+		end,
+		LayoutOrder = 1,
+	})
+	cleanup(props.Controls:BindButton("Leave", leave))
+
+	return create("ScreenGui")({
+		Name = "RidingScreen",
+		Enabled = props.IsRiding,
+		ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets,
+
+		create("UIScale")({ Scale = ScreenFacts.uiScale }),
+		topRow({ leave }),
+	})
+end
+
 --[[
-	Puts the screen up for this player. It shows itself while IsDriving is true.
+	Puts the screens up for this player. They show themselves while IsDriving or
+	IsRiding is true.
 ]]
 function Module.mountAsync(props: Props)
 	local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
 	mount(function()
-		return drivingScreen(props)
+		return { drivingScreen(props), ridingScreen(props) }
 	end, playerGui)
 end
 
