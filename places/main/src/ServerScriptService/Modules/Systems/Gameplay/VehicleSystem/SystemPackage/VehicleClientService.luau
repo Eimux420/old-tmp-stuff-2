@@ -11,13 +11,11 @@ const Vide = require("@game/ReplicatedStorage/Packages/vide")
 const source = Vide.source
 
 const ChassisRunner = require("./ChassisRunner")
-const DriverInput = require("./ServerAuthority/DriverInput")
 const DrivingAssists = require("./DrivingAssists")
 const DrivingCamera = require("./DrivingCamera")
 const DrivingControls = require("./DrivingControls")
 const DrivingScreen = require("./DrivingScreen")
 const GripCatalog = require("./GripCatalog")
-const PredictedDriving = require("./ServerAuthority/PredictedDriving")
 const SchedulerSharedService = require(
 	"@game/ServerScriptService/Modules/Systems/Core/SchedulerSystem/SystemPackage/SchedulerSharedService"
 )
@@ -86,15 +84,12 @@ type Sitting = {
 
 --[[
 	Drives the car whose driver's seat this player sits in. The driver's device
-	owns the car's physics, so it runs the whole chassis itself. In a place with
-	Server Authority it only says what the driver does.
+	owns the car's physics, so it runs the whole chassis itself.
 ]]
 local Module = setmetatable({}, VehicleSharedService)
 
 local controls: DrivingControls.DrivingControls
 local drive: Drive? = nil
--- With Server Authority only
-local driverInput: DriverInput.DriverInput? = nil
 -- The seat this player sits in, in any car.
 local sitting: Sitting? = nil
 -- The car this player just stopped driving, until the server holds it up.
@@ -144,9 +139,7 @@ local function stopDriving()
 	drive = nil
 	isDriving(false)
 	controls:SetDriving(false)
-	if not Module.HasServerAuthority then
-		leftCar = { Drive = ended, SecondsLeft = HAND_OVER_SECONDS }
-	end
+	leftCar = { Drive = ended, SecondsLeft = HAND_OVER_SECONDS }
 	ended.Humanoid:SetStateEnabled(Enum.HumanoidStateType.Jumping, true)
 	-- Also when another system had them off as the driver sat down, because a
 	-- player on a phone can't walk without them.
@@ -160,16 +153,11 @@ local function startDriving(model: Model, vehicle: VehicleTypes.Vehicle, humanoi
 	local block = model.PrimaryPart
 	assert(block, "A car needs its MassBlock as PrimaryPart")
 	leftCar = nil
-	local runner: ChassisRunner.ChassisRunner = PredictedDriving:GetRunner(model)
-		or ChassisRunner.new(model, vehicle)
-	if not Module.HasServerAuthority then
-		runner:Reset()
-	end
 	drive = {
 		Model = model,
 		Block = block,
 		Humanoid = humanoid,
-		Runner = runner,
+		Runner = ChassisRunner.new(model, vehicle),
 		Towed = nil,
 		Rig = WheelRig.new(model),
 		StopMeter = StopMeter.newState(),
@@ -198,7 +186,7 @@ end
 local function onSeatChanged(humanoid: Humanoid, seat: BasePart?)
 	local left = sitting
 	leaveCar()
-	if left and not seat and not Module.HasServerAuthority then
+	if left and not seat then
 		standBeside(humanoid, left.Seat)
 	end
 	local model = if seat then seat:FindFirstAncestorOfClass("Model") else nil
@@ -270,16 +258,12 @@ local function step(dt: number)
 	end
 	local runner = current.Runner
 	local pressed = controls:Read()
-	if driverInput then
-		driverInput:Send(pressed, getSettings(), tyre())
-	else
-		runner:Step({
-			Controls = pressed,
-			Settings = getSettings(),
-			Road = Module:FindRoad(current.Block.Position),
-		}, tyre(), dt)
-		holdTowedCar(current, dt)
-	end
+	runner:Step({
+		Controls = pressed,
+		Settings = getSettings(),
+		Road = Module:FindRoad(current.Block.Position),
+	}, tyre(), dt)
+	holdTowedCar(current, dt)
 	current.Rig:Update(runner.Contacts, runner.State, dt)
 	local speed = current.Block.AssemblyLinearVelocity.Magnitude * KMH_PER_STUD
 	current.StopMeter = StopMeter.step(current.StopMeter, speed, pressed.Brake > 0, dt)
@@ -291,9 +275,7 @@ local function onPutUpright()
 	if not current or os.clock() - current.UprightAt < Upright.PauseSeconds then
 		return
 	end
-	if driverInput then
-		driverInput:PutUpright()
-	elseif not Upright.help(current.Model) then
+	if not Upright.help(current.Model) then
 		return
 	end
 	current.UprightAt = os.clock()
@@ -308,9 +290,7 @@ local function switchView()
 end
 
 local function leave()
-	if driverInput then
-		driverInput:Leave()
-	elseif sitting then
+	if sitting then
 		sitting.Humanoid.Sit = false
 	end
 end
@@ -322,11 +302,6 @@ function Module:Start()
 	controls:OnPressed("Leave", leave)
 
 	local player = Players.LocalPlayer
-	if Module.HasServerAuthority then
-		task.spawn(function()
-			driverInput = DriverInput.newAsync(player)
-		end)
-	end
 	player.CharacterAdded:Connect(watchCharacterAsync)
 	player.CharacterRemoving:Connect(leaveCar)
 	if player.Character then

@@ -4,6 +4,11 @@ File 04, section 4.4, asks who should work out a driven car: the server (Roblox'
 way A) or the device of the player who drives it (way B). This branch builds the same car both ways,
 picked by one switch, and measures every row of the pass table that one PC can answer.
 
+**Way A is out of the game since `van-body`.** Way B is what this page advises and what Phase 1
+builds on. The developer has not said yes to it in words yet (question 6 of the Phase 1 plan), so way A
+went out in one commit of its own, "Take Server Authority out of the cars", and `git revert` brings it
+back. What this page says about trying way A is true for the game before that commit.
+
 ## The answer
 
 **Keep way B: the driver's device owns the car.** The rule in the plan is "Choose B if it passes
@@ -156,5 +161,3 @@ parked car still jumped in 2 of 20 crashes instead of 3.
   device can only guess what the other driver does next.
 - **Three testers** who drive both ways without knowing which one is on.
 - **The full test** of section 4.4 with eight drivers.
-- When the answer is final, the other way's code goes out. For B that means the folder
-  `ServerAuthority`, `CarState` and the lines that ask for `HasServerAuthority`.

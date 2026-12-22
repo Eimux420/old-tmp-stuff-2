@@ -5,7 +5,6 @@ const RunService = game:GetService("RunService")
 
 const CarGuard = require("./CarGuard")
 const ChassisRunner = require("./ChassisRunner")
-const DriverInput = require("./ServerAuthority/DriverInput")
 const SchedulerSharedService = require(
 	"@game/ServerScriptService/Modules/Systems/Core/SchedulerSystem/SystemPackage/SchedulerSharedService"
 )
@@ -15,7 +14,6 @@ const TowRope = require("./TowRope")
 const Upright = require("./Upright")
 const VehicleSharedService = require("./VehicleSharedService")
 const findSitter = require("./findSitter")
-const standBeside = require("./standBeside")
 
 -- A parked car freezes after standing still this many seconds with nobody
 -- within this many studs, so nobody can push it onto the lake.
@@ -44,12 +42,7 @@ const cars: { Car } = {}
 -- Everybody who got out, and for how many seconds they are outside their car
 const leavers: { [SeatedBody.SeatedBody]: number } = {}
 
--- With Server Authority the server moves every car, and Roblox refuses to be
--- told who owns one.
 local function setOwner(car: Car)
-	if Module.HasServerAuthority then
-		return
-	end
 	local owner = ServerCar.getOwner(car)
 	-- Even when it is the same player: a passenger's body is part of the car
 	-- too, and brings its own owner.
@@ -130,9 +123,6 @@ local function watchSeat(car: Car, seat: Seat)
 		if occupant == seated then
 			return
 		end
-		if seated and Module.HasServerAuthority then
-			standBeside(seated, seat)
-		end
 		seated = occupant
 		if prompt then
 			prompt.Enabled = occupant == nil
@@ -194,7 +184,6 @@ function Module:AddCar(model: Model)
 		WatchSeconds = 0,
 		HeldSeconds = 0,
 	}
-	car.Runner:Reset()
 	table.insert(cars, car)
 	for _, seat in model:GetChildren() do
 		if seat:IsA("Seat") then
@@ -202,7 +191,6 @@ function Module:AddCar(model: Model)
 		end
 	end
 	setOwner(car)
-	model:AddTag(Module.Tag)
 
 	-- A car that falls off the world loses its parts and leaves an empty model.
 	block.AncestryChanged:Connect(function()
@@ -320,27 +308,9 @@ local function letGoOfLeavers(dt: number)
 	end
 end
 
-local function letOut(player: Player)
-	local character = player.Character
-	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-	if humanoid then
-		humanoid.Sit = false
-	end
-end
-
 function Module:Start()
-	if Module.HasServerAuthority then
-		local function welcome(player: Player)
-			DriverInput.addPlayer(player, letOut)
-		end
-		Players.PlayerAdded:Connect(welcome)
-		for _, player in Players:GetPlayers() do
-			welcome(player)
-		end
-	else
-		RunService.PreSimulation:Connect(holdCars)
-		SchedulerSharedService:Every("VehicleGuard", GUARD_HZ, guardCars)
-	end
+	RunService.PreSimulation:Connect(holdCars)
+	SchedulerSharedService:Every("VehicleGuard", GUARD_HZ, guardCars)
 	SchedulerSharedService:Every("VehicleParking", PARKING_CHECK_HZ, freezeParkedCars)
 	SchedulerSharedService:Every("VehicleLeavers", LEAVER_CHECK_HZ, letGoOfLeavers)
 end

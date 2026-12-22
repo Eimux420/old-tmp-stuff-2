@@ -2,8 +2,6 @@
 
 const TestGroundCatalog = require("../TestGroundCatalog")
 const VehicleServerService = require("../../SystemPackage/VehicleServerService")
-const VehicleSharedService = require("../../SystemPackage/VehicleSharedService")
-const addSign = require("./_addSign")
 const buildStandInKettu = require("../buildStandInKettu")
 
 const POST = Color3.fromRGB(226, 88, 34)
@@ -100,20 +98,11 @@ local function addPost(
 end
 
 --[[
-	Builds what the authority test needs beside the car: a sign that says who
-	owns the cars, and two posts. One brings out 14 other cars and the other one
-	a car on a tow rope behind the test car.
+	Builds two posts beside the car. One brings out 14 other cars, and the other
+	one a car on a tow rope behind the test car.
 ]]
 local function addTestYard(parent: Instance, getTestCar: () -> Model)
 	local ground = CFrame.new(208, TestGroundCatalog.Top, 0)
-	addSign(
-		parent,
-		if VehicleSharedService.HasServerAuthority
-			then "THE SERVER OWNS THE CARS"
-			else "YOUR DEVICE OWNS YOUR CAR",
-		ground * CFrame.new(0, 0, -30) * CFrame.Angles(0, math.rad(45), 0),
-		Vector2.new(30, 6)
-	)
 	addPost(parent, ground * CFrame.new(6, 0, -14), "14 other cars", function(cars: { Model })
 		addParkedCars(cars)
 		addRobotCars(cars)
