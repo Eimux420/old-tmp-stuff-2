@@ -17,8 +17,8 @@ Not tried by anybody: a real phone, a real gamepad, and two real players.
 
 | Work | Branch | How far | What is left |
 | --- | --- | --- | --- |
-| Getting out of a seat (Coder A) | `seat-exit`, pull request 20 | Finished at 5089de7, all checks green. Played joined with 19 on `main` | The developer's yes |
-| Who works out the car's movement (Coder A) | `authority-test`, pull request 19 | Finished at 7629fb1, all checks green. Played joined with 20 on `main`, where the five checks and all 547 specs pass too | The developer's yes. Two real players, a cheap phone and a real gamepad stay open |
+| Getting out of a seat (Coder A) | `seat-exit`, pull request 20 | Finished at 5089de7, all checks green. Played joined with 19 on `main` | A line in a page, see below, then the developer's yes |
+| Who works out the car's movement (Coder A) | `authority-test`, pull request 19 | Finished at 7629fb1, all checks green. Played joined with 20 on `main`, where the five checks and all 547 specs pass too | Two lines in a page, see below, then the developer's yes. Two real players, a cheap phone and a real gamepad stay open |
 | Winter to summer with one button (Coder B) | `season-test`, pull request 12 | At 77486fc, a draft. Six clean turns in a row with one player and 7 robots, and the buttons and the list fit a phone screen | What `docs/specs/season-test.md` on the branch lists as open, a review of the code, joining it with 19, the developer's word on how summer and winter look, two real players, a cheap phone |
 | The real car models in the bolt test (Coder B) | no branch yet | Not started. Coder B has read what each point needs | `notes/real-parts-in-the-bolt-test.md`, then `notes/kettu-models-handover.md`, "For Coder B" |
 | The Kettu's body (model maker) | `kettu-body` | Built in grey at f0b8a76, checked by helpers | The developer's yes to the shape, then the paint. Nothing is uploaded |
@@ -28,7 +28,17 @@ six times with new bodies beside the car, and ten times with real key presses, f
 of a 4G connection. The driving keys were on exactly while the player sat at the wheel, in 12,252 of
 12,252 frames. The car drove 180 studs and stopped, also over 4G, and the guard never took it from an
 honest driver. A cheat that moved the car 200 studs at once was caught three times out of three and kept
-57 to 78 studs of it. That is on purpose: up to 84 studs pass as a bad connection.
+57 to 78 studs of it. That is on purpose: up to 84 studs pass as a bad connection. With the player moved as
+soon as `Sit` turned false, the car moved 6.32 studs, so the comment in `watchSeat.luau` is right.
+
+Two pages need a few words before their merge. Only text changes, so nothing has to be played again, but the
+five checks and CI run for the new commit:
+
+- 20: a line about `Sit` in `docs/specs/chassis-test.md`, under "The car goes by the seat".
+- 19: `docs/specs/authority-test.md`, lines 33 and 34, says that a sync server from the branch's folder has the
+  patch of the module loader. A new folder doesn't have it. Say there that Git leaves the packages out, so the
+  patch goes in once in each new folder and again after `tools/get-packages.sh`, with
+  `git apply --directory="roblox_packages/.pesde/crusherfire_module-loader@4.0.1/module-loader" docs/specs/authority-test-loader.patch`.
 
 Merge 19 before 12. Both change `VehicleClientService.luau`, `VehicleServerService.luau` and
 `VehicleSharedService.luau`, in eight places at 7629fb1 and 61e45a0, and whoever comes second solves it

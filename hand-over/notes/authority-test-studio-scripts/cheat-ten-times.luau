@@ -1,4 +1,4 @@
--- Server, before the client's half: watches ten cheats. The client starts one each time the attribute "Cheat" changes.
+-- Server, after the client's half (cheat-ten-times-client.luau): watches ten cheats. The client starts one each time the attribute "Cheat" changes.
 local RunService = game:GetService("RunService")
 local character = game.Players:GetPlayers()[1].Character
 local block = _G.car.MassBlock

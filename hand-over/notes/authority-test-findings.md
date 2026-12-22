@@ -5,8 +5,9 @@ by script: `authority-test-studio-scripts/how-to-use.md`.
 
 ## Pull request 20, `seat-exit`, last commit `5089de7`
 
-**Nobody has played this commit.** The specs pass (508 of 509 in Studio, one is left out there on purpose).
-`e9f3629`, two commits before it, was played, and the numbers in the pull request come from that one.
+The main chat has played this commit since, joined with 19, and all was well. The numbers are in `state.md` and
+in the pull request. The specs pass (508 of 509 in Studio, one is left out there on purpose). The older numbers
+in the pull request come from `e9f3629`, two commits before it.
 
 - What is new since then: the car also hears `Humanoid.Sit`, but only when it turns true. Before, nothing
   would have called the check if `Sit` had turned true last.
@@ -14,8 +15,7 @@ by script: `authority-test-studio-scripts/how-to-use.md`.
   false while `SeatPart` still names the seat and the state is still `Seated` (seen in Play). The car's code
   would then put the player beside the car while they are still fastened to it, and that may pull the car
   along. The spec "tells nil once the seat lets go of somebody who gets up, and not before" guards this.
-- Open: play it with `seat-exit-client` and `seat-exit-server`. Then put the result into the pull request, and
-  a line about `Sit` into `docs/specs/chassis-test.md`, under "The car goes by the seat".
+- Open: a line about `Sit` in `docs/specs/chassis-test.md`, under "The car goes by the seat".
 - Open: that page says a Galaxy A06 draws 109 draw calls and 65,585 triangles. Nobody knows which picture
   quality Studio had then, and the light has changed since. Count again with
   `seat-exit-phone-count-client`. A phone's own quality should draw less, not more.

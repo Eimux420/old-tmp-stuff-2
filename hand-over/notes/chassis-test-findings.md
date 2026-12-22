@@ -78,6 +78,9 @@ four points of `for-coder-a.md`. The last commit of pull request 6 is `8d19f29`,
 
 ## Where I stopped, 22 December 2026 at 13:02 (the developer turned the PC off)
 
+**Old. Points 1 to 4 under "Left to do" are done.** Pull requests 6, 8 and 10 are merged, and the cause of
+point 1 is under "Solved" below. Only point 5, the ride with two players, is still open.
+
 **Saved and pushed**
 
 - Pull request 6, `chassis-test`, last commit `8d19f29`: the car no longer hops when somebody gets

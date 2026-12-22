@@ -44,6 +44,10 @@ First `server-setup.luau` on the Server. It waits for the car, sits the player i
 | Falls from 42 m, tilted | `falls` | 1 of 18 put back, it spun for 0.3 s |
 | A hanging connection with a car on the rope | the post, then `rope-1-server`, `rope-2-client`, `rope-3-server` | None put back. The towed car can be driven when the tow car is gone |
 
+- Before each test run `_G.M.sit(CFrame.new(230, 4.05, 300))` and then `_G.readHolds()` on the Server. The
+  first puts the player at the wheel, and the second empties the list, so the next answer is about that
+  test alone. To start with the rope, run `_G.M = require(game.ReplicatedStorage.Packages.Measuring)` on the
+  Client first, because `server-setup` sets it on the Server only.
 - The post for the rope: `_G.M.stand(Vector3.new(219, 8, 17))` on the Server, then
   `_G.M.press("A car on a rope")` on the Client. For the other cars stand at (219, 8, -11) and press
   `"14 other cars"`. A post answers only when the player is near.
@@ -61,20 +65,23 @@ branch. `loader-original` is the module loader without the patch.
 
 ## Pull request 20 (`seat-exit`)
 
-**`seat-exit-client` and `seat-exit-server` are new and have never run.** Luau can read them, and that is
-all. `Measuring.luau` isn't needed.
+The main chat ran `seat-exit-client`, `seat-exit-server` and `seat-exit-real-keys-client` on 23 December
+2026, with 19 and 20 joined. All came out as written here, and `wrong` was 0 in 12,252 frames.
+`Measuring.luau` isn't needed.
 
 1. Run `seat-exit-client` on the Client, then `seat-exit-server` on the Server. It takes about a minute.
 2. Read the result on the Client. The first line of `seat-exit-client` says how.
 3. What should come out:
-   - Each `after X` line: Sit false, keys false, camera Custom, about 4.7 studs from the seat, and the
+   - Each `after X` line: Sit false, keys false, camera Custom, about 4.7 studs from a front seat and 5.4 from a rear one, and the
      car moved 0.00 studs aside and up.
    - `fault 1` to `3`: keys false. `same seat after fault`: keys true, and X works.
    - `wrong` 0, or only the one frame in which the player gets out.
    - `player moved as Sit turns false` 1 to 3 is no test of the branch. It does what commit `1774642`
-     would have done. If the car moves there, the comment in `watchSeat.luau` is right. If it stands
-     still, take the comment's second sentence out.
+     would have done. The car moved 6.32 studs aside and 0.62 up there, three times out of three, so the
+     comment in `watchSeat.luau` is right and stays.
 4. `seat-exit-real-keys-client` presses E and X like a player. With `e9f3629` it was 5 of 5 in and
-   out without delay and with 4G, at most 0.26 s after X.
+   out without delay and with 4G, at most 0.26 s after X. With 19 and 20 joined it was 5 of 5 again, at
+   most 0.12 s after X.
 5. `seat-exit-phone-count-client` counts what a Galaxy A06 draws, for the page of the driving test. Run
-   `StopSimulationAsync()` in Edit afterwards.
+   `StopSimulationAsync()` in Edit afterwards. Use a folder at commit `5089de7`, without 19 in it. With 19
+   `CarGuard` puts the car back from the first place, and the count is of the wrong view.
