@@ -37,6 +37,11 @@ APART = 0.015
 # The gap between a door or the bonnet and the body around it, and how far its edge may stick out or
 # lie too deep. A few corners may be wider.
 GAP, LEVEL = (0.015, 0.075), 0.06
+# What lies this much deeper than the panel is the bottom of the gap, and no longer the body beside it.
+BOTTOM = 0.10
+# How far the front wheels steer to each side in degrees (file 01, section 14.4), and how far a spring
+# lets its wheel move up (BumpTravel in VehicleCatalog.luau, 8 cm).
+STEER, BUMP = 35, 0.286
 # How far a part may be from the car. The test car has no hubs, so its wheels are 0.26 studs away.
 IN_THE_AIR = 0.3
 # A player sees a bolt if at least this part of all views from above and from the side is free.
@@ -413,9 +418,9 @@ def seams(skin, body, look, low, high):
             for i, (is_part, deep) in enumerate(row):
                 for j in range(i + 1, min(i + widest, len(row))):
                     next_part, next_deep = row[j]
-                    if next_deep > deep + 0.2:
+                    if next_deep > deep + BOTTOM:
                         continue
-                    if next_part != is_part and next_deep > deep - 0.2:
+                    if next_part != is_part and next_deep > deep - BOTTOM:
                         found.append(((j - i - 1) * step, deep - next_deep if next_part else next_deep - deep))
                     break
     return found
@@ -445,7 +450,7 @@ def grey_kettu():
         corners = [back @ thing.matrix_world @ v.co for v in shape.vertices]
         faces = [tuple(t.vertices) for t in shape.loop_triangles]
         car[thing.name] = BVHTree.FromPolygons(corners, faces)
-        if thing.name in ("Test body", "Test cabin", "Test strips"):
+        if thing.name == test_car.BODY:
             outside_faces += [tuple(len(outside) + i for i in face) for face in faces]
             outside += corners
     return car, BVHTree.FromPolygons(outside, outside_faces)
@@ -470,6 +475,18 @@ def check_fit(slots, most, parts, points, car, body):
            for n, s in slots.items()}
     loose = [n for n, gap in far.items() if gap > IN_THE_AIR]
     say("no part hangs in the air", not loose, loose or f"{max(far.values()):.3f}")
+
+    hits = []
+    for name, slot in slots.items():
+        if not name.startswith("wheel_"):
+            continue
+        x, y, z = slot["at"]
+        for steer in (-STEER, 0, STEER) if name.startswith("wheel_f") else (0,):
+            for up in (0, BUMP):
+                skin = parts[slot["model"]].skin(fitted({"at": (x, y + up, z), "turn": slot["turn"] + steer}))
+                hits += [f"{name} in {c}, {steer} degrees, {up} up" for c, two in car.items() if skin.overlap(two)]
+    say(f"the front wheels steer {STEER} degrees and every wheel moves up {BUMP} without touching", not hits,
+        hits[:4] or "")
 
     for name, slot in slots.items():
         if "opens" not in slot:

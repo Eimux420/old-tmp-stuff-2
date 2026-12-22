@@ -32,8 +32,11 @@ def solid(shape):
                 seen[key] = bm.verts.new(p)
             corners.append(seen[key])
         bm.faces.new(corners).material_index = names.index(face.surface)
-    # A side with four corners can be twisted, and only triangles are always flat.
-    bmesh.ops.triangulate(bm, faces=bm.faces)
+    # A side with four corners can be twisted, and only triangles are always flat. Flat sides stay
+    # whole, or their diagonals leave tiny faces along the cut.
+    bm.normal_update()
+    twisted = [f for f in bm.faces if max(abs(f.normal.dot(v.co - f.verts[0].co)) for v in f.verts) > 1e-4]
+    bmesh.ops.triangulate(bm, faces=twisted)
     data = bpy.data.meshes.new("Carve")
     bm.to_mesh(data)
     bm.free()

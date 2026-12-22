@@ -23,9 +23,9 @@ ROWS = ((k.NOSE + 0.20, EDGE), (k.NOSE + 0.28, 0), (-6.2, 0), (-4.2, 0), (-2.0, 
 # How thick the cabin's walls are: at the sides, where the door frames lie in them, and elsewhere.
 SIDE_WALL, WALL = 0.24, 0.13
 
-# The wheel arches: their radius, how high above the hub their middle is, and their inner walls. The
-# front wheels need more room, because they steer.
-ARCH, ARCH_UP, INNER_FRONT, INNER_REAR = k.RADIUS + 0.24, 0.02, 1.48, 1.80
+# The wheel arches: their radius, how high above the hub their middle is, and their inner walls. A
+# spring lets its wheel move up by 0.29, and the front wheels steer, so they need more room inside.
+ARCH, ARCH_UP, INNER_FRONT, INNER_REAR = 1.28, 0.10, 1.48, 1.80
 
 # The cabin: its floor, half its width, the tunnel's top, the rear seat's pan.
 FLOOR, INSIDE, TUNNEL, PAN = 0.80, 2.32, 1.32, 1.40
@@ -38,7 +38,7 @@ DOOR_DEEP, FLANGE = 2.40, 0.09
 QUARTER = ((GLASS_LOW, 2.40), (GLASS_HIGH - 0.04, 2.40), (GLASS_HIGH - 0.04, 3.04), (GLASS_LOW, 3.52))
 LAMP = (1.98, 2.17, 0.385)
 # The rubber strips between the wheels, as z from and to. The doors have the piece in the middle.
-STRIPS = ((-6.35, -5.08), (-3.50, -2.05), (2.21, 3.50), (5.08, 6.95))
+STRIPS = ((-6.35, -5.16), (-3.41, -2.05), (2.21, 3.41), (5.16, 6.95))
 
 
 def along(profile, x0, x1, surface):
@@ -90,7 +90,7 @@ def ends():
 
 
 def arches():
-    return [post("arch", (inner, k.RADIUS + ARCH_UP, z), (1, 0, 0), ARCH, 2.0, 20, "arch")
+    return [post("arch", (inner, k.RADIUS + ARCH_UP, z), (1, 0, 0), ARCH, 2.0, 24, "arch")
             for inner, z in ((INNER_FRONT, -k.AXLE), (INNER_REAR, k.AXLE))]
 
 
@@ -102,8 +102,8 @@ def engine_bay():
     return [
         box("bay", (OVER, 1.15, -6.30), (1.40, 4.4, -2.42), "bay"),
         box("bay", (OVER, 0.30, -6.12), (1.02, 1.30, -2.62), "bay"),
-        box("bay", (OVER, 2.42, -6.42), (2.24, 4.3, -2.44), "bay"),
-        box("bay", (OVER, 1.90, -6.28), (2.22, 4.2, -5.52), "bay"),
+        box("bay", (OVER, 2.46, -6.42), (2.24, 4.3, -2.44), "bay"),
+        box("bay", (OVER, 1.90, -6.28), (2.22, 4.2, -5.42), "bay"),
         prism("bay", outline, (0, 1.4, 0), "paint"),
     ]
 
@@ -116,7 +116,7 @@ def room_inside():
         along([(-2.22, 1.35), (-1.72, FLOOR), (2.35, FLOOR), (2.47, PAN), (2.90, PAN), (2.90, high), (-2.22, high)],
               OVER, INSIDE, "cabin"),
         along([(2.60, PAN), (3.45, PAN), (slope, high), (2.60, high)], OVER, 1.68, "cabin"),
-        along([(2.70, 2.45), (3.753, 2.45), (slope, high), (2.70, high)], OVER, INSIDE, "cabin"),
+        along([(2.70, 2.48), (3.76, 2.48), (slope, high), (2.70, high)], OVER, INSIDE, "cabin"),
     ]
 
 
@@ -198,7 +198,7 @@ def fittings():
     """Everything that is welded on: the grille's bars, the strut towers, the battery's tray, the filler cap."""
     nose, (x, y, z) = ROWS[0][0], k.SLOTS["battery"][0]
     wide = LAMP[0] - LAMP[2] - 0.10
-    tower = post("tower", (1.86, 2.36, -k.AXLE), (0, 1, 0), 0.36, 0.22, 8, "bay", end=0.30)
+    tower = post("tower", (1.86, 2.42, -k.AXLE), (0, 1, 0), 0.36, 0.20, 8, "bay", end=0.30)
     out = k.side(2.62, 5.95)
     return [
         *[box("bar", (-wide, up - 0.025, nose - 0.01), (wide, up + 0.025, nose + 0.10), "chrome")

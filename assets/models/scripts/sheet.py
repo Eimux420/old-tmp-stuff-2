@@ -139,4 +139,5 @@ def main():
         print(path, sheet.size)
 
 
-main()
+if __name__ == "__main__":
+    main()
