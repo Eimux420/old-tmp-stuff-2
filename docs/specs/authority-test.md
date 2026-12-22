@@ -49,7 +49,7 @@ else is said, the number is for Wi-Fi.
 | Snapping while driving | No jump over 1 stud | My car 0.7 studs at most. Other cars up to 3.5, in 14 of 10,940 frames. **Fails, but rarely** | 0.3 studs at most, for all cars. **Passes** |
 | Server load | Heartbeat 59 or more (A), scripts under 10 ms (B) | 59 in the slowest second. **Passes** | 0.8 ms a frame, worst 2.4. **Passes** |
 | Car crashes | 10 on purpose, no fling | 0 of 20 flung. **Passes** | 0 of 32 flung. **Passes** with a parked car, open between two players |
-| Cheat: 200 studs at 1,000 studs/s | Back within 0.5 s | The server never sees it. **Passes** | The server let it go 8.5 studs, and it was back after 0.25 s. **Passes** |
+| Cheat: 200 studs at 1,000 studs/s | Back within 0.5 s | The server never sees it. **Passes** | 10 tries: back 0.28 s after its first move at the latest, and at most 68 studs further than before. **Passes** |
 | Towing, 2 minutes | No break, no fling | 937 m at 28 km/h, rope 18.0 to 18.1 studs. **Passes** | 934 m at 28 km/h, rope 18.0 to 18.1 studs. **Passes** |
 
 Other numbers that say what each way costs, with 15 cars:
@@ -115,6 +115,8 @@ compute, and a cheap phone has the least room for it.
   its way, and up to 3 seconds more if its connection was gone that long. A cheat gets as much. With
   the Kettu that is a jump of 84 studs, or more after a wait. It never gets further than the car
   could have driven at 1.3 times its top speed.
+- **A very hard landing can still set it off.** 1 of 18 cars that fell up to 42 m was put back,
+  because it spun over 12 rad/s after it hit the ground.
 - **The server can't just move a driven car.** The check takes `PivotTo` on the server for a cheat
   too. The first system that has to do it, for a tow truck or a starting grid, needs a function in
   `VehicleServerService` that tells the check.
