@@ -29,6 +29,23 @@ local function step(
 	dt: number?
 ): (EngineSim.State, EngineSim.Drive)
 	return EngineSim.step(state, {
+		IsRunning = true,
+		Throttle = throttle,
+		Gear = gear,
+		IsClutchDown = false,
+		AxleSpin = axleSpin,
+	}, STATS, dt or 1 / 60)
+end
+
+local function stepOff(
+	state: EngineSim.State,
+	throttle: number,
+	gear: number,
+	axleSpin: number,
+	dt: number?
+): (EngineSim.State, EngineSim.Drive)
+	return EngineSim.step(state, {
+		IsRunning = false,
 		Throttle = throttle,
 		Gear = gear,
 		IsClutchDown = false,
@@ -85,5 +102,48 @@ describe("EngineSim", function()
 		local _, drive = step(EngineSim.newState(STATS), 0, 1, 20)
 
 		expect(drive.Torque).toBeLessThan(0)
+	end)
+
+	it.each({
+		{ name = "standing in first gear", gear = 1, axleSpin = 0 },
+		{ name = "standing in reverse", gear = -1, axleSpin = 0 },
+		{ name = "rolling in first gear", gear = 1, axleSpin = 20 },
+	})(
+		"gives the axle nothing at full throttle while it is off, $name",
+		function(row: { name: string, gear: number, axleSpin: number })
+			local state = EngineSim.newState(STATS)
+			state = stepOff(state, 1, row.gear, row.axleSpin)
+
+			local _, drive = stepOff(state, 1, row.gear, row.axleSpin, 1)
+
+			expect(drive.Torque).toBe(0)
+		end
+	)
+
+	it("lets the car roll on while it is off", function()
+		local _, drive = stepOff(EngineSim.newState(STATS), 0, 1, 20)
+
+		expect(drive.Torque).toBe(0)
+		expect(drive.Inertia).toBe(0)
+	end)
+
+	it("runs down to a stop once it is off", function()
+		local state = EngineSim.newState(STATS)
+
+		local after = stepOff(state, 0, 1, 0, 0.1)
+		local later = stepOff(after, 0, 1, 0, 1)
+
+		expect(after.Rpm).toBeLessThan(state.Rpm)
+		expect(after.Rpm).toBeGreaterThan(0)
+		expect(later.Rpm).toBe(0)
+	end)
+
+	it("drives again once it runs again", function()
+		local state = stepOff(EngineSim.newState(STATS), 1, 1, 0, 1)
+
+		local after, drive = step(state, 1, 1, 0, 1)
+
+		expect(after.Rpm).toBe(2000)
+		expect(drive.Torque).toBeCloseTo(2000)
 	end)
 end)
