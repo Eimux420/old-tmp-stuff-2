@@ -13,6 +13,8 @@ const FULL_RPM = 6500
 const SHIFT_UP_RPM = 5000
 const SHIFT_DOWN_RPM = 1300
 const TOP_GEAR = 4
+-- Fits between the thumbs on the smallest phones.
+const NARROW_SCALE = 0.84
 
 export type Props = {
 	Readings: () -> VehicleTypes.Readings,
@@ -65,6 +67,11 @@ local function speedometer(props: Props): Frame
 		BackgroundTransparency = Theme.PlateTransparency,
 
 		create("UICorner")({ CornerRadius = Theme.Corner }),
+		create("UIScale")({
+			Scale = function()
+				return if ScreenFacts.isNarrow() then NARROW_SCALE else 1
+			end,
+		}),
 		create("TextLabel")({
 			Name = "Speed",
 			Position = UDim2.fromOffset(8, 6),

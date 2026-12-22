@@ -15,6 +15,7 @@ const MOST_SCALE = 3
 -- A TV is looked at from a couch.
 const TV_SCALE = 1.25
 const SMALL_SHORT_SIDE = 600
+const NARROW_WIDTH = 740
 
 --[[
 	What screen the player has, as Vide sources, so every screen of the driving
@@ -69,6 +70,11 @@ end
 function Module.isSmall(): boolean
 	local size = viewport()
 	return math.min(size.X, size.Y) < SMALL_SHORT_SIDE
+end
+
+-- Whether the screen is as narrow as the smallest phones held sideways.
+function Module.isNarrow(): boolean
+	return viewport().X < NARROW_WIDTH
 end
 
 if RunService:IsRunning() then

@@ -206,6 +206,13 @@ local function buildTestGround(): Model
 		Vector2.new(40, 8)
 	)
 
+	sign(
+		model,
+		"HILL AND JUMP",
+		CFrame.new(620, ground.Top, 480) * CFrame.Angles(0, math.rad(90), 0),
+		Vector2.new(40, 8)
+	)
+
 	-- Both rise towards the back of the wedge: the way in goes up to +x, and
 	-- the jump to -z.
 	wedge(
