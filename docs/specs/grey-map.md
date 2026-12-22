@@ -4,6 +4,8 @@ The first real land of Frostvik: the village street, the loop road west, and the
 plain shapes at the places of file 03. A script builds it from tables when the game starts, so the
 map lives in Git.
 
+![The village, the lane to farm 1, and a signpost](grey-map.jpg)
+
 ## What it has
 
 - **The village.** Mirja's shop with the job board beside its door, the church with its tower of 90
@@ -48,6 +50,21 @@ MapSharedService.StreetLampTag       -- on each lamp's head, with a SpotLight th
 
 Mailboxes are models `Mailbox1` to `Mailbox6` in `Workspace.Map.Village`, with the house's number in
 the attribute `House`. The job board is `JobBoard` there, and the shop `Shop`.
+
+## How it was tried
+
+In Studio, alone, on 23 December 2026:
+
+| What | What came out |
+|---|---|
+| The map builds | 7 to 8 seconds after the start: 149 pieces of land, 5,496 trees, 10,195 things |
+| From the test car to the yard of farm 1 | 99 seconds at 60 km/h. The lane begins after 82 |
+| From lane to lane | 24 seconds |
+| From the snow wall back into the village | 111 seconds |
+| Flat out | On packed snow the car leaves the road in the first bends from 70 km/h on |
+
+A small test driver steered these drives through the same inputs as a thumb on the screen, and
+stayed on its side of the road. The turn in front of the snow wall was made with keys.
 
 ## Chosen while the developer slept
 
