@@ -13,13 +13,12 @@ const watchSeat = require(
 
 local seat: Seat
 local otherSeat: Seat
-local seated: BindableEvent
+local sitChanged: BindableEvent
 local seatPartChanged: BindableEvent
 -- Stands in for a Humanoid, because nobody can sit down while no game runs
 local humanoid: {
 	Sit: boolean,
 	SeatPart: BasePart?,
-	Seated: RBXScriptSignal,
 	GetPropertyChangedSignal: (self: any, property: string) -> RBXScriptSignal,
 }
 -- "none" stands for nobody in a seat
@@ -31,16 +30,24 @@ local function watch()
 	end)
 end
 
-local function change(now: BasePart?)
-	humanoid.Sit = now ~= nil
+local function setSit(isSitting: boolean)
+	humanoid.Sit = isSitting
+	sitChanged:Fire()
+	task.wait()
+end
+
+local function setSeatPart(now: BasePart?)
 	humanoid.SeatPart = now
 	seatPartChanged:Fire()
 	task.wait()
 end
 
-local function sit(isSeated: boolean, now: BasePart?)
-	humanoid.Sit = isSeated
-	seated:Fire(isSeated, now)
+-- Sits down there, or gets up with nil. Both changes come in one frame.
+local function move(now: BasePart?)
+	humanoid.Sit = now ~= nil
+	humanoid.SeatPart = now
+	sitChanged:Fire()
+	seatPartChanged:Fire()
 	task.wait()
 end
 
@@ -48,21 +55,20 @@ describe("watchSeat", function()
 	beforeEach(function()
 		seat = Instance.new("Seat")
 		otherSeat = Instance.new("Seat")
-		seated = Instance.new("BindableEvent")
+		sitChanged = Instance.new("BindableEvent")
 		seatPartChanged = Instance.new("BindableEvent")
 		humanoid = {
 			Sit = false,
 			SeatPart = nil,
-			Seated = seated.Event,
-			GetPropertyChangedSignal = function()
-				return seatPartChanged.Event
+			GetPropertyChangedSignal = function(_, property: string)
+				return if property == "Sit" then sitChanged.Event else seatPartChanged.Event
 			end,
 		}
 		told = {}
 	end)
 
 	afterEach(function()
-		for _, item in { seat, otherSeat, seated, seatPartChanged } :: { Instance } do
+		for _, item in { seat, otherSeat, sitChanged, seatPartChanged } :: { Instance } do
 			item:Destroy()
 		end
 	end)
@@ -70,8 +76,17 @@ describe("watchSeat", function()
 	it("tells the seat that comes a frame after the news that somebody sits", function()
 		watch()
 
-		sit(true, nil)
-		change(seat)
+		setSit(true)
+		setSeatPart(seat)
+
+		expect(told).toEqual({ seat })
+	end)
+
+	it("tells the seat that comes a frame before the news that somebody sits", function()
+		watch()
+
+		setSeatPart(seat)
+		setSit(true)
 
 		expect(told).toEqual({ seat })
 	end)
@@ -88,29 +103,29 @@ describe("watchSeat", function()
 	it("tells each change once, and nil for getting up", function()
 		watch()
 
-		change(seat)
-		change(seat)
-		change(otherSeat)
-		change(nil)
+		move(seat)
+		move(seat)
+		move(otherSeat)
+		move(nil)
 
 		expect(told).toEqual({ seat, otherSeat, "none" } :: { any })
 	end)
 
 	it("tells nil for somebody who got up while SeatPart stays", function()
 		watch()
-		change(seat)
+		move(seat)
 
-		sit(false, nil)
+		setSit(false)
 
 		expect(told).toEqual({ seat, "none" } :: { any })
 	end)
 
 	it("tells that only once when SeatPart follows later", function()
 		watch()
-		change(seat)
+		move(seat)
 
-		sit(false, nil)
-		change(nil)
+		setSit(false)
+		setSeatPart(nil)
 
 		expect(told).toEqual({ seat, "none" } :: { any })
 	end)
@@ -118,32 +133,30 @@ describe("watchSeat", function()
 	it("tells nothing when SeatPart names a seat that nobody sits in", function()
 		watch()
 
-		humanoid.SeatPart = seat
-		seatPartChanged:Fire()
-		task.wait()
+		setSeatPart(seat)
 
 		expect(told).toEqual({})
 	end)
 
 	it("tells the same seat again when SeatPart stayed in between", function()
 		watch()
-		change(seat)
+		move(seat)
 
-		sit(false, nil)
-		sit(true, seat)
+		setSit(false)
+		setSit(true)
 
 		expect(told).toEqual({ seat, "none", seat } :: { any })
 	end)
 
 	it("tells no nil on the way from one seat to the next", function()
 		watch()
-		change(seat)
+		move(seat)
 
-		-- The events come late, when the humanoid sits in the next seat already.
+		-- The news comes late, when the humanoid sits in the next seat already.
 		humanoid.SeatPart = otherSeat
-		seated:Fire(false, nil)
+		sitChanged:Fire()
 		seatPartChanged:Fire()
-		seated:Fire(true, otherSeat)
+		sitChanged:Fire()
 		task.wait()
 
 		expect(told).toEqual({ seat, otherSeat })
