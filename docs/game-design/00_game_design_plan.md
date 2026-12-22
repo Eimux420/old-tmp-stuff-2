@@ -6,6 +6,8 @@ Cold Start is a co-op winter survival game for Roblox about rebuilding an old ca
 
 The game keeps the core of My Summer Car and My Winter Car: a car you build yourself, in a small world where every trip costs time, fuel and warmth. It changes the parts that fail on Roblox. It is co-op, it runs on cheap phones, nobody ever loses their save, and there is no alcohol, smoking or gambling.
 
+Winter and summer take turns on every server, one in-game week each. Files 00 to 05 describe the game in winter, and file 06 says what changes in summer.
+
 ## Files in this folder
 
 | File | What it covers |
@@ -16,6 +18,7 @@ The game keeps the core of My Summer Car and My Winter Car: a car you build your
 | 03_world_npcs_jobs_economy.md | The map, places, people, jobs, prices, the money balance, races, quests and collectibles |
 | 04_technical_plan_roblox.md | How to build it in Roblox: code structure, car physics, saving, streaming, input, security, performance, testing |
 | 05_ai_team_workflow.md | How we build it: you as the boss and tester, Claude chats as coders and model makers, GitHub, phases and versions |
+| 06_summer.md | How the year turns, and everything summer changes: light and weather, the open lake, mud, tyres, jobs, races, the winter list and the season test |
 
 The research behind this plan is on your PC, in the `my roblox car` folder that also holds the `cold-start` repository: `reports/My Summer and Winter Car research.md` and the nine notes in `research_notes/My Summer and Winter Car research/`.
 
@@ -26,7 +29,7 @@ These choices shape everything else. Each one comes from the research. If you di
 | # | Decision | My pick | Other options | Why |
 |---|---|---|---|---|
 | 1 | Kind of game | Co-op sandbox: your farm, a village and a frozen lake, with the car as the long goal and dangerous trips across the ice | A road-trip run game like A Dusty Trip; a solo life sim like My Summer Car | Faithful solo My Summer Car copies on Roblox peak under 300 players. Road-trip games are huge but crowded, and Roblox's Discovery system pushes look-alikes down. A sandbox keeps what made MSC special and borrows the trip idea for the lake crossing |
-| 2 | Season | Winter and summer from the start. The year turns on every server (your choice, 21 December 2026). A summer design chat plans summer | Winter only, with summer as a big update later | Winter is still free on Roblox (the winter road-trip games peak under 2,000 players). Cold replaces the vices Roblox bans, and it is allowed for every age. You chose to have summer from the start as well |
+| 2 | Season | Winter and summer from the start. The year turns on every server, one in-game week each (your choice, 21 December 2026). File 06 is the summer plan | Winter only, with summer as a big update later | Winter is still free on Roblox (the winter road-trip games peak under 2,000 players). Cold replaces the vices Roblox bans, and it is allowed for every age. You chose to have summer from the start as well |
 | 3 | Players | 1 to 4 per farm (a crew). 8 players and 8 farms per server. Free private servers | Solo only; big servers of 25 to 50 | Discovery rewards playing with friends, and every road-trip hit uses crews of up to 4. Small servers where each player has a plot work on Roblox: Grow a Garden runs 4 players per server |
 | 4 | Death | You get knocked out. Friends, or any other player, can revive you; if nobody does, you wake up at the health centre with a bill. You never lose your farm or your car | Permadeath by default, like MSC | Death and permadeath come up in 30% of MSC's negative reviews. A Hardcore mode with permadeath comes as an opt-in update after launch |
 | 5 | Car depth | About 55 parts and about 200 bolts, with hints, and faster tools as you progress | MSC depth (about 284 fasteners and no hints); arcade (10 parts) | Only 36% of MSC players ever started the car's engine. Readable assembly sells (Car Mechanic Simulator), while bolt-level realism stays niche (Wrench peaked at 387 players) |
@@ -82,7 +85,7 @@ The thumbnail is the fox-orange Kettu, the only warm colour in a blue and white 
 Every feature must support at least one pillar. A feature that supports none gets cut.
 
 1. Built by hand. Every part is an object you carry, fit and bolt. The car's look, sound and speed come from what you installed.
-2. Winter fights back. Cold drains your body, freezes your engine, kills your battery and turns the roads to glass. Good planning beats it.
+2. Winter fights back. Cold drains your body, freezes your engine, kills your battery and turns the roads to glass. Good planning beats it, and summer is the time to plan.
 3. Better together. Everything works solo, and everything is faster, safer and funnier with a crew.
 4. Failure is funny, never cruel. Crashes, ditches and frozen players are loud and easy to film. Nobody loses hours of work to a bug or to one mistake.
 5. One minute to fun, weeks to master. You drive in the first minute. Tuning the car to win the Ice Cup takes weeks.
@@ -91,10 +94,11 @@ Every feature must support at least one pillar. A feature that supports none get
 
 ### The setting
 
-Frostvik is a small, invented village in the far north of Europe in the winter of 1995. Swedish and Finnish names sit side by side, as they do on the real Finnish coast.
+Frostvik is a small, invented village in the far north of Europe in 1995. Swedish and Finnish names sit side by side, as they do on the real Finnish coast.
 
-- Lake Valkea is the big frozen lake in the middle of the map.
-- Northpoint is an old radar station and an empty fishing harbour on the far shore. You reach it across the ice, or by a long forest road that blizzards often close.
+- Winter and summer take turns. It is always 1995, and nobody gets older.
+- Lake Valkea is the big lake in the middle of the map, frozen all winter and open water in summer.
+- Northpoint is an old radar station and an empty fishing harbour on the far shore. In winter you reach it across the ice, and in any season by a long forest road that storms often close.
 - The old Nordia factory built the Kettu here until 1982. Its ruins are full of old parts, and almost every barn in Frostvik still has a Kettu in it.
 - Period details: cassette tapes, a landline phone with an answering machine, a boxy TV with the weather report, paper maps and carburettors.
 
@@ -203,6 +207,7 @@ Friends who join a crew later get a 30-second version: a welcome message, the cr
 - One in-game day lasts 25 real minutes. From 06:00 to 22:00 an in-game hour is 75 seconds. From 22:00 to 06:00 the clock runs twice as fast, so the night lasts only 5 minutes.
 - Daylight runs from about 08:30 to 15:30, with long blue dawns and dusks around it. Nights are moonlit, with northern lights on clear nights.
 - Each server has its own clock. An in-game week is 7 days, about 3 real hours.
+- Each server also has its own calendar: a week of winter, a week of summer, and round again. The numbers in this section are winter's. Summer has light nights, thunderstorms and days of 15 to 24 °C (file 06).
 - Weather types: clear and very cold, cloudy, snowfall, blizzard, and mild (wet snow near 0 °C). Days are usually -5 to -20 °C and nights -15 to -30 °C. Mild weather is warmer, about 0 °C by day and -6 °C at night. On one night in most in-game weeks, a cold snap drops it to -35 °C.
 - Blizzards are events. Radio Frostvik warns about 2 minutes ahead, then the wind rises, visibility drops, snow drifts across the roads and the cold gets worse.
 - Full detail: 02_survival_cold_and_health.md.
@@ -256,7 +261,7 @@ Four bars drain from full to empty.
 ### 7.5 Winter driving
 
 - Grip depends on the surface: dry asphalt, packed snow, fresh snow, slush and ice. Each wheel reads the terrain material under it, and our own tyre model sets the grip from tables in file 01. Roblox's built-in friction values (such as 0.02 for ice) don't apply, because our car code simulates the tyres itself.
-- Tyres: summer (useless on ice), winter, studded (best on ice) and chains (best in deep snow, but slow).
+- Tyres: summer (useless on ice), winter, studded (best on ice) and chains (best in deep snow, but slow). The season decides which ones are allowed on the road (file 06).
 - Fresh snow builds up away from the plowed roads, and ditches catch cars. You get out with a shovel, by pushing with friends, with a tow rope or with Tuisku.
 - The windscreen frosts over while the car stands outside. Scrape it, or wait for the heater to clear it.
 - Headlights matter, because half of every day is dark.
@@ -323,6 +328,8 @@ The money is the daler (D), the Scandinavian form of the old coin name thaler th
 | Races | Ice track races, and the Ice Cup | Entry fees; prizes up to 2,500 D | 3 to 5 min |
 | Fixing neighbours' cars (update) | Find the fault in a villager's car and fix it | About 200 to 400 D | About 10 min |
 
+The table shows the winter jobs. In summer, snow clearing becomes grass cutting, ice fishing becomes lake fishing and Mrs Aho's roof becomes her garden, all at the same pay (file 06).
+
 When friends do a job together, each extra helper adds 50% to the total pay, split equally. Crew jobs finish faster, so each player earns about the same per minute as solo, with more fun.
 
 Money targets:
@@ -341,7 +348,8 @@ Money targets:
 - Greta runs races on the ice track on Lake Valkea. You can start a race from her hut any time in daylight, and AI drivers fill the grid so a race always has 6 cars. Other players on the server can join it.
 - Classes: Stock (road-legal cars as built), Modified (bolt-on upgrades) and Open (anything goes).
 - Every race needs a road-legal car and a helmet. Modified and Open races also need Greta's licence card and a harness. The story's Ice Cup final uses Modified rules with studded tyres.
-- The story's Ice Cup final is a race you start from Greta's hut once you have qualified, so the story never waits for a schedule. On top of that, every in-game weekend the server holds an open Ice Cup weekend for all players with bigger prizes.
+- The story's Ice Cup final is a race you start from Greta's hut once you have qualified. In winter it never waits for a schedule. In summer it waits for the ice, at most about 3 real hours. On top of that, every in-game weekend the server holds a cup weekend for all players with bigger prizes: the Ice Cup in winter, the Gravel Cup in summer.
+- In summer the same races run on a gravel track on land near Greta's hut, from 08:30 to 19:30 (file 06).
 - Winning the final in a Kettu ends Act 4.
 - Full detail: 03_world_npcs_jobs_economy.md for the events and 01_car_build_and_driving.md for the cars and parts.
 
@@ -351,7 +359,7 @@ Money targets:
 - Collectibles: 20 of Halvor's lost cassette tapes hidden around the map. Each tape is a short funny story from 1979 and a clue to a hidden part.
 - Badges such as "First spark", "Road legal", "Ice Cup champion", "Through the ice", "Moose magnet", "Frozen solid" and "Long haul" (1,000 km in a Kettu).
 - Leaderboards: ice track lap times on Roblox's built-in friends and global board (a game can show only one), and boards on the wall of Greta's hut for other records, such as the longest trip without a breakdown.
-- Reasons to come back each day: the scrapyard restocks every real day, ordered parts arrive at 07:00 the next in-game morning, and the Ice Cup weekend comes round every in-game week.
+- Reasons to come back each day: the scrapyard restocks every real day, ordered parts arrive at 07:00 the next in-game morning, and a cup weekend comes round every in-game week.
 
 ## 8. Multiplayer
 
@@ -431,7 +439,7 @@ Low-poly models with real photo textures, the look players know from My Summer C
 - Textures come only from sources we have the rights to: our own photos, free CC0 libraries such as Poly Haven and ambientCG, and AI-made images. Never from Google Images, other games or My Summer Car.
 - Textures stay small: 512 by 512 pixels for big surfaces and 256 by 256 for small ones, packed into shared texture sheets, with one colour map on most models. Phase 0 measures their memory on the cheap test phone.
 - Every model is our own, built in Blender by script (file 05). The Kettu's shape comes from several real 1970s cars mixed together, never from the Satsuma.
-- Blues and whites outside; warm orange inside houses, in headlights and on the Kettu. Warm colour always means safety.
+- Blues and whites outside; warm orange inside houses, in headlights and on the Kettu. Warm colour always means safety. In summer the outside is green and pale gold, and orange keeps its meaning.
 - 1990s details: wood panelling, cassette players, boxy TVs, push-button phones, tiled stoves, hand-painted shop signs.
 - Invented brands only: Nordia for cars, Valko for vans, Mirja's own label for food. No real car brands.
 - Snow effects: footprints and tyre tracks that fade, banks of snow along plowed roads, ice that shows cracks.
@@ -503,6 +511,7 @@ Track these with AnalyticsService from the first playtest:
 - Money: every source and sink of daler, by type.
 - KOs: what caused them and where.
 - Crew size per session, and device type.
+- The season, from the first playtest on: how many players ever reach summer, and what they do in it.
 
 Targets for the soft launch. These are starting goals, to adjust once real data arrives:
 
@@ -521,20 +530,20 @@ The team is you and a group of Claude chats (file 05). You decide, test and merg
 
 | Phase | Length | Goal | Done when |
 |---|---|---|---|
-| 0. Pre-production | 2 weeks | Answer the risky questions | A test place where a car drives well on snow and ice on a cheap Android phone, one part can be fitted and bolted with touch, the cold start feels good, Server Authority or driver ownership has been chosen, and a saved 55-part car loads back exactly |
+| 0. Pre-production | 2 weeks | Answer the risky questions | A test place where a car drives well on snow and ice on a cheap Android phone, one part can be fitted and bolted with touch, the cold start feels good, Server Authority or driver ownership has been chosen, a saved 55-part car loads back exactly, and a test map turns from winter to summer and back for 8 players (file 06, section 13; its phone list waits for a real phone) |
 | 1. Vertical slice | 6 weeks | The first 30 minutes, polished | Farm, van, village shop, one job, warmth and hunger, 12 Kettu parts (the 4 wheels, battery, driver's seat, pistons, oil pump, oil pan, camshaft, head gasket and cylinder head), saving, crews of 2 to 4. 10 to 20 outside testers have played it |
-| 2. Alpha | 8 weeks | The whole Kettu and the core loop | All parts, all launch jobs, the scrapyard, weather and blizzards, traffic, police, KO and revive, the Road Check, crews and permissions, Halvor's notes for Acts 1 to 3 |
-| 3. Beta and soft launch | 4 to 6 weeks | Ready for real players | Races and the Ice Cup, the Ice Road and Northpoint, ice fishing, paid items, analytics, phone performance, tutorial polish, a small ad test to measure retention |
+| 2. Alpha | 8 weeks, plus summer | The whole Kettu and the core loop | All parts, all launch jobs, the scrapyard, weather and blizzards, traffic, police, KO and revive, the Road Check, crews and permissions, Halvor's notes for Acts 1 to 3. Then summer: the turn of the year, its look, weather, mud, tyres, swimming, the rowboat and the summer jobs (file 06, section 14) |
+| 3. Beta and soft launch | 4 to 6 weeks, plus summer | Ready for real players | Races and the Ice Cup, the gravel track and the Gravel Cup, the Ice Road and Northpoint, car dirt and washing, paid items, analytics, phone performance, tutorial polish, a small ad test to measure retention |
 | 4. Launch | | Public release | Released with the [EARLY ACCESS] tag in the title |
 | 5. Live updates | Every 2 to 3 weeks | Keep players coming back | See the update plan below |
 
-That is about 5 to 6 months to launch.
+That was about 5 to 6 months to launch for a game with winter only. Summer makes phases 2 and 3 longer, and the season test in phase 0 shows by how much.
 
 ### What goes in when
 
 | For launch | Next updates | Only if the numbers are good |
 |---|---|---|
-| The Frostvik map, 8 farms, the Kettu, the van, Tuisku, the kick-sled, 6 jobs plus Mrs Aho's errands, the Ice Road and Northpoint, races and the Ice Cup, crews, KO and revive, free private servers, and summer, with the year turning on every server (the summer design chat plans it) | Hardcore mode, the snowmobile, fixing neighbours' cars, a second project car, seasonal events, more Northpoint | Expedition mode (a long road trip north in its own place, in your own car), trading between players |
+| The Frostvik map, 8 farms, the Kettu, the van, Tuisku, the kick-sled, 6 jobs plus Mrs Aho's errands, the Ice Road and Northpoint, races and the Ice Cup, crews, KO and revive, free private servers, and summer, with the year turning on every server (file 06) | Hardcore mode, the snowmobile, fixing neighbours' cars, a second project car, seasonal events, more Northpoint | Expedition mode (a long road trip north in its own place, in your own car), trading between players |
 
 ### The first 12 weeks after launch
 
@@ -542,10 +551,10 @@ That is about 5 to 6 months to launch.
 |---|---|---|
 | 0 | [EARLY ACCESS] | Launch |
 | 2 | [HARDCORE] | Hardcore farms with permadeath and a leaderboard for days survived |
-| 4 | [SNOWMOBILE] | Snowmobile repair project and an ice fishing contest |
+| 4 | [SNOWMOBILE] | Snowmobile repair project and a fishing contest, on the ice or on the open lake |
 | 6 | [NORTHPOINT] | More of Northpoint: the radar station's story and new rare parts |
 | 8 | [MECHANIC] | Fixing neighbours' cars and diagnostic tools |
-| 10 | [SEASON] | A seasonal event that fits the calendar: Christmas lights, New Year fireworks or a spring thaw |
+| 10 | [SEASON] | An event that fits the real calendar, such as Christmas lights or New Year fireworks. It shows on servers in both seasons |
 | 12 | [EXPEDITION] or [NEW CAR] | Whichever the data supports |
 
 A Dusty Trip has stayed popular for almost three years by adding a new tag such as [HARDCORE] or [XMAS] to its title at every update. Roblox mechanic games that stopped updating lost 40 to 60% of their players within a month.
@@ -559,6 +568,7 @@ A Dusty Trip has stayed popular for almost three years by adding a new tag such 
 | Lost saves | MSC players hated updates that broke their saves | Session locks, versioned saves that upgrade themselves, a rollback tool, never a wipe |
 | Phones can't run it | Most players use 2 to 4 GB Android phones | Performance budgets from day one, and a test on a real cheap phone every week |
 | Photo textures use too much memory | Textures are the biggest memory cost on a phone | Small textures in shared sheets, budgets checked by script, and a memory test on the cheap phone in Phase 0 |
+| The turn of the year is too heavy for cheap phones | The whole map changes behind a 3-second fade | The season test. It has to pass on a real phone before summer is built, with a longer loading screen as the first way out (file 06, section 13) |
 | One tester for many coders | You play and judge every piece, so finished work can pile up | At most 3 coder chats at once, a Main Tester chat that checks work before you play it, and outside testers from Phase 1 |
 | Too complicated for kids | MSC has no tutorial, and 12% of its negative reviews say you need guides | Halvor's notes, know-how, Work mode outlines, the "won't start" checklist |
 | Scope too big | The car alone is a lot of work | Ship the launch list only; everything else waits for player data |
@@ -582,7 +592,7 @@ You answered these on 21 December 2026. The answers are in `Questions to decide.
 |---|---|
 | Cold Start | The game's name |
 | Frostvik | The village and the land around it |
-| Lake Valkea | The big frozen lake (valkea is an old Finnish word for white) |
+| Lake Valkea | The big lake, frozen in winter (valkea is an old Finnish word for white) |
 | Northpoint | The old radar station and harbour across the lake |
 | Nordia Kettu 1300 | The project car (kettu is Finnish for fox) |
 | Valko 1800 | The starter van |
@@ -595,6 +605,7 @@ You answered these on 21 December 2026. The answers are in `Questions to decide.
 | Road Check | The car inspection at Oskari's garage |
 | Ice Road | The marked lane across the frozen lake |
 | Ice Cup | The big race on the frozen lake |
+| Gravel Cup | The weekend cup of summer, on the gravel track |
 
 ## 19. Research sources
 
