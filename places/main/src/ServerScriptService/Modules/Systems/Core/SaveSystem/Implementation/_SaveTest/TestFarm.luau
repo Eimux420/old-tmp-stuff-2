@@ -147,7 +147,14 @@ function Module.build(random: Random): Farm
 			{
 				v = "v1",
 				k = "kettu",
-				x = { te = -12.5, odo = 48211.37, stk = 11.25, frost = 60, sunk = 0 },
+				x = {
+					te = -12.5,
+					tet = 1797957600,
+					odo = 48211.37,
+					stk = 11.25,
+					frost = 60,
+					sunk = 0,
+				},
 			},
 		},
 	}

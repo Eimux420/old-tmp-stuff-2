@@ -102,7 +102,7 @@ having two servers write one save.
 | A bad save is skipped, and nothing is repaired by itself while playing | A repair would hide the mistake, and it could be the wrong one |
 | An error inside the check also counts as a bad save | The check can't have words for every mistake |
 | The keys in a save are short words such as `farms` and `cash`, and one or two letters in the records | There is one `cash`, and hundreds of records |
-| The time when `te` was set is called `tet`, in real seconds | See https://github.com/Eimux420/cold-start/pull/13 |
+| The time when `te` was set is called `tet` and comes from `os.time()` | It is the same clock on every server. It went into the shared data with https://github.com/Eimux420/cold-start/pull/13 |
 
 ## How it is built
 

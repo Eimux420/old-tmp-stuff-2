@@ -65,7 +65,7 @@ return [[
 				{"u":"k3r","t":"wheel_steel","at":"lost","c":64.62,"x":{"bar":2.08,"chain":1,"tread":15.61}}
 			],
 			"vehicles": [
-				{"v":"v1","k":"kettu","x":{"frost":60,"odo":48211.37,"stk":11.25,"sunk":0,"te":-12.5}}
+				{"v":"v1","k":"kettu","x":{"frost":60,"odo":48211.37,"stk":11.25,"sunk":0,"te":-12.5,"tet":1797957600}}
 			]
 		}
 	}
