@@ -31,6 +31,12 @@ from scripts, so all of this can change.
 | The wooden blocks | not a car part. They have places of their own, `stands` in `points.json` | nobody bolts them on, and file 01 has no slot for them |
 | Texture sheets | `chassis.png` and `cabin.png`, 512 x 512 each | the old sheets are full or already in Roblox. The cabin sheet keeps room for the seats and the steering wheel |
 
+| The needles of the gauges | not painted on. The scales are | the game turns them, so they are its own pieces |
+| What do the lights on the dashboard show? | battery, oil and handbrake, all off, and the orange lamp of the choke | file 01, section 7 lists the lights |
+| The radio | an empty frame with three loose wires | file 01 says it is missing on the first day |
+| How old does it look? | rust on the brakes and the springs, a sun-bleached dashboard with two cracks | it stood in a barn for years, and the body looks like that too |
+| The brake disc is rusty all over | yes | nobody drove it for years. It can get a bright one when it is changed |
+
 Nothing was downloaded. The seven photo textures of set 1 are enough.
 
 ## What has to be true

@@ -13,8 +13,9 @@ from mathutils import Matrix, Vector
 
 import kettu_shape as k
 import part_shell as shell
-from coats import grey_coat
+from coats import soft_rubber
 from shared import Face, flat, loft, moved, outward
+from textures import Coat, clouds, rgb, smooth
 
 X, Y, Z = k.SLOTS["windscreen"][0]
 LOW, HIGH = shell.GLASS_LOW, shell.GLASS_HIGH
@@ -97,4 +98,10 @@ def build():
     }
 
 
-SURFACES = {"seal": grey_coat("#232427"), "crack": grey_coat("#E9EEF1")}
+def paint_crack(some):
+    """Broken glass: white, and a little blue where it is thick."""
+    coat = Coat(some, rgb("#F2F6F8"))
+    return coat.add(rgb("#A9C3CF"), 0.6 * smooth(0.4, 0.7, clouds(some.place, 0.06, 81)))
+
+
+SURFACES = {"seal": soft_rubber, "crack": paint_crack}

@@ -7,11 +7,15 @@ import sys
 
 sys.dont_write_bytecode = True
 
+import math
+
+import numpy as np
 from mathutils import Matrix, Vector
 
 import kettu_shape as k
-from coats import grey_coat
+from coats import enamel, soft_rubber
 from shared import box, mirrored, moved, post
+from textures import rgb, smooth
 
 X, Y, Z = k.SLOTS["heater"][0]
 
@@ -37,5 +41,46 @@ def build():
     }
 
 
-SURFACES = {"case": grey_coat("#3B3D41"), "grille": grey_coat("#55585D"), "fan": grey_coat("#6E7177"),
-            "mouth": grey_coat("#1D1E20")}
+def paint_case(some):
+    """Dark crackle paint, dusty, with the seam where the two halves of the box meet."""
+    coat = enamel(some, "#3E4146", 51, rust=0.35)
+    seam = np.abs(some.place[:, 1]) * (np.abs(some.normal[:, 2]) < 0.5) + 9 * (np.abs(some.normal[:, 2]) >= 0.5)
+    return coat.add(rgb("#0E0E0F"), 0.7 * smooth(0.012, 0.005, seam))
+
+
+def paint_grille(some):
+    """The front: slots for the warm air on both sides of the fan."""
+    coat = paint_case(some)
+    x, y = np.abs(some.place[:, 0]), some.place[:, 1]
+    side = np.minimum(np.minimum(x - 0.25, 0.42 - x), np.minimum(y + 0.10, 0.24 - y))
+    slot = smooth(-0.004, 0.004, side) * smooth(0.36, 0.28, np.abs((y / 0.048) % 1 - 0.5))
+    coat.add(rgb("#08080A"), 0.95 * slot)
+    # The lower lip of each slot catches the light.
+    lip = smooth(-0.004, 0.004, side) * smooth(0.10, 0.04, np.abs((y / 0.048) % 1 - 0.10))
+    return coat.add(rgb("#8E9195"), 0.45 * lip)
+
+
+def paint_fan(some):
+    """The fan behind its guard: five blades, three rings of wire and a cap."""
+    x, y = some.place[:, 0], some.place[:, 1] - 0.05
+    r, front = np.hypot(x, y), some.normal[:, 2] > 0.7
+    coat = enamel(some, "#3E4146", 52, rust=0.3)
+    turn = (np.arctan2(y, x) / math.tau * 5 + 2.2 * r) % 1
+    coat.add(rgb("#0B0B0D"), 0.95 * front * smooth(0.146, 0.140, r))
+    coat.add(rgb("#5B5E63") * (0.7 + 0.5 * turn)[:, None], front * smooth(0.140, 0.134, r) * smooth(0.30, 0.34, turn) * smooth(0.98, 0.94, turn))
+    for ring in (0.062, 0.100, 0.138):
+        coat.add(rgb("#A6A8AA"), 0.85 * front * smooth(0.008, 0.004, np.abs(r - ring)))
+    spoke = np.minimum(np.abs(x), np.abs(y))
+    coat.add(rgb("#A6A8AA"), 0.85 * front * smooth(0.007, 0.003, spoke) * smooth(0.142, 0.138, r))
+    return coat.add(rgb("#26282B"), front * smooth(0.036, 0.030, r))
+
+
+def paint_mouth(some):
+    """The end of a duct: black, with two flaps across it."""
+    coat = soft_rubber(some, "#26282B", 53)
+    coat.add(rgb("#060607"), 0.92 * smooth(0.018, 0.026, some.edge))
+    y = some.place[:, 1] - (1.81 - Y)
+    return coat.add(rgb("#5B5E63"), 0.8 * smooth(0.018, 0.026, some.edge) * smooth(0.012, 0.006, np.abs(np.abs(y) - 0.028)))
+
+
+SURFACES = {"case": paint_case, "grille": paint_grille, "fan": paint_fan, "mouth": paint_mouth}

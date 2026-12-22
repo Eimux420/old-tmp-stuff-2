@@ -8,11 +8,15 @@ import sys
 
 sys.dont_write_bytecode = True
 
+import math
+
+import numpy as np
 from mathutils import Matrix, Vector
 
 import kettu_shape as k
-from coats import grey_coat
+from coats import enamel, lines, metal, oily, rust_on
 from shared import box, lathe, loft, mirrored, moved, post
+from textures import clouds, rgb, smooth
 
 _, Y, Z = k.SLOTS["axle"][0]
 # The springs lie under the axle, at this place across the car.
@@ -57,4 +61,36 @@ def build():
     }
 
 
-SURFACES = {"leaf": grey_coat("#55585D"), "axle": grey_coat("#6A6E75"), "cover": grey_coat("#8A8D92")}
+def paint_leaf(some):
+    """Four flat springs that lie on each other, with rust between them."""
+    places, middles, highs = zip(*BEND)
+    z = some.place[:, 2] + Z
+    up = (some.place[:, 1] + Y - np.interp(z, places, middles)) / np.interp(z, places, highs)
+    coat = metal(some, "#55585D", 21, rust=0.6)
+    gap = lines((up + 1) * 2, 0.16) * (np.abs(up) < 0.9) * (np.abs(some.normal[:, 0]) > 0.7)
+    coat.add(rgb("#1A1411"), 0.8 * gap)
+    return rust_on(coat, some, 0.6 * smooth(0.42, 0.68, clouds(some.place, 0.25, 22)))
+
+
+def paint_axle(some):
+    """Black paint over steel, oily around the gears."""
+    coat = enamel(some, "#3F4247", 23, rust=0.8)
+    near = smooth(0.75, 0.25, np.abs(some.place[:, 0]))
+    return coat.add(rgb("#1D1611"), 0.55 * near * smooth(0.35, 0.65, clouds(some.place, 0.22, 24)))
+
+
+def paint_cover(some):
+    """The round cover on the back of the gears: eight small bolts, and the plug for the oil."""
+    x, y = some.place[:, 0], some.place[:, 1]
+    r, back = np.hypot(x, y), some.normal[:, 2] > 0.5
+    coat = oily(some, "#7E8186", 25)
+    turn = (np.arctan2(y, x) / math.tau * 8) % 1 - 0.5
+    bolt = np.hypot(r - 0.275, turn / 8 * math.tau * r)
+    coat.add(rgb("#1A1512"), 0.7 * back * smooth(0.036, 0.028, bolt))
+    coat.add(rgb("#9A9890"), 0.9 * back * smooth(0.026, 0.020, bolt))
+    plug = np.hypot(x, y - 0.02)
+    coat.add(rgb("#1A1512"), 0.7 * back * smooth(0.054, 0.046, plug))
+    return coat.add(rgb("#8F7A4A"), 0.9 * back * smooth(0.042, 0.036, plug))
+
+
+SURFACES = {"leaf": paint_leaf, "axle": paint_axle, "cover": paint_cover}

@@ -14,7 +14,7 @@ import os
 import numpy as np
 
 from shared import MODELS
-from textures import Coat, Photo, clouds, grey, rgb, smooth
+from textures import Coat, Photo, clouds, grey, noise, rgb, smooth
 
 PHOTOS = {
     "paint": "green_metal_rust_diff_1k.jpg",
@@ -146,12 +146,12 @@ def hexagon(a, b, r, turn=0.0):
     return r - np.max([np.abs(a * c + b * s) for c, s in ways], axis=0)
 
 
-def leather(some, seed=6):
+def leather(some, seed=6, base="#7A4B26"):
     """Brown vinyl with the grain of the leather photo, paler where people touched it."""
     source = photo["leather"]
     grain = some.photo(source, 2.6, (seed * 0.27, seed * 0.19)) / source.mean
     spots = clouds(some.place, 0.5, seed)
-    coat = Coat(some, rgb("#7A4B26") * np.clip(grey(grain), 0.55, 1.6)[:, None] * (0.85 + 0.3 * spots)[:, None])
+    coat = Coat(some, rgb(base) * np.clip(grey(grain), 0.55, 1.6)[:, None] * (0.85 + 0.3 * spots)[:, None])
     coat.add(rgb("#C39A6B"), 0.30 * smooth(0.05, 0.0, some.edge))
     coat.add(rgb("#2A1B10"), 0.35 * smooth(0.55, 0.85, clouds(some.place, 0.23, seed + 4)))
     return coat.shade(0.35 + 0.65 * some.light)
@@ -160,6 +160,42 @@ def leather(some, seed=6):
 def grey_coat(code):
     """One plain colour with soft shadows, for a part that is not painted yet."""
     return lambda some: Coat(some, rgb(code)).shade(0.35 + 0.65 * some.light)
+
+
+def enamel(some, base, seed, rust=0.6):
+    """Thick paint on a part under the car: dull, dusty in places, and chipped to rust along its edges."""
+    grain = grey(some.photo(photo["grain"], 3.0, (seed * 0.29, seed * 0.13))) / 0.40
+    spots = clouds(some.place, 0.13, seed)
+    coat = Coat(some, rgb(base) * (np.clip(grain, 0.8, 1.2) * (0.85 + 0.3 * spots))[:, None])
+    coat.add(rgb("#8A7C69"), 0.30 * smooth(0.45, 0.85, clouds(some.place, 0.31, seed + 3)))
+    rust_on(coat, some, rust * smooth(0.030, 0.008, some.edge + 0.055 * spots))
+    rust_on(coat, some, rust * smooth(0.66, 0.80, spots))
+    return coat.shade(0.35 + 0.65 * some.light)
+
+
+def soft_rubber(some, base="#2A2B2D", seed=31):
+    """Black rubber gone grey, with dust on what looks up."""
+    grain = grey(some.photo(photo["rubber"], 9.0, (seed * 0.17, 1.4))) / 0.13
+    spots = clouds(some.place, 0.14, seed)
+    coat = Coat(some, rgb(base) * np.clip(grain, 0.7, 1.4)[:, None])
+    coat.add(rgb("#8B8A86"), 0.40 * smooth(0.020, 0.0, some.edge + 0.018 * spots))
+    coat.add(rgb("#8A7C69"), 0.35 * smooth(0.4, 0.8, spots) * (0.35 + 0.65 * (some.normal[:, 1] > 0.6)))
+    return coat.shade(0.35 + 0.65 * some.light)
+
+
+def grained(some, base, along, seed, fine=0.05):
+    """Wood. `along` says for each pixel along which axis (0, 1, 2) its grain runs."""
+    stretch = np.where(np.arange(3)[None, :] == np.broadcast_to(along, some.count)[:, None], 0.07, 1.0)
+    p = some.place * stretch
+    # The lines of the years wander, so they come from soft spots that are cut into bands.
+    bands = 0.5 + 0.5 * np.sin(clouds(p, fine * 4, seed) * 34)
+    fibre = noise(p, fine * 0.35, seed + 5)
+    return Coat(some, rgb(base) * (0.72 + 0.26 * bands + 0.30 * fibre)[:, None])
+
+
+def lines(value, wide):
+    """1 on thin lines where `value` is a whole number, else 0. `wide` is a part of the distance between two."""
+    return smooth(wide, wide * 0.5, np.abs(value - np.round(value)))
 
 
 COMMON = {

@@ -8,7 +8,7 @@ The finished models of Cold Start, how to use them in the game, and how to build
 |---|---|---|---|
 | 1, first Kettu parts | `kettu-models-1` | wheel, battery, door (left and right), carburettor, bonnet | finished and uploaded, saved in `rbxm`. Not in the game yet |
 | 2, the bare body | `kettu-body` | the shell with its rear and side windows | painted. The shape, the paint and the upload each wait for the developer's yes. Not in Roblox yet |
-| 3, the parts of the first day | `kettu-models-2b` | front corner (left and right), rear axle, rear brakes, steering rack, heater, dashboard, windscreen, wooden block | in grey. Not in Roblox yet |
+| 3, the parts of the first day | `kettu-models-2b` | front corner (left and right), rear axle, rear brakes, steering rack, heater, dashboard, windscreen, wooden block | painted. The shapes, the paint and the upload each wait for the developer's yes. Not in Roblox yet |
 
 What was decided is in `docs/specs/kettu-models-1.md`, `kettu-body.md` and `kettu-models-2b.md`, and the
 pictures are in `pictures`.
@@ -183,6 +183,11 @@ How the parts work:
   are in the engine bay.
 - **Extra points.** `rack` has `Wheel`, the place of the steering wheel, and it looks along the column at the
   driver. `dash` has `Speed`, `Revs` and `Temperature`, the middles of the three gauges, for the needles.
+  A needle points straight up in the middle of its scale. `Speed` goes from 0 to 160 and `Revs` from 0 to 6
+  (in thousands), each from 130 degrees left of up to 130 right of it. `Temperature` goes from C to H, 60
+  degrees to each side, and its last fifth is red.
+- **Radio.** The dashboard has an empty frame with three wires for `radio_cassette`. The radio has to cover it:
+  0.88 x 0.19 studs, around x 0 and y 2.57.
 - **Windscreen.** `Cracks` is the broken glass. Hide it for a new windscreen.
 - **Wooden blocks.** Their places are under `stands` in `points.json`. They carry the frame while no wheel is
   on. When the wheels are on, the car stands on those, so take the blocks away.

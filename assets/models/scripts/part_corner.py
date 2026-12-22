@@ -10,11 +10,14 @@ sys.dont_write_bytecode = True
 
 import math
 
+import numpy as np
 from mathutils import Matrix, Vector
 
 import kettu_shape as k
-from coats import grey_coat
+from coats import enamel, metal, oily, rust_on, soft_rubber
+from part_wheel import NUT_RING
 from shared import box, loft, moved, post, prism
+from textures import clouds, noise, rgb, smooth
 
 X, Y, Z = k.SLOTS["corner_fr"][0]
 # The strut's line. At full lock the wheel leaves 0.22 studs free around it.
@@ -66,7 +69,7 @@ def strut():
 def hub():
     """What moves with the wheel: the flange with four holes, the disc, its caliper, and the knuckle behind."""
     out = (1, 0, 0)
-    flange = post("flange", (X - 0.11, Y, Z), out, 0.23, 0.098, 10, "hub", end=0.215)
+    flange = post("flange", (X - 0.11, Y, Z), out, 0.262, 0.098, 10, "hub", end=0.25)
     disc = post("disc", (X - 0.155, Y, Z), out, 0.46, 0.045, 12, "disc")
     caliper = box("caliper", (X - 0.25, Y - 0.17, Z - 0.55), (X - 0.075, Y + 0.17, Z - 0.29), "cast")
     piston = post("piston", (X - 0.31, Y, Z - 0.41), out, 0.085, 0.07, 6, "cast")
@@ -89,7 +92,39 @@ def build():
     }
 
 
+def paint_disc(some):
+    """A brake disc that stood for years: grey where the pads once ran, with rings, and rust over it."""
+    r = np.hypot(some.place[:, 1], some.place[:, 2])
+    coat = metal(some, "#A5A7AB", 14, rust=0.3, shine=0.3)
+    rings = noise(np.stack([r, 0 * r, 0 * r], 1), 0.012, 15)
+    coat.add(rgb("#4E5054"), 0.45 * smooth(0.45, 0.8, rings))
+    face = np.abs(some.normal[:, 0]) > 0.7
+    spots = clouds(some.place, 0.20, 16)
+    # Nothing ever rubs the inner ring, the outermost edge and the rim.
+    rust_on(coat, some, 0.85 * np.where(face, np.maximum(smooth(0.275, 0.255, r), smooth(0.425, 0.44, r)), 1.0))
+    rust_on(coat, some, 0.75 * smooth(0.40, 0.70, spots))
+    return coat.shade(0.45 + 0.55 * some.light)
+
+
+def paint_hub(some):
+    """The flange that the wheel lies on. It has the four holes for the wheel's bolts and a dust cap."""
+    y, z = some.place[:, 1], some.place[:, 2]
+    r, face = np.hypot(y, z), some.normal[:, 0] > 0.7
+    coat = metal(some, "#8A8D92", 17, rust=0.7)
+    coat.add(rgb("#2B2723"), 0.8 * face * smooth(0.012, 0.004, np.abs(r - 0.10)))
+    coat.add(rgb("#9DA0A4"), 0.7 * face * smooth(0.092, 0.082, r))
+    hole = np.minimum.reduce([np.hypot(y - NUT_RING * math.cos(a), z - NUT_RING * math.sin(a))
+                              for a in (math.pi * (0.25 + 0.5 * n) for n in range(4))])
+    return coat.add(rgb("#0F0D0C"), 0.95 * face * smooth(0.030, 0.022, hole))
+
+
+def paint_damper(some):
+    """The damper's black tube, with a wet, oily run below its upper end."""
+    coat = enamel(some, "#33363B", 18, rust=0.7)
+    return coat.add(rgb("#1B1511"), 0.55 * smooth(0.55, 0.75, clouds(some.place * (1, 0.3, 1), 0.10, 19)))
+
+
 SURFACES = {
-    "spring": grey_coat("#8E3B2E"), "damper": grey_coat("#3E4146"), "rubber": grey_coat("#2A2B2D"),
-    "disc": grey_coat("#A9ACB0"), "hub": grey_coat("#8A8D92"), "cast": grey_coat("#6E7177"),
+    "spring": lambda some: enamel(some, "#A03A28", 13), "damper": paint_damper, "rubber": soft_rubber,
+    "disc": paint_disc, "hub": paint_hub, "cast": lambda some: oily(some, "#74777C", 20),
 }

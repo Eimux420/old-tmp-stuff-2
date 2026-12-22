@@ -8,11 +8,13 @@ import sys
 
 sys.dont_write_bytecode = True
 
+import numpy as np
 from mathutils import Matrix, Vector
 
 import kettu_shape as k
-from coats import grey_coat
+from coats import enamel, lines, oily, soft_rubber
 from shared import box, loft, mirrored, moved, post
+from textures import rgb, smooth
 
 _, Y, Z = k.SLOTS["rack"][0]
 # The frame rail between the engine bay and the wheel arch, and the wall between the bay and the cabin.
@@ -65,7 +67,22 @@ def build():
     }
 
 
+def paint_boot(some):
+    """Rubber with pleats. They run around the rods, and on the column around that."""
+    coat = soft_rubber(some, "#262729", 32)
+    way = (HEAD - FOOT).normalized()
+    along = np.where(some.on("collar"), some.place @ np.array(way), some.place[:, 0])
+    side = np.abs(some.normal @ np.array(way)) < 0.7
+    return coat.add(rgb("#0B0A0A"), 0.7 * lines(along / 0.030, 0.34) * np.where(some.on("collar"), side, np.abs(some.normal[:, 0]) < 0.7))
+
+
+def paint_shroud(some):
+    """The plastic cover around the column, made of two halves."""
+    coat = soft_rubber(some, "#3A332D", 33)
+    return coat.add(rgb("#120F0D"), 0.7 * smooth(0.010, 0.004, np.abs(some.place[:, 0] - HEAD.x)) * (some.normal[:, 2] > -0.95))
+
+
 SURFACES = {
-    "rack": grey_coat("#7D8188"), "boot": grey_coat("#2A2B2D"), "column": grey_coat("#4A4D52"),
-    "shroud": grey_coat("#3A3633"),
+    "rack": lambda some: oily(some, "#7D8188", 34), "boot": paint_boot,
+    "column": lambda some: enamel(some, "#2F3236", 35, rust=0.4), "shroud": paint_shroud,
 }

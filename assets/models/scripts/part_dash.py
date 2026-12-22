@@ -8,11 +8,15 @@ import sys
 
 sys.dont_write_bytecode = True
 
+import math
+
+import numpy as np
 from mathutils import Matrix, Vector
 
 import kettu_shape as k
-from coats import grey_coat
+from coats import grained, leather, soft_rubber
 from shared import box, loft, moved, post, prism
+from textures import Coat, clouds, noise, rgb, smooth, text, text_width
 
 X, Y, Z = k.SLOTS["dash"][0]
 HALF = 2.285
@@ -92,8 +96,112 @@ def build():
     }
 
 
+def paint_vinyl(some):
+    """Brown vinyl, darker than the seats. The sun bleached its top and tore a crack into it."""
+    coat = leather(some, seed=61, base="#5E3E26")
+    top = some.normal[:, 1] > 0.6
+    spots = clouds(some.place, 0.7, 62)
+    coat.add(rgb("#A58A6A"), top * (0.16 + 0.24 * smooth(0.3, 0.8, spots)))
+    x, z = some.place[:, 0], some.place[:, 2]
+    # Each crack starts at the glass and gets thinner towards the driver.
+    for start, long, seed in ((0.55, 0.30, 63), (1.62, 0.22, 64)):
+        line = x - start - 0.10 * (noise(np.stack([z, 0 * z, 0 * z], 1), 0.09, seed) - 0.5)
+        left = np.clip((z - 0.10) / long, 0, 1)
+        coat.add(rgb("#1B110A"), 0.85 * top * (z < 0.10 + long) * smooth(0.012, 0.004, np.abs(line) + 0.010 * left))
+    return coat
+
+
+def paint_lid(some):
+    """The lid of the glove box: the same vinyl, with a stitched line around it."""
+    coat = leather(some, seed=65, base="#694629")
+    line = smooth(0.006, 0.002, np.abs(some.edge - 0.028)) * (some.normal[:, 2] > 0.5)
+    along = some.place[:, 0] + some.place[:, 1]
+    return coat.add(rgb("#C9A878"), 0.75 * line * (np.sin(along * math.tau / 0.045) > -0.3))
+
+
+def paint_strip(some):
+    """The strip of foil that looks like wood, with a thin silver line above and below."""
+    coat = grained(some, "#80512A", 0, 66, fine=0.035)
+    coat.add(rgb("#FFE9C8"), 0.12 * smooth(0.45, 0.8, clouds(some.place, 0.5, 67)))
+    front = some.normal[:, 2] > 0.5
+    coat.add(rgb("#C9C8C2"), 0.8 * front * smooth(0.013, 0.009, some.edge))
+    return coat.shade(0.5 + 0.5 * some.light)
+
+
+def paint_radio(some):
+    """Where the cassette radio belongs there is only a frame with a hole, and the ends of three wires in it."""
+    coat = soft_rubber(some, "#26282B", 68)
+    x, y, front = some.place[:, 0], some.place[:, 1] + 0.11, some.normal[:, 2] > 0.5
+    inside = np.minimum(0.36 - np.abs(x), 0.062 - np.abs(y))
+    coat.add(rgb("#7D7F82"), 0.7 * front * smooth(0.010, 0.004, np.abs(inside + 0.010)))
+    coat.add(rgb("#050506"), front * smooth(-0.002, 0.004, inside))
+    for start, code, bend in ((-0.10, "#A8322A", 0.05), (-0.04, "#C9A23A", -0.03), (0.05, "#3F5F8F", 0.07)):
+        wire = np.abs(x - start - bend * np.sin((y + 0.06) * 22))
+        coat.add(rgb(code) * 0.8, front * smooth(0.0, 0.004, inside) * smooth(0.009, 0.005, wire) * (y < 0.028 + bend * 0.2))
+    return coat
+
+
+def paint_vent(some):
+    """Four black slats."""
+    coat = soft_rubber(some, "#2B2D30", 69)
+    y, front = some.place[:, 1] - (2.7675 - Y), some.normal[:, 2] > 0.5
+    return coat.add(rgb("#060607"), 0.9 * front * smooth(0.008, 0.014, some.edge) * smooth(0.36, 0.24, np.abs((y / 0.017) % 1 - 0.5)))
+
+
+def paint_lamp(some):
+    """The orange lamp of the choke. It is off."""
+    coat = Coat(some, rgb("#B4661C"))
+    coat.add(rgb("#FFD79A"), 0.5 * smooth(0.02, 0.0, np.abs(some.place[:, 1] + 0.004)))
+    return coat.shade(0.5 + 0.5 * some.light)
+
+
+# The scale of each gauge: its numbers, how many small lines lie between two of them, and from where it is red.
+SCALES = {"Speed": (("0", "40", "80", "120", "160"), 4, None), "Revs": (("0", "2", "4", "6"), 4, 0.88),
+          "Temperature": (("C", "H"), 4, 0.80)}
+# A needle turns from the lower left over the top to the lower right, this many degrees to each side of up.
+SWEEP = {"Speed": 130, "Revs": 130, "Temperature": 60}
+# The lights below the small gauge: battery, oil and handbrake. All are off.
+LIGHTS = ((-0.075, "#6E1D18"), (0.0, "#6E1D18"), (0.075, "#7A4A14"))
+
+
+def paint_gauges(some):
+    """Three round gauges without their needles, because those move in the game."""
+    coat = soft_rubber(some, "#1B1C1E", 70)
+    front = (some.normal[:, 2] > 0.5) * 1.0
+    pale = rgb("#E9E4D2")
+    for name, (gx, up, radius) in GAUGES.items():
+        x, y = some.place[:, 0] - gx, some.place[:, 1] - (on_gauges(up)[0] - Y)
+        r, turn = np.hypot(x, y) / radius, np.degrees(np.arctan2(x, y))
+        half, (words, small, red) = SWEEP[name], SCALES[name]
+        coat.add(rgb("#B9BBBD"), front * smooth(1.06, 1.02, r))
+        coat.add(rgb("#5C5E61"), front * smooth(1.06, 1.02, r) * smooth(-0.1, -0.7, y / radius))
+        coat.add(rgb("#0C0D0F"), front * smooth(0.97, 0.93, r))
+        far = (turn + half) / (2 * half)
+        on = front * smooth(-0.004, 0.002, far) * smooth(1.004, 0.998, far)
+        if red:
+            coat.add(rgb("#C23A24"), on * (far > red) * smooth(0.90, 0.88, r) * smooth(0.78, 0.80, r))
+        steps = (len(words) - 1) * small
+        near = np.abs(far * steps - np.round(far * steps)) / steps * math.radians(2 * half) * r * radius
+        big = np.round(far * steps) % small == 0
+        ends = np.maximum(smooth(1.02, 1.0, far) * smooth(-0.02, 0.0, far), 0) * front
+        coat.add(pale, ends * smooth(0.90, 0.88, r) * np.where(big, smooth(0.68, 0.70, r), smooth(0.80, 0.82, r))
+                 * smooth(np.where(big, 0.0060, 0.0040), np.where(big, 0.0030, 0.0018), near))
+        high = 0.23 * radius if len(words) > 2 else 0.36 * radius
+        for n, word in enumerate(words):
+            a = math.radians(half * (2 * n / (len(words) - 1) - 1))
+            reach = (0.44 if len(words) > 2 else 0.48) * radius
+            left, low = reach * math.sin(a) - text_width(word) * high / 2, reach * math.cos(a) - high / 2
+            coat.add(pale, front * smooth(-0.002, 0.002, text(x - left, y - low, word, high, high * 0.17)))
+        coat.add(rgb("#2B2D30"), front * smooth(0.13, 0.10, r))
+    x, y = some.place[:, 0] + 1.38, some.place[:, 1] - (on_gauges(0.24)[0] - Y)
+    for left, code in LIGHTS:
+        r = np.hypot(x - left, y)
+        coat.add(rgb("#8D8F92"), front * smooth(0.031, 0.027, r))
+        coat.add(rgb(code), front * smooth(0.025, 0.021, r))
+    return coat
+
+
 SURFACES = {
-    "vinyl": grey_coat("#6B5A4B"), "gauges": grey_coat("#1D1E20"), "wood": grey_coat("#8A6A48"),
-    "radio": grey_coat("#26282B"), "lid": grey_coat("#77654F"), "vent": grey_coat("#26282B"),
-    "knob": grey_coat("#1D1E20"), "lamp": grey_coat("#D98A2B"),
+    "vinyl": paint_vinyl, "gauges": paint_gauges, "wood": paint_strip, "radio": paint_radio, "lid": paint_lid,
+    "vent": paint_vent, "knob": lambda some: soft_rubber(some, "#1D1E20", 71), "lamp": paint_lamp,
 }
