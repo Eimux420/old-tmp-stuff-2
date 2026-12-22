@@ -13,14 +13,15 @@ import kettu_shape as k
 from carve import Carved
 from shared import box, loft, mirrored, post, prism
 
-# The shapes to carve with reach this far over the middle of the car.
-OVER = -1.0
+# How far the solid shapes reach over the middle of the car, and the ones that cut. No two shapes may
+# end on the same plane there, or a cut can fail.
+SOLID, OVER = -1.0, -1.6
 # The slanted border along the shoulder, the ends and the cabin's corners.
 EDGE, CORNER = 0.06, 0.07
 ROWS = ((k.NOSE + 0.20, EDGE), (k.NOSE + 0.28, 0), (-6.2, 0), (-4.2, 0), (-2.0, 0), (4.1, 0), (5.6, 0),
         (6.9, 0), (k.TAIL - 0.26, 0), (k.TAIL - 0.18, EDGE))
 # How thick the cabin's walls are: at the sides, where the door frames lie in them, and elsewhere.
-SIDE_WALL, WALL = 0.26, 0.13
+SIDE_WALL, WALL = 0.24, 0.13
 
 # The wheel arches: their radius, how high above the hub their middle is, and their inner walls. The
 # front wheels need more room, because they steer.
@@ -29,10 +30,12 @@ ARCH, ARCH_UP, INNER_FRONT, INNER_REAR = k.RADIUS + 0.24, 0.02, 1.48, 1.80
 # The cabin: its floor, half its width, the tunnel's top, the rear seat's pan.
 FLOOR, INSIDE, TUNNEL, PAN = 0.80, 2.32, 1.32, 1.40
 # The windows' lower and upper edge.
-GLASS_LOW, GLASS_HIGH = 3.22, 4.64
+GLASS_LOW, GLASS_HIGH = 3.22, 4.68
+# How wide the posts beside the windscreen are.
+POST = 0.245
 # Where the doors' inner side lies, and how wide the body's flange behind it is.
 DOOR_DEEP, FLANGE = 2.40, 0.09
-QUARTER = ((GLASS_LOW, 2.42), (GLASS_HIGH - 0.02, 2.42), (GLASS_HIGH - 0.02, 2.92), (GLASS_LOW, 3.34))
+QUARTER = ((GLASS_LOW, 2.40), (GLASS_HIGH - 0.04, 2.40), (GLASS_HIGH - 0.04, 3.04), (GLASS_LOW, 3.52))
 LAMP = (1.98, 2.17, 0.385)
 # The rubber strips between the wheels, as z from and to. The doors have the piece in the middle.
 STRIPS = ((-6.35, -5.08), (-3.50, -2.05), (2.21, 3.50), (5.08, 6.95))
@@ -58,12 +61,12 @@ def hull():
         top, edge = k.line(k.SHOULDER, z) - small, k.half_width(z) - 0.12 - EDGE
         right = [(k.side(k.SILL, z), k.SILL), (k.side(k.WAIST, z), k.WAIST), (k.side(top - EDGE, z), top - EDGE),
                  (edge, k.deck(edge, z) - small), (k.half_width(z) * 0.55, k.line(k.CROWN, z) - small)]
-        rings.append([(OVER, k.SILL, z), *[(x - small, y, z) for x, y in right],
-                      (OVER, k.line(k.CROWN, z) - small, z)])
+        rings.append([(SOLID, k.SILL, z), *[(x - small, y, z) for x, y in right],
+                      (SOLID, k.line(k.CROWN, z) - small, z)])
     return loft("hull", rings, "paint")
 
 
-def cabin(low, side, wall, corner, surface):
+def cabin(low, side, wall, corner, surface, middle):
     """The cabin above the belt line. With thicker walls it is the room inside."""
     rings = []
     for y, high in ((low, False), (k.RAIL - wall * 0.4, False), (k.ROOF - wall, True)):
@@ -73,7 +76,7 @@ def cabin(low, side, wall, corner, surface):
         sides = [(x, y, front), (x, y, rear)]
         if corner:
             sides = [(x - corner, y, front), (x, y, front + corner), (x, y, rear - corner), (x - corner, y, rear)]
-        rings.append([(OVER, y, front), *sides, (OVER, y, rear)])
+        rings.append([(middle, y, front), *sides, (middle, y, rear)])
     return loft("cabin", rings, surface)
 
 
@@ -109,7 +112,7 @@ def room_inside():
     """The room for the people. The rear seat lies between the two wheel arches."""
     high, slope = 2.96, 3.90
     return [
-        cabin(2.90, SIDE_WALL, WALL, 0.0, "cabin"),
+        cabin(2.90, SIDE_WALL, WALL, 0.0, "cabin", OVER),
         along([(-2.22, 1.35), (-1.72, FLOOR), (2.35, FLOOR), (2.47, PAN), (2.90, PAN), (2.90, high), (-2.22, high)],
               OVER, INSIDE, "cabin"),
         along([(2.60, PAN), (3.45, PAN), (slope, high), (2.60, high)], OVER, 1.68, "cabin"),
@@ -117,9 +120,9 @@ def room_inside():
     ]
 
 
-def tunnel(up, foot, wide, z0, z1, surface):
+def tunnel(up, foot, wide, z0, z1, surface, middle):
     """The hump over the gearbox and the driveshaft, higher in front. Smaller, it is the hollow below."""
-    rings = [[(OVER, 0.70 - up * 4, z), (foot, 0.70 - up * 4, z), (wide, top - up, z), (OVER, top - up, z)]
+    rings = [[(middle, 0.70 - up * 4, z), (foot, 0.70 - up * 4, z), (wide, top - up, z), (middle, top - up, z)]
              for z, top in ((z0, TUNNEL + 0.34), (-1.1, TUNNEL), (z1, TUNNEL))]
     return loft("tunnel", rings, surface)
 
@@ -137,18 +140,18 @@ def door():
     last, high, f = rear[-1][1], k.RAIL - 0.03, FLANGE
     frame = [(3.0, k.windscreen(3.0) + 0.13), (high, k.windscreen(high) + 0.13), (high, last), (3.0, last)]
     hole = [(front[0][0] + f, front[0][1] + f), (k.WAIST, front[1][1] + f), (3.0, front[2][1] + f),
-            (3.12, k.windscreen(3.12) + 0.13 + f), (high - f, k.windscreen(high - f) + 0.13 + f),
+            (3.12, k.windscreen(3.12) + 0.12 + f), (high - f, k.windscreen(high - f) + 0.12 + f),
             (high - f, last - f), (k.WAIST, last - f), (rear[0][0] + f, rear[0][1] - f)]
     return [
         along([(z, y) for y, z in front + rear[::-1]], DOOR_DEEP, 3.4, "jamb"),
-        loft("frame", [[(k.cabin(y) + out, y, z) for y, z in frame] for out in (-0.19, 0.4)], "jamb"),
+        loft("frame", [[(k.cabin(y) + out, y, z) for y, z in frame] for out in (-0.185, 0.4)], "jamb"),
         along([(z, y) for y, z in hole], 1.6, 2.7, "jamb"),
     ]
 
 
 def windows():
     low, high = GLASS_LOW, GLASS_HIGH
-    front = [(OVER, low), (2.30, low), (2.02, high), (OVER, high)]
+    front = [(OVER, low), (k.cabin(low) - POST, low), (k.cabin(high) - POST, high), (OVER, high)]
     return [
         prism("hole", [(x, y, -2.6) for x, y in front], (0, 0, 2.2), "seal"),
         prism("hole", [(x, y, 2.9) for x, y in front], (0, 0, 1.8), "seal"),
@@ -210,9 +213,8 @@ def fittings():
 def glass():
     """The rear window and the two small side windows. The windscreen is a part of its own."""
     low, high, over = GLASS_LOW - 0.03, GLASS_HIGH + 0.03, 0.03
-    rear = [[(s * x, y, back(y) - deep) for s, x, y in (
-        (-1, 2.30 + over, low), (1, 2.30 + over, low), (1, 2.02 + over, high), (-1, 2.02 + over, high))]
-        for deep in (0.05, 0.09)]
+    rear = [[(s * (k.cabin(y) - POST + over), y, back(y) - deep) for s, y in ((-1, low), (1, low), (1, high), (-1, high))]
+            for deep in (0.05, 0.09)]
     (y0, z0), (y1, _), (_, z2), (_, z3) = QUARTER
     side = [[(k.cabin(y) - deep, y, z) for y, z in (
         (y0 - over, z0 - over), (y1 + over, z0 - over), (y1 + over, z2 + over), (y0 - over, z3 + over))]
@@ -222,10 +224,10 @@ def glass():
 
 
 def build():
-    shell = Carved(hull()).join(cabin(2.80, 0.0, 0.0, CORNER, "paint"))
+    shell = Carved(hull()).join(cabin(2.80, 0.0, 0.0, CORNER, "paint", SOLID + 0.1))
     shell.cut(*ends(), *room_inside())
-    shell.join(tunnel(0.0, 0.60, 0.44, -2.32, 2.60, "cabin"))
-    shell.cut(tunnel(0.10, 0.50, 0.34, -2.72, 3.75, "under"), rear_axle(), *engine_bay(), *arches(), *door(),
+    shell.join(tunnel(0.0, 0.60, 0.44, -2.32, 2.60, "cabin", SOLID + 0.2))
+    shell.cut(tunnel(0.10, 0.50, 0.34, -2.72, 3.75, "under", OVER), rear_axle(), *engine_bay(), *arches(), *door(),
               *windows(), *face(), *boot())
     side = strips()
     return {

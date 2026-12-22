@@ -48,15 +48,28 @@ class Carved:
     def __init__(self, shape):
         self.body = solid(shape)
 
+    def _volume(self):
+        bm = bmesh.new()
+        bm.from_mesh(self.body.data)
+        size, broken = bm.calc_volume(), sum(not edge.is_manifold for edge in bm.edges)
+        bm.free()
+        return size, broken
+
     def _change(self, how, shapes):
         for shape in shapes:
+            before = self._volume()[0]
             tool = solid(shape)
             change = self.body.modifiers.new("Carve", "BOOLEAN")
-            change.operation, change.solver, change.object = how, "EXACT", tool
+            # The solver "EXACT" lost the whole body at the rear wheel arch.
+            change.operation, change.solver, change.object = how, "MANIFOLD", tool
             change.material_mode = "TRANSFER"
             with bpy.context.temp_override(object=self.body, active_object=self.body):
                 bpy.ops.object.modifier_apply(modifier=change.name)
             bpy.data.objects.remove(tool)
+            after, broken = self._volume()
+            worked = after > before + 1e-4 if how == "UNION" else before * 0.4 < after < before - 1e-4
+            # Blender says nothing when it goes wrong.
+            assert worked and not broken, f"{shape[0].chart}: {before:.3f} to {after:.3f}, {broken} open edges"
         return self
 
     def join(self, *shapes):
