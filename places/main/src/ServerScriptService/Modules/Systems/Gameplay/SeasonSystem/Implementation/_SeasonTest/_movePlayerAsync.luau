@@ -1,20 +1,15 @@
 --!strict
 
 const SeasonTest = require("../SeasonTest")
+const bringPlayerAsync = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/MapSystem/SystemPackage/bringPlayerAsync"
+)
 
-const STREAM_SECONDS = 10
-
--- Puts a player's character at a place, once their device has loaded it.
+-- Puts a player's character at a place, once their device has loaded it, and
+-- notes whether that is on the season test's map.
 local function movePlayerAsync(player: Player, place: CFrame, isOnMap: boolean)
-	if workspace.StreamingEnabled then
-		player:RequestStreamAroundAsync(place.Position, STREAM_SECONDS)
-	end
-	local character = player.Character
-	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-	if character and humanoid then
-		humanoid.Sit = false
+	if bringPlayerAsync(player, place) then
 		player:SetAttribute(SeasonTest.IsThere, if isOnMap then true else nil)
-		character:PivotTo(place)
 	end
 end
 

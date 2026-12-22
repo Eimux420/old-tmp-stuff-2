@@ -13,7 +13,8 @@ const SeasonRun = require("@self/_SeasonRun")
 const SeasonServerService = require("../SystemPackage/SeasonServerService")
 const SeasonTest = require("./SeasonTest")
 const SeasonTestMap = require("./SeasonTestMap")
-const Shapes = require("@self/_Shapes")
+const Shapes =
+	require("@game/ServerScriptService/Modules/Systems/Gameplay/MapSystem/SystemPackage/Shapes")
 const Walkers = require("@self/_Walkers")
 const movePlayerAsync = require("@self/_movePlayerAsync")
 

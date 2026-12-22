@@ -7,7 +7,8 @@ const Places = require("./_Places")
 const Roadside = require("./_Roadside")
 const SeasonServerService = require("../../SystemPackage/SeasonServerService")
 const SeasonTestMap = require("../SeasonTestMap")
-const Shapes = require("./_Shapes")
+const Shapes =
+	require("@game/ServerScriptService/Modules/Systems/Gameplay/MapSystem/SystemPackage/Shapes")
 const VehicleServerService = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/VehicleSystem/SystemPackage/VehicleServerService"
 )
@@ -15,9 +16,8 @@ const Village = require("./_Village")
 const buildStandInKettu = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/VehicleSystem/Implementation/buildStandInKettu"
 )
-
--- Seconds of work between two pauses, so the server goes on with the game
-const WORK = 0.02
+const newRest =
+	require("@game/ServerScriptService/Modules/Systems/Gameplay/MapSystem/SystemPackage/newRest")
 
 export type Numbers = {
 	-- Seconds that building took
@@ -31,16 +31,6 @@ export type Numbers = {
 	terrain. It is built once, when somebody asks for it.
 ]]
 local Module = {}
-
-local function newRest(): () -> ()
-	local from = os.clock()
-	return function()
-		if os.clock() - from > WORK then
-			task.wait()
-			from = os.clock()
-		end
-	end
-end
 
 local function countParts(folder: Instance): number
 	local count = 0
