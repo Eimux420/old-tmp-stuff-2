@@ -59,7 +59,7 @@ What I would change:
 | Undo, for 10 seconds after fitting | Undo button | Z | Tap Y |
 | Lift off, when all bolts are loose | Lift off button | E | X |
 | Look around in Work mode | Drag, pinch to zoom | A and D turn, W and S zoom, or drag | Right stick turns, RB and LB zoom |
-| Change the tool | Tap it | 1, 2, 3 | Press the right stick |
+| Change the tool | Tap it | 1, 2, 3 | Press the left stick |
 | Leave Work mode | Back button | Q or Backspace | B |
 
 ## How it is built
@@ -110,6 +110,7 @@ The design files leave these open, or the test needs something else than the gam
 |---|---|---|
 | Which part comes first? | A wheel, then the front corner under it | Everyone knows what to do with a wheel. Its four nuts are only 0.28 studs apart, which is the hardest case for the rings |
 | What happens when you let go halfway? | Steps that are done stay, and the step that has begun still finishes | A short tap always gives one click, and no work is lost |
+| What if you scroll on one bolt and go on to the next too soon? | The first one gets every step you scrolled, then the next one starts. A third one has to wait | You have one pair of hands, and no step gets lost |
 | What is a carried part's `at` in the record? | `hands:` and the player's user id | File 04 has no word for it yet. It is never saved like this: a part goes back to `world` when its player leaves |
 | Can a wheel go on a corner whose bolts are loose? | Yes. Those bolts are behind the wheel then, so you take the wheel off again to reach them | The plan only says that the corner goes on first |
 | Which car does `FitPart` mean? | The nearest one with that slot | The remote names no car, and two cars can stand side by side |
@@ -131,11 +132,11 @@ camera, and the ring appears above their thumb without sliding there.
 
 ## What the specs check
 
-88 tests in 5 files, next to the ones that were there.
+89 tests in 5 files, next to the ones that were there.
 
 | File | What it checks |
 |---|---|
-| `Bolting` | The eight steps and their times, loosening, letting go early or late, two bolts waiting in line, and the words Resting, Loose, Snug and Tight |
+| `Bolting` | The eight steps and their times, loosening, letting go early or late, bolts that wait for the one before, and the words Resting, Loose, Snug and Tight |
 | `FitRules` | Which answer a part gets at a spot, what sits on top of what, and the bolt sizes |
 | `RingLayout` | Rings never overlap, also for the four bolts of a wheel and the eight of a cylinder head, and they stay on the screen |
 | `PartSharedService` | How a place on the car and a stop are written and read back |
@@ -151,8 +152,9 @@ of the screen and a real second player can't be tested like this, so I played th
 | PC, mouse and keyboard | Everything in the table above. It all fits in windows from 1365 by 768 down to 639 by 479 pixels |
 | Samsung Galaxy A06, by touch | The walk from the spawn to the car, the whole job with both kinds of part, Undo, Tighten all, dragging, pinching, and two thumbs at once |
 | iPhone 7 and iPad | Work mode fits on the screen, also when the screen changes while you work |
-| Gamepad | Every button's action on the simulator's Xbox screen, set off by a script. I have no real controller |
-| Two players at one car | One server and two players on this PC, played by a script. Both grabbed the same wheel at the same moment and one got it. Then both turned bolts on it side by side, and each saw the other's name on the ring. One player left in the middle of a bolt, and the other one finished it |
+| Gamepad | The whole job with Studio's Controller Emulator, which sends the buttons and sticks of a controller. I have no real one |
+| Two players at one car | One server and two players on this PC, played by a script. Both turned bolts on the same wheel side by side, and each saw the other's name on the ring. A bolt that one had did nothing for the other. One left in the middle of a bolt, and the other one finished it. This was before my last fixes. I haven't played it with two players since, because that needs three more Studio windows and the PC had no memory left for them |
+| Two players press the same bolt at the same moment | The slower one's ring lets go right away and says "Someone else has that bolt". I tried this one alone, with a script in place of the second player |
 
 I play in an empty Baseplate that Rojo keeps up to date with this branch. For the last round I gave
 it the settings of Cold Start Staging: no streaming, its flat light without a sky, and its player
@@ -250,6 +252,12 @@ each. I chose them by their names and their sound waves, so please listen to the
 - Work mode switches Roblox's own thumbstick and camera off, and puts them back when you leave.
 - A finger that slides onto a button also sends that button `InputBegan`. The input's
   `UserInputState` is `Change` then, and `Begin` for a real press.
+- While a ring is chosen with a gamepad, Roblox keeps the right stick's press for itself, and left,
+  right and down on the D-pad too. The left stick's press still reaches the game, so that is the
+  next tool.
+- Messages don't all take the same time. When the next bolt cut the one before it, a message that
+  came a tenth of a second too soon left a green bolt one step short. So a turn runs to its end, and
+  the next one waits.
 - Roblox's chat window covers the top left of a PC screen, 475 by 178 pixels, and takes every click
   there. `StarterGui:SetCore("ChatActive", false)` closes it.
 - `Net` lets 10 `Bolt` messages a second through. The server stops a turn by itself as well, so a
