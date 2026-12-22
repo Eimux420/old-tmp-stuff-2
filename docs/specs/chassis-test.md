@@ -84,12 +84,12 @@ The car used that event, so you sat at the wheel without controls, and X didn't 
 **The car lives in real gravity.** Roblox pulls 5.6 times harder than the real world, and file 01's
 numbers are real ones. While its wheels carry it, the chassis holds up the rest of that pull.
 Springs, hills, body roll and braking then work with file 01's numbers as they are. In the air the
-car falls like everything else in Roblox. This replaces the "divide by 5.6" step of file 04, section
-5.2, which would also have made the weight that moves in a bend 5.6 times too small.
+car falls like everything else in Roblox. Dividing the forces by 5.6 would have done it too, but it
+makes the weight that moves in a bend 5.6 times too small. File 04, section 5.2 has it this way now.
 
-**One steady force, not a push each frame.** File 04, section 5.2 asks to compare `VectorForce` with
-`ApplyImpulseAtPosition`. In a simulation outside Studio, a parked car held by a `VectorForce`
-stands still at its right height. Held by one push per frame, it hangs 34 mm too high at 60 frames a
+**One steady force, not a push each frame.** I compared `VectorForce` with `ApplyImpulseAtPosition`,
+and file 04, section 5.2 has the answer now. In a simulation outside Studio, a parked car held by a
+`VectorForce` stands still at its right height. Held by one push per frame, it hangs 34 mm too high at 60 frames a
 second and 94 mm too high at 30, and shakes by 2 to 8 mm. The chassis uses one `VectorForce` and one
 `Torque`.
 
@@ -287,7 +287,7 @@ test.
   Measured outside Studio with the specs' `TestCar`: flat dry asphalt, summer tyres, 60 frames a
   second. The top speed is where the car stops getting faster, and that takes about two minutes.
   After one minute it is still 4 km/h slower.
-- **Gamepad triggers**: they do move a Direction1D action, which file 04, section 10.2 left open. A
+- **Gamepad triggers**: they do move a Direction1D action, and file 04, section 10.2 says so now. A
   half pull is half gas. The first tenth of the way does nothing: a trigger at 0.21 gives 0.13, at
   0.63 it gives 0.59, and at 0.90 it gives 0.89.
 - **Screen facts**: `ScreenFacts` knows the device, the scale and the small screens. Every screen of

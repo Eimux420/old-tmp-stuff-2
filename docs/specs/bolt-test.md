@@ -38,14 +38,15 @@ What works less well:
 - The four bolts of a wheel sit so close together that their rings stand beside them. A thin line
   leads from each ring to its bolt.
 
-What I would change:
+What I would change. You decide each of them in `docs/game-design/Questions to decide.md`, and the
+number is its row there:
 
-1. Add Loosen all, with the same rule as Tighten all: after 3 fits.
-2. Let players get the socket set early. The wrench is right for the first few parts and slow for a
-   whole car.
-3. If holding feels dull to you with the ratchet too, let quick taps in the rhythm of the clicks go
-   a little faster than holding. Then your hands have something to do, and holding still works for
-   everyone else.
+- 36: Add Loosen all, with the same rule as Tighten all: after 3 fits.
+- 39: Let players get the socket set early. The wrench is right for the first few parts and slow for
+  a whole car.
+- 37: If holding gets dull on a whole car, let quick taps in the rhythm of the clicks go a little
+  faster than holding. Then your hands have something to do, and holding still works for everyone
+  else.
 
 ## What you can do
 
@@ -95,9 +96,7 @@ The design files leave these open, or the test needs something else than the gam
 
 | Choice | Why |
 |---|---|
-| Q or Backspace leaves Work mode, not Esc | Roblox keeps Esc for its own menu, and a game can't take it |
 | Buttons in Work mode are 60 pixels high on the Galaxy A06. File 04, section 10.3 says no button is smaller than Roblox's jump button, which is 70 there | Four of them stand above each other at each side, and that phone has 280 pixels for them. A bigger screen gets up to 70. With a mouse they are 48 |
-| Tighten all works after 3 fits | File 04, section 7.3 says after Know-how 3. File 01, section 5.4 says Know-how 2, which is 3 fits, and has the whole table |
 | Every fit counts for Know-how | File 01, section 5.4 counts the same part once per in-game hour, which is 75 seconds by day. Here you fit the same two wheels again and again, and would stand and wait |
 | Three tools to switch between in Work mode | In the game you buy them, and the fastest is used by itself. Here you compare 2.4, 1.4 and 0.8 seconds with one tap |
 | On a gamepad, tapping Y is Undo and holding it is Tighten all | File 01 gives Y to Tighten all and names no button for Undo |
@@ -242,11 +241,8 @@ each. I chose them by their names and their sound waves, so please listen to the
 
 ## For you to decide later
 
-| Question | What I would do |
-|---|---|
-| Should there be a Loosen all too? | Yes, after 3 fits, like Tighten all |
-| Should taps in the rhythm of the clicks be faster than holding? | Only if holding feels dull to you. Play it first |
-| Should every button in Work mode be as big as Roblox's jump button on a small phone too? | No. They are 60 pixels there and the jump button is 70. For 70, one of the four at the right has to go somewhere else |
+The questions from this test are rows 36 to 39 of `docs/game-design/Questions to decide.md`: Loosen
+all, quick taps, the size of the buttons on a small phone, and when the socket set comes.
 
 ## Worth knowing for the real one
 
