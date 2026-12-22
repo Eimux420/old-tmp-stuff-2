@@ -52,8 +52,8 @@ local function isAnyoneNear(position: Vector3): boolean
 	return false
 end
 
--- A seated player weighs nothing, so a passenger never shifts the car's
--- weight. The car's own numbers count people.
+-- A seated player weighs nothing, because the driving physics goes by the
+-- car's own numbers. A body that Roblox weighs would tip the car to its side.
 local function setLight(humanoid: Humanoid)
 	local character = humanoid.Parent
 	if not character then

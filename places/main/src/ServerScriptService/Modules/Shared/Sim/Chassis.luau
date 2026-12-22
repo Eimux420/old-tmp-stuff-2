@@ -180,7 +180,8 @@ type Wheel = {
 --[[
 	The driving physics of every vehicle, as numbers in and numbers out. It
 	knows nothing about parts, players or studs: the caller casts the wheel
-	rays, calls step once a frame and applies the force and torque it returns.
+	rays, calls step and applies the force and torque it returns. A caller that
+	splits a long frame into several steps calls move between them.
 
 	While its wheels carry it, a car lives in real gravity: the chassis holds
 	up the rest of the world's stronger pull. Springs, hills, cornering and
@@ -628,6 +629,45 @@ function Module.step(
 		Torque = torque,
 		Wheels = readings,
 	}
+end
+
+--[[
+	Where the car and its contacts are after a step of dt seconds, with each
+	wheel still on the same piece of road.
+]]
+function Module.move(
+	definition: Definition,
+	body: Body,
+	contacts: { Contact },
+	output: Output,
+	dt: number
+): (Body, { Contact })
+	local rotation = body.Rotation
+	local push = output.Force / definition.Mass - Vector3.new(0, body.Gravity, 0)
+	local velocity = body.Velocity + push * dt
+	local turn = rotation:VectorToObjectSpace(output.Torque) / definition.Inertia
+	local spin = body.AngularVelocity + rotation:VectorToWorldSpace(turn) * dt
+	-- So small a turn is the same in any order of its three angles.
+	local turned = CFrame.Angles(spin.X * dt, spin.Y * dt, spin.Z * dt)
+
+	local moved: { Contact } = table.create(4)
+	for index, contact in contacts do
+		local after = table.clone(contact)
+		if contact.IsTouching then
+			local wheelVelocity = velocity + spin:Cross(contact.Point)
+			local closed = -wheelVelocity:Dot(contact.Normal) * dt
+			after.Compression += closed
+			after.Point = turned * contact.Point + contact.Normal * closed
+		end
+		moved[index] = after
+	end
+	return {
+		Rotation = turned * rotation,
+		Velocity = velocity,
+		AngularVelocity = spin,
+		Gravity = body.Gravity,
+	},
+		moved
 end
 
 return Module

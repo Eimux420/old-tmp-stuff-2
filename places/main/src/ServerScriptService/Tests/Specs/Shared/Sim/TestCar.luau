@@ -39,10 +39,14 @@ export type Options = {
 	Tyre: GripCatalog.Tyre,
 	-- km/h at the start
 	Speed: number?,
+	-- The gear at the start, first gear unless it is given
+	Gear: number?,
 	-- m above the ground at the start
 	Drop: number?,
 	-- How steeply the ground rises ahead of the car: 0.1 is a 10% slope
 	Slope: number?,
+	-- The way a road goes. Without one there is only open ground.
+	Road: Vector3?,
 	Settings: DrivingAssists.Settings?,
 }
 
@@ -62,6 +66,7 @@ export type TestCar = typeof(setmetatable(
 		Velocity: Vector3,
 		Spin: Vector3,
 		State: VehicleSim.State,
+		_Road: Vector3?,
 		_Surface: GripCatalog.Surface,
 		_Tyre: GripCatalog.Tyre,
 		_Normal: Vector3,
@@ -77,6 +82,8 @@ function Module.new(options: Options): TestCar
 	local normal = rotation.UpVector
 	local speed = (options.Speed or 0) / 3.6
 	local state = VehicleSim.newState(KETTU)
+	state.Assists.Gear = options.Gear or state.Assists.Gear
+	state.Engine.Gear = state.Assists.Gear
 	for index in state.Chassis.Spins do
 		state.Chassis.Spins[index] = speed / KETTU.Definition.WheelRadius
 	end
@@ -88,6 +95,7 @@ function Module.new(options: Options): TestCar
 		Velocity = rotation.LookVector * speed,
 		Spin = Vector3.zero,
 		State = state,
+		_Road = options.Road,
 		_Surface = surface,
 		_Tyre = options.Tyre,
 		_Normal = normal,
@@ -154,7 +162,7 @@ function Module.Step(self: TestCar, dt: number)
 		{
 			Controls = self.Controls,
 			Settings = self.Settings,
-			Road = nil,
+			Road = self._Road,
 		},
 		KETTU,
 		{

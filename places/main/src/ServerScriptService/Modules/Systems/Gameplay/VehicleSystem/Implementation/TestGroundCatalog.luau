@@ -41,8 +41,8 @@ Module.Hill = { Middle = Vector2.new(810, 500), Radius = 100, Height = 12 }
 -- A jump of packed snow, driven towards -z
 Module.Jump = { Middle = Vector2.new(690, 560), Size = Vector3.new(40, 5, 32) }
 
--- Where the test car waits, and which way its nose points
-Module.CarStart = CFrame.new(188, Module.Top, 0)
+-- Where the test car waits, on the asphalt lane with its nose towards -z
+Module.CarStart = CFrame.new(230, Module.Top, 0)
 
 --[[
 	The way the road goes at a place on the ground, or nil where there is no

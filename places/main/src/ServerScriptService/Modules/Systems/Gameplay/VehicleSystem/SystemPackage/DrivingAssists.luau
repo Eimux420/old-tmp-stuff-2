@@ -42,6 +42,8 @@ const BACKING_PART = 0.5
 -- off, and at most.
 const ROAD_PULL = 2
 const MOST_ROAD_PULL = 0.4
+-- Radians. A car that points further away from the road than this crosses it.
+const CROSSING_TURN = math.rad(40)
 
 -- The automatic gearbox shifts at these parts of the engine's highest rpm.
 const SHIFT_UP_PART = 0.89
@@ -182,7 +184,8 @@ end
 --[[
 	With the automatic gearbox, holding the brake backs the car up once it has
 	stopped, and the throttle drives it forwards again. The pedals swap over
-	while it is in reverse.
+	while it is in reverse. A car that rolls the wrong way down a slope brakes
+	first.
 ]]
 local function choosePedals(
 	state: State,
@@ -197,12 +200,13 @@ local function choosePedals(
 	end
 
 	local gear = if state.Gear == 0 then 1 else state.Gear
+	local isStopped = math.abs(readings.Speed) < STOPPED_SPEED
 	if gear > 0 then
 		local wantsBack = controls.Brake > 0 and controls.Throttle == 0
-		if wantsBack and readings.Speed < STOPPED_SPEED then
+		if wantsBack and isStopped then
 			gear = -1
 		end
-	elseif controls.Throttle > 0 and readings.Speed > -STOPPED_SPEED then
+	elseif readings.Speed > STOPPED_SPEED or (controls.Throttle > 0 and isStopped) then
 		gear = 1
 	end
 
@@ -318,6 +322,7 @@ local function getSteer(
 		settings.Steering == "Strong"
 		and target == 0
 		and roadTurn
+		and math.abs(roadTurn) < CROSSING_TURN
 		and readings.Speed > ASSIST_FULL
 	then
 		target = math.clamp(roadTurn * ROAD_PULL, -MOST_ROAD_PULL, MOST_ROAD_PULL)

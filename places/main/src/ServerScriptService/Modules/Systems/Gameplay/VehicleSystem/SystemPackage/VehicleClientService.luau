@@ -38,6 +38,7 @@ const NO_READINGS: VehicleTypes.Readings = {
 	Revs = 0,
 	Gear = 0,
 	HasHigherGear = false,
+	IsBraking = false,
 	Wheels = {},
 }
 

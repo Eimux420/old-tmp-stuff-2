@@ -29,7 +29,7 @@ local function buildStandInKettu(): Model
 	local model = Instance.new("Model")
 	model.Name = "Kettu"
 	model:SetAttribute(VehicleSharedService.NameAttribute, "Kettu")
-	model.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
+	model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
 
 	local volume = MASS_BLOCK_SIZE.X * MASS_BLOCK_SIZE.Y * MASS_BLOCK_SIZE.Z
 	local block = Instance.new("Part")

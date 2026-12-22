@@ -12,6 +12,8 @@ const VehicleTypes = require("../VehicleTypes")
 -- the engine's highest rpm.
 const SHIFT_UP_REVS = 0.8
 const SHIFT_DOWN_REVS = 0.2
+-- km/h. A driver who brakes in a car slower than this wants to back up.
+const STANDING_SPEED = 1
 -- Fits between the thumbs on the smallest phones.
 const NARROW_SCALE = 0.84
 
@@ -40,6 +42,8 @@ local function getShiftHint(readings: VehicleTypes.Readings): string
 		return `{up}: forward gears`
 	elseif readings.Gear == 0 then
 		return `{up}: first gear    {down}: reverse`
+	elseif readings.Gear == 1 and readings.IsBraking and readings.Speed < STANDING_SPEED then
+		return `{down} twice: reverse`
 	elseif readings.HasHigherGear and readings.Revs > SHIFT_UP_REVS then
 		return `{up}: gear up`
 	elseif readings.Gear > 1 and readings.Revs < SHIFT_DOWN_REVS then

@@ -223,6 +223,7 @@ function Module.GetReadings(self: ChassisRunner): VehicleTypes.Readings
 		Revs = engine.Rpm / stats.LimitRpm,
 		Gear = engine.Gear,
 		HasHigherGear = engine.Gear < #stats.Gears,
+		IsBraking = self.State.Assists.Brake > 0,
 		Wheels = wheels,
 	}
 end

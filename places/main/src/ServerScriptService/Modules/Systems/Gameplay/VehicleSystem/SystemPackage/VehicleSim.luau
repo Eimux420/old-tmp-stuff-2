@@ -7,6 +7,11 @@ const VehicleTypes = require("./VehicleTypes")
 
 -- m/s. Where the car is going means little below this speed.
 const SLOWEST_TRAVEL = 0.5
+-- Seconds. A longer frame is worked out in steps of about this length. The
+-- assists look at the car once a step, and they have to see a slide start as
+-- early on a slow phone as on a PC.
+const STEP_SECONDS = 1 / 60
+const MOST_STEPS = 6
 
 export type State = {
 	Assists: DrivingAssists.State,
@@ -59,11 +64,18 @@ local function getRoadTurn(rotation: CFrame, road: Vector3?): number?
 	return if ahead < 0 then math.atan2(-right, -ahead) else math.atan2(right, ahead)
 end
 
---[[
-	Works out one step of dt seconds. The state that comes back is a new one,
-	and nothing that goes in is changed.
-]]
-function Module.step(
+-- One press of the gear key is one gear, however many steps a frame has.
+local function withoutGearChange(driver: Driver): Driver
+	local controls = table.clone(driver.Controls)
+	controls.GearChange = 0
+	return {
+		Controls = controls,
+		Settings = driver.Settings,
+		Road = driver.Road,
+	}
+end
+
+local function stepOnce(
 	state: State,
 	driver: Driver,
 	vehicle: VehicleTypes.Vehicle,
@@ -114,6 +126,41 @@ function Module.step(
 		Wheels = output.Wheels,
 	},
 		output
+end
+
+--[[
+	Works out a frame of dt seconds. The state that comes back is a new one, and
+	nothing that goes in is changed. The force and the torque that come back are
+	for the whole length of the frame.
+]]
+function Module.step(
+	state: State,
+	driver: Driver,
+	vehicle: VehicleTypes.Vehicle,
+	body: Chassis.Body,
+	contacts: { Chassis.Contact },
+	dt: number
+): (State, Chassis.Output)
+	local count = math.clamp(math.round(dt / STEP_SECONDS), 1, MOST_STEPS)
+	local length = dt / count
+	local after, output = stepOnce(state, driver, vehicle, body, contacts, length)
+	if count == 1 then
+		return after, output
+	end
+
+	local rest = withoutGearChange(driver)
+	local force, torque = output.Force, output.Torque
+	for _ = 2, count do
+		body, contacts = Chassis.move(vehicle.Definition, body, contacts, output, length)
+		after, output = stepOnce(after, rest, vehicle, body, contacts, length)
+		force += output.Force
+		torque += output.Torque
+	end
+	return after, {
+		Force = force / count,
+		Torque = torque / count,
+		Wheels = output.Wheels,
+	}
 end
 
 return Module
