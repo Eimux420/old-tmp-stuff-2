@@ -164,10 +164,6 @@ _Avoid_: the car (when another vehicle could be meant)
 The Valko 1800, the farm's work van.
 _Avoid_: truck, car
 
-**Cargo place**:
-One of the four places in the back of the van where a big thing is held fast.
-_Avoid_: cargo slot (a slot is for a fitted part), trunk
-
 **Tuisku**:
 The farm tractor.
 
