@@ -9,8 +9,16 @@ From Coder B, in the night to 23 December 2026. Branch `season-test`, pull reque
 
 ## What is open
 
-1. **What pull request 12 says is missing.** Its text has a list. While it is a draft, that list is the
-   first thing to do.
+1. **What pull request 12 says is missing**, before it can leave the draft:
+   - A review of the code. The first helper read far too much and got stuck, and there was no time for
+     the second. Give a new one only `SeasonSystem/SystemPackage`, the changes in `VehicleSystem`,
+     `_SeasonTest/init.luau` and `SeasonReport.luau`. That is about 2,300 lines.
+   - A car that drives on land at midnight jumps 3.3 studs when it is let go. The server saw all of it
+     between 0.1 and 0.3 seconds after, with no speed left. My guess: the driver's device had the car
+     further on than the server when it was anchored, and gets its own place through when it owns the
+     car again. Then the cure is to give the car its place again in `LetGoOfCars`, or in `HoldCars`. Not
+     tried. The cars from the lake don't jump, because the turn moves them. The whole run doesn't see
+     it for the same reason.
 2. **12 and 19 clash** in three files of the driving system, and in one point that no merge shows:
    `CarGuard` puts back a car that a turn moves. The five steps are in `joining-12-and-19.md`, and Coder A
    has read them. Whoever is merged second makes them and plays the whole run again. 12 and 20 join
@@ -91,9 +99,8 @@ More of them:
 
 - `4-read-the-light` before you go to the lake and after "Back to the start". Both answers have to be the
   same, or the season left something behind.
-- `5-held-car-client` and `5-held-car-server` measure how far a car rolls that was held while it drove.
-  All answers have to be under 0.01 studs. I wrote these two together from the pieces that I ran by
-  hand, and they haven't run in this form yet.
+- `5-held-car-client` and `5-held-car-server` measure how far a car moves after a real turn has let go
+  of it. Today it is 3.3 studs (point 1 above), and it should be close to 0.
 - `map-plan/` draws the map as a picture without Studio, and tests whether each ride of the car lies on
   one kind of ground.
 - `read-a-crash-dump.py` says in which thread and at which address Studio crashed. The dumps are in

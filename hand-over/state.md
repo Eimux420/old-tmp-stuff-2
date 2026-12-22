@@ -19,7 +19,7 @@ Not tried by anybody: a real phone, a real gamepad, and two real players.
 | --- | --- | --- | --- |
 | Getting out of a seat (Coder A) | `seat-exit`, pull request 20 | Finished at 5089de7, all checks green. Played joined with 19 on `main` | The developer's yes |
 | Who works out the car's movement (Coder A) | `authority-test`, pull request 19 | Finished at 7629fb1, all checks green. Played joined with 20 on `main`, where the five checks and all 547 specs pass too | The developer's yes. Two real players, a cheap phone and a real gamepad stay open |
-| Winter to summer with one button (Coder B) | `season-test`, pull request 12 | At 68fdb7b, a draft. Six clean turns in a row with one player and 7 robots | The review's points, joining it with 19, the developer's word on how summer and winter look, two real players, a cheap phone |
+| Winter to summer with one button (Coder B) | `season-test`, pull request 12 | At 77486fc, a draft. Six clean turns in a row with one player and 7 robots, and the buttons and the list fit a phone screen | What `docs/specs/season-test.md` on the branch lists as open, a review of the code, joining it with 19, the developer's word on how summer and winter look, two real players, a cheap phone |
 | The real car models in the bolt test (Coder B) | no branch yet | Not started. Coder B has read what each point needs | `notes/real-parts-in-the-bolt-test.md`, then `notes/kettu-models-handover.md`, "For Coder B" |
 | The Kettu's body (model maker) | `kettu-body` | Built in grey at f0b8a76, checked by helpers | The developer's yes to the shape, then the paint. Nothing is uploaded |
 
