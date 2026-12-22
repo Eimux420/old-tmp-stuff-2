@@ -301,7 +301,7 @@ local function playAsync(run: Run, rig: Rig)
 		waitForTurn(run)
 	end
 	SeasonServerService:SetHour(SeasonTest.Day)
-	-- The devices count from the first turn of this run.
+	run.TurnsBefore = SeasonServerService:GetTurn()
 	for turn = 1, run.Turns do
 		run.Turn = turn
 		turnAsync(run, rig)

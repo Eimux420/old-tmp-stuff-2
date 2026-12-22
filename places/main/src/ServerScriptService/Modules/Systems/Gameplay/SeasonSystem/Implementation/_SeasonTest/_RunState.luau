@@ -11,17 +11,23 @@ export type Run = {
 	-- The turn it is at, from 1
 	Turn: number,
 	Turns: number,
+	-- The turns of the year before its first one
+	TurnsBefore: number,
 	Now: string,
 	IsRunning: boolean,
 	IsStopping: boolean,
 	Extras: { string },
-	-- What the devices sent, by player, kind and id
+	-- What the devices sent, by player, kind and id. For what is about a turn,
+	-- the id is the run's own turn.
 	Reports: { [string]: SeasonReport.Report? },
 	Rides: number,
 }
 
 -- What pause throws to end a test that somebody stopped.
 const STOPPED = "The season test was stopped"
+-- The devices count every turn of the year.
+const IS_ABOUT_TURN: { [string]: boolean } =
+	{ Shown = true, Arrived = true, Frames = true, Memory = true }
 
 --[[
 	What a season test that runs knows, and how its steps wait.
@@ -35,6 +41,7 @@ function Module.new(titles: { string }, turns: number): Run
 		List = PassList.new(titles),
 		Turn = 0,
 		Turns = turns,
+		TurnsBefore = 0,
 		Now = "",
 		IsRunning = true,
 		IsStopping = false,
@@ -83,7 +90,8 @@ local function keyOf(player: Player, kind: SeasonReport.Kind, id: number): strin
 end
 
 function Module.addReport(run: Run, player: Player, report: SeasonReport.Report)
-	run.Reports[keyOf(player, report.Kind, report.Id)] = report
+	local id = if IS_ABOUT_TURN[report.Kind] then report.Id - run.TurnsBefore else report.Id
+	run.Reports[keyOf(player, report.Kind, id)] = report
 end
 
 function Module.getReport(
