@@ -35,7 +35,8 @@ const WHEEL_SIZE = Vector3.new(0.58, 2.07, 2.07)
 	ground under its middle and its nose towards -z. Only the MassBlock has
 	weight, and only the two hidden hulls touch the world.
 ]]
-local function buildStandInKettu(): Model
+local function buildStandInKettu(paint: Color3?): Model
+	local bodyColour = paint or ORANGE
 	local vehicle = VehicleCatalog.Kettu
 	local model = Instance.new("Model")
 	model.Name = "Kettu"
@@ -124,7 +125,7 @@ local function buildStandInKettu(): Model
 	end
 
 	local function addHull(name: string, size: Vector3, middle: Vector3)
-		local hull = add(name, size, CFrame.new(middle), ORANGE)
+		local hull = add(name, size, CFrame.new(middle), bodyColour)
 		hull.Transparency = 1
 		hull.CanCollide = true
 		hull.CustomPhysicalProperties = PhysicalProperties.new(0.7, 0.2, 0, 1, 100)
@@ -133,18 +134,18 @@ local function buildStandInKettu(): Model
 	addHull("HullTop", Vector3.new(4.6, 2, 5.4), Vector3.new(0, 3.85, 0.6))
 
 	-- The body
-	add("Nose", Vector3.new(4, 2, 4.6), CFrame.new(0, 1.8, -4.7), ORANGE)
-	add("Tail", Vector3.new(4, 2, 3.3), CFrame.new(0, 1.8, 5.35), ORANGE)
+	add("Nose", Vector3.new(4, 2, 4.6), CFrame.new(0, 1.8, -4.7), bodyColour)
+	add("Tail", Vector3.new(4, 2, 3.3), CFrame.new(0, 1.8, 5.35), bodyColour)
 	add("Floor", Vector3.new(4.6, 0.2, 6.2), CFrame.new(0, 0.7, 0.6), RUBBER)
-	add("Bonnet", Vector3.new(5.2, 0.16, 4.7), CFrame.new(0, 2.88, -4.72), ORANGE)
-	add("Boot", Vector3.new(5.2, 0.16, 3.4), CFrame.new(0, 2.88, 5.35), ORANGE)
+	add("Bonnet", Vector3.new(5.2, 0.16, 4.7), CFrame.new(0, 2.88, -4.72), bodyColour)
+	add("Boot", Vector3.new(5.2, 0.16, 3.4), CFrame.new(0, 2.88, 5.35), bodyColour)
 	add("Firewall", Vector3.new(5, 2, 0.2), CFrame.new(0, 1.8, -2.4), RUBBER)
 	for _, side in { -1, 1 } do
 		local x = side * 2.62
-		add("Wing", Vector3.new(0.42, 0.62, 14.1), CFrame.new(x, 2.52, 0), ORANGE)
-		add("NoseSide", Vector3.new(0.42, 1.5, 1.4), CFrame.new(x, 1.6, -6.35), ORANGE)
-		add("Door", Vector3.new(0.42, 1.65, 5.9), CFrame.new(x, 1.45, 0), ORANGE)
-		add("TailSide", Vector3.new(0.42, 1.5, 1.4), CFrame.new(x, 1.6, 6.35), ORANGE)
+		add("Wing", Vector3.new(0.42, 0.62, 14.1), CFrame.new(x, 2.52, 0), bodyColour)
+		add("NoseSide", Vector3.new(0.42, 1.5, 1.4), CFrame.new(x, 1.6, -6.35), bodyColour)
+		add("Door", Vector3.new(0.42, 1.65, 5.9), CFrame.new(x, 1.45, 0), bodyColour)
+		add("TailSide", Vector3.new(0.42, 1.5, 1.4), CFrame.new(x, 1.6, 6.35), bodyColour)
 		add("Trim", Vector3.new(0.06, 0.12, 13.6), CFrame.new(side * 2.85, 2.2, 0), CHROME)
 		add("Handle", Vector3.new(0.1, 0.12, 0.6), CFrame.new(side * 2.88, 2.45, 0.9), CHROME)
 		add("Mirror", Vector3.new(0.5, 0.4, 0.15), CFrame.new(side * 3.0, 3.1, -1.9), CHROME)
@@ -155,12 +156,24 @@ local function buildStandInKettu(): Model
 			Vector3.new(belt, 2.9, -2.35),
 			Vector3.new(roof, 4.72, -1.35),
 			0.2,
-			ORANGE
+			bodyColour
 		)
-		addBeam("Pillar", Vector3.new(belt, 2.9, 1.1), Vector3.new(roof, 4.72, 1.0), 0.2, ORANGE)
-		addBeam("Pillar", Vector3.new(belt, 2.9, 3.75), Vector3.new(roof, 4.72, 2.75), 0.26, ORANGE)
+		addBeam(
+			"Pillar",
+			Vector3.new(belt, 2.9, 1.1),
+			Vector3.new(roof, 4.72, 1.0),
+			0.2,
+			bodyColour
+		)
+		addBeam(
+			"Pillar",
+			Vector3.new(belt, 2.9, 3.75),
+			Vector3.new(roof, 4.72, 2.75),
+			0.26,
+			bodyColour
+		)
 	end
-	add("Roof", Vector3.new(4.6, 0.18, 4.4), CFrame.new(0, 4.8, 0.7), ORANGE)
+	add("Roof", Vector3.new(4.6, 0.18, 4.4), CFrame.new(0, 4.8, 0.7), bodyColour)
 
 	-- Not in the Glass material. Whatever is see-through vanishes behind it, such
 	-- as the text on a sign.

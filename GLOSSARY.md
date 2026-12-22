@@ -397,6 +397,15 @@ Help with driving that a player can switch on and off: the steering assist, the 
 the grip helper and the brake helper.
 _Avoid_: driving aid, cheat
 
+**Tow rope**:
+The rope between two cars, from the tail of the first one to the nose of the second. A car hangs on
+one tow rope at most.
+_Avoid_: tow bar, cable, hitch
+
+**Tow car**:
+The car in front on a tow rope, which pulls the other one: the towed car.
+_Avoid_: tower, tow truck (Bengt's lorry)
+
 ### Money and work
 
 **Daler**:

@@ -11,11 +11,17 @@ Module.__index = Module
 
 Module.NameAttribute = "VehicleName"
 Module.DriverSeat = "DriverSeat"
+-- On every car in the world that is in use
+Module.Tag = "Vehicle"
+-- Whether the server owns all physics here, and the driver's device only
+-- predicts it. The place decides that before the game starts.
+Module.HasServerAuthority = workspace.AuthorityMode == Enum.AuthorityMode.Server
 
 type GroundReader = (result: RaycastResult) -> string?
 
 const vehicles: { [string]: VehicleTypes.Vehicle? } = {}
 local readGround: GroundReader? = nil
+local findRoad: ((position: Vector3) -> Vector3?)? = nil
 
 function Module:RegisterVehicle(name: string, vehicle: VehicleTypes.Vehicle)
 	vehicles[name] = vehicle
@@ -38,6 +44,18 @@ end
 
 function Module:ReadGround(result: RaycastResult): string?
 	return if readGround then readGround(result) else nil
+end
+
+--[[
+	Tells the strong steering assist which way the road goes at a place, or nil
+	where there is none.
+]]
+function Module:SetRoadFinder(finder: (position: Vector3) -> Vector3?)
+	findRoad = finder
+end
+
+function Module:FindRoad(position: Vector3): Vector3?
+	return if findRoad then findRoad(position) else nil
 end
 
 -- Where the eyes of somebody in this seat are, from the car's pivot. They are

@@ -1,13 +1,13 @@
 --!strict
 
+const CarState = require("./CarState")
 const Chassis = require("@game/ServerScriptService/Modules/Shared/Sim/Chassis")
-const DrivingAssists = require("./DrivingAssists")
-const EngineSim = require("@game/ServerScriptService/Modules/Shared/Sim/EngineSim")
 const GripCatalog = require("./GripCatalog")
 const Units = require("./Units")
 const VehicleSharedService = require("./VehicleSharedService")
 const VehicleSim = require("./VehicleSim")
 const VehicleTypes = require("./VehicleTypes")
+const getUnmannedDriver = require("./getUnmannedDriver")
 
 -- One Roblox unit of force in N, and one of torque in N·m.
 const METRES = Units.MetresPerStud
@@ -20,22 +20,6 @@ const RAY_ABOVE = 0.6
 -- Roblox units of force and of torque. The car weighs about 7,500 of them, so a
 -- smaller change does nothing. The server would still send it to every player.
 const LEAST_CHANGE = 0.5
-
-const NOBODY: VehicleSim.Driver = {
-	Controls = {
-		Throttle = 0,
-		-- The handbrake alone holds only the rear wheels. A car that still
-		-- rolls would swing round on it, and one on an icy slope would slide.
-		Brake = 1,
-		Steer = 0,
-		IsHandbrakeOn = true,
-		GearChange = 0,
-		IsSteerOnOff = false,
-		IsPedalOnOff = false,
-	},
-	Settings = DrivingAssists.AllOff,
-	Road = nil,
-}
 
 --[[
 	Drives one car model: casts its wheel rays, works out the vehicle, and puts
@@ -64,23 +48,6 @@ export type ChassisRunner = typeof(setmetatable(
 	},
 	Module
 ))
-
--- The engine's state lives on the car and not in here, so the car could run
--- under Server Authority. Until then only the driver's device sees it change:
--- an attribute that a client writes does not reach the server.
-local function writeEngine(model: Model, engine: EngineSim.State)
-	model:SetAttribute("Rpm", engine.Rpm)
-	model:SetAttribute("Gear", engine.Gear)
-	model:SetAttribute("ShiftSecondsLeft", engine.ShiftSecondsLeft)
-end
-
-local function readEngine(model: Model): EngineSim.State
-	return {
-		Rpm = model:GetAttribute("Rpm") :: number,
-		Gear = model:GetAttribute("Gear") :: number,
-		ShiftSecondsLeft = model:GetAttribute("ShiftSecondsLeft") :: number,
-	}
-end
 
 --[[
 	The model holds a MassBlock with the VectorForce and the Torque that the
@@ -114,11 +81,9 @@ function Module.new(model: Model, vehicle: VehicleTypes.Vehicle): ChassisRunner
 		}
 	end
 
-	local state = VehicleSim.newState(vehicle)
-	writeEngine(model, state.Engine)
 	return setmetatable({
 		Contacts = contacts,
-		State = state,
+		State = VehicleSim.newState(vehicle),
 		_Model = model,
 		_Vehicle = vehicle,
 		_Block = block,
@@ -164,9 +129,30 @@ local function castWheel(self: ChassisRunner, index: number, tyre: GripCatalog.T
 	self._Surfaces[index] = surface
 end
 
--- Drives the car for a frame of dt seconds.
-function Module.Step(
+-- With Server Authority the car itself carries what it remembers, so a car that
+-- was taken back in time goes on from there. Without it that would only send
+-- 400 attributes a second for each car to every player.
+local function keep(self: ChassisRunner, state: VehicleSim.State)
+	self.State = state
+	if VehicleSharedService.HasServerAuthority then
+		CarState.save(self._Model, state)
+	end
+end
+
+local function recall(self: ChassisRunner): VehicleSim.State
+	return if VehicleSharedService.HasServerAuthority
+		then CarState.load(self._Model) or self.State
+		else self.State
+end
+
+-- Puts the car back to first gear at idle, for somebody who sits down to drive.
+function Module.Reset(self: ChassisRunner)
+	keep(self, VehicleSim.newState(self._Vehicle))
+end
+
+local function step(
 	self: ChassisRunner,
+	before: VehicleSim.State,
 	driver: VehicleSim.Driver,
 	tyre: GripCatalog.Tyre,
 	dt: number
@@ -178,17 +164,31 @@ function Module.Step(
 	local block = self._Block
 	local velocity = block.AssemblyLinearVelocity * METRES
 	self._Speed = velocity:Dot(block.CFrame.LookVector)
-	self.State.Engine = readEngine(self._Model)
-	local state, output = VehicleSim.step(self.State, driver, self._Vehicle, {
+	local state, output = VehicleSim.step(before, driver, self._Vehicle, {
 		Rotation = block.CFrame.Rotation,
 		Velocity = velocity,
 		AngularVelocity = block.AssemblyAngularVelocity,
 		Gravity = workspace.Gravity * METRES,
 	}, self.Contacts, dt)
-	self.State = state
-	writeEngine(self._Model, state.Engine)
+	keep(self, state)
 
 	local force, torque = output.Force / NEWTONS, output.Torque / NEWTON_METRES
+	if VehicleSharedService.HasServerAuthority then
+		-- It compares every property digit by digit, and the forces of the
+		-- server and of a device differ by a hair in each step. That made the
+		-- device work out its last steps again 20 times a second. A push leaves
+		-- no property behind.
+		-- The weight stays with the constant force. A push that carries it for
+		-- a whole step throws the car up first and lets it fall for the rest.
+		local mass = self._Vehicle.Definition.Mass / Units.KilogramsPerMassUnit
+		local lift = Vector3.yAxis * mass * workspace.Gravity
+		if self._Force.Force ~= lift then
+			self._Force.Force = lift
+		end
+		block:ApplyImpulse((force - lift) * dt)
+		block:ApplyAngularImpulse(torque * dt)
+		return
+	end
 	if (force - self._Force.Force).Magnitude > LEAST_CHANGE then
 		self._Force.Force = force
 	end
@@ -197,12 +197,24 @@ function Module.Step(
 	end
 end
 
+-- Drives the car for a frame of dt seconds.
+function Module.Step(
+	self: ChassisRunner,
+	driver: VehicleSim.Driver,
+	tyre: GripCatalog.Tyre,
+	dt: number
+)
+	step(self, recall(self), driver, tyre, dt)
+end
+
 --[[
-	Holds up a car that nobody drives for a frame of dt seconds, with its brakes
-	on.
+	Holds up a car that nobody drives for a frame of dt seconds. It stands with
+	its brakes on, follows its tow rope, or goes round by itself.
 ]]
 function Module.Hold(self: ChassisRunner, dt: number)
-	self:Step(NOBODY, "Winter", dt)
+	local before = recall(self)
+	local driver = getUnmannedDriver(self._Model, self._Block, self._Vehicle, before.Assists.Gear)
+	step(self, before, driver, "Winter", dt)
 end
 
 -- What the driving screen shows, as it is now.
