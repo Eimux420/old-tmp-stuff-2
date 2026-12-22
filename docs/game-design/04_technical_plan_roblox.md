@@ -274,7 +274,7 @@ The body collides through 2 to 6 simple parts, and the wheels are only visual. K
 ### 5.3 How installed parts join the car
 
 - The server clones the part model, lines up its "Mount" attachment with the slot's attachment, and welds it to the car's root part with a WeldConstraint. The car stays one assembly.
-- Installed parts have `CanCollide`, `CanTouch` and `CastShadow` off and `Massless` on. Turning off collisions on bolted parts was MSC's best optimisation.
+- Installed parts have `CanCollide`, `CanTouch` and `CastShadow` off and `Massless` on. Turning off collisions on bolted parts was MSC's best optimisation. The body itself throws the shadow for the whole car, and only the doors and the wheels add theirs.
 - Weight comes from data. After every fit or removal, the server recomputes the build stats and resizes an invisible `MassBlock` to the total mass and centre of mass. Seated characters are massless and count as 75 kg. One of Roblox's mass units is 21.952 kg (`Units.luau` in `VehicleSystem`).
 - Doors and the bonnet turn on a Motor6D that clients animate from an attribute.
 - Seats are plain `Seat`s, not `VehicleSeat`s, because our input actions drive the car and the server sets ownership.
@@ -434,6 +434,7 @@ Use Persistent models rarely, as the docs warn. Before teleports (health centre,
 
 ### 8.4 Clock, weather and light
 
+- The project file sets the light every device starts with (`docs/specs/light-settings.md`). `LightingStyle` is Realistic, because only that gives car lights clear shadows. `PrioritizeLightingQuality` is off, so a weak phone gives up shadows before view distance. The sun stands at a winter noon until the clock moves it. The phone memory test in week 2 also tries Soft, which a script can set on a weak phone.
 - `Lighting.ClockTime` does not move by itself. The server publishes a clock anchor as attributes. Clients compute the time from `Workspace:GetServerTimeNow()` with the main plan's curve (75 seconds per in-game hour by day, twice as fast at night). A second curve maps hours onto `ClockTime`, so the sky is light from about 08:30 to 15:30. Tune `GeographicLatitude` for a low sun.
 - The server publishes the season, the weather type, the next type and blend times, sets `Workspace.GlobalWind`, and computes the temperature used for survival. Clients drive Atmosphere, Clouds and snow particles.
 - Nights are blue, never black, with northern lights on clear nights. Only the 8 nearest car lights are real SpotLights (4 on the low tier), and only your own car's lights cast shadows. Windows glow with emissive surfaces.
