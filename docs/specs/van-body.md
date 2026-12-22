@@ -96,6 +96,7 @@ studs a second, the van moved 0.001 studs.
 - All 615 specs passed in Studio, and the new ones check the numbers, names, places and seats of the van.
 - Played with real keys: asphalt, snow and ice, hard brakes, swerves, all four gears, in and out at
   each of the four seats, and a drive with three riders.
+- Over the jump at 45 km/h. It lands level and drives on.
 - Played by touch on a simulated Samsung Galaxy A06: sit down, gas, steer, brake, change the view, get
   out.
 
@@ -103,7 +104,7 @@ studs a second, the van moved 0.001 studs.
 
 - A real phone and a gamepad.
 - Two real players in one van. The riders were copies of my own figure.
-- The van on the tow rope, on the hill and over the jump.
+- The van on the tow rope and on the hill.
 - Its top speed.
 
 ## Seen on the way
