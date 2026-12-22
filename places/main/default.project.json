@@ -4,6 +4,9 @@
     "$className": "DataModel",
     "Lighting": {
       "$className": "Lighting",
+      "$attributes": {
+        "RBX_LightingTechnologyUnifiedMigration": true
+      },
       "$properties": {
         "Ambient": [0.27451, 0.27451, 0.27451],
         "Brightness": 3,
@@ -15,6 +18,7 @@
         "OutdoorAmbient": [0.27451, 0.27451, 0.27451],
         "PrioritizeLightingQuality": false,
         "ShadowSoftness": 0.2,
+        "Technology": "Future",
         "TimeOfDay": "06:43:00"
       }
     },
