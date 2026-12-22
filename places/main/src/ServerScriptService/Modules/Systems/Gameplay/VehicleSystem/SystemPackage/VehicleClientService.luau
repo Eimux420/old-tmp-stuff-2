@@ -42,6 +42,11 @@ const SCREEN_HZ = 15
 const KMH_PER_STUD = 0.28 * 3.6
 -- Studs the car is lifted when it is put back on its wheels
 const UPRIGHT_LIFT = 3
+-- Studs from the car's middle to where a player stands after getting out, to
+-- the side and up
+const STEP_OUT = Vector2.new(5.5, 3.5)
+-- The server needs a moment to take the car over from its driver.
+const HAND_OVER_SECONDS = 1
 
 type Drive = {
 	Model: Model,
@@ -63,8 +68,12 @@ local Module = setmetatable({}, VehicleSharedService)
 local controls: DrivingControls.DrivingControls
 local drive: Drive? = nil
 local findRoad: ((position: Vector3) -> Vector3?)? = nil
+-- The seat this player sits in, in any car.
+local takenSeat: BasePart? = nil
 -- Whether prompts were on when this player sat down, or nil outside a car.
 local hadPrompts: boolean? = nil
+-- The car this player just stopped driving, until the server holds it up.
+local leftCar: { Runner: ChassisRunner.ChassisRunner, SecondsLeft: number }? = nil
 
 const isDriving = source(false)
 const readings = source(NO_READINGS)
@@ -94,7 +103,7 @@ local function stopDriving()
 	drive = nil
 	isDriving(false)
 	controls:SetEnabled(false)
-	ended.Runner:Stop()
+	leftCar = { Runner = ended.Runner, SecondsLeft = HAND_OVER_SECONDS }
 	ended.Camera:Destroy()
 	ended.Humanoid:SetStateEnabled(Enum.HumanoidStateType.Jumping, true)
 	GuiService.TouchControlsEnabled = ended.HadTouchControls
@@ -104,6 +113,7 @@ local function startDriving(model: Model, humanoid: Humanoid)
 	local block = model.PrimaryPart
 	assert(block, "A car needs its MassBlock as PrimaryPart")
 	local vehicle = Module:GetVehicle(model)
+	leftCar = nil
 	drive = {
 		Model = model,
 		Block = block,
@@ -129,13 +139,40 @@ local function leaveCar()
 	end
 end
 
+-- The car's body would push a player who gets up inside it out in any
+-- direction, and the speed of a rolling car would trip them.
+local function standBeside(humanoid: Humanoid, seat: BasePart)
+	local model = seat:FindFirstAncestorOfClass("Model")
+	local character = humanoid.Parent
+	local root = humanoid.RootPart
+	if not (model and character and character:IsA("Model") and root) or humanoid.Health <= 0 then
+		return
+	end
+	local frame = model:GetPivot()
+	local side = if frame:PointToObjectSpace(seat.Position).X < 0 then -1 else 1
+	local across = frame.RightVector * Vector3.new(side, 0, side)
+	local outward = if across.Magnitude > 0.1 then across.Unit else Vector3.xAxis
+	local place = frame.Position + outward * STEP_OUT.X + Vector3.new(0, STEP_OUT.Y, 0)
+	character:PivotTo(CFrame.lookAlong(place, outward))
+	root.AssemblyLinearVelocity = Vector3.zero
+	root.AssemblyAngularVelocity = Vector3.zero
+end
+
 local function onSeated(humanoid: Humanoid, isSeated: boolean, seat: Instance?)
 	leaveCar()
+	if takenSeat and not isSeated then
+		standBeside(humanoid, takenSeat)
+	end
+	takenSeat = nil
 	local model = if isSeated and seat then seat:FindFirstAncestorOfClass("Model") else nil
-	if not (seat and model and model:HasTag(VehicleSharedService.Tag)) then
+	if not (seat and seat:IsA("BasePart") and model) then
+		return
+	end
+	if not model:HasTag(VehicleSharedService.Tag) then
 		return
 	end
 
+	takenSeat = seat
 	-- The prompts of the car's other seats would cover the road, and they
 	-- take the key that shifts up.
 	hadPrompts = ProximityPromptService.Enabled
@@ -156,6 +193,13 @@ local function watchCharacterAsync(character: Model)
 end
 
 local function step(dt: number)
+	if leftCar then
+		leftCar.Runner:Hold(dt)
+		leftCar.SecondsLeft -= dt
+		if leftCar.SecondsLeft <= 0 then
+			leftCar = nil
+		end
+	end
 	local current = drive
 	if not current then
 		return

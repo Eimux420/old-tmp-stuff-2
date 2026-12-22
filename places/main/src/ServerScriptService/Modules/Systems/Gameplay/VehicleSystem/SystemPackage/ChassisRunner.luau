@@ -19,6 +19,25 @@ const REAL_GRAVITY = 9.81
 const RAY_ABOVE = 0.6
 -- m/s. Where the car is going means little below this speed.
 const SLOWEST_TRAVEL = 0.5
+-- Roblox units of force and of torque. The car weighs about 7,500 of them, so a
+-- smaller change does nothing. The server would still send it to every player.
+const LEAST_CHANGE = 0.5
+
+const PARKED_CONTROLS: DrivingAssists.Controls = {
+	Throttle = 0,
+	Brake = 0,
+	Steer = 0,
+	IsHandbrakeOn = true,
+	GearChange = 0,
+	IsSteerOnOff = false,
+	IsPedalOnOff = false,
+}
+const PARKED_SETTINGS: DrivingAssists.Settings = {
+	Steering = "Off",
+	HasAutomaticGearbox = false,
+	HasGripHelper = false,
+	HasBrakeHelper = false,
+}
 
 --[[
 	Drives one car model: casts its wheel rays, runs the engine and the chassis,
@@ -229,8 +248,13 @@ function Module.Step(
 		dt
 	)
 
-	self._Force.Force = output.Force / NEWTONS
-	self._Torque.Torque = output.Torque / NEWTON_METRES
+	local force, torque = output.Force / NEWTONS, output.Torque / NEWTON_METRES
+	if (force - self._Force.Force).Magnitude > LEAST_CHANGE then
+		self._Force.Force = force
+	end
+	if (torque - self._Torque.Torque).Magnitude > LEAST_CHANGE then
+		self._Torque.Torque = torque
+	end
 
 	self._Speed = speed
 	self._Assists = assists
@@ -265,11 +289,11 @@ function Module.GetReadings(self: ChassisRunner): VehicleTypes.Readings
 end
 
 --[[
-	Stops holding the car up, when someone else takes over its physics.
+	Holds up a car that nobody drives for a frame of dt seconds, with its
+	handbrake on.
 ]]
-function Module.Stop(self: ChassisRunner)
-	self._Force.Force = Vector3.zero
-	self._Torque.Torque = Vector3.zero
+function Module.Hold(self: ChassisRunner, dt: number)
+	self:Step(PARKED_CONTROLS, PARKED_SETTINGS, "Winter", nil, dt)
 end
 
 return Module

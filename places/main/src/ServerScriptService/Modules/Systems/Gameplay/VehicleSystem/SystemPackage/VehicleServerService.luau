@@ -4,7 +4,6 @@ const Players = game:GetService("Players")
 const RunService = game:GetService("RunService")
 
 const ChassisRunner = require("./ChassisRunner")
-const DrivingAssists = require("./DrivingAssists")
 const SchedulerSharedService = require(
 	"@game/ServerScriptService/Modules/Systems/Core/SchedulerSystem/SystemPackage/SchedulerSharedService"
 )
@@ -17,22 +16,6 @@ const NEAR_DISTANCE = 30
 -- Studs per second
 const STILL_SPEED = 0.5
 const PARKING_CHECK_HZ = 2
-
-const PARKED_CONTROLS: DrivingAssists.Controls = {
-	Throttle = 0,
-	Brake = 0,
-	Steer = 0,
-	IsHandbrakeOn = true,
-	GearChange = 0,
-	IsSteerOnOff = false,
-	IsPedalOnOff = false,
-}
-const PARKED_SETTINGS: DrivingAssists.Settings = {
-	Steering = "Off",
-	HasAutomaticGearbox = false,
-	HasGripHelper = false,
-	HasBrakeHelper = false,
-}
 
 type Car = {
 	Model: Model,
@@ -87,15 +70,12 @@ local function setHeavy(humanoid: Humanoid)
 	lightParts[humanoid] = nil
 end
 
-local function standBeside(humanoid: Humanoid, seat: Seat, model: Model)
-	local character = humanoid.Parent
-	if not (character and character:IsA("Model")) or humanoid.Health <= 0 then
-		return
-	end
-	local frame = model:GetPivot()
-	local side = if frame:PointToObjectSpace(seat.Position).X < 0 then -1 else 1
-	local place = frame * CFrame.new(side * 5.5, 3.5, 0)
-	character:PivotTo(CFrame.new(place.Position) * CFrame.Angles(0, math.rad(-90 * side), 0))
+-- Lets the car move, for its driver only. Roblox forgets who owns a part when
+-- it is anchored, and gives it to the nearest player once it isn't.
+local function wake(car: Car)
+	car.StillSeconds = 0
+	car.Block.Anchored = false
+	car.Block:SetNetworkOwner(car.Driver)
 end
 
 local function watchSeat(car: Car, seat: Seat)
@@ -107,7 +87,7 @@ local function watchSeat(car: Car, seat: Seat)
 			local character = player.Character
 			local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 			if humanoid and humanoid.Health > 0 and not humanoid.Sit and not seat.Occupant then
-				car.Block.Anchored = false
+				wake(car)
 				seat:Sit(humanoid)
 			end
 		end)
@@ -122,20 +102,18 @@ local function watchSeat(car: Car, seat: Seat)
 		end
 		if left then
 			setHeavy(left)
-			standBeside(left, seat, car.Model)
 		end
 		if occupant then
 			setLight(occupant)
 		end
 
 		if seat == car.DriverSeat then
-			car.StillSeconds = 0
 			car.Driver = if occupant and occupant.Parent
 				then Players:GetPlayerFromCharacter(occupant.Parent)
 				else nil
-			car.Block.Anchored = false
-			car.Block:SetNetworkOwner(car.Driver)
 		end
+		-- A passenger's body is part of the car too, and brings its own owner.
+		wake(car)
 	end)
 end
 
@@ -170,7 +148,7 @@ end
 local function holdParkedCars(dt: number)
 	for _, car in cars do
 		if not car.Driver and not car.Block.Anchored then
-			car.Runner:Step(PARKED_CONTROLS, PARKED_SETTINGS, "Winter", nil, dt)
+			car.Runner:Hold(dt)
 		end
 	end
 end
@@ -181,8 +159,10 @@ local function freezeParkedCars(dt: number)
 			continue
 		end
 		if isAnyoneNear(car.Block.Position) then
+			if car.Block.Anchored then
+				wake(car)
+			end
 			car.StillSeconds = 0
-			car.Block.Anchored = false
 		elseif car.Block.AssemblyLinearVelocity.Magnitude < STILL_SPEED then
 			car.StillSeconds += dt
 			if car.StillSeconds >= FREEZE_SECONDS then
