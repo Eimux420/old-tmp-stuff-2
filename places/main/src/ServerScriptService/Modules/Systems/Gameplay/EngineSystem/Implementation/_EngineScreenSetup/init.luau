@@ -1,5 +1,6 @@
 --!strict
 
+const GuiService = game:GetService("GuiService")
 const Players = game:GetService("Players")
 const RunService = game:GetService("RunService")
 const UserInputService = game:GetService("UserInputService")
@@ -9,6 +10,7 @@ const Vide = require("@game/ReplicatedStorage/Packages/vide")
 const Captions = require("@self/Captions")
 const ColdStartTest = require("./ColdStartTest")
 const Controls = require("@self/Controls")
+const Drag = require("@self/Drag")
 const EngineClientService = require("../SystemPackage/EngineClientService")
 const Inputs = require("@self/Inputs")
 const Screen = require("@self/Screen")
@@ -56,6 +58,25 @@ local function isShiftDown(): boolean
 		or UserInputService:IsKeyDown(Enum.KeyCode.RightShift)
 end
 
+-- Lets go of all the driver holds, and leaves the keys off. Turning them off
+-- does not let go of the buttons on the screen, so Drag does that.
+local function letGo()
+	Drag.letGo()
+	inputs.Context.Enabled = false
+	setStart(false)
+	EngineClientService:SetThrottle(0)
+end
+
+-- What comes up in another window, behind Roblox's menu or on a gamepad that
+-- goes away can go unheard here. The starter would turn until the battery is
+-- empty.
+local function letGoInSeat()
+	if inputs.Context.Enabled then
+		letGo()
+		inputs.Context.Enabled = true
+	end
+end
+
 local function connectInputs()
 	inputs.Crank.Pressed:Connect(function()
 		setStart(not (TestPanel.IsTapStart() and isStartDown))
@@ -78,6 +99,10 @@ local function connectInputs()
 	end)
 	inputs.GetOut.Pressed:Connect(Seating.getOut)
 	inputs.View.Pressed:Connect(Seating.switchView)
+
+	UserInputService.WindowFocusReleased:Connect(letGoInSeat)
+	UserInputService.GamepadDisconnected:Connect(letGoInSeat)
+	GuiService.MenuOpened:Connect(letGoInSeat)
 end
 
 local function sitDown(engine: Engine)
@@ -93,10 +118,7 @@ end
 local function getUp()
 	isSeated(false)
 	TestPanel.IsOpen(false)
-	-- A held button is not let go of by turning its context off.
-	inputs.Screen.Crank:Fire(false)
-	inputs.Screen.Throttle:Fire(0)
-	inputs.Context.Enabled = false
+	letGo()
 	Seating.leave()
 end
 

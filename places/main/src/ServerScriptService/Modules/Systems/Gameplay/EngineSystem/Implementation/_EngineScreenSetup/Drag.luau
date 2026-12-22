@@ -8,6 +8,9 @@ const UserInputService = game:GetService("UserInputService")
 ]]
 local Module = {}
 
+-- What ends each press that is followed now.
+const stops: { [() -> ()]: true } = {}
+
 -- A finger that looks around and slides onto a control does not press it.
 local function isPress(input: InputObject): boolean
 	local kind = input.UserInputType
@@ -27,24 +30,40 @@ function Module.follow(input: InputObject, move: (position: Vector2) -> (), fini
 	local function tell(changed: InputObject)
 		move(Vector2.new(changed.Position.X, changed.Position.Y))
 	end
-	local moved = UserInputService.InputChanged:Connect(function(changed: InputObject)
+	local moved: RBXScriptConnection
+	local ended: RBXScriptConnection
+	local function stop()
+		stops[stop] = nil
+		moved:Disconnect()
+		ended:Disconnect()
+		if finish then
+			finish()
+		end
+	end
+	moved = UserInputService.InputChanged:Connect(function(changed: InputObject)
 		local isMouseMove = isMouse and changed.UserInputType == Enum.UserInputType.MouseMovement
 		if changed == input or isMouseMove then
 			tell(changed)
 		end
 	end)
-	local ended: RBXScriptConnection
 	ended = UserInputService.InputEnded:Connect(function(finished: InputObject)
 		local isMouseUp = isMouse and finished.UserInputType == Enum.UserInputType.MouseButton1
 		if finished == input or isMouseUp then
-			moved:Disconnect()
-			ended:Disconnect()
-			if finish then
-				finish()
-			end
+			stop()
 		end
 	end)
+	stops[stop] = true
 	tell(input)
+end
+
+--[[
+	Ends every press that is followed now, as if the finger or the mouse had
+	come up.
+]]
+function Module.letGo()
+	for stop in stops do
+		stop()
+	end
 end
 
 return Module
