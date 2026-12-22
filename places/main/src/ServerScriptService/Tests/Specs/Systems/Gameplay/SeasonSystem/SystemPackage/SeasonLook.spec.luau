@@ -60,6 +60,14 @@ describe("SeasonLook", function()
 		end
 	end)
 
+	it("has stars on winter nights only", function()
+		expect(SeasonLook.hasStars("Winter", 0)).toBe(true)
+		expect(SeasonLook.hasStars("Winter", 12)).toBe(false)
+		for hour = 0, 24 do
+			expect(SeasonLook.hasStars("Summer", hour)).toBe(false)
+		end
+	end)
+
 	it("covers the sky when it rains or snows", function()
 		local clear = SeasonLook.getLook("Summer", 12, "Clear")
 		local wet = SeasonLook.getLook("Summer", 12, "Wet")

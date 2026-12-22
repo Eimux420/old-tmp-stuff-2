@@ -175,6 +175,12 @@ function Module.getDaylight(season: Season, hour: number): number
 	return math.clamp((Module.getSunHeight(season, hour) - night) / (day - night), 0, 1)
 end
 
+-- Whether stars are out. Left alone, Roblox draws them by day too, and a white
+-- night has none.
+function Module.hasStars(season: Season, hour: number): boolean
+	return season == "Winter" and Module.getDaylight(season, hour) < 0.5
+end
+
 -- A look between two others, from 0 (the first) to 1 (the second).
 function Module.blend(a: Look, b: Look, part: number): Look
 	return {

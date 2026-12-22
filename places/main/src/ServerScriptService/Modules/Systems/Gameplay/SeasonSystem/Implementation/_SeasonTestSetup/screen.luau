@@ -179,6 +179,9 @@ local function mountAsync(props: Props)
 					end,
 					TextColor3 = Theme.Text,
 					TextSize = 17,
+					-- In first person the mouse is locked, and a visible Modal
+					-- button frees it.
+					Modal = true,
 					Activated = function()
 						isOpen(not isOpen())
 					end,

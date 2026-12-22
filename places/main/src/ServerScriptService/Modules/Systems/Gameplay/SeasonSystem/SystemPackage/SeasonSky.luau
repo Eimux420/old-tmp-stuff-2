@@ -23,12 +23,27 @@ const OWN_PROPERTIES = {
 	"OutdoorAmbient",
 	"ShadowSoftness",
 }
+-- The sky that Roblox puts into a new place. A place without a Sky of its own
+-- gets an older one, with a sun twice as big.
+const SKY = {
+	SkyboxBk = "rbxassetid://6444884337",
+	SkyboxDn = "rbxassetid://6444884785",
+	SkyboxFt = "rbxassetid://6444884337",
+	SkyboxLf = "rbxassetid://6444884337",
+	SkyboxRt = "rbxassetid://6444884337",
+	SkyboxUp = "rbxassetid://6412503613",
+	SunTextureId = "rbxassetid://6196665106",
+	MoonTextureId = "rbxassetid://6444320592",
+	SunAngularSize = 11,
+}
+const STARS = 3000
 -- How quickly a new hour or weather comes, a second. A turn of the year sets
 -- it at once, behind the fade.
 const BLEND_RATE = 1.2
 const HOURS = 24
 
 type State = {
+	Sky: Sky,
 	Air: Atmosphere,
 	Clouds: Clouds,
 	Colours: ColorCorrectionEffect,
@@ -65,6 +80,7 @@ local function draw(season: Season, current: State)
 	Lighting.Brightness = look.Brightness
 	Lighting.ExposureCompensation = look.Exposure
 	Lighting.ColorShift_Top = look.SunTint
+	current.Sky.StarCount = if SeasonLook.hasStars(season, current.Hour) then STARS else 0
 	current.Air.Density = look.AirDensity
 	current.Air.Color = look.AirColour
 	current.Air.Decay = look.AirDecay
@@ -95,7 +111,7 @@ function Module.turnOn(season: Season, hour: number, weather: Weather)
 	end
 	local hidden: { [Instance]: Instance } = {}
 	for _, thing in Lighting:GetChildren() do
-		if thing:IsA("Atmosphere") or thing:IsA("PostEffect") then
+		if thing:IsA("Sky") or thing:IsA("Atmosphere") or thing:IsA("PostEffect") then
 			hide(thing, hidden)
 		end
 	end
@@ -109,7 +125,13 @@ function Module.turnOn(season: Season, hour: number, weather: Weather)
 		before[name] = (Lighting :: any)[name]
 	end
 
+	local sky = new("Sky", Lighting)
+	for name, value in SKY :: { [string]: any } do
+		sky[name] = value
+	end
+
 	local current: State = {
+		Sky = sky,
 		Air = new("Atmosphere", Lighting),
 		Clouds = new("Clouds", workspace.Terrain),
 		Colours = new("ColorCorrectionEffect", Lighting),
@@ -138,6 +160,7 @@ function Module.turnOff()
 		return
 	end
 	state = nil
+	current.Sky:Destroy()
 	current.Air:Destroy()
 	current.Clouds:Destroy()
 	current.Colours:Destroy()

@@ -55,12 +55,13 @@ local function isForest(plan: SeasonTestMap.Plan, place: Vector2, floor: number)
 	return true
 end
 
--- Every tree, by the piece of forest it stands in.
-local function plant(plan: SeasonTestMap.Plan): { [Vector2]: { Tree } }
+-- Every tree, by the piece of forest it stands in. The key is a Vector3,
+-- because two Vector2 with the same numbers are two keys.
+local function plant(plan: SeasonTestMap.Plan): { [Vector3]: { Tree } }
 	local floor = GroundCatalog.getById("ForestFloor")
 	assert(floor, "The forest has a ground")
 	local random = Random.new(SEED)
-	local tiles: { [Vector2]: { Tree } } = {}
+	local tiles: { [Vector3]: { Tree } } = {}
 	local reach = SeasonTestMap.Half + SeasonTestMap.Ridge - FREE - MOST_MOVED
 	for east = -reach, reach, SPACING do
 		for south = -reach, reach, SPACING do
@@ -69,7 +70,7 @@ local function plant(plan: SeasonTestMap.Plan): { [Vector2]: { Tree } }
 			local size, kind = random:NextNumber(), random:NextNumber()
 			local isNear = math.max(math.abs(place.X), math.abs(place.Y)) < EDGE - 250
 			if isForest(plan, place, floor.Slot) then
-				local tile = Vector2.new(place.X // TILE, place.Y // TILE)
+				local tile = Vector3.new(place.X // TILE, 0, place.Y // TILE)
 				local trees = tiles[tile] or {}
 				tiles[tile] = trees
 				local ground = SeasonTestMap.toWorld(place, SeasonTestMap.getHeight(place) - 0.6)
@@ -166,7 +167,7 @@ function Module.build(parent: Instance, plan: SeasonTestMap.Plan, rest: () -> ()
 		count += #trees
 		for _, season: Season in seasons do
 			local model = Instance.new("Model")
-			model.Name = `{season}Forest_{tile.X}_{tile.Y}`
+			model.Name = `{season}Forest_{tile.X}_{tile.Z}`
 			for _, tree in trees do
 				if tree.IsBirch then
 					buildBirch(model, tree, season)

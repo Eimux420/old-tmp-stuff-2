@@ -1,5 +1,6 @@
 --!strict
 
+const CollectionService = game:GetService("CollectionService")
 const ServerStorage = game:GetService("ServerStorage")
 
 const JestGlobals = require("@game/ServerScriptService/Tests/Packages/JestGlobals")
@@ -20,6 +21,9 @@ const SeasonMap = require(
 )
 const SeasonServerService = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/SeasonSystem/SystemPackage/SeasonServerService"
+)
+const SeasonSharedService = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/SeasonSystem/SystemPackage/SeasonSharedService"
 )
 const SeasonTestMap = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/SeasonSystem/Implementation/SeasonTestMap"
@@ -117,6 +121,13 @@ describe("the season test's map", function()
 		expect(getSurfaceOf("LoopRoad")).toBe("PackedSnow")
 		expect(getSurfaceOf("GravelTrack")).toBe("FreshSnow")
 		expect(getSurfaceOf("VillageStreet")).toBe("DryAsphalt")
+	end)
+
+	it("plants its forests in big pieces, so a turn moves few models", function()
+		for _, season in { "Winter", "Summer" } :: { any } do
+			const FAR = CollectionService:GetTagged(SeasonSharedService.Tags[season].Far)
+			expect(#FAR).toBeLessThan(100)
+		end
 	end)
 
 	it("turns to summer and brings everybody on the ice ashore", function()
