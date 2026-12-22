@@ -8,7 +8,8 @@ const WORDS = Color3.fromRGB(255, 244, 222)
 const BOARD_SIZE = Vector3.new(28, 13, 0.5)
 const BOARD_BOTTOM = 4.6
 const COLUMNS, ROWS = 11, 5
--- Of the board's height, from the top: the title, the line, and the tiles.
+-- Of the board's height, from the top: the title, the tiles, and the line. The
+-- line is next to the buttons, where a phone still shows it from close by.
 const TITLE_PART, LINE_PART = 0.13, 0.13
 const GAP = 0.004
 
@@ -111,11 +112,10 @@ end
 
 local function newTile(parent: Instance, number: number, name: string): Tile
 	local column, row = (number - 1) % COLUMNS, (number - 1) // COLUMNS
-	local top = TITLE_PART + LINE_PART
-	local width, height = 1 / COLUMNS, (1 - top) / ROWS
+	local width, height = 1 / COLUMNS, (1 - TITLE_PART - LINE_PART) / ROWS
 	local frame = Instance.new("Frame")
 	frame.Name = `Tile{number}`
-	frame.Position = UDim2.fromScale(column * width + GAP, top + row * height + GAP)
+	frame.Position = UDim2.fromScale(column * width + GAP, TITLE_PART + row * height + GAP)
 	frame.Size = UDim2.fromScale(width - 2 * GAP, height - 2 * GAP)
 	frame.BackgroundColor3 = LOOKS.Plain
 	frame.BorderSizePixel = 0
@@ -174,7 +174,7 @@ function Module.new(parent: Instance, place: CFrame, tileNames: { string }): Boa
 	local line = newLabel(
 		surface,
 		"Line",
-		UDim2.fromScale(0.02, TITLE_PART + 0.015),
+		UDim2.fromScale(0.02, 1 - LINE_PART + 0.015),
 		UDim2.fromScale(0.96, LINE_PART - 0.03),
 		WORDS
 	)
