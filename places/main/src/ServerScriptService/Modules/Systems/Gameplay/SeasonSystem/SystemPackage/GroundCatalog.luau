@@ -60,8 +60,8 @@ end
 	season: the turn paints the slots and never the terrain.
 
 	A ground keeps its material all year, and only what is painted on it turns.
-	Roblox can crash when a slot gets another material while the ground is being
-	drawn (docs/specs/season-test.md).
+	Roblox can crash when a slot gets another material while somebody plays
+	(docs/specs/season-test.md).
 
 	The material has to be one that Roblox draws smooth. Concrete, Brick and
 	WoodPlanks stand in whole blocks of 4 studs, and Rock, Slate, Basalt,

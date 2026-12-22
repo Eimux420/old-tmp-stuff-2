@@ -246,8 +246,8 @@ local function changeLand(season: Season)
 end
 
 --[[
-	Sets the season without a fade, for the start of a server. Call it before any
-	terrain is painted: each slot gets its material here, for the whole year.
+	Sets the season without a fade, for the start of a server. Call it before
+	anybody joins: each terrain slot gets its material here, for the whole year.
 ]]
 function Module:SetSeason(season: Season)
 	SeasonGround.loadNext(season)

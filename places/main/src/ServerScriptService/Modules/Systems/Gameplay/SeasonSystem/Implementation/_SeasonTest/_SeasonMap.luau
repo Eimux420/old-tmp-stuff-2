@@ -59,7 +59,8 @@ end
 function Module.buildAsync(): Numbers
 	local from = os.clock()
 	local rest = newRest()
-	-- A cell may only name a terrain slot that is set.
+	-- A cell may only name a terrain slot that is set. In the game they are set
+	-- since the start of the server, and in a spec they are not.
 	SeasonServerService:SetSeason("Winter")
 	local plan = SeasonTestMap.plan()
 	rest()

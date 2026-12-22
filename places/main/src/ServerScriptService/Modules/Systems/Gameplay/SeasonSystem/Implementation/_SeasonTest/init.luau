@@ -148,6 +148,7 @@ local function watch(player: Player)
 end
 
 function Module:Init()
+	SeasonServerService:SetSeason("Winter")
 	NetServerService:On("Dev", function(player: Player, ...: any)
 		onCommand(player, ...)
 	end)

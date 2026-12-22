@@ -20,12 +20,14 @@ local function lookOf(ground: GroundCatalog.Ground, season: Season): GroundCatal
 	return GroundCatalog.getLook(ground, season, SeasonSharedService:GetMud(ground.Id))
 end
 
--- Whether blades of grass stand on the ground.
-local function hasBlades(season: Season): boolean
-	return season == "Summer"
-end
-
 local function fillSlot(slot: number, ground: GroundCatalog.Ground, look: GroundCatalog.Look)
+	local material: Enum.Material? = workspace.Terrain:GetMaterialSlot(slot)
+	-- Another material can crash every device that draws terrain, also when
+	-- nothing is painted with the slot.
+	assert(
+		not material or material == ground.Material,
+		`Terrain slot {slot} has another material than {ground.Id} needs. Clear it in Studio.`
+	)
 	workspace.Terrain:SetMaterialSlot(slot, ground.Material, look.Variant or "", look.Colour)
 end
 
@@ -35,7 +37,6 @@ end
 	device has changed by itself.
 ]]
 function Module.restyle(season: Season)
-	workspace.Terrain.Decoration = hasBlades(season)
 	for _, ground in GroundCatalog.List do
 		fillSlot(ground.Slot, ground, lookOf(ground, season))
 	end
@@ -55,9 +56,6 @@ end
 
 -- Whether every ground looks like the season here.
 function Module.isStyled(season: Season): boolean
-	if workspace.Terrain.Decoration ~= hasBlades(season) then
-		return false
-	end
 	for _, ground in GroundCatalog.List do
 		local material: Enum.Material?, variant: string?, colour: Color3? =
 			workspace.Terrain:GetMaterialSlot(ground.Slot)
