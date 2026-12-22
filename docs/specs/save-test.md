@@ -69,8 +69,8 @@ original is put away under the same key in a store of its own, "PreMigration". W
 save doesn't open.
 
 A change needs a new schema when an older server could not read the result, because old and new servers
-run side by side during an update. That is every new shape, part type, slot and extra value, and every
-new `Default` of an extra value, because a save leaves those out.
+run side by side during an update. That is every new shape, part type, slot, kind of place and extra
+value, and every new `Default` of an extra value, because a save leaves those out.
 
 For a new part type or slot the step is empty. For another `Default` it is not: it writes the old one
 into every part that has none. Say a new battery goes from 80% to 100%. Without that step, every battery
@@ -137,7 +137,8 @@ changes.
 
 The game changes the save that `Open` gives in place. The store asks for a checked copy right before
 every write, so nobody has to remember to save. `BeforeWrite` runs just before that. There the game can
-copy in what only the world knows, such as where the cars stand (file 04, section 9.3).
+copy in what only the world knows, such as where the cars stand (file 04, section 9.3). An error in it
+doesn't stop the save.
 
 ## What the specs check
 
