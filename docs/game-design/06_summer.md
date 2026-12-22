@@ -466,7 +466,7 @@ These rows go under the grip table in file 01, section 12.1. The winter rows do 
 
 - Check 10, tyre type: in summer all four wheels need `tyre` 0 (summer) or 1 (winter), in winter 1 or 2 as before. `chain` is 0 in both.
 - A sticker stays good through the turn. Wrong tyres afterwards cost a fine (8.7), never the sticker.
-- A Kettu can become road legal in summer on its barn tyres. That puts off the winter tyres (120 to 220 D in summer, with the discount of 8.8), and Halvor's list reminds the crew of them.
+- A Kettu can become road legal in summer on its barn tyres. That puts off the winter tyres, and Halvor's list reminds the crew of them. With the discount of 8.8, four used ones cost 100 to 140 D in summer and four new ones 220.
 
 ### 6.8 Dirt and washing
 
