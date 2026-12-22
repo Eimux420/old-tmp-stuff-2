@@ -1,5 +1,7 @@
 --!strict
 
+const MaterialService = game:GetService("MaterialService")
+
 const JestGlobals = require("@game/ServerScriptService/Tests/Packages/JestGlobals")
 const describe = JestGlobals.describe
 const expect = JestGlobals.expect
@@ -36,13 +38,15 @@ local function look(id: string, season: any, mud: number): GroundCatalog.Look
 end
 
 describe("GroundCatalog", function()
-	it("gives each ground a free terrain slot of its own", function()
+	it("gives each ground two free terrain slots of its own", function()
 		local isTaken: { [number]: boolean } = {}
 		for _, ground in GroundCatalog.List do
-			expect(ground.Slot).toBeGreaterThanOrEqual(23)
-			expect(ground.Slot).toBeLessThanOrEqual(63)
-			expect(isTaken[ground.Slot]).toBeNil()
-			isTaken[ground.Slot] = true
+			for _, slot in { ground.Slot, GroundCatalog.getNextSlot(ground) } do
+				expect(slot).toBeGreaterThanOrEqual(23)
+				expect(slot).toBeLessThanOrEqual(63)
+				expect(isTaken[slot]).toBeNil()
+				isTaken[slot] = true
+			end
 		end
 	end)
 
@@ -62,6 +66,25 @@ describe("GroundCatalog", function()
 		for _, ground in GroundCatalog.List do
 			expect(SMOOTH).toContain(ground.Material)
 		end
+	end)
+
+	it("is drawn with variants that the place has, each made for the ground's material", function()
+		local wrong: { string } = {}
+		for _, ground in GroundCatalog.List do
+			for _, season in { "Winter", "Summer" } do
+				local name = look(ground.Id, season, 0).Variant
+				local variant = name and MaterialService:FindFirstChild(name)
+				local isRight = not name
+					or variant ~= nil
+						and variant:IsA("MaterialVariant")
+						and variant.BaseMaterial == ground.Material
+				if not isRight then
+					table.insert(wrong, `{ground.Id}: {name}`)
+				end
+			end
+		end
+
+		expect(wrong).toEqual({})
 	end)
 
 	it("turns a lane from packed snow to gravel", function()

@@ -37,6 +37,9 @@ export type Places = {
 -- and cars, to swap the season's things, and to restyle the ground
 export type Timings = { People: number, Things: number, Ground: number }
 
+-- Seconds before midnight that the devices start to load the coming season's
+-- ground
+const LOAD_LEAD = 120
 -- Seconds before midnight that everyone on the lake gets a spot on the shore,
 -- because Roblox has to load the shore for them first.
 const LEAD = 10
@@ -242,8 +245,12 @@ local function changeLand(season: Season)
 	workspace:SetAttribute(ATTRIBUTES.Season, season)
 end
 
--- Sets the season without a fade, for the start of a server.
+--[[
+	Sets the season without a fade, for the start of a server. Call it before any
+	terrain is painted: each slot gets its material here, for the whole year.
+]]
 function Module:SetSeason(season: Season)
+	SeasonGround.loadNext(season)
 	changeLand(season)
 end
 
@@ -261,6 +268,10 @@ function Module:SetHour(hour: number)
 end
 
 local function turnAsync(midnight: number, turn: number)
+	local season: Season = Module.other(Module:GetSeason())
+	waitUntil(midnight - LOAD_LEAD)
+	SeasonGround.loadNext(season)
+
 	waitUntil(midnight - LEAD)
 	table.clear(spotOf)
 	giveSpots()
@@ -270,7 +281,7 @@ local function turnAsync(midnight: number, turn: number)
 
 	waitUntil(midnight + Module.FadeOut)
 	clearLakeAsync()
-	changeLand(Module.other(Module:GetSeason()))
+	changeLand(season)
 	Module:SetWeather("Wet")
 	-- Last, because the devices wait for it
 	workspace:SetAttribute(ATTRIBUTES.Turn, turn)

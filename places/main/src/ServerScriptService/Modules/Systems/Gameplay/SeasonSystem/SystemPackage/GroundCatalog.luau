@@ -6,15 +6,16 @@ type Season = SeasonSharedService.Season
 
 export type Look = {
 	Colour: Color3,
-	-- Drawn in this colour alone, without the pattern of the ground's material
-	IsPlain: boolean?,
 	-- What the wheels feel, by its name in GripCatalog
 	Surface: string,
+	-- The MaterialVariant that draws it. Without one the ground shows the
+	-- pattern of its own material.
+	Variant: string?,
 }
 
 export type Ground = {
 	Id: string,
-	-- The number of its terrain slot. 23 to 63 are free for our own.
+	-- The number of its terrain slot, from 23 to 42 (see getNextSlot)
 	Slot: number,
 	-- What the slot is made of, all year
 	Material: Enum.Material,
@@ -25,10 +26,12 @@ export type Ground = {
 const Material = Enum.Material
 const rgb = Color3.fromRGB
 
-const FRESH_SNOW: Look = { Colour = rgb(238, 243, 250), IsPlain = true, Surface = "FreshSnow" }
-const PACKED_SNOW: Look = { Colour = rgb(206, 218, 232), IsPlain = true, Surface = "PackedSnow" }
 const STREET: Look = { Colour = rgb(86, 88, 94), Surface = "DryAsphalt" }
-const CONCRETE: Look = { Colour = rgb(140, 138, 130), Surface = "DryAsphalt" }
+const CONCRETE: Look =
+	{ Colour = rgb(140, 138, 130), Surface = "DryAsphalt", Variant = "ConcreteOnAsphalt" }
+
+-- Slots 23 to 63 are free for our own, enough for two for each ground.
+const NEXT_SLOT = 20
 
 -- By level, from 1 (a soft top) to 3 (a mud hole)
 const MUD: { Look } = {
@@ -36,6 +39,20 @@ const MUD: { Look } = {
 	{ Colour = rgb(82, 60, 40), Surface = "Mud2" },
 	{ Colour = rgb(58, 42, 28), Surface = "Mud3" },
 }
+
+-- A slot only takes variants of its own material, so there is one snow for each
+-- material that it lies on.
+local function snowOn(material: Enum.Material, colour: Color3, surface: string): Look
+	return { Colour = colour, Surface = surface, Variant = `SnowOn{material.Name}` }
+end
+
+local function freshSnowOn(material: Enum.Material): Look
+	return snowOn(material, rgb(238, 243, 250), "FreshSnow")
+end
+
+local function packedSnowOn(material: Enum.Material): Look
+	return snowOn(material, rgb(206, 218, 232), "PackedSnow")
+end
 
 --[[
 	Every kind of ground, with its look in both seasons (file 06, section 12.3).
@@ -48,7 +65,8 @@ const MUD: { Look } = {
 
 	The material has to be one that Roblox draws smooth. Concrete, Brick and
 	WoodPlanks stand in whole blocks of 4 studs, and Rock, Slate, Basalt,
-	Cobblestone, CrackedLava and Ice are rough.
+	Cobblestone, CrackedLava and Ice are rough. A variant can still draw their
+	pattern on a smooth one.
 ]]
 local Module = {}
 
@@ -57,63 +75,63 @@ Module.List = {
 		Id = "LoopRoad",
 		Slot = 23,
 		Material = Material.Asphalt,
-		Winter = PACKED_SNOW,
+		Winter = packedSnowOn(Material.Asphalt),
 		Summer = { Colour = rgb(74, 76, 82), Surface = "DryAsphalt" },
 	},
 	{
 		Id = "Lane",
 		Slot = 24,
 		Material = Material.Ground,
-		Winter = PACKED_SNOW,
+		Winter = packedSnowOn(Material.Ground),
 		Summer = { Colour = rgb(156, 134, 104), Surface = "Gravel" },
 	},
 	{
 		Id = "DerelictLane",
 		Slot = 25,
 		Material = Material.Ground,
-		Winter = FRESH_SNOW,
+		Winter = freshSnowOn(Material.Ground),
 		Summer = { Colour = rgb(112, 102, 62), Surface = "Soil" },
 	},
 	{
 		Id = "BogTrack",
 		Slot = 26,
 		Material = Material.Ground,
-		Winter = PACKED_SNOW,
+		Winter = packedSnowOn(Material.Ground),
 		Summer = { Colour = rgb(84, 66, 48), Surface = "Soil" },
 	},
 	{
 		Id = "Bog",
 		Slot = 27,
 		Material = Material.Mud,
-		Winter = FRESH_SNOW,
+		Winter = freshSnowOn(Material.Mud),
 		Summer = { Colour = rgb(74, 70, 42), Surface = "Mud3" },
 	},
 	{
 		Id = "Field",
 		Slot = 28,
 		Material = Material.Grass,
-		Winter = FRESH_SNOW,
+		Winter = freshSnowOn(Material.Grass),
 		Summer = { Colour = rgb(104, 146, 62), Surface = "Soil" },
 	},
 	{
 		Id = "ForestFloor",
 		Slot = 29,
 		Material = Material.LeafyGrass,
-		Winter = FRESH_SNOW,
+		Winter = freshSnowOn(Material.LeafyGrass),
 		Summer = { Colour = rgb(86, 110, 56), Surface = "Soil" },
 	},
 	{
 		Id = "Shore",
 		Slot = 30,
 		Material = Material.Sand,
-		Winter = FRESH_SNOW,
+		Winter = freshSnowOn(Material.Sand),
 		Summer = { Colour = rgb(204, 184, 142), Surface = "Soil" },
 	},
 	{
 		Id = "GravelTrack",
 		Slot = 31,
 		Material = Material.Ground,
-		Winter = FRESH_SNOW,
+		Winter = freshSnowOn(Material.Ground),
 		Summer = { Colour = rgb(178, 158, 124), Surface = "LooseGravel" },
 	},
 	{
@@ -135,7 +153,7 @@ Module.List = {
 		Id = "MuddyLane",
 		Slot = 34,
 		Material = Material.Ground,
-		Winter = PACKED_SNOW,
+		Winter = packedSnowOn(Material.Ground),
 		Summer = { Colour = rgb(156, 134, 104), Surface = "Gravel" },
 	},
 } :: { Ground }
@@ -153,6 +171,14 @@ end
 
 function Module.getById(id: string): Ground?
 	return byId[id]
+end
+
+--[[
+	The ground's second slot, which holds its look of the coming season. No
+	terrain is painted with it (SeasonGround.loadNext).
+]]
+function Module.getNextSlot(ground: Ground): number
+	return ground.Slot + NEXT_SLOT
 end
 
 --[[

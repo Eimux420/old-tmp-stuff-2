@@ -1,7 +1,5 @@
 --!strict
 
-const MaterialService = game:GetService("MaterialService")
-
 const GroundCatalog = require("./GroundCatalog")
 const SeasonSharedService = require("./SeasonSharedService")
 
@@ -18,25 +16,6 @@ const UNDER = Vector3.new(0, 3, 0)
 ]]
 local Module = {}
 
--- The name of the variant that a look needs. A slot without one is drawn with
--- the pattern of its material.
-local function getVariantName(ground: GroundCatalog.Ground, look: GroundCatalog.Look): string
-	return if look.IsPlain then `Plain{ground.Material.Name}` else ""
-end
-
--- A variant that names no picture is drawn in one colour.
-local function addPlainVariants()
-	for _, ground in GroundCatalog.List do
-		local name = `Plain{ground.Material.Name}`
-		if not MaterialService:FindFirstChild(name) then
-			local variant = Instance.new("MaterialVariant")
-			variant.Name = name
-			variant.BaseMaterial = ground.Material
-			variant.Parent = MaterialService
-		end
-	end
-end
-
 local function lookOf(ground: GroundCatalog.Ground, season: Season): GroundCatalog.Look
 	return GroundCatalog.getLook(ground, season, SeasonSharedService:GetMud(ground.Id))
 end
@@ -46,18 +25,31 @@ local function hasBlades(season: Season): boolean
 	return season == "Summer"
 end
 
+local function fillSlot(slot: number, ground: GroundCatalog.Ground, look: GroundCatalog.Look)
+	workspace.Terrain:SetMaterialSlot(slot, ground.Material, look.Variant or "", look.Colour)
+end
+
 --[[
 	Gives every ground its look of the season. For the server only: its slots
 	travel to every device, also to those that join later, and overwrite what a
 	device has changed by itself.
 ]]
 function Module.restyle(season: Season)
-	addPlainVariants()
 	workspace.Terrain.Decoration = hasBlades(season)
 	for _, ground in GroundCatalog.List do
-		local look = lookOf(ground, season)
-		local variant = getVariantName(ground, look)
-		workspace.Terrain:SetMaterialSlot(ground.Slot, ground.Material, variant, look.Colour)
+		fillSlot(ground.Slot, ground, lookOf(ground, season))
+	end
+end
+
+--[[
+	Lets every device load the ground's patterns of the season that comes next,
+	for the server only. A pattern that no slot holds takes a second or more to
+	show, and ContentProvider:PreloadAsync can't load variants.
+]]
+function Module.loadNext(season: Season)
+	for _, ground in GroundCatalog.List do
+		local look = GroundCatalog.getLook(ground, season, 0)
+		fillSlot(GroundCatalog.getNextSlot(ground), ground, look)
 	end
 end
 
@@ -72,7 +64,7 @@ function Module.isStyled(season: Season): boolean
 		local look = lookOf(ground, season)
 		-- A slot stores its colour in whole steps of 1/255.
 		local isRight = material == ground.Material
-			and (variant or "") == getVariantName(ground, look)
+			and (variant or "") == (look.Variant or "")
 			and colour ~= nil
 			and colour:ToHex() == look.Colour:ToHex()
 		if not isRight then
