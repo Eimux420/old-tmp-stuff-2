@@ -57,8 +57,14 @@
     "Workspace": {
       "$className": "Workspace",
       "$properties": {
+        "ModelStreamingBehavior": "Improved",
         "PlayerScriptsUseInputActionSystem": "Enabled",
-        "SignalBehavior": "Deferred"
+        "SignalBehavior": "Deferred",
+        "StreamingEnabled": true,
+        "StreamingIntegrityMode": "PauseOutsideLoadedArea",
+        "StreamingMinRadius": 128,
+        "StreamingTargetRadius": 1024,
+        "StreamOutBehavior": "Opportunistic"
       },
       "$path": "src/Workspace",
       "$ignoreUnknownInstances": true
