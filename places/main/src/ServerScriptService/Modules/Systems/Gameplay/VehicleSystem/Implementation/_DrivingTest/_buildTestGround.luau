@@ -5,15 +5,22 @@ const TestGroundCatalog = require("../TestGroundCatalog")
 const SNOW = Color3.fromRGB(236, 241, 247)
 const BOARD = Color3.fromRGB(31, 58, 92)
 const POLE = Color3.fromRGB(226, 88, 34)
+const ICE = Color3.fromRGB(168, 204, 224)
 const POLE_GAP = 75
 const RAMP_LENGTH = 24
 const RAMP_WIDTH = 120
 const BANK_WIDTH = 14
 const BANK_HEIGHT = 7
 const VOXEL = 4
+-- Terrain stands half a voxel higher than the block that fills it.
+const TERRAIN_RISE = VOXEL / 2
+-- How far the ice lies above the snow around it, so the two don't flicker
+const ICE_LIP = 0.1
 
+-- Fills the terrain so that its surface ends at the top of the block.
 local function fill(from: Vector3, to: Vector3, material: Enum.Material)
-	workspace.Terrain:FillBlock(CFrame.new((from + to) / 2), to - from, material)
+	local middle = (from + to) / 2 - Vector3.new(0, TERRAIN_RISE, 0)
+	workspace.Terrain:FillBlock(CFrame.new(middle), to - from, material)
 end
 
 local function part(
@@ -80,14 +87,34 @@ local function sign(parent: Instance, text: string, frame: CFrame, size: Vector2
 	end
 end
 
+-- A sheet of ice. It is a part, because ice made of terrain has bumps up to half
+-- a stud high, and a lake is flat.
+local function layIce(parent: Instance, from: Vector2, to: Vector2)
+	local size, middle = to - from, (from + to) / 2
+	local sheet = part(
+		parent,
+		"Ice",
+		Vector3.new(size.X, 1, size.Y),
+		CFrame.new(middle.X, TestGroundCatalog.Top + ICE_LIP - 0.5, middle.Y),
+		ICE
+	)
+	sheet.Material = Enum.Material.Ice
+	sheet.Reflectance = 0.08
+	sheet.CastShadow = false
+end
+
 local function buildLanes(parent: Instance)
 	local top, reach = TestGroundCatalog.Top, TestGroundCatalog.LaneReach
 	for _, lane in TestGroundCatalog.Lanes do
-		fill(
-			Vector3.new(lane.From, top - 8, -reach),
-			Vector3.new(lane.To, top, reach),
-			lane.Material
-		)
+		if lane.Material == Enum.Material.Ice then
+			layIce(parent, Vector2.new(lane.From, -reach), Vector2.new(lane.To, reach))
+		else
+			fill(
+				Vector3.new(lane.From, top - 8, -reach),
+				Vector3.new(lane.To, top, reach),
+				lane.Material
+			)
+		end
 		local middle = (lane.From + lane.To) / 2
 		for _, z in { -reach - 20, -40, reach + 20 } do
 			sign(parent, string.upper(lane.Name), CFrame.new(middle, top, z), Vector2.new(30, 6))
@@ -130,10 +157,11 @@ end
 local function buildHill()
 	local hill = TestGroundCatalog.Hill
 	local top = TestGroundCatalog.Top
-	local corner = Vector3.new(hill.Middle.X - hill.Radius, top, hill.Middle.Y - hill.Radius)
+	local corner =
+		Vector3.new(hill.Middle.X - hill.Radius, top - VOXEL, hill.Middle.Y - hill.Radius)
 	local region = Region3.new(
 		corner,
-		corner + Vector3.new(2 * hill.Radius, hill.Height + VOXEL, 2 * hill.Radius)
+		corner + Vector3.new(2 * hill.Radius, hill.Height + 2 * VOXEL, 2 * hill.Radius)
 	):ExpandToGrid(VOXEL)
 	local from = region.CFrame.Position - region.Size / 2
 	local size = region.Size / VOXEL
@@ -150,7 +178,7 @@ local function buildHill()
 		for z = 1, size.Z do
 			local place = Vector2.new(from.X, from.Z) + Vector2.new(x - 0.5, z - 0.5) * VOXEL
 			local out = math.min((place - hill.Middle).Magnitude / hill.Radius, 1)
-			local height = top + hill.Height * (1 + math.cos(math.pi * out)) / 2
+			local height = top + hill.Height * (1 + math.cos(math.pi * out)) / 2 - TERRAIN_RISE
 			for y = 1, size.Y do
 				local filled = math.clamp((height - from.Y) / VOXEL - (y - 1), 0, 1)
 				occupancies[x][y][z] = filled
@@ -194,11 +222,7 @@ local function buildTestGround(): Model
 	buildHill()
 
 	local pad = ground.IcePad
-	fill(
-		Vector3.new(pad.From.X, ground.Top - 8, pad.From.Y),
-		Vector3.new(pad.To.X, ground.Top, pad.To.Y),
-		Enum.Material.Ice
-	)
+	layIce(model, pad.From, pad.To)
 	sign(
 		model,
 		"ICE TO SLIDE ON",
@@ -214,12 +238,13 @@ local function buildTestGround(): Model
 	)
 
 	-- Both rise towards the back of the wedge: the way in goes up to +x, and
-	-- the jump to -z.
+	-- the jump to -z. The way in covers the slope at the terrain's edge, which
+	-- is one voxel wide.
 	wedge(
 		model,
 		"WayIn",
 		Vector3.new(RAMP_WIDTH, ground.Top, RAMP_LENGTH),
-		CFrame.new(ground.From.X - RAMP_LENGTH / 2, ground.Top / 2, 0)
+		CFrame.new(ground.From.X + VOXEL - RAMP_LENGTH / 2, ground.Top / 2, 0)
 			* CFrame.Angles(0, math.rad(90), 0)
 	)
 	local jump = ground.Jump
