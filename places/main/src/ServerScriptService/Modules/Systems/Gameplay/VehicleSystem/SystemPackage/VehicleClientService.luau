@@ -26,6 +26,7 @@ const VehicleSharedService = require("./VehicleSharedService")
 const VehicleTypes = require("./VehicleTypes")
 const WheelRig = require("./WheelRig")
 const standBeside = require("./standBeside")
+const watchSeat = require("./watchSeat")
 
 const TOUCH_SETTINGS: DrivingAssists.Settings = {
 	Steering = "Strong",
@@ -184,15 +185,15 @@ local function leaveCar()
 	ProximityPromptService.Enabled = true
 end
 
-local function onSeated(humanoid: Humanoid, isSeated: boolean, seat: Instance?)
+local function onSeatChanged(humanoid: Humanoid, seat: BasePart?)
 	local left = sitting
 	leaveCar()
-	if left and not isSeated then
+	if left and not seat then
 		standBeside(humanoid, left.Seat)
 	end
-	local model = if isSeated and seat then seat:FindFirstAncestorOfClass("Model") else nil
+	local model = if seat then seat:FindFirstAncestorOfClass("Model") else nil
 	local vehicle = if model then Module:GetVehicle(model) else nil
-	if not (seat and seat:IsA("BasePart") and model and vehicle) then
+	if not (seat and model and vehicle) then
 		return
 	end
 
@@ -211,13 +212,10 @@ end
 local function watchCharacterAsync(character: Model)
 	local humanoid = character:WaitForChild("Humanoid", 30)
 	if humanoid and humanoid:IsA("Humanoid") then
-		humanoid.Seated:Connect(function(isSeated: boolean, seat: Instance?)
-			onSeated(humanoid, isSeated, seat)
+		watchSeat(humanoid, function(seat: BasePart?)
+			onSeatChanged(humanoid, seat)
 		end)
 		humanoid.Died:Connect(leaveCar)
-		if humanoid.SeatPart then
-			onSeated(humanoid, true, humanoid.SeatPart)
-		end
 	end
 end
 

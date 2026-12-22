@@ -73,6 +73,13 @@ the car pushed itself away from you: it jumped 0.4 to 0.6 studs, and once 2.7. S
 touches the car from the moment it sits down until it has been outside for up to a second. Now the
 car jumps 0.00 studs, in ten exits from all four seats.
 
+**The car goes by the seat, and not by the news that you sit.** Your device learns that you sit and
+in which seat in two steps. When a lot comes into the world at that moment, such as the body of
+somebody who joins, the seat comes a frame later, and Roblox's `Seated` event then names no seat.
+The car used that event, so you sat at the wheel without controls, and X didn't let you out: 21 of
+24 times with four new bodies. Now it uses `Humanoid.SeatPart`. The event named no seat 17 times in
+27, and the controls came on every time.
+
 **The car lives in real gravity.** Roblox pulls 5.6 times harder than the real world, and file 01's
 numbers are real ones. While its wheels carry it, the chassis holds up the rest of that pull.
 Springs, hills, body roll and braking then work with file 01's numbers as they are. In the air the
@@ -209,6 +216,8 @@ Most of them drive a Kettu without a place around it, on a flat plane.
   its own material and grip. The forces of a car that stands still don't change.
 - **People in the car**: they weigh nothing and go through the car, and so does what they take in
   hand. They get their weight back when they get up.
+- **Sitting down**: a seat that comes later than the news that you sit still counts, and so does a
+  seat you are in already. Each change is told once.
 - **Grip table**: the numbers of file 01, section 12.1, for each terrain material of file 04,
   section 5.8.
 
