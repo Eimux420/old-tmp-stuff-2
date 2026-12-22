@@ -31,8 +31,8 @@ What works well:
 What works less well:
 
 - Holding is mostly waiting. A front corner has five bolts, so with the wrench you hold for 12
-  seconds and do nothing else. That is fine for one part, but the whole car has 200 bolts, and they
-  take 8 minutes.
+  seconds and do nothing else. That is fine for one part, but the whole car has 200 bolts. They take
+  8 minutes with the wrench, and less than 3 with the ratchet.
 - Taking a wheel off is four bolts by hand every time. The plan has Tighten all, but no Loosen all.
 - The four bolts of a wheel sit so close together that their rings stand beside them. A thin line
   leads from each ring to its bolt.
@@ -50,7 +50,7 @@ What I would change:
 
 | What | Phone | Mouse and keyboard | Gamepad |
 |---|---|---|---|
-| Pick up, fit, work on a part | Tap its button | E, or click its button | X |
+| Pick up, fit, work on a part | Tap its button | E | X |
 | Drop | Drop button | Q | B |
 | First or third person, outside Work mode | View button | V | D-pad up |
 | Tighten a bolt | Hold its ring | Hold the left mouse button on the ring, or scroll up | Hold RT |
@@ -58,7 +58,7 @@ What I would change:
 | Tighten all, after 3 fits | Hold the button for 1 second | Hold F | Hold Y |
 | Undo, for 10 seconds after fitting | Undo button | Z | Tap Y |
 | Lift off, when all bolts are loose | Lift off button | E | X |
-| Look around in Work mode | Drag, pinch to zoom | A, D, W, S, or drag | Right stick, RB and LB |
+| Look around in Work mode | Drag, pinch to zoom | A and D turn, W and S zoom, or drag | Right stick turns, RB and LB zoom |
 | Change the tool | Tap it | 1, 2, 3 | Press the right stick |
 | Leave Work mode | Back button | Q or Backspace | B |
 
@@ -148,11 +148,11 @@ of the screen and a real second player can't be tested like this, so I played th
 
 | Screen | What |
 |---|---|
-| PC, mouse and keyboard | Everything in the table above, in windows from 1365 by 768 down to 489 by 504 pixels |
-| Samsung Galaxy A06, by touch | The whole job with both kinds of part, Undo, Tighten all, dragging, pinching, and two thumbs at once |
-| iPhone 7 and iPad | Carrying and Work mode fit on the screen |
+| PC, mouse and keyboard | Everything in the table above. It all fits in windows from 1365 by 768 down to 639 by 479 pixels |
+| Samsung Galaxy A06, by touch | The walk from the spawn to the car, the whole job with both kinds of part, Undo, Tighten all, dragging, pinching, and two thumbs at once |
+| iPhone 7 and iPad | Work mode fits on the screen, also when the screen changes while you work |
 | Gamepad | Every button's action on the simulator's Xbox screen, set off by a script. I have no real controller |
-| Two players at one car | One server and two players on this PC, played by a script. Both grabbed at the same moment and one got the wheel. Then both turned bolts on it side by side, and each saw the other's name on the ring. A press on a bolt in use said "Someone else has that bolt". One player left in the middle of a bolt, and the other one finished it |
+| Two players at one car | One server and two players on this PC, played by a script. Both grabbed the same wheel at the same moment and one got it. Then both turned bolts on it side by side, and each saw the other's name on the ring. One player left in the middle of a bolt, and the other one finished it |
 
 I play in an empty Baseplate that Rojo keeps up to date with this branch. For the last round I gave
 it the settings of Cold Start Staging: no streaming, its flat light without a sky, and its player
@@ -163,11 +163,12 @@ those can look different there.
 
 ### With mouse and keyboard
 
-1. Open your place **Cold Start Staging** in Studio.
+1. Open your place **Cold Start Staging** in Studio. If Studio asks about a recovery file, click
+   **Ignore**.
 2. Write "connect the bolts" to the main chat, and wait until it says ready.
 3. Click the blue triangle at the top left to play (or press F5). You stand on grey ground.
-4. Walk with W, A, S and D and look around with the mouse. Go left past the sign BOLT TEST, to the
-   orange car.
+4. Look around with the mouse and walk with W, A, S and D. Turn left at the sign BOLT TEST and go to
+   the orange car. The bench with the loose parts stands to the left of it.
 5. Look at a wheel on the bench and press E. Now you carry it.
 6. Carry it to the front of the car. A green wheel shows where it goes. Press E.
 7. The camera moves close. Hold the left mouse button on a ring until all its pieces are green. Do
@@ -178,8 +179,8 @@ those can look different there.
    second wheel. Bring the wheel first and its shape is orange.
 10. Take a wheel off again: loosen its four bolts and press E for Lift off. In the first 10 seconds
     after you fit a part there is a red Undo button too. Z puts the part back in your hands.
-11. Fit a wheel and make it tight three times in all. From then on, hold F for one second and all
-    four bolts turn by themselves.
+11. Fit it again and make it tight. That is your third wheel, so the screen says that Tighten all
+    works now. Loosen its bolts, then hold F for one second. All four turn by themselves.
 12. Press Q to step back if you are still at the bolts. Then press V to see yourself from behind,
     and V again to go back.
 13. Click the red square at the top left to stop. If Studio asks you to save, choose **Don't Save**.
@@ -187,15 +188,17 @@ those can look different there.
 ### As a phone
 
 1. Look right above the 3D view and click the small phone at the left. Click the phone's name
-   beside it and pick **Samsung Galaxy A06** under **Entry level**.
-2. Click the blue triangle to play. The mouse is your thumb now. Drag in the left half of the
-   screen to walk and in the right half to look around.
-3. Tap **Pick up wheel**, walk to the car, and tap **Fit wheel**.
-4. Press on a ring and hold it. It jumps up, so your thumb doesn't hide it.
-5. Tap **Loosen** at the left and hold a ring to turn the other way.
-6. Hold Alt and drag to pinch, which moves the camera nearer or farther.
-7. Click the red square to stop. Then click the small laptop beside the phone, and pick **Current
-   device** if your screen isn't back to normal.
+   beside it, scroll down to **Entry level** and pick **Samsung Galaxy A06**.
+2. Click the blue triangle to play. The mouse is your thumb now, and you have only one.
+3. Drag on the sky to the left until you see the orange car and the bench beside it. Then drag the
+   round stick at the bottom left upwards, and hold it there until you stand at the bench.
+4. Tap **Pick up wheel**, go to the front of the car, and tap **Fit wheel**.
+5. Press on a ring and hold it. It jumps up, so your thumb doesn't hide it.
+6. Tap **Loosen** at the left and hold a ring to turn the other way. Drag beside the rings to look
+   at the wheel from another side.
+7. Click the red square to stop. Then click the small laptop beside the phone's name to get your
+   normal screen back.
+8. If Studio asks you to save, choose **Don't Save**. Nothing gets lost, because the test is in Git.
 
 If there is no such bar above the 3D view, click **File**, **Beta Features**, tick **New Device
 Simulator**, and start Studio again.
