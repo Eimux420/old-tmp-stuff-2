@@ -1,0 +1,235 @@
+--!strict
+
+const CarBuilder = require("./CarBuilder")
+const VehicleCatalog = require("./VehicleCatalog")
+const VehicleSharedService = require("../SystemPackage/VehicleSharedService")
+const WheelRig = require("../SystemPackage/WheelRig")
+
+const BODY = Color3.fromRGB(150, 152, 156)
+const TRIM = Color3.fromRGB(104, 106, 112)
+const DARK = Color3.fromRGB(58, 60, 64)
+const RUBBER = Color3.fromRGB(28, 28, 30)
+const PALE = Color3.fromRGB(206, 208, 212)
+const GLASS = Color3.fromRGB(186, 208, 216)
+const WOOD = Color3.fromRGB(140, 104, 70)
+const LAMP = Color3.fromRGB(255, 246, 214)
+const TAIL_LAMP = Color3.fromRGB(176, 24, 24)
+
+-- The big parts, which throw the shadow for the whole van
+const SHADOW_PARTS: { [string]: boolean } = {
+	BackDoor = true,
+	Bonnet = true,
+	Door = true,
+	Nose = true,
+	Pillar = true,
+	Roof = true,
+	Side = true,
+	Tyre = true,
+}
+
+const MASS_BLOCK_SIZE = Vector3.new(1.75, 1.2, 4.1)
+const WHEEL_SIZE = Vector3.new(0.66, 2.21, 2.21)
+const PROMPT_NAME = "Valko van"
+-- Studs from the ground to the floor of the cargo bay
+const BAY_FLOOR = 2.1
+-- The box that a friend sits on, behind the front seats
+const BOX_PLACE = Vector3.new(1, BAY_FLOOR, 1.3)
+const BOX_HEIGHT = 0.85
+-- Where things lie in the cargo bay: the first two behind the box, the other two
+-- at the back doors
+const CARGO_PLACES = {
+	Vector3.new(-1.3, BAY_FLOOR, 3.7),
+	Vector3.new(1.3, BAY_FLOOR, 3.7),
+	Vector3.new(-1.3, BAY_FLOOR, 6.4),
+	Vector3.new(1.3, BAY_FLOOR, 6.4),
+}
+
+local function buildNose(van: CarBuilder.CarBuilder)
+	van:Add("Nose", Vector3.new(4.2, 2.45, 2.9), CFrame.new(0, 1.95, -6.55), BODY)
+	van:Add("Bonnet", Vector3.new(6.24, 0.16, 2.55), CFrame.new(0, 3.26, -6.75), BODY)
+	van:Add("Grille", Vector3.new(3, 0.8, 0.12), CFrame.new(0, 2.25, -8.02), DARK)
+	for _, side in { -1, 1 } do
+		van:Add("NoseSide", Vector3.new(1, 1.7, 1.9), CFrame.new(side * 2.6, 1.7, -7.05), BODY)
+		van:Add("Wing", Vector3.new(1, 0.63, 4.5), CFrame.new(side * 2.6, 2.87, -5.75), BODY)
+		local lamp = van:AddRound(
+			"Headlight",
+			Vector3.new(0.14, 0.9, 0.9),
+			CFrame.new(side * 2.3, 2.05, -8.02) * CFrame.Angles(0, math.rad(90), 0),
+			LAMP
+		)
+		lamp.Material = Enum.Material.Neon
+	end
+	van:AddPoint("headlight_l", Vector3.new(-2.3, 2.05, -8.1))
+	van:AddPoint("headlight_r", Vector3.new(2.3, 2.05, -8.1))
+end
+
+local function buildCabin(van: CarBuilder.CarBuilder)
+	van:Add("Floor", Vector3.new(5.9, 0.2, 5.2), CFrame.new(0, 1, -2.5), DARK)
+	van:Add("Firewall", Vector3.new(5.9, 2.2, 0.2), CFrame.new(0, 2.2, -5.1), DARK)
+	for _, side in { -1, 1 } do
+		van:Add("Door", Vector3.new(0.18, 2.8, 3.6), CFrame.new(side * 3.03, 2.3, -1.65), BODY)
+		van:Add("Handle", Vector3.new(0.1, 0.12, 0.6), CFrame.new(side * 3.12, 3.2, -0.3), DARK)
+		van:Add("Mirror", Vector3.new(0.6, 0.8, 0.16), CFrame.new(side * 3.45, 4.2, -3.9), DARK)
+		local belt, roof = side * 2.98, side * 2.8
+		van:AddBeam(
+			"Pillar",
+			Vector3.new(belt, 3.3, -5.5),
+			Vector3.new(roof, 6.8, -4.4),
+			0.24,
+			BODY
+		)
+		van:AddBeam(
+			"Pillar",
+			Vector3.new(belt, 3.6, 0.15),
+			Vector3.new(roof, 6.8, 0.15),
+			0.24,
+			BODY
+		)
+	end
+	van:AddGlass(
+		"Windscreen",
+		Vector3.new(5.6, 3.6, 0.06),
+		CFrame.new(0, 5.05, -4.95) * CFrame.Angles(math.rad(17.4), 0, 0),
+		GLASS
+	)
+
+	-- What the driver sees: the dashboard with three gauges, and a wheel that lies
+	-- flatter than the Kettu's
+	van:Add("Dashboard", Vector3.new(5.7, 0.7, 0.9), CFrame.new(0, 3.35, -4.4), DARK)
+	for index = -1, 1 do
+		van:AddRound(
+			"Gauge",
+			Vector3.new(0.06, 0.46, 0.46),
+			CFrame.new(-1.85 + index * 0.55, 3.45, -3.92) * CFrame.Angles(0, math.rad(90), 0),
+			PALE
+		)
+	end
+	local wheelMiddle = CFrame.new(-1.85, 3.45, -3.45) * CFrame.Angles(math.rad(-40), 0, 0)
+	for index = 1, 12 do
+		van:Add(
+			"SteeringWheel",
+			Vector3.new(0.44, 0.1, 0.1),
+			wheelMiddle * CFrame.Angles(0, 0, index * math.pi / 6) * CFrame.new(0, 0.76, 0),
+			RUBBER
+		)
+	end
+	van:Add("SteeringWheel", Vector3.new(1.45, 0.12, 0.08), wheelMiddle, RUBBER)
+
+	van:Add("SeatBase", Vector3.new(5.6, 1, 1.7), CFrame.new(0, 1.6, -2), TRIM)
+	local function addSeat(name: string, x: number, action: string)
+		van:AddSeat(name, Vector3.new(x, 2.3, -2), DARK, PROMPT_NAME, action)
+		van:Add("SeatBack", Vector3.new(1.7, 2.1, 0.35), CFrame.new(x, 3.4, -1.05), DARK)
+	end
+	addSeat(VehicleSharedService.DriverSeat, -1.85, "Drive")
+	addSeat("MiddleSeat", 0.1, "Ride along")
+	addSeat("PassengerSeat", 1.9, "Ride along")
+end
+
+local function buildCargoBay(van: CarBuilder.CarBuilder)
+	van:Add("BayFloor", Vector3.new(5.9, 0.2, 7.9), CFrame.new(0, BAY_FLOOR - 0.1, 4), TRIM)
+	van:Add("BayStep", Vector3.new(5.9, 1, 0.2), CFrame.new(0, 1.5, 0.1), TRIM)
+	van:Add("Roof", Vector3.new(5.8, 0.18, 12.4), CFrame.new(0, 6.87, 1.8), BODY)
+	van:Add("BackDoor", Vector3.new(6.1, 4.9, 0.18), CFrame.new(0, 4.35, 7.94), BODY)
+	van:Add("DoorGap", Vector3.new(0.06, 4.9, 0.04), CFrame.new(0, 4.35, 8.04), DARK)
+	for _, side in { -1, 1 } do
+		local x = side * 3.03
+		van:Add("Side", Vector3.new(0.18, 4.2, 7.8), CFrame.new(x, 4.7, 4.1), BODY)
+		van:Add("Sill", Vector3.new(0.18, 1.7, 3.1), CFrame.new(x, 1.75, 1.75), BODY)
+		van:Add("Sill", Vector3.new(0.18, 1.7, 2.05), CFrame.new(x, 1.75, 6.97), BODY)
+		van:Add(
+			"WheelArch",
+			Vector3.new(0.75, 0.55, 2.5),
+			CFrame.new(side * 2.56, 2.35, 4.64),
+			DARK
+		)
+		van:Add(
+			"TailLight",
+			Vector3.new(0.3, 0.9, 0.1),
+			CFrame.new(side * 2.8, 2.6, 8.04),
+			TAIL_LAMP
+		)
+	end
+
+	van:Add(
+		"Box",
+		Vector3.new(1.7, BOX_HEIGHT, 1.7),
+		CFrame.new(BOX_PLACE + Vector3.new(0, BOX_HEIGHT / 2, 0)),
+		WOOD
+	)
+	local seat = van:AddSeat(
+		"CargoSeat",
+		BOX_PLACE + Vector3.new(0, BOX_HEIGHT + 0.1, 0),
+		WOOD,
+		PROMPT_NAME,
+		"Sit on the box"
+	)
+	seat.Size = Vector3.new(1.7, 0.2, 1.7)
+	seat.Material = Enum.Material.SmoothPlastic
+
+	for number, place in CARGO_PLACES do
+		van:AddPoint(`cargo_{number}`, place)
+		van:Add(
+			"CargoMark",
+			Vector3.new(2.3, 0.04, 2.3),
+			CFrame.new(place + Vector3.new(0, 0.02, 0)),
+			PALE
+		)
+	end
+end
+
+--[[
+	Builds a stand-in Valko out of plain grey blocks, with its zero point on the
+	ground under its middle and its nose towards -z.
+
+	All that a player sees of the van itself is in the model Body, so the finished
+	van can take its place. The points for whatever sits on the van stay on the
+	MassBlock: cargo_1 to cargo_4, headlight_l and headlight_r, and the wheels'
+	Motor6Ds.
+]]
+local function buildStandInValko(): Model
+	local van = CarBuilder.new({
+		Name = "Valko",
+		Vehicle = VehicleCatalog.Valko,
+		MassBlockSize = MASS_BLOCK_SIZE,
+		ShadowParts = SHADOW_PARTS,
+		HullColour = BODY,
+	})
+	van:AddHull("HullLow", Vector3.new(5.9, 2.2, 15.9), Vector3.new(0, 1.95, 0))
+	van:AddHull("HullTop", Vector3.new(5.8, 3.85, 12.9), Vector3.new(0, 4.97, 1.55))
+
+	buildNose(van)
+	buildCabin(van)
+	buildCargoBay(van)
+	van:Add("Bumper", Vector3.new(6.3, 0.4, 0.4), CFrame.new(0, 1.05, -8.15), DARK)
+	van:Add("Bumper", Vector3.new(6.3, 0.4, 0.4), CFrame.new(0, 1.05, 8.15), DARK)
+	van:Add("Plate", Vector3.new(1.6, 0.4, 0.06), CFrame.new(0, 1.6, 8.05), PALE)
+
+	local body = Instance.new("Model")
+	body.Name = "Body"
+	for _, part in van.Model:GetChildren() do
+		local isBody = part:IsA("Part") and not part:IsA("Seat")
+		if isBody and part ~= van.Block and not (part :: Part).CanCollide then
+			part.Parent = body
+		end
+	end
+	body.Parent = van.Model
+
+	for index in WheelRig.Slots do
+		local tyre = van:AddTyre(index, WHEEL_SIZE, RUBBER)
+		van:AddRound("Rim", Vector3.new(0.68, 1.36, 1.36), tyre.CFrame, PALE, tyre)
+		van:AddRound("Hub", Vector3.new(0.74, 0.5, 0.5), tyre.CFrame, TRIM, tyre)
+		-- They show how fast the wheel turns.
+		for spoke = 0, 3 do
+			van:Add(
+				"RimHole",
+				Vector3.new(0.7, 0.26, 0.26),
+				tyre.CFrame * CFrame.Angles(spoke * math.pi / 2, 0, 0) * CFrame.new(0, 0.46, 0),
+				RUBBER,
+				tyre
+			)
+		end
+	end
+	return van.Model
+end
+
+return buildStandInValko

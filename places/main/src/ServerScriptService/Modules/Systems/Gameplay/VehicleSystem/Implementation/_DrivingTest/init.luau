@@ -4,30 +4,39 @@ const TestGroundCatalog = require("./TestGroundCatalog")
 const VehicleServerService = require("../SystemPackage/VehicleServerService")
 const addTestYard = require("@self/_addTestYard")
 const buildStandInKettu = require("./buildStandInKettu")
+const buildStandInValko = require("./buildStandInValko")
 const buildTestGround = require("@self/_buildTestGround")
 
--- Builds the driving test when the game starts: its ground, and a stand-in
--- Kettu made of simple parts.
+-- Builds the driving test when the game starts: its ground, a stand-in Kettu
+-- and a stand-in Valko, both made of simple parts.
 local Module = {}
 
-local testCar: Model
+local testKettu: Model
 
-local function addCar()
-	local car = buildStandInKettu()
-	testCar = car
-	car:PivotTo(TestGroundCatalog.CarStart)
+local function addCar(car: Model, start: CFrame, onLost: () -> ())
+	car:PivotTo(start)
 	car.Parent = workspace
 	VehicleServerService:AddCar(car)
 	-- One that is driven off the edge of the world comes back at the start.
-	car.Destroying:Once(addCar)
+	car.Destroying:Once(onLost)
+end
+
+local function addKettu()
+	testKettu = buildStandInKettu()
+	addCar(testKettu, TestGroundCatalog.CarStart, addKettu)
+end
+
+local function addValko()
+	addCar(buildStandInValko(), TestGroundCatalog.VanStart, addValko)
 end
 
 function Module:Start()
 	local ground = buildTestGround()
 	ground.Parent = workspace
-	addCar()
+	addKettu()
+	addValko()
 	addTestYard(ground, function(): Model
-		return testCar
+		return testKettu
 	end)
 end
 

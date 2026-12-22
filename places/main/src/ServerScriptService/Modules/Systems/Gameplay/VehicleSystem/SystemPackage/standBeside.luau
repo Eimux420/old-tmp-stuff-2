@@ -6,8 +6,8 @@ const SeatedBody = require("./SeatedBody")
 const STEP_OUT = Vector2.new(5.5, 3.5)
 -- Studs of room a player needs around them
 const ROOM = 1.5
--- Studs up, for a car with something on both sides
-const CLIMB_OUT = 9
+-- Studs above the roof, for a car with something on both sides
+const CLIMB_OUT = 4
 
 --[[
 	Puts a player who gets out of a seat beside their car, on the seat's side.
@@ -30,7 +30,7 @@ local function standBeside(humanoid: Humanoid, seat: BasePart)
 	rayParams.RespectCanCollide = true
 
 	local from = frame.Position + Vector3.new(0, STEP_OUT.Y, 0)
-	local place = frame.Position + Vector3.new(0, CLIMB_OUT, 0)
+	local place = frame.Position + Vector3.new(0, model:GetExtentsSize().Y + CLIMB_OUT, 0)
 	for _, way in { outward, -outward } do
 		if not workspace:Spherecast(from, ROOM, way * STEP_OUT.X, rayParams) then
 			place = from + way * STEP_OUT.X

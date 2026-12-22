@@ -13,6 +13,9 @@ const TestVan = require(
 const buildStandInKettu = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/VehicleSystem/Implementation/buildStandInKettu"
 )
+const buildStandInValko = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/VehicleSystem/Implementation/buildStandInValko"
+)
 const standBeside = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/VehicleSystem/SystemPackage/standBeside"
 )
@@ -46,6 +49,13 @@ end
 
 local function addVan(): Model
 	local van = TestVan.build(GROUND)
+	van.Parent = folder
+	return van
+end
+
+local function addValko(): Model
+	local van = buildStandInValko()
+	van:PivotTo(GROUND)
 	van.Parent = folder
 	return van
 end
@@ -98,6 +108,27 @@ describe("standBeside", function()
 		addWall(TO_WALL)
 
 		expect(getOut(addKettu(), "DriverSeat")).toBe("on top")
+	end)
+
+	it.each({
+		{ Seat = "DriverSeat", Place = "on the left" },
+		{ Seat = "MiddleSeat", Place = "on the right" },
+		{ Seat = "PassengerSeat", Place = "on the right" },
+		{ Seat = "CargoSeat", Place = "on the right" },
+	})("puts somebody from the $Seat $Place of the Valko", function(row)
+		expect(getOut(addValko(), row.Seat)).toBe(row.Place)
+	end)
+
+	-- The Valko is two studs higher than the Kettu.
+	it("puts them on the Valko's roof, and not into it, when both sides have a wall", function()
+		addWall(-TO_WALL)
+		addWall(TO_WALL)
+		local van = addValko()
+
+		getOut(van, "DriverSeat")
+
+		local roof = van:GetExtentsSize().Y
+		expect(GROUND:PointToObjectSpace(root.Position).Y - roof).toBeGreaterThan(3)
 	end)
 
 	it("puts the van's driver beside their door", function()
