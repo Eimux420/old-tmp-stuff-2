@@ -22,8 +22,9 @@ local function fromBehind(way: Vector3): CFrame
 	return CFrame.lookAt(BODY - way * 12 + Vector3.new(0, 6, 0), BODY)
 end
 
+-- Something at the height of the eyes, this far from them.
 local function choice(key: string, offset: Vector3, weight: number?): UseRules.Choice
-	return { Key = key, At = BODY + offset, Weight = weight }
+	return { Key = key, At = EYES + offset, Weight = weight }
 end
 
 describe("UseRules.choose", function()
@@ -77,7 +78,7 @@ describe("UseRules.choose", function()
 	end)
 
 	it("can choose what the player stands on, whatever they look at", function()
-		local under = choice("under", Vector3.zero)
+		local under: UseRules.Choice = { Key = "under", At = BODY }
 
 		expect(UseRules.choose({ under }, BODY, fromBehind(NORTH), nil)).toBe("under")
 		expect(UseRules.weigh(BODY, BODY, fromBehind(NORTH))).toBe(0)
