@@ -407,11 +407,13 @@ function Module:Selected(): Target?
 end
 
 --[[
-	Gives a gamepad a ring to start from.
+	Gives a gamepad a ring to start from, when it has none. Roblox only takes
+	one that shows, so this comes after Step.
 ]]
 function Module:SelectOne()
-	if GuiService.SelectedObject == nil and targets[1] then
-		GuiService.SelectedObject = targets[1].Ring.Button
+	local first = inView[1]
+	if GuiService.SelectedObject == nil and first then
+		GuiService.SelectedObject = first.Ring.Button
 	end
 end
 

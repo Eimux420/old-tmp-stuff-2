@@ -169,6 +169,9 @@ local function step(dt: number)
 		explain(refusal, 1)
 	end
 	Targets:Step(now, dt)
+	if Screen.isGamepad() then
+		Targets:SelectOne()
+	end
 	debug.profileend()
 end
 
@@ -250,9 +253,6 @@ function Module:Refresh(
 	local open, blocked = findOpen(carParts, cars)
 	HudState.Blocked(blocked)
 	Targets:Show(open)
-	if Screen.isGamepad() then
-		Targets:SelectOne()
-	end
 	return open
 end
 
