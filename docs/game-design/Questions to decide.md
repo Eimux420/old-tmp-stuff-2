@@ -71,8 +71,8 @@ December, so there section 17 wins. Everywhere else this file wins.
 
 ## Still open
 
-No question about the main plan or summer is open. The three tests of Phase 0 left these seven. Say
-yes to the recommended answer, or say what you want instead. Until then the game stays as it is.
+No question about the main plan or summer is open. The tests of Phase 0 left these eight. Say yes to
+the recommended answer, or say what you want instead. Until then the game stays as it is.
 
 | # | Question | Recommended answer |
 |---|---|---|
@@ -83,6 +83,7 @@ yes to the recommended answer, or say what you want instead. Until then the game
 | 40 | Should the Kettu be quicker? It takes 19.5 seconds from 0 to 100 km/h and gets no faster than 127 km/h. The plan says 16 seconds and 130 km/h | not now. You said the driving feels good, so the car stays as it is, and file 01 gets these two numbers. If it feels slow on the real map in Phase 1, one number makes it quicker: with 97% of the engine's power at the wheels instead of 85% (file 01, section 8.2), it takes 16 seconds and reaches 138 km/h |
 | 41 | Do the van's starter, its catch and its idle sound like one engine to you? They are different recordings, and the chats can't hear them | keep them for now, and make one set of sounds from one old engine with the engine sounds in Phase 2. If one sounds wrong to you now, say which, and it goes first |
 | 42 | Should the phone buzz for a moment when the engine catches? | yes, a short buzz, like the one for each click of a bolt. You feel it on a real phone before it stays |
+| 43 | Should the snow on the ground get a real pattern, with grains and small hollows? Now it is one plain colour. For a pattern, Studio stores a small picture file in your Roblox account | yes, but only when the real map is made, from Roblox's own snow pictures. For the season test the plain colour is enough, and no more files are stored before you say yes (`docs/specs/season-test.md`) |
 
 An answered row keeps its number and moves up to the decided ones. A new question goes in the table
 here with the next number: the question, and your idea for an answer. Two technical ones wait in
