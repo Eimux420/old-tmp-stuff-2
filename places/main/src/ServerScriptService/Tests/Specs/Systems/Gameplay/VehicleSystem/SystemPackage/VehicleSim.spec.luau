@@ -69,6 +69,42 @@ describe("VehicleSim", function()
 		end
 	)
 
+	it("goes nowhere at full throttle while the engine is off", function()
+		local car = TestCar.new({ Surface = "DryAsphalt", Tyre = "Winter", Settings = ALL_ON })
+		car.IsEngineRunning = false
+		car.Controls.Throttle = 1
+
+		car:Drive(3, 60)
+
+		expect(math.abs(car:GetSpeed())).toBeLessThan(0.1)
+	end)
+
+	it("rolls on when the engine stops", function()
+		local car = TestCar.new({ Surface = "DryAsphalt", Tyre = "Winter", Speed = 50 })
+		car.IsEngineRunning = false
+
+		car:Drive(3, 60)
+
+		expect(car:GetSpeed()).toBeGreaterThan(35)
+		expect(car:GetSpeed()).toBeLessThan(50)
+	end)
+
+	it("pulls away without a jolt when the engine catches with the gas held", function()
+		local car = TestCar.new({ Surface = "DryAsphalt", Tyre = "Winter", Settings = ALL_ON })
+		car.Controls.Throttle = 1
+		car.IsEngineRunning = false
+		car:Drive(1, 60)
+
+		car.IsEngineRunning = true
+		car:Step(1 / 60)
+		local first = car:GetSpeed()
+		car:Drive(3, 60)
+
+		-- km/h that a hard launch reaches in one frame is about 0.25
+		expect(first).toBeLessThan(0.05)
+		expect(car:GetSpeed()).toBeGreaterThan(10)
+	end)
+
 	it("shifts one gear for one press, however long the frame is", function()
 		local car = TestCar.new({ Surface = "DryAsphalt", Tyre = "Winter", Speed = 30 })
 		car.Controls.GearChange = 1

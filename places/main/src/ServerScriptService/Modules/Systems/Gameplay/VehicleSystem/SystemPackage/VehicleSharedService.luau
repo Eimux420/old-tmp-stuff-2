@@ -17,6 +17,7 @@ type GroundReader = (result: RaycastResult) -> string?
 const vehicles: { [string]: VehicleTypes.Vehicle? } = {}
 local readGround: GroundReader? = nil
 local findRoad: ((position: Vector3) -> Vector3?)? = nil
+local readEngine: ((model: Model) -> boolean?)? = nil
 
 function Module:RegisterVehicle(name: string, vehicle: VehicleTypes.Vehicle)
 	vehicles[name] = vehicle
@@ -51,6 +52,19 @@ end
 
 function Module:FindRoad(position: Vector3): Vector3?
 	return if findRoad then findRoad(position) else nil
+end
+
+--[[
+	Tells the driving whether a car's engine turns its wheels now. The reader
+	answers nil for a car without an engine to start, which always drives.
+]]
+function Module:SetEngineReader(reader: (model: Model) -> boolean?)
+	readEngine = reader
+end
+
+function Module:IsEngineRunning(model: Model): boolean
+	local isRunning = if readEngine then readEngine(model) else nil
+	return isRunning ~= false
 end
 
 -- Where the eyes of somebody in this seat are, from the car's pivot. They are

@@ -37,6 +37,7 @@ export type Readings = {
 	Revs: number,
 	Gear: number,
 	HasHigherGear: boolean,
+	IsEngineRunning: boolean,
 	IsBraking: boolean,
 	Wheels: { WheelReading },
 }

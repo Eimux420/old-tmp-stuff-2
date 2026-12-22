@@ -65,6 +65,7 @@ export type TestCar = typeof(setmetatable(
 	{} :: {
 		Controls: DrivingAssists.Controls,
 		Settings: DrivingAssists.Settings,
+		IsEngineRunning: boolean,
 		Position: Vector3,
 		Rotation: CFrame,
 		Velocity: Vector3,
@@ -96,6 +97,7 @@ function Module.new(options: Options): TestCar
 	return setmetatable({
 		Controls = table.clone(NO_CONTROLS),
 		Settings = options.Settings or DrivingAssists.AllOff,
+		IsEngineRunning = true,
 		Position = normal * (vehicle.Definition.CentreHeight + (options.Drop or 0)),
 		Rotation = rotation,
 		Velocity = rotation.LookVector * speed,
@@ -170,6 +172,7 @@ function Module.Step(self: TestCar, dt: number)
 			Controls = self.Controls,
 			Settings = self.Settings,
 			Road = self._Road,
+			IsEngineRunning = self.IsEngineRunning,
 		},
 		self._Vehicle,
 		{

@@ -52,4 +52,14 @@ describe("VehicleSharedService", function()
 
 		expect(away.Magnitude).toBeLessThan(0.001)
 	end)
+
+	it("lets a car drive whose engine nobody tells about", function()
+		local cold, plain = Instance.new("Model"), Instance.new("Model")
+		VehicleSharedService:SetEngineReader(function(model: Model): boolean?
+			return if model == cold then false else nil
+		end)
+
+		expect(VehicleSharedService:IsEngineRunning(cold)).toBe(false)
+		expect(VehicleSharedService:IsEngineRunning(plain)).toBe(true)
+	end)
 end)

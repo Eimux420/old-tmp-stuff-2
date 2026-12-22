@@ -49,6 +49,7 @@ const NO_READINGS: VehicleTypes.Readings = {
 	Revs = 0,
 	Gear = 0,
 	HasHigherGear = false,
+	IsEngineRunning = false,
 	IsBraking = false,
 	Wheels = {},
 }
@@ -269,6 +270,7 @@ local function step(dt: number)
 		Controls = pressed,
 		Settings = getSettings(),
 		Road = Module:FindRoad(current.Block.Position),
+		IsEngineRunning = Module:IsEngineRunning(current.Model),
 	}, tyre(), dt)
 	holdTowedCar(current, dt)
 	current.Rig:Update(runner.Contacts, runner.State, dt)

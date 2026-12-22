@@ -81,6 +81,26 @@ describe("DrivingAssists", function()
 		expect(car:GetSpeed()).toBeGreaterThan(5)
 	end)
 
+	it.each({ { name = "a forward gear", gear = 1 }, { name = "reverse", gear = -1 } })(
+		"holds a car on a slope with the brake while its engine is off, from $name",
+		function(row: { name: string, gear: number })
+			local car = TestCar.new({
+				Surface = "PackedSnow",
+				Tyre = "Winter",
+				Slope = 0.1,
+				Gear = row.gear,
+				Settings = withAssists({ HasAutomaticGearbox = true }),
+			})
+			car.IsEngineRunning = false
+			car.Controls.Brake = 1
+
+			car:Drive(5, 60)
+
+			expect(math.abs(car:GetSpeed())).toBeLessThan(0.5)
+			expect(car.State.Engine.Gear).toBe(1)
+		end
+	)
+
 	it("brakes a car that rolls back down a slope before it backs up", function()
 		local car = TestCar.new({
 			Surface = "PackedSnow",
