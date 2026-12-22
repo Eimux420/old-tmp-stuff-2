@@ -30,8 +30,6 @@ const SCHEMA = OldSaves.Schema
 const PLEASE_REJOIN = "Your save could not load, please rejoin."
 const GAME_WAS_UPDATED = "The game was just updated. Please rejoin to get your farm."
 const LONGEST_WAIT = 10
--- ProfileStore's own value.
-const START_SESSION_TIMEOUT = 120
 
 local function waitUntil(isDone: () -> boolean)
 	local start = os.clock()
@@ -55,6 +53,24 @@ describe("RobloxStore", function()
 	local RobloxStore = require(
 		"@game/ServerScriptService/Modules/Systems/Core/SaveSystem/SystemPackage/RobloxStore"
 	)
+
+	-- ProfileStore's mock store drops the parameters of StartSessionAsync. The
+	-- real one doesn't, so they are handed on here.
+	local library = ProfileStore :: any
+	local new, startSession = library.New, library.StartSessionAsync
+	library.New = function(name: string): any
+		local profiles = new(name)
+		local startMock = profiles.Mock.StartSessionAsync
+		local params: any
+		profiles.Mock.StartSessionAsync = function(mock: any, profileKey: string, given: any): any
+			params = given
+			return startMock(mock, profileKey)
+		end
+		profiles.StartSessionAsync = function(self: any, profileKey: string): any
+			return startSession(self, profileKey, params)
+		end
+		return profiles
+	end
 
 	-- What the mock store holds, by store name and key.
 	local mockStore = (ProfileStore :: any).Test().UserMockStore
@@ -88,11 +104,18 @@ describe("RobloxStore", function()
 
 	afterEach(function()
 		failures = 0
-		ProfileStore.SetConstant("START_SESSION_TIMEOUT", START_SESSION_TIMEOUT)
 	end)
 
-	local function newKeeper(onLost: ((key: string) -> ())?): SaveKeeper.SaveKeeper
-		return SaveKeeper.new({ Store = store, Schema = SCHEMA, OnLost = onLost })
+	local function newKeeper(
+		onLost: ((key: string) -> ())?,
+		longestWait: number?
+	): SaveKeeper.SaveKeeper
+		return SaveKeeper.new({
+			Store = store,
+			Schema = SCHEMA,
+			OnLost = onLost,
+			LongestWait = longestWait,
+		})
 	end
 
 	local function openWith(keeper: SaveKeeper.SaveKeeper): Save
@@ -110,9 +133,14 @@ describe("RobloxStore", function()
 		return entries[key].Data.MetaData.ActiveSession == nil
 	end
 
+	local function isWanted(): boolean
+		return true
+	end
+
 	-- Stores a save as another version of the game would have.
 	local function put(raw: RawSave)
 		local session = store.Claim(key, {
+			IsWanted = isWanted,
 			Pack = function()
 				return raw
 			end,
@@ -189,16 +217,14 @@ describe("RobloxStore", function()
 
 	it("gives no farm while the data store is down, and the right one afterwards", function()
 		put(HttpService:JSONDecode(OldSaves.Texts[SCHEMA.Current]))
-		local keeper = newKeeper()
 		failures = math.huge
-		ProfileStore.SetConstant("START_SESSION_TIMEOUT", 0)
 
-		local save, refusal = keeper:Open(key)
+		local save, refusal = newKeeper(nil, 0.05):Open(key)
 
 		expect(save).toBeNil()
 		expect(refusal).toBe(PLEASE_REJOIN)
 		failures = 0
-		expect(openWith(keeper)).toEqual(OldSaves.Expected)
+		expect(openWith(newKeeper())).toEqual(OldSaves.Expected)
 	end)
 
 	it("gives no farm for a key that holds something else, also the next time", function()
@@ -228,16 +254,44 @@ describe("RobloxStore", function()
 				table.insert(lost, lostKey)
 			end)
 			local save = openWith(keeper)
-			save.cash = 450
 			entries[key].Data.MetaData.ForceLoadSession = { game.PlaceId, "another server" }
 
 			keeper:Write(key)
+			-- Only a write after that one can store this.
+			save.cash = 450
 
 			waitUntil(isLetGo)
 			expect(lost).toEqual({ key })
 			expect(stored().cash).toBe(450)
 			-- This server can have the save again.
 			expect(openWith(keeper).cash).toBe(450)
+		end)
+
+		it("takes nothing from another server once the player has left this one", function()
+			put({ schema = SCHEMA.Current })
+			local keeper = newKeeper()
+			local refusal: string? = nil
+			failures = 1
+			task.spawn(function()
+				local _, words = keeper:Open(key)
+				refusal = words
+			end)
+			waitUntil(function()
+				return failures == 0
+			end)
+			-- This server tries again in a second. By then the player has joined
+			-- another one, which has the save.
+			keeper:Close(key)
+			local meta = entries[key].Data.MetaData
+			meta.ActiveSession = { game.PlaceId, "another server", "its session" }
+			meta.LastUpdate = os.time()
+
+			waitUntil(function()
+				return refusal ~= nil
+			end)
+
+			expect(entries[key].Data.MetaData.ActiveSession[2]).toBe("another server")
+			expect(entries[key].Data.MetaData.ForceLoadSession).toBeNil()
 		end)
 
 		it("writes nothing once another server has the save", function()
@@ -271,6 +325,7 @@ describe("RobloxStore", function()
 		local function claimCounter(): (SaveTypes.Session, RawSave, { Packs: number, Overs: number })
 			local counts = { Packs = 0, Overs = 0 }
 			local session, raw = store.Claim(key, {
+				IsWanted = isWanted,
 				Pack = function()
 					counts.Packs += 1
 					return { count = counts.Packs }
@@ -283,7 +338,7 @@ describe("RobloxStore", function()
 			return assert(session, "the mock store gave no session"), raw :: RawSave, counts
 		end
 
-		it("is over once it is through, and not with the write before it", function()
+		it("is over once, when the save is stored and let go of", function()
 			local session, _, counts = claimCounter()
 
 			session.Write()

@@ -18,14 +18,14 @@ export type Options = {
 -- One store of ProfileStore's, real or mock.
 type Profiles = {
 	Name: string,
-	StartSessionAsync: (self: any, key: string, params: { Steal: boolean? }) -> any,
+	StartSessionAsync: (self: any, key: string, params: { Cancel: () -> boolean }) -> any,
 }
 
 -- File 04, section 9.1.
 const AUTOSAVE_SECONDS = 60
 -- Where the originals of migrated saves go (file 04, section 9.4).
 const ORIGINALS = "PreMigration"
--- Seconds to wait until an original is there.
+-- Seconds until putting an original away gives up.
 const LONGEST_COPY = 30
 
 --[[
@@ -49,7 +49,11 @@ ProfileStore.OnOverwrite:Connect(function(storeName: string, key: string)
 end)
 
 local function claim(profiles: Profiles, key: string, holder: Holder): (Session?, RawSave?)
-	local profile = profiles:StartSessionAsync(key, {})
+	local profile = profiles:StartSessionAsync(key, {
+		Cancel = function()
+			return not holder.IsWanted()
+		end,
+	})
 	if profile == nil then
 		return nil, nil
 	end
@@ -128,8 +132,13 @@ local function claim(profiles: Profiles, key: string, holder: Holder): (Session?
 end
 
 local function keepOriginal(originals: Profiles, key: string, original: RawSave): boolean
+	local start = os.clock()
 	local isThere = false
+	local function isWanted(): boolean
+		return not isThere and os.clock() - start < LONGEST_COPY
+	end
 	local session = claim(originals, key, {
+		IsWanted = isWanted,
 		Pack = function()
 			return original
 		end,
@@ -142,8 +151,7 @@ local function keepOriginal(originals: Profiles, key: string, original: RawSave)
 		return false
 	end
 	session.Release()
-	local start = os.clock()
-	while not isThere and os.clock() - start < LONGEST_COPY do
+	while isWanted() do
 		task.wait()
 	end
 	return isThere

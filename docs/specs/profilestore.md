@@ -28,16 +28,22 @@ a real data store.
 
 ## What `RobloxStore` adds
 
-ProfileStore does most of the work. Three things it leaves to us:
+ProfileStore does most of the work. Four things it leaves to us:
 
 - **When the last write is through.** ProfileStore says that a write is through, but not which one, and
   it says so even when it wrote nothing. So every write carries a stamp in the key's metadata, with the
   session and a number. `SaveKeeper` needs this to wait before a quick rejoin.
 - **A key that holds something else.** ProfileStore writes an empty profile over it. That would look like
   a new player, and they would start again with nothing. Here it counts as a load that failed, now and
-  every time after.
+  every time after. One gap is left: if the server dies or closes in the moment between ProfileStore's
+  empty profile and our mark, the next server sees a new player. What was there before is then only in
+  Roblox's own history of the key, which goes back 30 days.
 - **The original of a migrated save.** It goes into a second store called `PreMigration`, under the same
   key.
+
+- **A player who leaves while their save is opening.** ProfileStore is told, and stops trying. Otherwise it
+  could take the save away from the next server they join. Its mock store ignores this, so the specs hand
+  it on themselves.
 
 It also sets the write every minute, where ProfileStore's own setting is every five.
 
@@ -54,6 +60,14 @@ experience's API settings can stay as they are.
 Two specs show issue 25 on ProfileStore 1.0.3 itself. Without the wait, the last write is lost. With
 `SaveKeeper`, it isn't. When a later version fixes this, the first of the two specs fails, and that is
 the sign to take the fault out of `FakeCloud` as well.
+
+## What Phase 1 still has to do
+
+- Tell the player when saving stops working. A write that fails only gives a line in the server's log
+  today. `ProfileStore.OnError` says which key it was. The game goes on, and what the player does is only
+  saved once a later write gets through.
+- Never delete or edit a save by hand while its player is in the game. All further writes of that server
+  fail, and the player isn't told.
 
 ## Not checked
 
