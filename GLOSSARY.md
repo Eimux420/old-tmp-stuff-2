@@ -426,6 +426,38 @@ _Avoid_: daily bonus, daily reward
 Halvor's four things to have ready before the snow.
 _Avoid_: checklist (the car's "won't start" list), quest
 
+### Saves
+
+**Save**:
+Everything stored for one player: their cash and their farms.
+_Avoid_: profile, player data, slot (that is a place on the car)
+
+**Schema**:
+The number of a save's shape. It goes up by one with every change that an older server could not
+read.
+_Avoid_: version (Roblox keeps versions of each save, and those are backups), format
+
+**Migration**:
+Bringing a save of an older schema up to the newest one, one step for each schema.
+_Avoid_: upgrade (that is a car part), conversion
+
+**Original**:
+A save as it was before its migration. It is put away before the migration counts.
+_Avoid_: backup, copy
+
+**Session**:
+One server's hold on one save. No other server can write that save until the session ends.
+_Avoid_: lock, claim (for the whole time)
+
+**Last write**:
+The write that ends a session, when the player leaves or the server closes.
+_Avoid_: final save, logout save
+
+**Test save**:
+A save of one schema that stays in the repository for good. The specs bring every test save up to
+the newest schema.
+_Avoid_: sample, example save
+
 ### Racing
 
 **Ice Cup**:

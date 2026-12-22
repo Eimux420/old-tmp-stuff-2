@@ -63,8 +63,9 @@ export type Store = {
 	-- Begins a session, and gives what is stored with it. It waits for the
 	-- store, and gives nil when the store does not answer.
 	Claim: (key: string, holder: Holder) -> (Session?, RawSave?),
-	-- Puts a save of an older schema away, beside the save itself. It waits
-	-- for the store, and says whether the copy is there.
+	-- Puts a save of an older schema away, under the same key in a place of its
+	-- own, where it replaces the one before. It waits for the store, and says
+	-- whether the copy is there.
 	KeepOriginal: (key: string, original: RawSave) -> boolean,
 }
 

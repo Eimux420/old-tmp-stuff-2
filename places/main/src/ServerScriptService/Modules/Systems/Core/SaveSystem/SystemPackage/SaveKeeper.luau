@@ -141,7 +141,7 @@ function Module.Open(self: SaveKeeper, key: string): (Save?, string?)
 	end
 	local entry: Entry = { IsLost = false }
 	self.Entries[key] = entry
-	local session, raw = self.Setup.Store.Claim(key, {
+	local isClaimed, session, raw = pcall(self.Setup.Store.Claim, key, {
 		Pack = function()
 			return pack(key, entry)
 		end,
@@ -152,9 +152,10 @@ function Module.Open(self: SaveKeeper, key: string): (Save?, string?)
 			self.Entries[key] = nil
 		end,
 	})
-	if session == nil or raw == nil then
+	if not isClaimed or session == nil or raw == nil then
 		self.Entries[key] = nil
-		warn(`[Save] {key} did not open: the store did not answer`)
+		local reason = if isClaimed then "the store did not answer" else tostring(session)
+		warn(`[Save] {key} did not open: {reason}`)
 		return nil, COULD_NOT_LOAD
 	end
 	entry.Session = session

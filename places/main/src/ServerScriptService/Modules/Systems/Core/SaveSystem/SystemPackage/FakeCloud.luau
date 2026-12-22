@@ -16,7 +16,7 @@ export type FakeServer = {
 }
 
 -- The session that holds a save. A new one takes its place with every claim.
-type Owner = {
+type Hold = {
 	Server: FakeServer,
 	-- Writes a last time and lets go, because another server asks for the save.
 	-- Says whether that write can still come: a crashed server sends none.
@@ -48,9 +48,9 @@ export type FakeCloud = typeof(setmetatable(
 	{} :: {
 		-- What is stored, as JSON text by key.
 		Texts: { [string]: string? },
-		-- The saves put away before a migration, by key and schema: "User_1/2".
+		-- The saves put away before their last migration, by key.
 		Originals: { [string]: string? },
-		Owners: { [string]: Owner? },
+		Holds: { [string]: Hold? },
 		-- How many of the next calls fail. math.huge takes the cloud down.
 		Failures: number,
 	},
@@ -58,7 +58,7 @@ export type FakeCloud = typeof(setmetatable(
 ))
 
 function Module.new(): FakeCloud
-	return setmetatable({ Texts = {}, Originals = {}, Owners = {}, Failures = 0 }, Module)
+	return setmetatable({ Texts = {}, Originals = {}, Holds = {}, Failures = 0 }, Module)
 end
 
 -- Makes one call, and says whether the cloud answered.
@@ -78,16 +78,16 @@ function Module.AddServer(self: FakeCloud): FakeServer
 		if not isAnswered(self) then
 			return nil, nil
 		end
-		local owner = self.Owners[key]
-		if owner and owner.Server ~= server and owner.GiveWay() then
+		local hold = self.Holds[key]
+		if hold and hold.Server ~= server and hold.GiveWay() then
 			local start = os.clock()
-			while self.Owners[key] == owner and os.clock() - start < PATIENCE do
+			while self.Holds[key] == hold and os.clock() - start < PATIENCE do
 				task.wait()
 			end
 		end
 
 		local hasEnded = false
-		local me: Owner
+		local me: Hold
 
 		-- Says whether the cloud answered. A session that lost the save writes
 		-- nothing, and ProfileStore says nothing about it either.
@@ -95,12 +95,12 @@ function Module.AddServer(self: FakeCloud): FakeServer
 			if not isAnswered(self) then
 				return false
 			end
-			if self.Owners[key] == me then
+			if self.Holds[key] == me then
 				if packed then
 					self.Texts[key] = HttpService:JSONEncode(packed)
 				end
 				if isLast then
-					self.Owners[key] = nil
+					self.Holds[key] = nil
 				end
 			end
 			return true
@@ -133,7 +133,7 @@ function Module.AddServer(self: FakeCloud): FakeServer
 				return not hasCrashed
 			end,
 		}
-		self.Owners[key] = me
+		self.Holds[key] = me
 		local session: Session = {
 			Write = function()
 				if not hasEnded and not hasCrashed then
@@ -153,7 +153,7 @@ function Module.AddServer(self: FakeCloud): FakeServer
 				if not isAnswered(self) then
 					return false
 				end
-				self.Originals[`{key}/{original.schema}`] = HttpService:JSONEncode(original)
+				self.Originals[key] = HttpService:JSONEncode(original)
 				return true
 			end,
 		},

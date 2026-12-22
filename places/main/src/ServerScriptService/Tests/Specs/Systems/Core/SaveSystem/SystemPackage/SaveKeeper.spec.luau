@@ -189,7 +189,7 @@ describe("SaveKeeper", function()
 
 				expect(openAt(server)).toEqual(OldSaves.Expected)
 
-				local original = cloud.Originals[`{KEY}/{number}`] :: string
+				local original = cloud.Originals[KEY] :: string
 				expect(HttpService:JSONDecode(original)).toEqual(HttpService:JSONDecode(text))
 				-- The store gets the new shape with the next write.
 				expect(cloud.Texts[KEY]).toBe(text)
@@ -269,6 +269,29 @@ describe("SaveKeeper", function()
 			expect(refusal).toBe(PLEASE_REJOIN)
 			cloud.Failures = 0
 			expect(openAt(server)).toEqual(saved)
+		end)
+
+		it("gives no farm when the store breaks, and the right one afterwards", function()
+			local saved = storeFullFarm()
+			local server = cloud:AddServer()
+			local isBroken = true
+			local keeper = SaveKeeper.new({
+				Schema = SCHEMA,
+				Store = {
+					Claim = function(key: string, holder: SaveTypes.Holder)
+						assert(not isBroken, "the store broke")
+						return server.Store.Claim(key, holder)
+					end,
+					KeepOriginal = server.Store.KeepOriginal,
+				},
+			})
+
+			local save, refusal = keeper:Open(KEY)
+
+			expect(save).toBeNil()
+			expect(refusal).toBe(PLEASE_REJOIN)
+			isBroken = false
+			expect((keeper:Open(KEY))).toEqual(saved)
 		end)
 	end)
 
