@@ -2,8 +2,6 @@
 
 const TestGroundCatalog = require("../TestGroundCatalog")
 const VehicleServerService = require("../../SystemPackage/VehicleServerService")
-const VehicleSharedService = require("../../SystemPackage/VehicleSharedService")
-const addSign = require("./_addSign")
 const buildStandInKettu = require("../buildStandInKettu")
 
 const POST = Color3.fromRGB(226, 88, 34)
@@ -60,7 +58,17 @@ local function addRobotCars(cars: { Model })
 	end
 end
 
+local function isTaken(car: Model): boolean
+	for _, child in car:GetChildren() do
+		if child:IsA("Seat") and child.Occupant then
+			return true
+		end
+	end
+	return false
+end
+
 -- A post with a button that brings some cars out, and clears them away again.
+-- A car with somebody in it stays.
 local function addPost(
 	parent: Instance,
 	frame: CFrame,
@@ -91,29 +99,24 @@ local function addPost(
 			prompt.ActionText = "Clear away"
 			return
 		end
-		for _, car in cars do
-			car:Destroy()
+		for index = #cars, 1, -1 do
+			if not isTaken(cars[index]) then
+				cars[index]:Destroy()
+				table.remove(cars, index)
+			end
 		end
-		table.clear(cars)
-		prompt.ActionText = "Bring out"
+		if #cars == 0 then
+			prompt.ActionText = "Bring out"
+		end
 	end)
 end
 
 --[[
-	Builds what the authority test needs beside the car: a sign that says who
-	owns the cars, and two posts. One brings out 14 other cars and the other one
-	a car on a tow rope behind the test car.
+	Builds two posts beside the car. One brings out 14 other cars, and the other
+	one a car on a tow rope behind the test car.
 ]]
 local function addTestYard(parent: Instance, getTestCar: () -> Model)
 	local ground = CFrame.new(208, TestGroundCatalog.Top, 0)
-	addSign(
-		parent,
-		if VehicleSharedService.HasServerAuthority
-			then "THE SERVER OWNS THE CARS"
-			else "YOUR DEVICE OWNS YOUR CAR",
-		ground * CFrame.new(0, 0, -30) * CFrame.Angles(0, math.rad(45), 0),
-		Vector2.new(30, 6)
-	)
 	addPost(parent, ground * CFrame.new(6, 0, -14), "14 other cars", function(cars: { Model })
 		addParkedCars(cars)
 		addRobotCars(cars)

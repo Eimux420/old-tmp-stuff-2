@@ -215,7 +215,7 @@ local function buildTestGround(): Model
 	-- The board that shows the way from the spawn.
 	addSign(
 		model,
-		"DRIVE THE KETTU",
+		"DRIVE THE KETTU AND THE VAN",
 		CFrame.new(ground.From.X - RAMP_LENGTH, 0, -RAMP_WIDTH / 2 - 34)
 			* CFrame.Angles(0, math.rad(90), 0),
 		Vector2.new(56, 14)

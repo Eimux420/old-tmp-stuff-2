@@ -11,11 +11,6 @@ Module.__index = Module
 
 Module.NameAttribute = "VehicleName"
 Module.DriverSeat = "DriverSeat"
--- On every car in the world that is in use
-Module.Tag = "Vehicle"
--- Whether the server owns all physics here, and the driver's device only
--- predicts it. The place decides that before the game starts.
-Module.HasServerAuthority = workspace.AuthorityMode == Enum.AuthorityMode.Server
 
 type GroundReader = (result: RaycastResult) -> string?
 

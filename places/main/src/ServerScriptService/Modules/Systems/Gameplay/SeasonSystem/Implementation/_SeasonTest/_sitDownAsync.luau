@@ -1,5 +1,9 @@
 --!strict
 
+const VehicleServerService = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/VehicleSystem/SystemPackage/VehicleServerService"
+)
+
 -- Seconds
 const MOST_WAITING = 5
 
@@ -9,6 +13,7 @@ local function sit(humanoid: Humanoid, seat: Seat | VehicleSeat)
 		seat:Sit(humanoid)
 		return
 	end
+	VehicleServerService:LetIn(seat, humanoid)
 	seat:Sit(humanoid)
 end
 

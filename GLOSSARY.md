@@ -177,6 +177,23 @@ _Avoid_: the car (when another vehicle could be meant)
 The Valko 1800, the farm's work van.
 _Avoid_: truck, car
 
+**Cargo bay**:
+The space behind the Valko's front seats, where cargo and the box are.
+_Avoid_: boot (the Kettu has one), trunk, loading area
+
+**Cargo place**:
+One of the 4 places in the Valko's cargo bay where a thing can lie, numbered 1 to 4.
+_Avoid_: slot (a place on the car for a part), cargo slot
+
+**Box seat**:
+The Valko's fourth seat, a wooden box in the cargo bay.
+_Avoid_: back seat, cargo seat (for players)
+
+**Named point**:
+A place on a vehicle with a name that stays the same in every model of it, such as `cargo_1` or
+`headlight_l`. Things find their place by it.
+_Avoid_: anchor, socket, marker
+
 **Tuisku**:
 The farm tractor.
 

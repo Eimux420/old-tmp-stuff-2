@@ -78,6 +78,26 @@ describe("VehicleServerService", function()
 		end).toThrow("A car can't hang on a car that it pulls")
 	end)
 
+	it("pulls one car at most", function()
+		local front = addCar(1)
+		service:Tow(front, addCar(2))
+		local other = addCar(3)
+
+		expect(function()
+			service:Tow(front, other)
+		end).toThrow("A car pulls one car at most")
+	end)
+
+	it("leaves no hooks on the cars once the rope is off", function()
+		local front, towed = addCar(1), addCar(2)
+		service:Tow(front, towed)
+
+		service:Untie(front)
+
+		expect(front:FindFirstChild("TowHook", true)).toBe(nil)
+		expect(towed:FindFirstChild("TowHook", true)).toBe(nil)
+	end)
+
 	it("lets nothing wake a held car", function()
 		local front, towed = addCar(1), addCar(2)
 		service:HoldCars()

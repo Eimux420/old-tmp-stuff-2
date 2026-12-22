@@ -53,14 +53,16 @@ end
 -- Gets a held car ready to move again, at rest at the place where it stands now.
 function Module.letGo(car: ServerCar)
 	car.IsHeld = false
-	-- An anchored car keeps the speed it had, and would roll on with it.
+	-- The driver's device drove on until it heard of the hold, up to a few studs.
+	-- Setting the place, even to the same one, sends it there.
+	car.Model:PivotTo(car.Model:GetPivot())
+	-- An anchored car keeps the speed it had and gets it back once it is free, so
+	-- it has to be free before it is stopped.
+	car.Block.Anchored = false
 	car.Block.AssemblyLinearVelocity = Vector3.zero
 	car.Block.AssemblyAngularVelocity = Vector3.zero
 	-- The old guard would put the car back to where it was held.
 	car.Guard = nil
-	-- The driver's device drove on until it heard of the hold, up to a few studs.
-	-- Setting the place, even to the same one, sends it there.
-	car.Model:PivotTo(car.Model:GetPivot())
 end
 
 --[[
