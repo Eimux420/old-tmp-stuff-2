@@ -1,5 +1,5 @@
 {
- "car": {"triangles_at_most": 5900, "body": "kettu_shell", "sheets": {"wheel": 256, "engine": 512, "body": 512, "body_2": 1024}},
+ "car": {"triangles_at_most": 8700, "body": "kettu_shell", "sheets": {"wheel": 256, "engine": 512, "body": 512, "body_2": 1024, "chassis": 512, "cabin": 512}},
  "slots": {
   "wheel_fl": {"model": "wheel_steel", "at": [-2.357, 1.036, -4.286], "turn": 180},
   "wheel_fr": {"model": "wheel_steel", "at": [2.357, 1.036, -4.286], "turn": 0},
@@ -9,49 +9,122 @@
   "carb": {"model": "carb_single", "at": [0.34, 2.1, -4.0], "turn": 0},
   "door_l": {"model": "door_l", "at": [-2.8, 2.0, -1.97], "turn": 0, "opens": {"around": [0, 1, 0], "to": -65}},
   "door_r": {"model": "door_r", "at": [2.8, 2.0, -1.97], "turn": 0, "opens": {"around": [0, 1, 0], "to": 65}},
-  "bonnet": {"model": "bonnet_steel", "at": [0, 3.22, -2.26], "turn": 0, "opens": {"around": [1, 0, 0], "to": 55}}
+  "bonnet": {"model": "bonnet_steel", "at": [0, 3.22, -2.26], "turn": 0, "opens": {"around": [1, 0, 0], "to": 55}},
+  "corner_fl": {"model": "corner_front_l", "at": [-2.357, 1.036, -4.286], "turn": 0},
+  "corner_fr": {"model": "corner_front_r", "at": [2.357, 1.036, -4.286], "turn": 0},
+  "axle": {"model": "axle_rear", "at": [0, 1.036, 4.286], "turn": 0},
+  "brakes_r": {"model": "brakes_rear", "at": [0, 1.036, 4.286], "turn": 0},
+  "rack": {"model": "rack", "at": [0, 0.78, -4.12], "turn": 0},
+  "heater": {"model": "heater", "at": [0, 2.0, -2.215], "turn": 0},
+  "dash": {"model": "dash", "at": [0, 2.68, -2.09], "turn": 0},
+  "windscreen": {"model": "windscreen", "at": [0, 3.22, -1.953], "turn": 0}
+ },
+ "stands": {
+  "stand_fl": {"model": "block_wood", "at": [-2.2, 0, -2.35], "turn": 0},
+  "stand_fr": {"model": "block_wood", "at": [2.2, 0, -2.35], "turn": 0},
+  "stand_rl": {"model": "block_wood", "at": [-2.2, 0, 2.35], "turn": 0},
+  "stand_rr": {"model": "block_wood", "at": [2.2, 0, 2.35], "turn": 0}
  },
  "models": {
   "wheel_steel": {
-   "size": [0.58, 2.07, 2.07], "zero_point": "middle",
-   "meshes": ["Rim", "Tyre"], "triangles_at_most": 450, "bolts": 4,
+   "set": 1, "size": [0.58, 2.07, 2.07], "zero_point": "middle",
+   "meshes": ["Rim", "Tyre"], "moves": ["Rim", "Tyre"], "triangles_at_most": 450, "bolts": 4,
    "sheet": "wheel", "room": [0, 0, 256, 256],
    "held": {"middle": [0, -0.80, -1.80], "right": [0, 0, 1], "up": [0, 1, 0]}
   },
   "battery_std": {
-   "size": [0.76, 0.70, 0.64], "zero_point": "middle of the bottom",
+   "set": 1, "size": [0.76, 0.70, 0.64], "zero_point": "middle of the bottom",
    "meshes": ["Battery"], "triangles_at_most": 150, "bolts": 3,
    "sheet": "engine", "room": [0, 0, 216, 232],
    "held": {"middle": [0, -0.80, -1.50], "right": [-1, 0, 0], "up": [0, 1, 0]}
   },
   "carb_single": {
-   "size": [1.15, 0.92, 1.50], "zero_point": "left side", "above_at_most": 0.80,
+   "set": 1, "size": [1.15, 0.92, 1.50], "zero_point": "left side", "above_at_most": 0.80,
    "meshes": ["Carburettor"], "triangles_at_most": 450, "bolts": 4,
    "sheet": "engine", "room": [216, 0, 296, 312],
    "held": {"middle": [0, -0.80, -1.70], "right": [1, 0, 0], "up": [0, 1, 0]}
   },
   "door_l": {
-   "size": [0.98, 3.70, 4.12], "zero_point": "front edge",
+   "set": 1, "size": [0.98, 3.70, 4.12], "zero_point": "front edge",
    "meshes": ["Door", "Glass"], "triangles_at_most": 450, "bolts": 4,
    "sheet": "body", "room": [0, 0, 512, 232],
    "held": {"middle": [2.50, -0.70, -0.40], "right": [-1, 0, 0], "up": [0, 1, 0]}
   },
   "door_r": {
-   "size": [0.98, 3.70, 4.12], "zero_point": "front edge", "mirror_of": "door_l",
+   "set": 1, "size": [0.98, 3.70, 4.12], "zero_point": "front edge", "mirror_of": "door_l",
    "meshes": ["Door", "Glass"], "triangles_at_most": 450, "bolts": 4,
    "sheet": "body", "room": [0, 0, 512, 232],
    "held": {"middle": [2.50, -0.70, -0.40], "right": [1, 0, 0], "up": [0, 1, 0]}
   },
   "bonnet_steel": {
-   "size": [5.00, 0.55, 4.30], "zero_point": "rear edge",
+   "set": 1, "size": [5.00, 0.55, 4.30], "zero_point": "rear edge",
    "meshes": ["Bonnet"], "triangles_at_most": 200, "bolts": 4,
    "sheet": "body", "room": [0, 232, 512, 280],
    "held": {"middle": [2.40, -0.45, -0.30], "right": [0, 0, 1], "up": [1, 0, 0]}
   },
   "kettu_shell": {
-   "size": [5.68, 4.31, 14.08], "zero_point": "on the ground between the wheels", "above_ground": 0.62,
+   "set": 2, "size": [5.68, 4.31, 14.08], "zero_point": "on the ground between the wheels", "above_ground": 0.62,
    "meshes": ["Shell", "Glass"], "triangles_at_most": 2400, "bolts": 0,
    "sheet": "body_2", "room": [0, 0, 1024, 1024], "collides": false
+  },
+  "corner_front_r": {
+   "set": 3, "size": [1.29, 2.20, 0.98], "zero_point": "middle of the wheel",
+   "goes_through": [[[-0.76, 0.6, -0.1], [-0.59, 1.7, 0.1]], [[-1.25, -0.4, -0.5], [-0.4, 0.15, 0.45]]],
+   "meshes": ["Strut", "Hub"], "moves": ["Hub"], "triangles_at_most": 580, "bolts": 5,
+   "sheet": "chassis", "room": [0, 0, 288, 288],
+   "held": {"middle": [0, -0.75, -1.60], "right": [1, 0, 0], "up": [0, 1, 0]}
+  },
+  "corner_front_l": {
+   "set": 3, "size": [1.29, 2.20, 0.98], "zero_point": "middle of the wheel", "mirror_of": "corner_front_r",
+   "goes_through": [[[0.59, 0.6, -0.1], [0.76, 1.7, 0.1]], [[0.4, -0.4, -0.5], [1.25, 0.15, 0.45]]],
+   "meshes": ["Strut", "Hub"], "moves": ["Hub"], "triangles_at_most": 580, "bolts": 5,
+   "sheet": "chassis", "room": [0, 0, 288, 288],
+   "held": {"middle": [0, -0.75, -1.60], "right": [1, 0, 0], "up": [0, 1, 0]}
+  },
+  "axle_rear": {
+   "set": 3, "size": [3.91, 0.74, 2.53], "zero_point": "ends on the line of the wheels",
+   "meshes": ["Springs", "Axle"], "moves": ["Axle"], "triangles_at_most": 350, "bolts": 4, "from_below": true,
+   "sheet": "chassis", "room": [288, 0, 224, 288],
+   "held": {"middle": [0, -0.80, -2.00], "right": [1, 0, 0], "up": [0, 1, 0]}
+  },
+  "brakes_rear": {
+   "set": 3, "size": [4.69, 0.90, 0.90], "zero_point": "line of the wheels",
+   "meshes": ["Drums"], "moves": ["Drums"], "triangles_at_most": 240, "goes_through": [[[-2, 0.09, -0.03], [2, 0.16, 0.03]]],
+   "bolts": 4, "off_first": ["wheel_rl", "wheel_rr"],
+   "sheet": "chassis", "room": [0, 288, 160, 224],
+   "held": {"middle": [0, -0.80, -1.30], "right": [1, 0, 0], "up": [0, 1, 0]}
+  },
+  "rack": {
+   "set": 3, "size": [3.58, 1.87, 3.55], "zero_point": "middle of the rack",
+   "meshes": ["Rack"], "triangles_at_most": 410, "bolts": 4,
+   "goes_through": [[[0.9, -0.04, -0.04], [1.83, 0.04, 0.04]], [[-1.83, -0.04, -0.04], [-0.9, 0.04, 0.04]],
+                    [[-1.45, 0.9, 1.6], [-1.2, 1.15, 1.99]]],
+   "sheet": "chassis", "room": [160, 288, 208, 224],
+   "held": {"middle": [0, -0.90, -2.40], "right": [1, 0, 0], "up": [0, 1, 0]}
+  },
+  "heater": {
+   "set": 3, "size": [1.64, 0.60, 0.74], "zero_point": "front side",
+   "meshes": ["Heater"], "triangles_at_most": 180, "bolts": 4,
+   "sheet": "cabin", "room": [0, 312, 224, 200],
+   "held": {"middle": [0, -0.80, -1.30], "right": [-1, 0, 0], "up": [0, 1, 0]}
+  },
+  "dash": {
+   "set": 3, "size": [4.57, 0.78, 0.96], "zero_point": "front side",
+   "meshes": ["Dash", "Gauges"], "triangles_at_most": 230, "bolts": 2,
+   "sheet": "cabin", "room": [0, 0, 512, 312],
+   "held": {"middle": [0, -0.80, -1.30], "right": [-1, 0, 0], "up": [0, 1, 0]}
+  },
+  "windscreen": {
+   "set": 3, "size": [4.69, 1.44, 0.99], "zero_point": "lower edge",
+   "meshes": ["Seal", "Glass", "Cracks"], "triangles_at_most": 190, "bolts": 0,
+   "sheet": "cabin", "room": [224, 312, 96, 96],
+   "held": {"middle": [0, -0.80, -1.40], "right": [1, 0, 0], "up": [0, 1, 0]}
+  },
+  "block_wood": {
+   "set": 3, "size": [1.20, 0.62, 0.90], "zero_point": "middle of the bottom",
+   "meshes": ["Wood"], "triangles_at_most": 50, "bolts": 0,
+   "sheet": "chassis", "room": [368, 288, 144, 224],
+   "held": {"middle": [0, -0.90, -1.30], "right": [1, 0, 0], "up": [0, 1, 0]}
   }
  }
 }

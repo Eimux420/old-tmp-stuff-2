@@ -45,8 +45,8 @@ BOTTOM, DEEPEST = 0.10, 0.70
 # and hangs down until its spring carries nothing, in front further than at the back.
 INNER, OUTER = 40.9, 30.4
 BUMP, HANG_FRONT, HANG_REAR = 0.286, 0.453, 0.347
-# How far a part may be from the car. The test car has no hubs, so its wheels are 0.26 studs away.
-IN_THE_AIR = 0.3
+# How far a part may be from the car and from every other part.
+IN_THE_AIR = 0.05
 # A player sees a bolt if at least this part of all views from above and from the side is free.
 FREE_VIEWS = 0.10
 # Two bolts of a part are at least this far apart, or a player can't tell which one the spanner is on.
@@ -131,13 +131,18 @@ class Part:
     def count(self):
         return sum(len(mesh["triangles"]) for mesh in self.meshes.values())
 
-    def skin(self, matrix=None):
-        """All triangles in one, to look for the nearest place or for things in the way."""
+    def skin(self, matrix=None, only=None, without=()):
+        """All triangles in one, to look for the nearest place or for things in the way. `only` names meshes,
+        and `without` has boxes, as their two corners, whose triangles are left out."""
         points, triangles = [], []
-        for mesh in self.meshes.values():
+        for name, mesh in self.meshes.items():
+            if only is not None and name not in only:
+                continue
             first = len(points)
             points += [matrix @ p if matrix else p for p in mesh["points"]]
-            triangles += [tuple(first + i for i in t) for t in mesh["triangles"]]
+            in_box = [[all(low[k] <= p[k] <= high[k] for k in range(3)) for low, high in without] for p in mesh["points"]]
+            triangles += [tuple(first + i for i in t) for t in mesh["triangles"]
+                          if not any(all(some) for some in zip(*(in_box[i] for i in t)))]
         return BVHTree.FromPolygons(points, triangles)
 
 
@@ -248,6 +253,12 @@ def zero_point(kind, low, high, corners):
     # The flat side with which a part is bolted on. The rest of the part may hang anywhere.
     flat = [p for p in corners if p.x < low[0] + 0.005]
     up, along = (abs(min(p[k] for p in flat) + max(p[k] for p in flat)) / 2 for k in (1, 2))
+    # The round face against which the wheel lies. It is on the side that is nearer to the zero point.
+    face = min(low[0], high[0], key=abs)
+    hub = [p for p in corners if abs(p.x - face) < 0.005]
+    round_ = [abs(min(p[k] for p in hub) + max(p[k] for p in hub)) / 2 for k in (1, 2)]
+    # The middle of the lower edge of a pane that leans back.
+    foot = [p for p in corners if p.y < low[1] + 0.005]
     return {
         "middle": max(middle),
         "middle of the bottom": max(middle[0], middle[2], abs(low[1])),
@@ -255,6 +266,13 @@ def zero_point(kind, low, high, corners):
         # The front edge of the door bends, so only its foremost place is near the hinge line.
         "front edge": max(0, abs(low[2]) - 0.06),
         "rear edge": max(middle[0], abs(high[2])),
+        "front side": max(middle[0], abs(low[2])),
+        # The wheel stands 0.012 studs away, so that its back doesn't lie on the hub's face.
+        "middle of the wheel": max(abs(abs(face) - 0.012), *round_),
+        "line of the wheels": max(middle),
+        "ends on the line of the wheels": middle[0],
+        "middle of the rack": middle[0],
+        "lower edge": max(middle[0], abs(low[1] - 0.012), abs(min(p.z for p in foot) + 0.018)),
     }[kind]
 
 
@@ -451,13 +469,14 @@ def seams(skin, body, look, low, high):
     return found
 
 
-def free_views(place, out, things):
-    """From which part of all sides a player can see a bolt, level or from above."""
+def free_views(place, out, things, side=1):
+    """From which part of all sides a player can see a bolt, level or from above. With `side` -1 the player
+    lies under the car."""
     free = count = 0
     for above in range(0, 90, 15):
         for k in range(24):
             a, b = math.tau * k / 24, math.radians(above)
-            way = Vector((math.cos(a) * math.cos(b), math.sin(b), math.sin(a) * math.cos(b)))
+            way = Vector((math.cos(a) * math.cos(b), side * math.sin(b), math.sin(a) * math.cos(b)))
             count += 1
             free += all(thing.ray_cast(place + out * 0.02, way, 4.0)[0] is None for thing in things)
     return free / count
@@ -481,7 +500,7 @@ def grey_kettu():
     return car, BVHTree.FromPolygons(outside, outside_faces)
 
 
-def check_fit(slots, most, parts, points, car, body, shell):
+def check_fit(slots, most, parts, points, stands, models, car, body, shell):
     """All parts in their slots, on the grey test Kettu."""
     lines = []
 
@@ -491,28 +510,49 @@ def check_fit(slots, most, parts, points, car, body, shell):
     total = shell.count() + sum(parts[s["model"]].count() for s in slots.values())
     say("triangles of the body and all parts on it", total <= most, f"{total} of {most}")
     closed = {n: parts[s["model"]].skin(fitted(s)) for n, s in slots.items()}
-    hits = [f"{n} in {c}" for n, one in closed.items() for c, two in car.items() if one.overlap(two)]
+    # The list names the places where a rod goes through the metal, or a pipe through another part.
+    free = {n: parts[s["model"]].skin(fitted(s), None, models[s["model"]].get("goes_through", ())) for n, s in slots.items()}
+    hits = [f"{n} in {c}" for n, one in free.items() for c, two in car.items() if one.overlap(two)]
     say("no part sticks in the car", not hits, hits or "")
     listed = list(closed)
-    hits = [f"{a} in {b}" for i, a in enumerate(listed) for b in listed[i + 1 :] if closed[a].overlap(closed[b])]
+    hits = [f"{a} in {b}" for i, a in enumerate(listed) for b in listed[i + 1 :] if free[a].overlap(free[b])]
     say("no part sticks in another one", not hits, hits or "")
-    far = {n: min(two.find_nearest(fitted(s) @ p)[3] for p in parts[s["model"]].points() for two in car.values())
-           for n, s in slots.items()}
+    corners = {n: [fitted(s) @ p for p in parts[s["model"]].points()] for n, s in slots.items()}
+    # From the corners of the part to all others, and from their corners to it.
+    far = {n: min(*(two.find_nearest(p)[3] for p in corners[n] for two in car.values()),
+                  *(skin.find_nearest(p)[3] for a, b in ((a, n) if way else (n, a) for a in slots if a != n for way in (0, 1))
+                    for skin in (closed[a],) for p in corners[b]))
+           for n in slots}
     loose = [n for n, gap in far.items() if gap > IN_THE_AIR]
     say("no part hangs in the air", not loose, loose or f"{max(far.values()):.3f}")
 
+    # What goes up and down and steers with a wheel, and what stays on the body.
+    going = {n: models[s["model"]].get("moves", []) for n, s in slots.items()}
+    staying = {n: parts[s["model"]].skin(fitted(s), set(parts[s["model"]].meshes) - set(going[n]))
+               for n, s in slots.items() if set(parts[s["model"]].meshes) - set(going[n])}
     hits = []
     for name, slot in slots.items():
-        if not name.startswith("wheel_"):
+        if not going[name]:
             continue
-        (x, y, z), front = slot["at"], name.startswith("wheel_f")
+        (x, y, z), front = slot["at"], slot["at"][2] < 0
+        # A part that has a mesh on each side of this may hold itself, like the hub and its strut.
+        rest = {**car, **{n: one for n, one in staying.items() if n != name}}
         # A turn to the right counts below zero, and the right wheel is on the inside then.
         ways = [math.copysign(1, x) * turn for turn in (-INNER, -INNER / 2, 0, OUTER / 2, OUTER)] if front else [0]
         for steer in ways:
             for up in (-(HANG_FRONT if front else HANG_REAR), 0, BUMP):
-                skin = parts[slot["model"]].skin(fitted({"at": (x, y + up, z), "turn": slot["turn"] + steer}))
-                hits += [f"{name} in {c}, {steer} degrees, {up} up" for c, two in car.items() if skin.overlap(two)]
-    say("the wheels steer and move up and down without touching", not hits, hits[:4] or "")
+                skin = parts[slot["model"]].skin(fitted({"at": (x, y + up, z), "turn": slot["turn"] + steer}), going[name],
+                                                  models[slot["model"]].get("goes_through", ()))
+                hits += [f"{name} in {c}, {steer} degrees, {up} up" for c, two in rest.items() if skin.overlap(two)]
+    moving = [n for n in slots if going[n]]
+    say("everything that moves with the wheels steers and goes up and down without touching", not hits,
+        hits[:4] or ", ".join(moving))
+
+    skins = {n: parts[s["model"]].skin(fitted(s)) for n, s in stands.items()}
+    hits = [f"{a} in {b}" for a, one in skins.items() for b, two in (*car.items(), *closed.items()) if one.overlap(two)]
+    say("the car stands on its blocks without sinking in", not hits, hits or "")
+    gaps = [min(body.find_nearest(fitted(s) @ p)[3] for p in parts[s["model"]].points()) for s in stands.values()]
+    say("every block carries the body", max(gaps) <= SAME_PLACE, f"{max(gaps):.3f}")
 
     for name, slot in slots.items():
         if "opens" not in slot:
@@ -539,14 +579,16 @@ def check_fit(slots, most, parts, points, car, body, shell):
             f"{inside[-1]:.3f} deep at most" if edge else "no edge found")
 
     open_parts = {n: parts[s["model"]].skin(fitted(s, 1.0)) for n, s in slots.items()}
-    things = [*car.values(), *open_parts.values()]
     for name, slot in slots.items():
+        about = models[slot["model"]]
+        # Some bolts can only be reached when another part is off, such as those of the brakes behind the wheels.
+        things = [*car.values(), *(one for n, one in open_parts.items() if n not in about.get("off_first", []))]
         matrix = fitted(slot, 1.0)
         ways = {}
         for bolt, p in points["models"][slot["model"]]["points"].items():
             if bolt.startswith("Bolt"):
                 out = (matrix.to_3x3() @ Vector(p["out"])).normalized()
-                ways[bolt] = free_views(matrix @ Vector(p["at"]), out, things)
+                ways[bolt] = free_views(matrix @ Vector(p["at"]), out, things, -1 if about.get("from_below") else 1)
         worst = min(ways.values(), default=1.0)
         say(f"a player sees the bolts of {name}", worst >= FREE_VIEWS, ", ".join(f"{v:.0%}" for v in ways.values()))
     return lines
@@ -563,10 +605,11 @@ def check_list(wanted, points, folder):
     files = {name[:-4] for name in os.listdir(folder) if name.endswith(".glb")}
     other = sorted((files ^ set(models)) | (set(points["models"]) ^ set(models)))
     say("the list has the same models as the folder", not other, other or "")
-    wrong = [n for n, s in slots.items() if points["slots"].get(n) != {"at": s["at"], "turn": s["turn"]}]
-    say("points.json has the slots of the list", not wrong and len(points["slots"]) == len(slots), wrong or "")
+    for kind in ("slots", "stands"):
+        wrong = [n for n, s in wanted[kind].items() if points[kind].get(n) != {"at": s["at"], "turn": s["turn"]}]
+        say(f"points.json has the {kind} of the list", not wrong and len(points[kind]) == len(wanted[kind]), wrong or "")
     # A worn or a better version of a part shares a slot. Its line in the list says which: "try_in".
-    placed = {s["model"] for s in slots.values()} | {n for n, one in models.items() if "try_in" in one}
+    placed = {s["model"] for s in (*slots.values(), *wanted["stands"].values())} | {n for n, one in models.items() if "try_in" in one}
     homeless = sorted(set(models) - placed - {wanted["car"]["body"]})
     say("every model has a slot", not homeless, homeless or "")
 
@@ -610,7 +653,7 @@ def check_all(folder):
         lines, parts[name] = check(name, one, folder, car["sheets"].get(one.get("sheet")),
                                    points["models"][name], slots)
         answers.append((name, lines))
-    kettu = *grey_kettu(), parts[car["body"]]
+    kettu = wanted["stands"], models, *grey_kettu(), parts[car["body"]]
     title, most = "All parts on the grey test Kettu", car["triangles_at_most"]
     answers.append((title, check_fit(slots, most, parts, points, *kettu)))
     for name, one in models.items():
