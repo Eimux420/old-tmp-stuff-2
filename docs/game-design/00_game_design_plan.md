@@ -349,7 +349,7 @@ Money targets:
 - Classes: Stock (road-legal cars as built), Modified (bolt-on upgrades) and Open (anything goes).
 - Every race needs a road-legal car and a helmet. Modified and Open races also need Greta's licence card and a harness. The story's Ice Cup final uses Modified rules with studded tyres.
 - The story's Ice Cup final is a race you start from Greta's hut once you have qualified. In winter it never waits for a schedule. In summer it waits for the ice, at most about 3 real hours. On top of that, every in-game weekend the server holds a cup weekend for all players with bigger prizes: the Ice Cup in winter, the Gravel Cup in summer.
-- In summer the same races run on a gravel track on land near Greta's hut (file 06).
+- In summer the same races run on a gravel track on land near Greta's hut, from 08:30 to 19:30 (file 06).
 - Winning the final in a Kettu ends Act 4.
 - Full detail: 03_world_npcs_jobs_economy.md for the events and 01_car_build_and_driving.md for the cars and parts.
 

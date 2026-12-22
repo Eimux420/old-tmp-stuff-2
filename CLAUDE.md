@@ -33,7 +33,8 @@ touch as well as mouse and keyboard.
 - Files 00 to 05 give the winter rules. Read 06 beside them for every mechanic: it says what differs
   in summer, and how code asks which season it is (section 12.1).
 - `docs/game-design/Questions to decide.md` holds the developer's decisions. They are settled, and
-  they win over the plan files.
+  they win over the plan files, except on the points in file 06, section 17, where two answers
+  clashed.
 - `GLOSSARY.md` holds the game's words. Code, specs and pull requests use them, and a new word goes
   in with the pull request that brings it.
 - `docs/specs/<branch>.md` is what each pull request agreed to build. `docs/specs/setup.md`

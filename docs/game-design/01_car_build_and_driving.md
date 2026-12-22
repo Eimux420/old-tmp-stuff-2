@@ -8,7 +8,7 @@ Units used in this file:
 - Weights are in kg and money is in daler (D).
 - An in-game hour is 75 real seconds in the daytime (main plan 7.1). Rates that must feel the same by day and by night are given in real seconds.
 
-This file gives the winter rules. What differs in summer (tyres, grip, mud, starting, engine heat, the Road Check, dirt and washing, the other vehicles) is in file 06, sections 6 and 7.
+This file gives the winter rules. What differs in summer is in file 06: tyres, grip, starting, engine heat, the Road Check, dirt and washing and the other vehicles in sections 6 and 7, mud in section 4.2, soft ice in section 2.3 and races in section 9.
 
 ## 1. Goals and time targets
 
@@ -987,7 +987,7 @@ Race events, prizes and schedules are in file 03. These are the technical rules.
 | Harness | No | Yes | Yes | Yes |
 | Roll cage and fire extinguisher | No | No | Yes | No |
 
-On the gravel track in summer, Stock and Modified race on summer or winter tyres (file 06, section 9.2).
+On the gravel track in summer, Stock and Modified race on summer or winter tyres. Open allows those and race studs. The 150 D studded tyre is not allowed there in any class (file 06, section 9.2).
 
 Assists are allowed in every class, so phone players are not punished. Results show a small icon for each assist used.
 
@@ -1009,7 +1009,7 @@ The wheel's largest force is grip × the load on that wheel. File 04 reads the s
 | Fresh snow | 0.15 | 0.35 | 0.40 | 0.50 | 0.55 |
 | Ice | 0.08 | 0.18 | 0.40 | 0.35 | 0.55 |
 
-For every tyre, dry asphalt grips best and ice least (or level with the least). Studded tyres keep ice drivable: at 0.40 a car stops from 50 km/h in about 25 m. The values are real-world friction numbers, so file 04 must work out the wheel load with real gravity (9.8 m/s²), not Roblox's gravity, which is about 5.6 times stronger.
+In winter, dry asphalt grips best for every tyre and ice least (or level with the least). Studded tyres keep ice drivable: at 0.40 a car stops from 50 km/h in about 25 m. The values are real-world friction numbers, so file 04 must work out the wheel load with real gravity (9.8 m/s²), not Roblox's gravity, which is about 5.6 times stronger.
 
 | Factor | Value |
 |---|---|

@@ -13,7 +13,7 @@ barn. They keep warm, earn money from jobs, bolt the Kettu together until it run
 the Ice Cup, a race on the frozen lake.
 
 Your decisions are in [Questions to decide](Questions%20to%20decide.md). Where they differ from a
-plan file, they win.
+plan file, they win. The one exception is section 17 of file 06, which settles answers that clashed.
 
 Winter and summer take turns on every server. Files 00 to 05 describe the game in winter, and
 file 06 says what is different in summer.

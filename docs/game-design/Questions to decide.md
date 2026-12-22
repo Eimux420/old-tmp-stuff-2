@@ -1,5 +1,5 @@
 ---
-status: everything in the plan files is decided, summer too
+status: the main plan and summer are decided, and you check file 06 next
 updated: 2026-12-22
 ---
 # Questions to decide
@@ -28,8 +28,9 @@ answer here differs from a plan file, this file wins.
 ## Summer, decided on 21 and 22 December 2026
 
 You answered rows 14 to 19 on 21 December and the rest on 22 December, with yes to every one. File
-06 is the plan made from them. A few answers clashed when they were worked out in numbers, and
-section 17 of file 06 lists what the plan does about each.
+06 is the plan made from them. Some answers clashed when they were worked out in numbers. Section 17
+of file 06 lists those points, and there the chats build what section 17 says until you change it.
+Everywhere else this file wins.
 
 | # | Question | Answer |
 |---|---|---|
@@ -37,8 +38,8 @@ section 17 of file 06 lists what the plan does about each.
 | 15 | What is summer for? | it is the easy, busy season, for getting ready for winter. Jobs pay the same. Its own troubles are rain and mud, thunderstorms and hot days |
 | 16 | What happens to the lake? | it is open water: you can swim (a long swim chills you), fish from jetties and the shore, and jump in after the sauna. There is no Ice Road, so cars reach Northpoint by the Radar Road. Each lakeside farm and Eino's camp has a free rowboat. Motorboats wait for an update |
 | 17 | How do we race in summer? | on a gravel track on land near Greta's hut, with the same race types, classes, fees and prizes, and a weekend cup, the Gravel Cup, with the prizes of the Ice Cup weekend. The Ice Cup is winter only |
-| 18 | What are summer nights like? | light: the sun dips low but it never gets dark. No northern lights, and headlights barely matter. The night clock still runs fast |
-| 19 | Do dirt and spray fit summer (row 9)? | yes, as a small feature built a cheaper way. Each body panel is clean, dusty or muddy, and dirty headlights shine 30% less. You wash the car with the hose at the farm in summer, or at Oskari's in any season for 10 D. The template's demo comes out once this is built |
+| 18 | What are summer nights like? | light: a low gold sun at midnight, and it never gets dark. No northern lights, and headlights barely matter. The night clock still runs fast |
+| 19 | Do dirt and spray fit summer (row 9)? | yes, as a small feature built a cheaper way. Each body panel is clean, dusty or muddy, and dirty headlights shine 30% less. You wash the car with the hose at the farm in summer, or at Oskari's in any season for 10 D. The template's demo is already out (row 9) |
 | 20 | How does the year turn? | at midnight between Sunday and Monday, for everyone at once, behind a 3-second fade with a card. The radio warns from Saturday. On the last Sunday of winter the ice goes soft at 18:00, after the finals, with a 2-minute warning, and cars can break through even on the lanes. At the turn, people on the lake go to the nearest shore, cars on the lake go home free, and things on the ice go to Lost and Found. Summer starts with rain and winter with snow. A farm takes the season of its server, and nothing in a car can freeze for the first 5 real minutes |
 | 21 | Does the story go on in summer? | yes. Everything up to the final counts in either season, also podiums on gravel and the Viggo race. The story final is only on the ice, so a crew that is ready in summer waits, at most about 3 real hours |
 | 22 | Which tyres are allowed? | summer tyres (60 D; the Kettu's old barn tyres are these) are best in summer and not allowed in winter. Winter tyres (75 D) are allowed all year, with a bit less grip and 1.5 times the wear in summer. Studded tyres (150 D) are best on ice and not allowed in summer. The Road Check and Nyberg follow the season. Wrong tyres cost 30 D, with only a warning the first time each week. Oskari swaps all four for 40 D, or you do it at the workbench |
@@ -47,7 +48,7 @@ section 17 of file 06 lists what the plan does about each.
 | 25 | What goes wrong with cars? | rain turns farm lanes, side roads, the Radar Road and the bog to mud. It works like road snow, and sun dries it. The main loop is asphalt and never muddy. Engines run hotter on hot days, and a bad radiator or a grille cover left on can overheat them. Starting is easy and plain water is fine, but Halvor warns you on the last day of summer |
 | 26 | Which jobs are there? | each winter job has a summer version with the same pay: grass cutting for snow clearing, lake fishing for ice fishing, and Mrs Aho's garden for her roof. Firewood, mail, towing and scrap stay the same. No extra summer job at launch |
 | 27 | What do things cost? | clothes and tyres for the other season are 25% cheaper. Everything else costs the same all year. New: summer tyres 60 D, a raincoat that keeps you dry 60 D, and ice cream 4 D |
-| 28 | What does a new player get in summer? | the same first hour on a light summer evening: the van's battery is weak after the winter, and it still starts within three tries. Everyone sees the season and the days left on the loading screen, the map and the notebook. A small push sends new players to winter servers |
+| 28 | What does a new player get in summer? | the same first hour on a light summer evening: the van's battery is weak after the winter, and it still starts within three tries. Everyone sees the season and the days left on the loading screen, the map and the notebook. A small push sends more new players to winter servers. Roblox can't promise it, because joining friends counts for more |
 | 29 | What about private servers? | they remember their season, day and time, and go on where they stopped. The owner gets a button, "Turn the year tonight". Public servers always start in winter |
 | 30 | How do you get around without a car? | the kick-sled gets four little wheels, 14 km/h on roads, and Mrs Aho rides hers too. The rowboat has two seats, goes as fast as walking, can't sink, and returns to its jetty when you leave it for 5 minutes |
 | 31 | Is there a goal for summer? | Halvor's winter list, which you can skip: antifreeze in your cars, winter tyres in the barn, 40 logs in the woodshed and a warm jacket. Finished before the snow, it gives the farm 100 D, and the first time also the badge "Ready for winter" |
@@ -66,5 +67,6 @@ section 17 of file 06 lists what the plan does about each.
 
 ## Still open
 
-Nothing is open now. A new question goes here in a table: the question, and your idea for an
-answer.
+No question about the main plan or summer is open. Two technical ones wait in
+`docs/specs/setup.md`, under "For you to decide later". A new question goes here in a table: the
+question, and your idea for an answer.

@@ -123,7 +123,7 @@ Every road is split into segments. The server keeps a snow level for each one (f
 - Mild weather turns any snow into slush at level 1. Clear weather and cold snaps add none.
 - Sheltered segments (village streets, side lanes and the factory road) never pass level 2.
 - A plow pass, Tuisku's blade or the snow blower sets a segment to 0.
-- In summer the same segments carry mud, on gravel or asphalt (file 06, sections 4.1 and 4.2).
+- In summer the lanes, the Radar Road and the Bog Track carry mud on the same levels. The loop road is asphalt then and never gets muddy (file 06, sections 4.1 and 4.2).
 
 | Segments | Road | Studs | Surface at level 0 | Drifts | Plowed by |
 |---|---|---|---|---|---|
@@ -663,7 +663,7 @@ Constable Nyberg runs spot checks. There is no jail, no chase and no taking of c
 | Speeding up to 20 km/h over (radar 150 studs before the stop) | 25 |
 | Speeding more than 20 km/h over | 50 |
 | Lights off or broken in the dark (15:30 to 08:30) or snowfall | 20 |
-| Summer tyres on the road (in summer: studded tyres, file 06, section 8.7) | 30 |
+| Wrong tyres on the road: summer tyres, or race studs without Greta's licence card (in summer: file 06, section 8.7) | 30 |
 | Very loud exhaust: none, or straight-through (file 01) | 25 |
 | Riders outside seats (roof, cargo bay, tractor hitch) | 15 each, at most 45 |
 | Windscreen frosted over | 20 |
@@ -968,7 +968,7 @@ Notes appear in the barn at 05:00 and in Halvor's notebook, in file 01's build o
 | 31 | "The final. I will be on the bench with my stopwatch." | The final won |
 | 32 | "She is yours now. So is this." | Trophy and racing carburettor. Act 4 ends |
 
-Notes 8, 23, 24, 28 and 31 have another text in summer (file 06, section 9.4).
+Notes 8, 18, 23, 24, 26, 28 and 31 have another text in summer (file 06, section 9.4).
 
 ### 10.2 Side quests
 
@@ -1040,7 +1040,7 @@ Daily reasons to come back: Bengt's shelf every real day, the daily favour, orde
 | Village car in a ditch | 1 per 2 crews online, at most 4. A new one 4 to 6 real minutes after one is cleared, twice as often in snowfall, 3 times in blizzards | A tow call (section 6.6) at one of the 12 ditch points |
 | Blizzard (file 02) | About 1 every 4 in-game days | Warning 2 real minutes ahead. Drift segments go to level 3 (section 2.3), the Radar Road closes, the spruce markers glow. Weather effects on jobs in section 6.2 |
 | Cold snap | At most once a week, 18:00 to 10:00 | Ice strength ×1.3, Northpoint rare finds ×1.5, firewood +50% |
-| Mild day | 10% of slots | Ice strength ×0.7: open ice then holds only people, kick-sleds and snowmobiles (file 01). The harbour board reads "Mild: stay on the lanes" |
+| Mild day | About 9% of the time | Ice strength ×0.7: open ice then holds only people, kick-sleds and snowmobiles (file 01). The harbour board reads "Mild: stay on the lanes" |
 | Northern lights | Clear nights (file 02) | Visual only |
 
 ### 11.2 Traffic and shared vehicles

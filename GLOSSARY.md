@@ -40,7 +40,7 @@ it.
 _Avoid_: weather (weather changes within a season)
 
 **The turn**:
-The moment a server's season changes, at midnight between Sunday and Monday.
+The moment a server's season changes. It is always midnight, and the next day is a Monday.
 _Avoid_: season change, switch, reset
 
 **Soft ice**:
@@ -48,7 +48,7 @@ The ice of Lake Valkea on the last evening of winter, from 18:00 until the turn,
 _Avoid_: thin ice (the weak zones that are there all winter), thaw
 
 **White night**:
-A summer night, when the sun dips low but it never gets dark.
+A summer night, when the sun stays low and gold and it never gets dark.
 _Avoid_: midnight sun, dusk
 
 **Storm**:
@@ -144,7 +144,7 @@ _Avoid_: temperature, heat (for the player)
 
 **Hot**:
 Too warm, so thirst drains faster. A player is Hot or not; it has no bar.
-_Avoid_: overheated (for engines), heatstroke
+_Avoid_: too hot (the sauna), overheated (for engines), heatstroke
 
 **KO**:
 Knocked out: a bar ran out and the player is downed for 90 seconds until someone revives them.
@@ -327,7 +327,7 @@ An extra 100 D for the first job a player finishes each real day.
 _Avoid_: daily bonus, daily reward
 
 **Winter list**:
-Halvor's four things to have ready before the snow, once each summer.
+Halvor's four things to have ready before the snow.
 _Avoid_: checklist (the car's "won't start" list), quest
 
 ### Racing

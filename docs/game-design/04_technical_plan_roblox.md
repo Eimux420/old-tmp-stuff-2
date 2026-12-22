@@ -4,7 +4,7 @@ Version 1, 20 December 2026. This is file 04 of the design plan: how to build Co
 
 "Server" means the Roblox game server. "Client" means one player's device. "Test" marks something we have not confirmed on Roblox, and every test goes on the Phase 0 checklist.
 
-File 06, section 12, says how the turn of the year is built. Two of its rules matter from the first map and the first system on: the loop road and the lanes get different terrain slots, and every system asks the server which season it is.
+File 06, section 12, says how the turn of the year is built. Two of its rules matter from the first map and the first system on: every kind of ground gets a terrain slot of its own, even where two kinds look the same in winter, and every system asks the server which season it is.
 
 ## How this plan was checked
 
@@ -316,7 +316,7 @@ The button is free, has a 60-second cooldown and works for any crew member. The 
 Our wheels never touch the ground physically, so Roblox's material friction does not apply to cars. Grip = surface grip x tyre factor x tyre condition x pressure factor x temperature factor. File 01 sets the numbers in its section 12.1 (see section 19, item 1).
 
 - Each wheel ray's `RaycastResult.Material` gives the surface: Asphalt is dry road, Glacier is packed snow, Snow is fresh snow, Mud is slush, and Ice is ice. Bridges and garage floors carry a `Surface` attribute. This is the winter reading; file 06, section 12.3, has summer's.
-- Custom terrain materials (`Terrain:SetMaterialSlot`) keep their base material's physics. The docs say a MaterialVariant's physical properties "aren't yet respected" on terrain slots. Test in week 1 what `RaycastResult.Material` returns on a custom slot. If it is not the base material, use custom slots only off the road.
+- Custom terrain materials (`Terrain:SetMaterialSlot`) keep their base material's physics. The docs say a MaterialVariant's physical properties "aren't yet respected" on terrain slots. Test in week 1 what `RaycastResult.Material` returns on a custom slot: `ReadVoxels` reports every custom slot as Grass. If the ray does the same, the roads keep their slots, because summer needs them. The grip then comes from the road segment, and off the road from the slot's number, read with `ReadVoxelChannels` (file 06, section 12.3).
 - Deep snow adds drag from the road segment's snow depth (section 8.3).
 
 ### 5.9 Thin ice
@@ -427,7 +427,7 @@ Use Persistent models rarely, as the docs warn. Before teleports (health centre,
 - Road snow: the server stores the snow depth (0 to 30 cm) of each road segment from file 03. Blizzards add snow, and plows and Tuisku's blade remove it. Clients scale a snowbank mesh per segment.
 - Tyre ruts and footprints are client-only pooled strips that fade (200 per device, 60 on the low tier). We do not deform terrain or use EditableMesh.
 - Custom terrain materials add looks such as dirty roadside snow and dark ice. Scripts can use them in any place; only Studio's terrain tools need Expanded Terrain. Each kind of ground gets a slot of its own, because the turn of the year restyles whole slots (file 06, section 12.3).
-- SLIM gives distant models light versions built in the cloud (`Model.LevelOfDetail`). Use it for village house shells, the church, the factory ruins, the radar station, forests and the far shore. It needs streaming, a published place and Team Create, and skips anything that moves, animates, or has particles or a Humanoid, so never use it on farms or vehicles. Houses are built without snow, and their snow caps are models of their own (file 06, section 12.4).
+- SLIM gives distant models light versions built in the cloud (`Model.LevelOfDetail`). Use it for village house shells, the church, the factory ruins, the radar station, forests and the far shore. It needs streaming, a published place and Team Create, and skips anything that moves by physics, animates, or has particles or a Humanoid, so never use it on farms or vehicles. A script may move a whole model with `PivotTo`, and the turn of the year does. Buildings are built without snow, and their snow caps are far models of their own (file 06, section 12.4).
 - Procedural models (models built from parameters) speed up fences, spruce markers, log piles and power lines in Studio.
 - Thin ice zones are invisible anchored parts with `IceCm` and `Lane` attributes (section 5.9).
 
@@ -680,7 +680,7 @@ Experiments use `GetConfigForPlayerAsync(player)`. Read the value only when the 
 ## 15. Testing
 
 - Unit tests: `shared/Sim` and the economy maths use no Roblox services, so Lune runs their tests in CI. Randomness is passed in, so tests use fixed seeds. Test money, migrations, receipts and the cold start first.
-- Multi-client tests: run Studio's "Clients and Servers" with 4 players for every shared feature, with both join orders, leaving in the middle of an action, and streaming out and back in. Before each phase ends, run a Team Test with 8 people and the cheap phone.
+- Multi-client tests: run Studio's "Server & Clients" mode with 4 players for every shared feature, with both join orders, leaving in the middle of an action, and streaming out and back in. Before each phase ends, run a Team Test with 8 people and the cheap phone.
 - Network and devices: the Network Simulator (beta) adds latency, jitter and packet loss. The Device Simulator and Controller Emulator cover screens and gamepads. None of them replaces the weekly phone test.
 - Debug panel: it is kept in ServerStorage and copied only to allowlisted UserIds, or in Studio. **Every Dev command re-checks the allowlist on the server, because remote names are public.** Commands reuse gameplay functions (money, parts, condition, time, weather, needs, ice, KO, teleport, save, restore, loading a fixture, `ConfigService:SetTestingValue`, chassis debug lines), and every use is logged.
 
@@ -740,8 +740,8 @@ On join, call `PolicyService:GetPolicyInfoForPlayerAsync` and keep `ArePaidRando
 |---|---|---|
 | 0. Pre-production, 2 weeks | Week 1: repo, Rojo and CI; terrain material test; raycast chassis on asphalt, snow and ice; IAS contexts with Scriptable touch bindings; fit and bolt one part by touch; cold start with sound; save of a fake 55-part farm. Week 2: the authority test, the memory crash point and the season test (file 06, section 13) | The main plan's "done when" list, including a 55-part car that reloads with every record equal |
 | 1. Vertical slice, 6 weeks | Net, Scheduler, PlayerData with migrations, LiveConfig, Analytics, DevTools; plots and farm loading; clock, season value (always winter for now) and weather; the van; carrying; 12 parts, Work mode, know-how; the village shop and one job; warmth and hunger; one Animation Graph; crews and permissions; the first-hour funnel | 10 to 20 outside testers, no lost saves, 30 fps on the low phone |
-| 2. Alpha, 8 weeks | All 55 parts, damage, fluids, Road Check; all launch jobs, scrapyard and orders; blizzards, road snow and ice; traffic and police; KO and revive; Lost and Found; Tuisku, kick-sled and towing; engine sound; summer (file 06, section 14); a security pass on every remote | A full Kettu build saved and reloaded on the low phone. Every remote has a test |
-| 3. Beta and soft launch, 4 to 6 weeks | Races, AI drivers, lap checks, leaderboards; the gravel track; Ice Road and Northpoint streaming; car dirt and washing; passes, products and receipts; full analytics and live config; deletion templates; rollback drill | Rollback drill done. Receipts tested with real purchases in the test universe |
+| 2. Alpha, 8 weeks plus summer | All 55 parts, damage, fluids, Road Check; all launch jobs, scrapyard and orders; blizzards, road snow and ice; traffic and police; KO and revive; Lost and Found; Tuisku, kick-sled and towing; engine sound; summer (file 06, section 14); a security pass on every remote | A full Kettu build saved and reloaded on the low phone. Every remote has a test |
+| 3. Beta and soft launch, 4 to 6 weeks plus summer | Races, AI drivers, lap checks, leaderboards; the gravel track; Ice Road and Northpoint streaming; car dirt and washing; passes, products and receipts; full analytics and live config; deletion templates; rollback drill | Rollback drill done. Receipts tested with real purchases in the test universe |
 | 4. Launch | Shutdown save test, migration fixtures, kill switch drill, monitoring | Released with [EARLY ACCESS] |
 | 5. Updates every 2 to 3 weeks | Each update ships a schema bump with a migration and a fixture. Hardcore slot ([HARDCORE], week 2), snowmobile, more Northpoint | No update ships with failing fixture tests |
 
@@ -753,7 +753,7 @@ Every phase ends with a pass on the low phone.
 |---|---|---|
 | Server Authority not ready for complex cars on cheap phones | We stay on option B with our own checks | Week-2 test. Shared Sim code keeps a later switch open |
 | Scriptable bindings on phones and under Server Authority | Touch driving is the core control | Week-1 test on a real phone |
-| What `RaycastResult.Material` returns on custom terrain slots | Wrong grip on custom-painted roads | Week-1 test. Fall back to base materials |
+| What `RaycastResult.Material` returns on custom terrain slots | Wrong grip on custom-painted roads | Week-1 test. If they tell us nothing, the road segment and the slot's number give the grip (section 5.8) |
 | The Character Controller Library is a beta | Not usable at launch | WalkSpeed set in one function |
 | VectorForce floating bug under Server Authority | Our chassis uses VectorForce | Test in the A copy. `ApplyImpulseAtPosition` as plan B |
 | Streaming pauses at race speed on 4G | Pauses during races | Test at 170 km/h. Larger minimum radius, stream ahead of fast cars |
