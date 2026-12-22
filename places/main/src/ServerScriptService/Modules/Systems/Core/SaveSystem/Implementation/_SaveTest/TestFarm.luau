@@ -160,8 +160,8 @@ function Module.build(random: Random): Farm
 	}
 end
 
--- Gives every part another place, condition and state. Only its id and its
--- type stay.
+-- Gives every part another condition, and new random values for all the rest.
+-- Only its id and its type stay.
 function Module.mixUp(farm: Farm, random: Random)
 	local kindOf = newKinds(random)
 	for number, slot in Module.Slots do

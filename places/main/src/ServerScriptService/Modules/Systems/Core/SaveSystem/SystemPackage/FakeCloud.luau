@@ -89,8 +89,8 @@ function Module.AddServer(self: FakeCloud): FakeServer
 		local hasEnded = false
 		local me: Hold
 
-		-- Says whether the cloud answered. A session that lost the save writes
-		-- nothing, and ProfileStore says nothing about it either.
+		-- Says whether the cloud answered. It also does that for a session that
+		-- lost the save, whose write changes nothing.
 		local function write(packed: RawSave?, isLast: boolean): boolean
 			if not isAnswered(self) then
 				return false

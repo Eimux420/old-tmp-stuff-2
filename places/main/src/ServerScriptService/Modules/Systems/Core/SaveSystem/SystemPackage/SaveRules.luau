@@ -23,6 +23,27 @@ const ROUNDING = 100
 const NEW_QUALITY = 1
 const BEST_QUALITY = 2
 
+-- The fields of each record (SaveTypes and Shared/Types). For one value it
+-- can't store, Roblox refuses every write of the whole save. So a field
+-- nobody knows is found here, where it gets a name.
+const SAVE_FIELDS = { schema = true, cash = true, farms = true }
+const FARMS_FIELDS = { main = true, hardcore = true }
+const FARM_FIELDS = { parts = true, vehicles = true }
+const PART_FIELDS =
+	{ u = true, t = true, at = true, b = true, c = true, q = true, x = true, p = true }
+const VEHICLE_FIELDS = { v = true, k = true, x = true }
+
+-- What a part's "at" can say.
+const PLACES = {
+	"^car:[^:]+:[^:]+$",
+	"^stand:[^:]+:[^:]+$",
+	"^box:[^:]+$",
+	"^bp:[^:]+$",
+	"^lost$",
+	"^world$",
+}
+const POSITION_LENGTH = 3
+
 const VEHICLE_VALUES: { [string]: PartValues.VehicleValue? } = {}
 for _, value in PartValues.Vehicle do
 	VEHICLE_VALUES[value.Key] = value
@@ -51,18 +72,46 @@ local function rounded(value: number): number
 	return math.round(value * ROUNDING) / ROUNDING
 end
 
+local function isPlace(at: unknown): boolean
+	if typeof(at) ~= "string" then
+		return false
+	end
+	for _, pattern in PLACES do
+		if string.match(at, pattern) then
+			return true
+		end
+	end
+	return false
+end
+
+local function unknownField(record: any, fields: { [string]: boolean }): string?
+	for field in record do
+		if not fields[field] then
+			return `the unknown field {field}`
+		end
+	end
+	return nil
+end
+
 local function isVehicleValue(rule: PartValues.VehicleValue, value: unknown): boolean
 	return isBetween(value, rule.Min, rule.Max) and (not rule.IsWhole or isWhole(value :: number))
 end
 
 local function partProblem(part: PartRecord): string?
-	if Parts.Types[part.t] == nil then
+	local unknown = unknownField(part, PART_FIELDS)
+	if unknown then
+		return `has {unknown}`
+	elseif Parts.Types[part.t] == nil then
 		return `is of the unknown type {part.t}`
-	elseif typeof(part.at) ~= "string" then
-		return "is nowhere"
+	elseif not isPlace(part.at) then
+		return `is at "{part.at}"`
+	elseif part.at == "world" and part.p == nil then
+		return "is in the yard without a position"
 	elseif not isBetween(part.c, 0, 100) then
 		return `has the condition {part.c}`
-	elseif part.b ~= nil and not string.match(part.b, "^[0-8]*$") then
+	elseif
+		part.b ~= nil and (typeof(part.b) ~= "string" or not string.match(part.b, "^[0-8]*$"))
+	then
 		return `has the bolts {part.b}`
 	elseif part.q ~= nil and not (isBetween(part.q, 0, BEST_QUALITY) and isWhole(part.q)) then
 		return `has the quality {part.q}`
@@ -75,6 +124,9 @@ local function partProblem(part: PartRecord): string?
 		end
 	end
 	if part.p then
+		if #part.p ~= POSITION_LENGTH then
+			return `has a position of {#part.p} numbers`
+		end
 		for _, distance in part.p do
 			if not isFinite(distance) then
 				return `is {distance} studs away`
@@ -85,7 +137,10 @@ local function partProblem(part: PartRecord): string?
 end
 
 local function vehicleProblem(vehicle: VehicleRecord): string?
-	if typeof(vehicle.k) ~= "string" then
+	local unknown = unknownField(vehicle, VEHICLE_FIELDS)
+	if unknown then
+		return `has {unknown}`
+	elseif typeof(vehicle.k) ~= "string" then
 		return "is of no kind"
 	end
 	for key, value in vehicle.x do
@@ -98,6 +153,10 @@ local function vehicleProblem(vehicle: VehicleRecord): string?
 end
 
 local function farmProblem(farm: Farm): string?
+	local unknown = unknownField(farm, FARM_FIELDS)
+	if unknown then
+		return `it has {unknown}`
+	end
 	local seen: { [string]: boolean? } = {}
 	for _, part in farm.parts do
 		if typeof(part.u) ~= "string" then
@@ -261,12 +320,20 @@ end
 	the first mistake.
 ]]
 function Module.problem(save: Save): string?
-	if typeof(save.schema) ~= "number" then
-		return "it has no schema"
+	local schema = save.schema
+	local unknown = unknownField(save, SAVE_FIELDS)
+	if unknown then
+		return `it has {unknown}`
+	elseif typeof(schema) ~= "number" or not isWhole(schema) or schema < 1 then
+		return `its schema is {schema}`
 	elseif not isFinite(save.cash) or save.cash < 0 then
 		return `its cash is {save.cash}`
 	elseif typeof(save.farms) ~= "table" or typeof(save.farms.main) ~= "table" then
 		return "it has no main farm"
+	end
+	local unknownFarm = unknownField(save.farms, FARMS_FIELDS)
+	if unknownFarm then
+		return `its farms have {unknownFarm}`
 	end
 	for name, farm in farmsOf(save) do
 		local problem = farmProblem(farm)

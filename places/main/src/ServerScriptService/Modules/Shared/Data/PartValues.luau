@@ -182,8 +182,7 @@ const SPECS: { ValueSpec } = {
 	switch("qc", { "axle_rear" }, "Quick-change gears"),
 }
 
--- The values each vehicle keeps, not each part. Te is saved with the time it
--- was set, under a key the save test names (docs/specs/setup.md, question 3).
+-- The values each vehicle keeps, not each part.
 const VEHICLE: { VehicleValue } = {
 	{
 		Key = "te",

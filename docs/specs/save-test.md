@@ -4,9 +4,9 @@ Branch `save-test`. One of the small tests of Phase 0 (file 05, section 8). The 
 does a farm with 55 part records save and load back exactly, with schemas and test saves?
 
 You stand in front of a board to the right of the van. It has a tile for each of the Kettu's 55 parts
-and three big buttons. SAVE keeps the farm as it is. MIX UP gives every part another condition, place,
-bolts and extra values, and all tiles turn red. LOAD throws that server away, opens the save on a new
-one, and the board counts how many of the 55 parts are the same again.
+and three big buttons. SAVE keeps the farm as it is. MIX UP gives every part another condition, and new
+random values for its place, bolts and all the rest. All tiles turn red. LOAD throws that server away,
+opens the save on a new one, and the board counts how many of the 55 parts are the same again.
 
 ![After MIX UP every tile is red, after LOAD every tile is green](save-test-board.jpg)
 
@@ -43,13 +43,16 @@ These stop a save from being written (file 04, sections 6 and 9.5):
 - cash that is below zero or not a number
 - no schema, or no main farm
 - two parts or two vehicles with one id, or one without an id
-- a part type that doesn't exist, a condition outside 0 to 100, bolts that are not steps from 0 to 8, a
-  quality other than 0, 1 or 2, or a part that is nowhere
+- a part type that doesn't exist, a condition outside 0 to 100, bolts that are not steps from 0 to 8, or a
+  quality other than 0, 1 or 2
+- a part without a place we know, or one in the yard without a position
 - an extra value that `PartValues` turns down, on a part or on a vehicle
+- a field nobody knows. Roblox refuses every write of the whole save for one value it can't store, such
+  as a Vector3 somebody put on a part
 - more than 1,000,000 characters
 
-The stored copy is made small. Numbers get two decimals. Quality 1 and extra values that are as in a
-new part are left out. The farm in the game keeps all its decimals.
+The stored copy is made small. Numbers in the records get two decimals. Quality 1 and extra values that
+are as in a new part are left out. The farm in the game keeps all its decimals.
 
 These are put right when a save loads, each with a line in the server's log:
 
@@ -67,7 +70,11 @@ save doesn't open.
 
 A change needs a new schema when an older server could not read the result, because old and new servers
 run side by side during an update. That is every new shape, part type, slot and extra value, and every
-new `Default` of an extra value, because a save leaves those out. The step may be empty.
+new `Default` of an extra value, because a save leaves those out.
+
+For a new part type or slot the step is empty. For another `Default` it is not: it writes the old one
+into every part that has none. Say a new battery goes from 80% to 100%. Without that step, every battery
+that was saved at 80% would come back full.
 
 `Tests/Fixtures/Saves` has a test save for each schema the game has had. Today that is one. The specs
 bring each of them up to the newest schema, and fail when a schema has no test save. The steps
@@ -124,7 +131,8 @@ The specs and the board use the same `SaveKeeper` as the real game will. Only th
 changes.
 
 The game changes the save that `Open` gives in place. The store asks for a checked copy right before
-every write, so nobody has to remember to save.
+every write, so nobody has to remember to save. `BeforeWrite` runs just before that. There the game can
+copy in what only the world knows, such as where the cars stand (file 04, section 9.3).
 
 ## What the specs check
 
@@ -144,7 +152,7 @@ In Play, in an empty place of my own, on 22 December.
 | Tried | With | What happened |
 |---|---|---|
 | LOAD before the first SAVE | mouse, finger | "Nothing is saved yet. Press SAVE first." |
-| MIX UP before the first SAVE | mouse | The parts change, the tiles stay grey, and the board asks for SAVE |
+| MIX UP before the first SAVE | mouse | The parts change, and the board asks for SAVE |
 | SAVE, MIX UP, LOAD | mouse, finger | All green, all red, all green again. "55 of 55 parts are the same again." |
 | SAVE two and three times quickly | mouse, finger | One save, or the same save again |
 | MIX UP right after LOAD, while it still works | finger | It is ignored. 55 of 55 |
@@ -162,6 +170,8 @@ What I changed after seeing it:
   board a phone doesn't show the top.
 - The board stands further to the right, because the sign of the cold start test covered its corner.
 - The tiles say "Lost, 73.85%". "73.85% lost" sounded as if most of the part was gone.
+
+After these changes I did SAVE, MIX UP and LOAD again. The other rows of the table are from before them.
 
 ![The board on a simulated Galaxy A06, seen from where you press](save-test-phone.jpg)
 

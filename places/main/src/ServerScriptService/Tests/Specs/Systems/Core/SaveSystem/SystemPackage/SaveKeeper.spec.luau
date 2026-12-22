@@ -74,7 +74,7 @@ const BREAKS: { { any } } = {
 	{
 		"more than 1 MB",
 		function(save: Save)
-			save.farms.main.parts[1].at = string.rep("x", 1_000_000)
+			save.farms.main.parts[1].at = "box:" .. string.rep("1", 1_000_000)
 		end,
 	},
 	{
@@ -163,16 +163,22 @@ describe("SaveKeeper", function()
 			expect(openAt(addServer())).toEqual(saved)
 		end)
 
-		it("is another table than the one that was saved", function()
-			local server = addServer()
-			local save = openAt(server)
-			save.farms.main = TestFarm.build(Random.new(1995))
-			server.Keeper:Write(KEY)
-			local text = cloud.Texts[KEY]
+		it("gets a last touch from the game before every write", function()
+			local server = cloud:AddServer()
+			local keeper = SaveKeeper.new({
+				Store = server.Store,
+				Schema = SCHEMA,
+				BeforeWrite = function(key: string, save: Save)
+					expect(key).toBe(KEY)
+					save.cash += 1
+				end,
+			})
+			local cash = (keeper:Open(KEY) :: Save).cash
 
-			save.farms.main.parts[1].c = 0
-
-			expect(cloud.Texts[KEY]).toBe(text)
+			keeper:Write(KEY)
+			expect(HttpService:JSONDecode(cloud.Texts[KEY] :: string).cash).toBe(cash + 1)
+			keeper:Close(KEY)
+			expect(HttpService:JSONDecode(cloud.Texts[KEY] :: string).cash).toBe(cash + 2)
 		end)
 	end)
 
@@ -363,6 +369,22 @@ describe("SaveKeeper", function()
 			expect(second.Lost).toEqual({})
 		end)
 
+		it("still hands it over when the first server's game makes an error", function()
+			local server = cloud:AddServer()
+			local first = SaveKeeper.new({
+				Store = server.Store,
+				Schema = SCHEMA,
+				OnLost = function()
+					error("a made-up error, such as kicking a player who has gone")
+				end,
+			})
+			local save = first:Open(KEY) :: Save
+			save.cash = 450
+
+			expect(openAt(addServer()).cash).toBe(450)
+			expect((first:Open(KEY) :: Save).cash).toBe(450)
+		end)
+
 		it("opens a crashed server's save as it was last written", function()
 			local first = addServer()
 			local save = openAt(first)
@@ -412,17 +434,31 @@ describe("SaveKeeper", function()
 		end)
 
 		it("gives no farm when that write stays stuck", function()
-			local server = addServer(0.05)
-			local save = openAt(server)
+			local server = cloud:AddServer()
+			local claims = 0
+			local keeper = SaveKeeper.new({
+				Schema = SCHEMA,
+				LongestWait = 0.05,
+				Store = {
+					Claim = function(key: string, holder: SaveTypes.Holder)
+						claims += 1
+						return server.Store.Claim(key, holder)
+					end,
+					KeepOriginal = server.Store.KeepOriginal,
+				},
+			})
+			local save = keeper:Open(KEY) :: Save
 			save.cash = 450
 			cloud.Failures = math.huge
-			server.Keeper:Close(KEY)
+			keeper:Close(KEY)
 
-			local reopened, refusal = server.Keeper:Open(KEY)
+			local reopened, refusal = keeper:Open(KEY)
 
 			expect(reopened).toBeNil()
 			expect(refusal).toBe(PLEASE_REJOIN)
-			-- The write is still on its way, and nothing is lost.
+			-- It never asked the store again, which would have dropped the write.
+			-- So the write is still on its way, and nothing is lost.
+			expect(claims).toBe(1)
 			cloud.Failures = 0
 			expect(openAt(addServer(5)).cash).toBe(450)
 		end)

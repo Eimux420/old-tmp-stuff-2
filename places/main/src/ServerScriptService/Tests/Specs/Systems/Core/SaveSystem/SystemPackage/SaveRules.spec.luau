@@ -75,6 +75,30 @@ const BREAKS: { { string | Break } } = {
 		end,
 	},
 	{
+		"schema",
+		function(save)
+			save.schema = 0
+		end,
+	},
+	{
+		"unknown field coins",
+		function(save)
+			save.coins = 5
+		end,
+	},
+	{
+		"unknown field second",
+		function(save)
+			save.farms.second = save.farms.main
+		end,
+	},
+	{
+		"unknown field walls",
+		function(save)
+			save.farms.main.walls = {}
+		end,
+	},
+	{
 		"main farm",
 		function(save)
 			save.farms.main = nil
@@ -90,6 +114,43 @@ const BREAKS: { { string | Break } } = {
 		"has no id",
 		function(save)
 			save.farms.main.parts[1].u = nil
+		end,
+	},
+	{
+		-- Such as a Vector3, which Roblox's stores refuse.
+		"k01 has the unknown field pos",
+		function(save)
+			save.farms.main.parts[1].pos = true
+		end,
+	},
+	{
+		'k01 is at "nil"',
+		function(save)
+			save.farms.main.parts[1].at = nil
+		end,
+	},
+	{
+		'k01 is at ""',
+		function(save)
+			save.farms.main.parts[1].at = ""
+		end,
+	},
+	{
+		'k01 is at "car:v1"',
+		function(save)
+			save.farms.main.parts[1].at = "car:v1"
+		end,
+	},
+	{
+		"k03 is in the yard without a position",
+		function(save)
+			save.farms.main.parts[3].p = nil
+		end,
+	},
+	{
+		"position of 2 numbers",
+		function(save)
+			save.farms.main.parts[3].p = { 1, 2 }
 		end,
 	},
 	{
@@ -114,6 +175,12 @@ const BREAKS: { { string | Break } } = {
 		"bolts",
 		function(save)
 			save.farms.main.parts[1].b = "8890"
+		end,
+	},
+	{
+		"bolts",
+		function(save)
+			save.farms.main.parts[1].b = 8880
 		end,
 	},
 	{
@@ -145,6 +212,24 @@ const BREAKS: { { string | Break } } = {
 		"two vehicles have the id v1",
 		function(save)
 			table.insert(save.farms.main.vehicles, { v = "v1", k = "van", x = {} })
+		end,
+	},
+	{
+		"kettu has no id",
+		function(save)
+			save.farms.main.vehicles[1].v = nil
+		end,
+	},
+	{
+		"no kind",
+		function(save)
+			save.farms.main.vehicles[1].k = nil
+		end,
+	},
+	{
+		"v1 has the unknown field place",
+		function(save)
+			save.farms.main.vehicles[1].place = true
 		end,
 	},
 	{
@@ -268,7 +353,7 @@ describe("SaveRules.pack", function()
 
 	it("turns down a save over 1 MB", function()
 		local save = smallSave()
-		save.farms.main.parts[1].at = string.rep("x", 1_000_000)
+		save.farms.main.parts[1].at = "box:" .. string.rep("1", 1_000_000)
 
 		local packed, problem = SaveRules.pack(save)
 
