@@ -43,6 +43,10 @@ _Avoid_: weather (weather changes within a season)
 The moment a server's season changes. It is always midnight, and the next day is a Monday.
 _Avoid_: season change, switch, reset
 
+**Fade**:
+The 3 seconds in which every screen goes dark and comes back. It hides the turn.
+_Avoid_: loading screen, blackout
+
 **Soft ice**:
 The ice of Lake Valkea on the last evening of winter, from 18:00 until the turn, too weak for a car.
 _Avoid_: thin ice (the weak zones that are there all winter), thaw
@@ -58,6 +62,15 @@ _Avoid_: storm for plain snowfall or rain
 **Heatwave**:
 The one very hot day of most summers, as the cold snap is the one very cold night of most winters.
 _Avoid_: hot day (any day of 25 °C or more)
+
+**Ground**:
+One kind of land, such as the loop road, a field or the bog. Each kind has a terrain slot of its
+own, and the season decides how it looks and which surface a wheel meets on it.
+_Avoid_: surface (what a wheel meets), slot (a place on the car)
+
+**Snow cap**:
+The snow on one roof. It is a thing of its own, so the house under it stays the same all year.
+_Avoid_: roof snow
 
 **Mud level**:
 How deep the mud on a stretch of road is, from 0 to 3. In winter the same stretch has a snow level.
@@ -357,9 +370,9 @@ numbers out. A vehicle's own numbers make it a Kettu or a lorry.
 _Avoid_: car controller, vehicle physics, suspension (for the whole)
 
 **Surface**:
-What a wheel stands on, which sets how well it grips: dry asphalt, packed snow, fresh snow, slush
-or ice.
-_Avoid_: ground type, terrain (for the grip)
+What a wheel stands on, which sets how well it grips: dry asphalt, gravel, loose gravel, grass or
+earth, mud, packed snow, fresh snow, slush or ice.
+_Avoid_: ground (the kind of land), terrain (for the grip)
 
 **Grip**:
 How hard a tyre can hold on a surface, as a part of the weight on the wheel. 0.45 means a wheel with
@@ -383,6 +396,15 @@ _Avoid_: drift, skid
 Help with driving that a player can switch on and off: the steering assist, the automatic gearbox,
 the grip helper and the brake helper.
 _Avoid_: driving aid, cheat
+
+**Tow rope**:
+The rope between two cars, from the tail of the first one to the nose of the second. A car hangs on
+one tow rope at most.
+_Avoid_: tow bar, cable, hitch
+
+**Tow car**:
+The car in front on a tow rope, which pulls the other one: the towed car.
+_Avoid_: tower, tow truck (Bengt's lorry)
 
 ### Money and work
 

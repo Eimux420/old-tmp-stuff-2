@@ -11,8 +11,17 @@ Module.__index = Module
 
 Module.NameAttribute = "VehicleName"
 Module.DriverSeat = "DriverSeat"
+-- On every car in the world that is in use
+Module.Tag = "Vehicle"
+-- Whether the server owns all physics here, and the driver's device only
+-- predicts it. The place decides that before the game starts.
+Module.HasServerAuthority = workspace.AuthorityMode == Enum.AuthorityMode.Server
+
+type GroundReader = (result: RaycastResult) -> string?
 
 const vehicles: { [string]: VehicleTypes.Vehicle? } = {}
+local readGround: GroundReader? = nil
+local findRoad: ((position: Vector3) -> Vector3?)? = nil
 
 function Module:RegisterVehicle(name: string, vehicle: VehicleTypes.Vehicle)
 	vehicles[name] = vehicle
@@ -22,6 +31,31 @@ end
 function Module:GetVehicle(model: Model): VehicleTypes.Vehicle?
 	local name = model:GetAttribute(Module.NameAttribute)
 	return if typeof(name) == "string" then vehicles[name] else nil
+end
+
+--[[
+	Tells the wheels what they stand on where the material alone can't: gravel
+	and peat are both Ground. The reader gets what a wheel's ray hit and answers
+	with the name of a surface in GripCatalog, or nil.
+]]
+function Module:SetGroundReader(reader: GroundReader)
+	readGround = reader
+end
+
+function Module:ReadGround(result: RaycastResult): string?
+	return if readGround then readGround(result) else nil
+end
+
+--[[
+	Tells the strong steering assist which way the road goes at a place, or nil
+	where there is none.
+]]
+function Module:SetRoadFinder(finder: (position: Vector3) -> Vector3?)
+	findRoad = finder
+end
+
+function Module:FindRoad(position: Vector3): Vector3?
+	return if findRoad then findRoad(position) else nil
 end
 
 -- Where the eyes of somebody in this seat are, from the car's pivot. They are

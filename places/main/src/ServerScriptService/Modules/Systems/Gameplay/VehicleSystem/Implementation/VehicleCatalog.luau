@@ -53,6 +53,7 @@ local Module: { [string]: VehicleTypes.Vehicle } = {
 			Efficiency = 0.85,
 			ShiftSeconds = 0.25,
 		},
+		TopSpeed = 130 / 3.6,
 		-- 0.12 m ahead of the middle, which puts 55% on the front wheels
 		CentreOfMass = Vector3.new(0, 0.5, -0.12) / Units.MetresPerStud,
 		EyePoint = Vector3.new(-1.15, 3.95, -0.15),
