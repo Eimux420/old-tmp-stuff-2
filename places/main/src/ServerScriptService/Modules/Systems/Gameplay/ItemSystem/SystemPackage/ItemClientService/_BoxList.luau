@@ -205,9 +205,16 @@ function Module:Mount(playerGui: Instance, handlers: Handlers)
 			end),
 		} :: any)
 		Vide.effect(function()
-			if isOpen() and Screen.isGamepad() then
-				-- After the buttons of this list are there
-				task.defer(GuiService.Select, GuiService, list)
+			local count = #inside()
+			if isOpen() and Screen.isGamepad() and count > 0 then
+				-- After the buttons of this list are there. Somebody else can
+				-- have taken out the one that was chosen.
+				task.defer(function()
+					local chosen = GuiService.SelectedObject
+					if isOpen() and not (chosen and chosen:IsDescendantOf(list)) then
+						GuiService:Select(list)
+					end
+				end)
 			elseif not isOpen() then
 				local chosen = GuiService.SelectedObject
 				if chosen and chosen:IsDescendantOf(list) then

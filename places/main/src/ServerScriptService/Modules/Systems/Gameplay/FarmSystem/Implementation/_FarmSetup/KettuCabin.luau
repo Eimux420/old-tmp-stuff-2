@@ -21,6 +21,8 @@ local Module = {}
 
 const SEAT, BATTERY = "seat_d", "battery"
 const CHARGE = "chg"
+-- Seconds until a loose seat is gone, for a slow device to hear of it
+const GET_UP_TIME = 2
 
 export type Cabin = {
 	FarmId: string,
@@ -36,6 +38,10 @@ export type Cabin = {
 
 local function doorId(cabin: Cabin): string
 	return `door:{cabin.CarUid}`
+end
+
+local function seatId(cabin: Cabin): string
+	return `sit:{cabin.CarUid}`
 end
 
 local function setDoor(cabin: Cabin, isOpen: boolean)
@@ -92,19 +98,31 @@ local function sitDown(player: Player, seat: Seat)
 	end
 end
 
+-- Takes a seat away. Whoever sits in it gets up first: their device puts them
+-- beside the car, and needs the seat to know which car.
+local function getUp(seat: Seat)
+	local hold = seat:FindFirstChild("SeatWeld")
+	if hold then
+		hold:Destroy()
+	end
+	task.delay(GET_UP_TIME, function()
+		seat:Destroy()
+	end)
+end
+
 local function updateSeat(cabin: Cabin)
 	local isTight = PartServerService:IsTight(cabin.CarUid, SEAT)
 	local old = cabin.Seat
 	if old and not isTight then
 		cabin.Seat = nil
-		-- Its button goes with it, and whoever sits in it gets up.
-		old:Destroy()
+		UseServerService:Remove(seatId(cabin))
+		getUp(old)
 	elseif isTight and old == nil then
 		local seat = buildKettu.addSeat(cabin.Model)
 		seat:AddTag(KettuSeatSharedService.Tag)
 		cabin.Seat = seat
 		UseServerService:Add({
-			Id = `sit:{cabin.CarUid}`,
+			Id = seatId(cabin),
 			At = seat,
 			Text = "Sit down",
 			FarmId = cabin.FarmId,

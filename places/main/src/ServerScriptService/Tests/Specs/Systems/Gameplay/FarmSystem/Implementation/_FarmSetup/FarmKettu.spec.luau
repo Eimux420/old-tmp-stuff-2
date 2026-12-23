@@ -93,9 +93,9 @@ local function add(
 	bolts: string,
 	farmId: string?,
 	more: { Condition: number?, Values: { [string]: number }? }?
-)
+): Types.PartRecord
 	partCount += 1
-	parts:AddPart({
+	local new: Types.PartRecord = {
 		-- As ids are in a save, such as "abc.11"
 		u = `{farmId or FARM}.{10 + partCount}`,
 		t = typeId,
@@ -103,7 +103,9 @@ local function add(
 		b = bolts,
 		c = if more and more.Condition then more.Condition else 75,
 		x = if more then more.Values else nil,
-	}, ItemModels.build(typeId))
+	}
+	parts:AddPart(new, ItemModels.build(typeId))
+	return new
 end
 
 local function addWheels(bolts: string)
@@ -295,6 +297,22 @@ describe("the cabin of the Kettu", function()
 		local seat = kettu:FindFirstChildOfClass("Seat") :: Seat
 		expect(seat:GetAttribute("UseText")).toBe("Sit down")
 		expect(doorText()).toBe("Open door")
+	end)
+
+	it("gives its place back once the seat gets loose again", function()
+		local fitted = add("seat_front", "seat_d", "8888")
+		local seat = kettu:FindFirstChildOfClass("Seat") :: Seat
+		local hold = Instance.new("Weld")
+		hold.Name = "SeatWeld"
+		hold.Parent = seat
+
+		-- As when somebody turns one of its bolts
+		fitted.b = "8887"
+		parts.SlotChanged:Fire(KETTU, "seat_d")
+
+		expect(CollectionService:HasTag(seat, "Use")).toBe(false)
+		expect(hold.Parent).toBeNil()
+		expect(isCovered()).toBe(false)
 	end)
 
 	it("glows once a good battery is tight", function()

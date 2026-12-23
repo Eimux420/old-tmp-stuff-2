@@ -107,6 +107,8 @@ local function act(offer: ItemOffers.Offer)
 		end
 	elseif offer.Kind == "Open" then
 		openBox = offer.At
+		-- The second tap of a double one can land on a thing in the list.
+		lastAsk = os.clock()
 		UseClientService:SetState(READER, "Reading")
 	else
 		Module.Refused:Fire()

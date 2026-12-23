@@ -191,7 +191,9 @@ const FITTED: { [string]: (add: Add) -> () } = {
 			CFrame.new(-2.88, 2.5, 0.6),
 			STEEL,
 			Material.Metal
-		);
+		)
+		-- It would stick out of an open door, which is air.
+		handle.CanCollide = false
 		(handle:FindFirstChildOfClass("WeldConstraint") :: WeldConstraint).Part0 = door
 		-- One that turns, in place of the one that holds everything else
 		local held = door:FindFirstChildOfClass("WeldConstraint") :: WeldConstraint
