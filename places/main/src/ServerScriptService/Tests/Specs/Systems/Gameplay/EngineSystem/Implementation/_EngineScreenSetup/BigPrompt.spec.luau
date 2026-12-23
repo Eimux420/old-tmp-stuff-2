@@ -55,11 +55,11 @@ describe("BigPrompt", function()
 	end)
 
 	it("is quiet while the engine turns, and once it runs", function()
-		const phases: { ColdStart.Phase } = { "Cranking", "Running" }
-		for _, phase in phases do
-			expect(write(80, KEYS, function(state)
-				state.Phase = phase
-			end)).toBeNil()
-		end
+		expect(write(80, KEYS, function(state)
+			state.Phase = "Cranking"
+		end)).toBeNil()
+		expect(write(80, KEYS, function(state)
+			state.Phase = "Running"
+		end)).toBeNil()
 	end)
 end)
