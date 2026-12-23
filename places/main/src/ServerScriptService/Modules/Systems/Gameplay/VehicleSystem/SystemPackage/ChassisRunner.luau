@@ -1,5 +1,7 @@
 --!strict
 
+const CollectionService = game:GetService("CollectionService")
+
 const Chassis = require("@game/ServerScriptService/Modules/Shared/Sim/Chassis")
 const GripCatalog = require("./GripCatalog")
 const Units = require("./Units")
@@ -19,6 +21,15 @@ const RAY_ABOVE = 0.6
 -- Roblox units of force and of torque. The car weighs about 7,500 of them, so a
 -- smaller change does nothing. The server would still send it to every player.
 const LEAST_CHANGE = 0.5
+
+-- Goes up with every car that comes or goes, so that a runner knows when its rays
+-- have to learn of it.
+local carsVersion = 0
+local function onCarsChanged()
+	carsVersion += 1
+end
+CollectionService:GetInstanceAddedSignal(VehicleSharedService.Tag):Connect(onCarsChanged)
+CollectionService:GetInstanceRemovedSignal(VehicleSharedService.Tag):Connect(onCarsChanged)
 
 --[[
 	Drives one car model: casts its wheel rays, works out the vehicle, and puts
@@ -40,6 +51,8 @@ export type ChassisRunner = typeof(setmetatable(
 		_Force: VectorForce,
 		_Torque: Torque,
 		_RayParams: RaycastParams,
+		-- The carsVersion that the rays know of
+		_CarsVersion: number,
 		-- What each wheel's ray hit: a material's name, or "Air"
 		_Materials: { string },
 		_Surfaces: { GripCatalog.Surface? },
@@ -61,7 +74,6 @@ function Module.new(model: Model, vehicle: VehicleTypes.Vehicle): ChassisRunner
 
 	local rayParams = RaycastParams.new()
 	rayParams.FilterType = Enum.RaycastFilterType.Exclude
-	rayParams.FilterDescendantsInstances = { model }
 	rayParams.IgnoreWater = true
 	-- A wheel rolls through whatever the car itself can drive through.
 	rayParams.RespectCanCollide = true
@@ -89,13 +101,27 @@ function Module.new(model: Model, vehicle: VehicleTypes.Vehicle): ChassisRunner
 		_Force = force,
 		_Torque = torque,
 		_RayParams = rayParams,
+		_CarsVersion = -1,
 		_Materials = table.create(4, "Air"),
 		_Surfaces = {},
 		_Speed = 0,
 	}, Module)
 end
 
+-- No car is ground for another one. Two that crash run into each other a bit, and
+-- the springs would throw both up as soon as a wheel stood on the other car.
+local function leaveOutCars(self: ChassisRunner)
+	if self._CarsVersion == carsVersion then
+		return
+	end
+	self._CarsVersion = carsVersion
+	local cars: { Instance } = CollectionService:GetTagged(VehicleSharedService.Tag)
+	table.insert(cars, self._Model)
+	self._RayParams.FilterDescendantsInstances = cars
+end
+
 local function castWheel(self: ChassisRunner, index: number, tyre: GripCatalog.Tyre)
+	leaveOutCars(self)
 	local definition = self._Vehicle.Definition
 	local frame = self._Block.CFrame
 	local down = -frame.UpVector
