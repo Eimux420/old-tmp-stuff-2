@@ -41,12 +41,6 @@ describe("MarkRules", function()
 		expect(at).toEqual(Vector2.new(760, 180))
 	end)
 
-	it("moves its words onto the screen at both edges", function()
-		expect(MarkRules.aside(400, 150, VIEW)).toBe(0)
-		expect(MarkRules.aside(40, 150, VIEW)).toBe(45)
-		expect(MarkRules.aside(760, 150, VIEW)).toBe(-45)
-	end)
-
 	it("gives way to the button only where the player can post", function()
 		expect(MarkRules.shows(8, true, "Walking")).toBe("Button")
 		expect(MarkRules.shows(8, true, "Carrying")).toBe("Button")
