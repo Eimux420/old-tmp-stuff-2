@@ -84,7 +84,7 @@ def twig(f):
 
 
 def leaves(f, seed=370):
-    colour = np.broadcast_to(rgb("#4F7A35"), (len(f.u), 3)).copy() * (0.65 + 0.5 * f.clouds(1.6, 1.3, seed))[:, None]
+    colour = np.broadcast_to(rgb("#43602F"), (len(f.u), 3)).copy() * (0.65 + 0.5 * f.clouds(1.6, 1.3, seed))[:, None]
     # Three layers of single leaves
     for layer, (wide, high) in enumerate(((0.42, 0.40), (0.36, 0.33), (0.32, 0.29))):
         nu, nv = round(f.strip.long / wide), round(f.strip.high / high)
@@ -94,7 +94,7 @@ def leaves(f, seed=370):
         turn = 6.3 * chance(ka % nu, kb % nv, seed + 3 * layer + 7)
         p, q = x * np.cos(turn) + y * np.sin(turn), -x * np.sin(turn) + y * np.cos(turn)
         tone = (0.85 + 0.45 * chance(ka % nu, kb % nv, seed + 40 + layer)) * (1 + 0.5 * p)
-        colour = mix(colour, shade(rgb("#83A94A"), tone), smooth(1.0, 0.86, np.hypot(p / 0.38, q / 0.24)))
+        colour = mix(colour, shade(rgb("#71904A"), tone), smooth(1.0, 0.86, np.hypot(p / 0.38, q / 0.24)))
     return colour
 
 
