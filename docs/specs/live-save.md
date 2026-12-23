@@ -32,7 +32,8 @@ Specs at GitHub. Nothing of it shows in the game.
 | A save can't load | They are sent out with "Your save could not load, please rejoin." Never an empty farm. What is stored stays as it is |
 | A save from a newer version of the game | "The game was just updated. Please rejoin to get your farm." |
 | A save from an older version | The original is put away first, then it is brought up step by step. When the original can't be put away, the farm doesn't open |
-| A write fails once | Nothing. The next try comes within seconds |
+| A write fails once | Nothing. The next try comes after 8 seconds, then after 16, then every 32 |
+| A player joins while saving is switched off | The amber line, as soon as their farm is open |
 | A write fails twice in a row, or a check finds a mistake in the save | An amber line: "Your farm is not being saved. We keep trying." It goes away with the next good write |
 | The switch that stops all writing is off | The same line. What is stored stays as it is, also when the player leaves. Once it is on again, the next write stores everything since then |
 | A system failed to load on a server | No save opens there, because it would be written without that system's drawer |

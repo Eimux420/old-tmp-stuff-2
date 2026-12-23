@@ -172,6 +172,7 @@ function Module:OpenAsync(player: Player)
 	opens[key] = open
 	openOfFarm[open.FarmId] = open
 	Module.FarmOpened:Fire(open.FarmId, player)
+	keeperOf():CheckSwitch(key)
 end
 
 --[[
