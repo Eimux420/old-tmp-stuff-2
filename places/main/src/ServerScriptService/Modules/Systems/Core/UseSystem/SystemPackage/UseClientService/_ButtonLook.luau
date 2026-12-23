@@ -18,13 +18,13 @@ const create, source = Vide.create, Vide.source
 
 --[[
 	How the one button looks: a strip of tape with a few words from a marker pen,
-	stuck on the thing it belongs to. Everything else in reach has a scrap of tape.
+	stuck on the thing it belongs to. Everything else in reach has a dot, a small scrap of tape.
 ]]
 local Module = {}
 
 export type Spec = {
 	Use: () -> Uses.Use,
-	-- Whether it is the button. The others are scraps.
+	-- Whether it is the button. The others are dots.
 	IsBest: () -> boolean,
 	-- How far it is filled while somebody holds it, from 0 to 1
 	Filled: () -> number,
@@ -42,7 +42,7 @@ const USE_KEYS: KeyHint.Keys = { Key = Enum.KeyCode.E, PadKey = Enum.KeyCode.But
 -- less of the thing.
 const HEIGHT, FINGER_HEIGHT = 48, 70
 const STRIP, FINGER_STRIP = 46, 54
-const SCRAP, SCRAP_EDGE = Vector2.new(20, 12), 6
+const DOT, DOT_EDGE = Vector2.new(20, 12), 6
 const CROSS_SIZE = 84
 -- Room for the torn ends, and between the words
 const SIDE, BETWEEN = 20, 8
@@ -127,7 +127,7 @@ local function lookOf(spec: Spec): UseLooks.Look
 end
 
 -- A dark scrap with a smaller one on it, so that it shows on snow and in the dark.
-local function scrap(spec: Spec, turn: number): Instance
+local function dot(spec: Spec, turn: number): Instance
 	local function piece(size: Vector2, layer: number, colour: Color3 | () -> Color3): Instance
 		return create("ImageLabel")({
 			AnchorPoint = Vector2.new(0.5, 0.5),
@@ -139,18 +139,18 @@ local function scrap(spec: Spec, turn: number): Instance
 		} :: any)
 	end
 	return create("Frame")({
-		Name = "Scrap",
+		Name = "Dot",
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromOffset(SCRAP.X, SCRAP.Y),
+		Size = UDim2.fromOffset(DOT.X, DOT.Y),
 		BackgroundTransparency = 1,
 		Rotation = 4 * turn,
 		Visible = function()
 			return not spec.IsBest()
 		end,
-		piece(SCRAP + Vector2.new(SCRAP_EDGE, SCRAP_EDGE), 1, Theme.BlackTape),
-		piece(SCRAP, 2, function()
-			return UseLooks.Scraps[lookOf(spec)]
+		piece(DOT + Vector2.new(DOT_EDGE, DOT_EDGE), 1, Theme.BlackTape),
+		piece(DOT, 2, function()
+			return UseLooks.Dots[lookOf(spec)]
 		end),
 	} :: any)
 end
@@ -323,7 +323,7 @@ function Module.newButton(spec: Spec): TextButton
 		Vide.changed("GuiState", function(state: Enum.GuiState)
 			isPressed(state == Enum.GuiState.Press)
 		end),
-		scrap(spec, turn),
+		dot(spec, turn),
 		strip,
 		create("UIScale")({ Scale = Screen.scale }),
 		Parent = spec.Parent,
