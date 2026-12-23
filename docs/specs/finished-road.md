@@ -16,6 +16,7 @@ copied. It gives nothing while the model's file isn't in the game, and then the 
 | 2 | `finished-trees` | Trees near and far, with their snow | done |
 | 3 | `finished-roadside` | Snow banks, poles, signs, closed roads, fences of the yards | done |
 | 4 | `finished-land` | Hills, frozen streams, rocks and the far hills | done |
+| 5 | `road-is-solid` | Trunks that stop a car again, and the words on the back of the closed roads' signs | done |
 
 ## The trees
 
@@ -86,6 +87,28 @@ The land can't be changed in a running game, so these are two windows, both at q
 | 1100, to the east | 150,000 → 151,000 | 324 → 347 | 2,387 → 2,243 |
 
 At the lowest quality, 6300 and 5200 had at most 74,000 triangles and 101 draw calls.
+
+## What is solid
+
+A finished model stops nobody by itself. What stopped or carried a car or a player before does it afterwards too, at the same place.
+
+| Thing | What stops a car or a player |
+|---|---|
+| A near spruce | A clear post, 6 high and 1.3 wide, as the plain trunk was |
+| A birch, near or far | A clear post as high as the plain stem, 0.9 wide |
+| A spruce far from the roads | Nothing, as before |
+| Signs, and the snow walls at the road's ends and in the closed side roads | The plain shape, unseen |
+| Yard fences | Clear blocks |
+| Snow banks and marker poles | Nothing, as before |
+| Rocks (new) | The stone, with the box around it. The snow on it doesn't |
+| Hills and streams | The terrain, as all land. The road, the yards and 40 studs beside them are as high as before |
+| The ice of the lake | The same plates as before, at the same height |
+| The far hills | Nothing. They stand outside the land |
+
+The page of the road's models says that trees have no collisions "as today". That was wrong for the trunks.
+
+Tried in the game: the van at 50 km/h stops with its nose at a spruce, a birch and a rock, and stays upright. A player walks 29 studs up a hill, and from the shore
+on to the ice. The van stands on the ice. The 1,616 clear posts aren't drawn, and the server built the map in 11.8 seconds.
 
 ## Chosen while nobody was asked
 

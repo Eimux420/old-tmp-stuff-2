@@ -33,6 +33,28 @@ local function finish(part: BasePart, isNear: boolean)
 	part.CastShadow = isNear
 end
 
+-- The part of a tree that a car or a player bumps into, or nothing for a spruce
+-- far away
+local function buildTrunk(parent: Instance, tree: Tree): Part?
+	if tree.IsBirch then
+		local height = tree.Height * 0.8 * 0.85
+		return Shapes.post(parent, "Birch", height, 0.9, tree.Place, BIRCH_BARK, Material.Wood)
+	elseif tree.IsNear then
+		return Shapes.post(parent, "Trunk", 6, 1.3, tree.Place, BARK, Material.Wood)
+	end
+	return nil
+end
+
+-- Finished models stop nobody, so a clear trunk stands in each of them.
+local function buildClearTrunk(parent: Instance, tree: Tree)
+	local trunk = buildTrunk(parent, tree)
+	if trunk then
+		trunk.Name = "ClearTrunk"
+		trunk.Transparency = 1
+		trunk.CastShadow = false
+	end
+end
+
 local function buildSpruce(parent: Instance, tree: Tree, season: Season)
 	local colours = COLOURS[season]
 	local place, height, width = tree.Place, tree.Height, tree.Width
@@ -42,8 +64,11 @@ local function buildSpruce(parent: Instance, tree: Tree, season: Season)
 		finish(Shapes.cone(parent, "Spruce", size, at, colours.Far, Material.Grass), false)
 		return
 	end
-	-- It stands in the shadow of its own crown.
-	Shapes.post(parent, "Trunk", 6, 1.3, place, BARK, Material.Wood).CastShadow = false
+	local trunk = buildTrunk(parent, tree)
+	if trunk then
+		-- It stands in the shadow of its own crown.
+		trunk.CastShadow = false
+	end
 	local low = Vector3.new(width, height * 0.7, width)
 	finish(
 		Shapes.cone(
@@ -68,8 +93,10 @@ end
 
 local function buildBirch(parent: Instance, tree: Tree, season: Season)
 	local place, height, width = tree.Place, tree.Height * 0.8, tree.Width
-	local trunk = Shapes.post(parent, "Birch", height * 0.85, 0.9, place, BIRCH_BARK, Material.Wood)
-	trunk.CastShadow = tree.IsNear
+	local trunk = buildTrunk(parent, tree)
+	if trunk then
+		trunk.CastShadow = tree.IsNear
+	end
 	local crown = Vector3.one * width * 0.95
 	local at = place * CFrame.new(0, height * 0.74, 0)
 	if season == "Winter" then
@@ -109,6 +136,7 @@ function Module.build(parent: Instance, name: string, trees: { Tree }, season: S
 	for _, tree in trees do
 		if plant then
 			plant(model, tree)
+			buildClearTrunk(model, tree)
 		elseif tree.IsBirch then
 			buildBirch(model, tree, season)
 		else
