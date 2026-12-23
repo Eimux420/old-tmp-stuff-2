@@ -100,33 +100,34 @@ describe("Trees", function()
 		expect(build({ newTree(false, false) }, "Winter")[1].CastShadow).toBe(false)
 	end)
 
-	it("stops a car where the plain one does, and with nothing else", function()
-		for _, name in { "Winter", "Summer" } do
-			local season = name :: "Winter" | "Summer"
-			for _, tree in
-				{
-					newTree(false, true),
-					newTree(false, false),
-					newTree(true, true),
-					newTree(true, false),
-				}
-			do
-				local plain = getSolid(tree, season)
-				local putAway = FinishedModels.put()
-				local finished = getSolid(tree, season)
-				putAway()
-				-- A spruce far away never stopped anybody.
-				expect(#plain).toBe(if tree.IsBirch or tree.IsNear then 1 else 0)
-				expect(#finished).toBe(#plain)
-				for index, trunk in finished do
-					expect(trunk.CFrame).toEqual(plain[index].CFrame)
-					expect(trunk.Size).toEqual(plain[index].Size)
-					expect(trunk.Anchored).toBe(true)
-					expect(trunk.CastShadow).toBe(false)
-					expect(trunk.Transparency).toBe(1)
-				end
+	local function expectSameTrunks(season: "Winter" | "Summer")
+		local trees = {
+			newTree(false, true),
+			newTree(false, false),
+			newTree(true, true),
+			newTree(true, false),
+		}
+		for _, tree in trees do
+			local plain = getSolid(tree, season)
+			local putAway = FinishedModels.put()
+			local finished = getSolid(tree, season)
+			putAway()
+			-- A spruce far away never stopped anybody.
+			expect(#plain).toBe(if tree.IsBirch or tree.IsNear then 1 else 0)
+			expect(#finished).toBe(#plain)
+			for index, trunk in finished do
+				expect(trunk.CFrame).toEqual(plain[index].CFrame)
+				expect(trunk.Size).toEqual(plain[index].Size)
+				expect(trunk.Anchored).toBe(true)
+				expect(trunk.CastShadow).toBe(false)
+				expect(trunk.Transparency).toBe(1)
 			end
 		end
+	end
+
+	it("stops a car where the plain one does, and with nothing else", function()
+		expectSameTrunks("Winter")
+		expectSameTrunks("Summer")
 	end)
 
 	it("takes a different spruce here and there, and the same one again", function()
