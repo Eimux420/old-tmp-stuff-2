@@ -52,6 +52,8 @@ const SHIFT_DOWN_PART = 0.32
 const SHIFT_MARGIN = 1.15
 -- m/s. Slower than this counts as stopped, so the car may change direction.
 const STOPPED_SPEED = 0.5
+-- How far the brake goes down by itself in reverse while no pedal is pressed
+const BACKING_BRAKE = 0.6
 
 -- How far the driven tyres may slip before the grip helper eases the throttle,
 -- as a part of the car's speed, and at least in m/s.
@@ -182,10 +184,15 @@ local function shiftBySpeed(gear: number, readings: Readings, vehicle: VehicleTy
 	return gear
 end
 
+local function isLetGo(controls: Controls): boolean
+	return controls.Brake == 0 and controls.Throttle == 0
+end
+
 --[[
 	With the automatic gearbox, holding the brake backs the car up once it has
 	stopped, and the throttle drives it forwards again. The pedals swap over
-	while it is in reverse. A car that rolls the wrong way down a slope brakes
+	while it is in reverse, and with neither pressed the car brakes gently: nobody
+	wants to roll on backwards. A car that rolls the wrong way down a slope brakes
 	first. While the engine is off the brake only brakes, because no gear could
 	hold the car.
 ]]
@@ -215,7 +222,7 @@ local function choosePedals(
 	end
 
 	if gear < 0 then
-		return controls.Brake, controls.Throttle, gear
+		return controls.Brake, if isLetGo(controls) then BACKING_BRAKE else controls.Throttle, gear
 	end
 	return controls.Throttle, controls.Brake, shiftBySpeed(gear, readings, vehicle)
 end
@@ -243,14 +250,12 @@ end
 
 local function getBrakeRelease(
 	state: State,
-	settings: Settings,
+	hasHelper: boolean,
 	readings: Readings,
 	brake: number,
 	dt: number
 ): { number }
-	local isWorking = settings.HasBrakeHelper
-		and brake > 0
-		and math.abs(readings.Speed) > BRAKE_HELPER_SPEED
+	local isWorking = hasHelper and brake > 0 and math.abs(readings.Speed) > BRAKE_HELPER_SPEED
 	local release = table.create(4, 0)
 	if isWorking then
 		for index, wheel in readings.Wheels do
@@ -366,6 +371,11 @@ function Module.step(
 		brakeRate = RELEASE_RATE
 	end
 
+	-- Nobody asked for the brake that comes by itself in reverse, so it never
+	-- locks the wheels.
+	local isBrakingItself = settings.HasAutomaticGearbox and gear < 0 and isLetGo(controls)
+	local hasBrakeHelper = settings.HasBrakeHelper or isBrakingItself
+
 	local hand, steer = getSteer(state, controls, settings, readings, vehicle.Definition, dt)
 	return {
 		Hand = hand,
@@ -374,7 +384,7 @@ function Module.step(
 		Brake = approach(state.Brake, brake, brakeRate * dt),
 		Gear = gear,
 		GripRelease = getGripRelease(state, settings, readings, dt),
-		BrakeRelease = getBrakeRelease(state, settings, readings, brake, dt),
+		BrakeRelease = getBrakeRelease(state, hasBrakeHelper, readings, brake, dt),
 	}
 end
 

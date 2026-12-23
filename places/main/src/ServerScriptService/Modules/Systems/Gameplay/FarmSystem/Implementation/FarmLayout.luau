@@ -31,6 +31,8 @@ const TO_GATE = CFrame.Angles(0, math.pi, 0)
 const TO_RIGHT = CFrame.Angles(0, -math.pi / 2, 0)
 
 Module.Spawn = CFrame.new(-4, 0, 138)
+-- Beside that place, for a thing that somebody held when they left
+Module.Return = CFrame.new(-7, 0, 135)
 Module.Van = CFrame.new(4.6, 0, 124)
 Module.House = CFrame.new(-42, 0, 5) * TO_RIGHT
 Module.Barn = CFrame.new(0, 0, -58) * TO_GATE
@@ -41,7 +43,8 @@ Module.BarnSize = Vector2.new(60, 40)
 -- In the barn
 Module.Kettu = CFrame.new(0, 0, 1)
 Module.StandId = "engine"
-Module.EngineStand = CFrame.new(14, 0, 4)
+-- Beside the workbench, and out of the way from the wheels to the car
+Module.EngineStand = CFrame.new(20, 0, 12)
 Module.WorkLamp = CFrame.new(9, 0, -9)
 Module.Boxes = {
 	{ Id = "motor", Text = "MOTOR", Place = CFrame.new(-24, 0, -8) * TO_RIGHT },
