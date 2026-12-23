@@ -63,7 +63,6 @@ local function addEngineThings(van: CarBuilder.CarBuilder)
 		PALE,
 		choke
 	)
-	van:Add("SwitchPanel", Vector3.new(0.9, 0.6, 0.3), CFrame.new(-0.18, 4.2, -4.66), DARK)
 	van:AddMover("key", Vector3.new(0.07, 0.28, 0.24), CFrame.new(-0.4, 4.25, -4.4), PALE)
 	van:AddMover(
 		"gas_pedal",
@@ -170,6 +169,7 @@ local function buildCabin(van: CarBuilder.CarBuilder)
 	-- What the driver sees: the dashboard with its dials, and a wheel that lies
 	-- flatter than the Kettu's
 	van:Add("Dashboard", Vector3.new(5.7, 0.7, 0.9), CFrame.new(0, 3.55, -4.4), DARK)
+	van:Add("SwitchPanel", Vector3.new(0.9, 0.6, 0.3), CFrame.new(-0.18, 4.2, -4.66), DARK)
 	van:Add("DialHood", Vector3.new(2.5, 0.86, 0.3), DIALS * CFrame.new(0, 0, -0.18), DARK)
 	local wheelMiddle = CFrame.new(-1.85, 3.8, -3.6) * CFrame.Angles(math.rad(-35), 0, 0)
 	for index = 1, 12 do

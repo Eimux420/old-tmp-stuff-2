@@ -217,7 +217,8 @@ The first two are questions of the plan, and the recommended answer is yes for b
 | Which of its two jobs does D-pad down keep? | The choke | Up and down belong together. Turning a car over is rare |
 | Can you start the engine while the van rolls? | Yes, with Start. Not by letting the wheels turn it | The plan files know no push start, and this keeps the rule simple |
 | Does the engine brake the van when it is off? | No, the van rolls out | The plan says "rolls out". The brake works all the same |
-| Does the engine keep running when you get out? | Yes, as in the half van today | You can warm it up while you load. Phase 1 has petrol that never runs out |
+| Does the engine keep running when you get out? | Yes, as the half van did | You can warm it up while you load. Phase 1 has petrol that never runs out |
+| Whose first cold start is easy, the crew's or the player's? | The player's. The glossary says so now | The farm has no save of its own yet, and somebody who joins friends has never done it either |
 | Do friends get the choke or Start? | No, only the driver | One hand on the battery |
 | Is the gas pedal there while the engine is off? | Yes | A flooded engine needs gas and Start at once |
 
