@@ -1,5 +1,8 @@
 --!strict
 
+const CollectionService = game:GetService("CollectionService")
+const ReplicatedStorage = game:GetService("ReplicatedStorage")
+
 const JestGlobals = require("@game/ServerScriptService/Tests/Packages/JestGlobals")
 const afterEach = JestGlobals.afterEach
 const beforeEach = JestGlobals.beforeEach
@@ -61,6 +64,11 @@ end
 beforeEach(function()
 	-- The services remember their farms and parts.
 	jest.resetModules()
+	require("@game/ServerScriptService/Modules/Systems/Core/NetSystem/Implementation/_NetSetup"):Init()
+	require(
+		"@game/ServerScriptService/Modules/Systems/Core/NetSystem/SystemPackage/NetServerService"
+	):Init()
+	table.insert(made, ReplicatedStorage:FindFirstChild("Remotes") :: Folder)
 	items = require(
 		"@game/ServerScriptService/Modules/Systems/Gameplay/ItemSystem/SystemPackage/ItemServerService"
 	)
@@ -73,6 +81,7 @@ beforeEach(function()
 	saves:Use(FakeCloud.new():AddServer().Store, SaveSchema)
 	items:SetModels(ItemModels.build)
 	items:Init()
+	parts:Init()
 	anna, ben = newPlayer(10), newPlayer(11)
 	saves:OpenAsync(anna)
 end)
@@ -86,7 +95,7 @@ afterEach(function()
 	table.clear(made)
 end)
 
-local function addCar()
+local function addCar(): Model
 	local car = Instance.new("Model")
 	local root = Instance.new("Part")
 	root.Anchored = true
@@ -101,6 +110,7 @@ local function addCar()
 	car.Parent = workspace
 	table.insert(made, car)
 	parts:AddCar(CAR, car, { "corner_fl", "corner_fr" })
+	return car
 end
 
 local function addFloor(top: Vector3)
@@ -134,7 +144,7 @@ describe("Add", function()
 	it("puts a new thing into the world, under an id of its farm", function()
 		local uid = items:Add(ANNA_FARM, { Type = "battery_std", At = CFrame.new(IN_YARD) })
 
-		local place = parts:FindPart(uid) :: CFrame
+		local place = items:Find(uid) :: CFrame
 		expect(uid).toBe("a.1")
 		expect((place.Position - IN_YARD).Magnitude).toBeLessThan(0.1)
 	end)
@@ -219,8 +229,8 @@ describe("TakeAway and PutBack", function()
 
 		items:TakeAway(ANNA_FARM)
 
-		expect(parts:FindPart(wheel)).toBeNil()
-		expect(parts:FindPart(battery)).toBeNil()
+		expect(items:Find(wheel)).toBeNil()
+		expect(items:Find(battery)).toBeNil()
 		expect(items:List(ANNA_FARM)).toEqual({})
 
 		expect(items:PutBack(ANNA_FARM, YARD)).toBe(3)
@@ -241,7 +251,7 @@ describe("TakeAway and PutBack", function()
 		local moved = Vector3.new(500, 0, 0)
 		items:PutBack(ANNA_FARM, { Middle = YARD.Middle + moved, Size = YARD.Size })
 
-		local place = parts:FindPart(uid) :: CFrame
+		local place = items:Find(uid) :: CFrame
 		expect((place.Position - IN_YARD - moved).Magnitude).toBeLessThan(0.1)
 	end)
 
@@ -258,7 +268,7 @@ describe("TakeAway and PutBack", function()
 		items:PutBack(ANNA_FARM)
 
 		-- The wheel lies on its side, and is 0.58 studs wide.
-		local place = parts:FindPart("a.w") :: CFrame
+		local place = items:Find("a.w") :: CFrame
 		expect(place.Y).toBeCloseTo(IN_YARD.Y + 0.29, 2)
 	end)
 
@@ -267,12 +277,12 @@ describe("TakeAway and PutBack", function()
 			{ u = "a.w", t = "wheel_steel", at = "car:a.kettu:wheel_fl", b = "8888", c = 100 }
 
 		items:PutBack(ANNA_FARM)
-		expect(parts:FindPart("a.w")).toBeNil()
+		expect(items:Find("a.w")).toBeNil()
 		expect(find(ANNA_FARM, "a.w").at).toBe("car:a.kettu:wheel_fl")
 
 		addCar()
 		expect(items:PutBack(ANNA_FARM)).toBe(1)
-		expect(parts:FindPart("a.w")).never.toBeNil()
+		expect(items:Find("a.w")).never.toBeNil()
 	end)
 
 	it("leave the other farms alone", function()
@@ -282,8 +292,70 @@ describe("TakeAway and PutBack", function()
 
 		items:TakeAway(ANNA_FARM)
 
-		expect(parts:FindPart(annas)).toBeNil()
-		expect(parts:FindPart(bens)).never.toBeNil()
+		expect(items:Find(annas)).toBeNil()
+		expect(items:Find(bens)).never.toBeNil()
+	end)
+end)
+
+describe("Remove", function()
+	it("takes a thing out of the world and out of the save for good", function()
+		local uid = items:Add(ANNA_FARM, { Type = "battery_std", At = CFrame.new(IN_YARD) })
+		items:Add(ANNA_FARM, { Type = "oilpump", At = CFrame.new(IN_YARD) })
+		saves.FarmSaving:Fire(ANNA_FARM)
+
+		items:Remove(uid)
+		saves.FarmSaving:Fire(ANNA_FARM)
+
+		expect(items:Find(uid)).toBeNil()
+		expect(#items:List(ANNA_FARM)).toBe(1)
+		expect(#drawerOf(ANNA_FARM)).toBe(1)
+	end)
+
+	it("also takes away what nobody sees", function()
+		local uid = items:Add(ANNA_FARM, { Type = "headgasket", At = Places.inBox("motor") })
+
+		items:Remove(uid)
+
+		expect(items:List(ANNA_FARM)).toEqual({})
+	end)
+end)
+
+describe("a farm's car", function()
+	it("gets its parts back when it is made again", function()
+		local car = addCar()
+		local uid = items:Add(ANNA_FARM, {
+			Type = "wheel_steel",
+			At = Places.onCar(CAR, "wheel_fl"),
+			Bolts = "8840",
+		})
+		local before = items:List(ANNA_FARM)
+
+		car:Destroy()
+		addCar()
+
+		expect(items:Find(uid)).never.toBeNil()
+		expect(items:List(ANNA_FARM)).toEqual(before)
+	end)
+end)
+
+describe("a thing from a save", function()
+	it("never falls back to the middle of the map", function()
+		items:PutBack(ANNA_FARM, YARD)
+		drawerOf(ANNA_FARM)[1] =
+			{ u = "a.w", t = "wheel_steel", at = "world", c = 100, p = { 20, 5, -10 } }
+		items:PutBack(ANNA_FARM)
+
+		for _ = 1, 2 do
+			for _, model in CollectionService:GetTagged("CarPart") do
+				if model:GetAttribute("Uid") == "a.w" and model:IsDescendantOf(workspace) then
+					(model :: Model):PivotTo(CFrame.new(IN_YARD - Vector3.new(0, 50, 0)))
+				end
+			end
+			items:BringBackLost()
+		end
+
+		local place = items:Find("a.w") :: CFrame
+		expect((place.Position - IN_YARD).Magnitude).toBeLessThan(1)
 	end)
 end)
 
@@ -313,10 +385,10 @@ describe("a save", function()
 		local uid = items:Add(ANNA_FARM, { Type = "battery_std", At = CFrame.new(IN_YARD) })
 
 		saves:Close(anna)
-		expect(parts:FindPart(uid)).toBeNil()
+		expect(items:Find(uid)).toBeNil()
 
 		saves:OpenAsync(anna)
 		expect(items:PutBack(ANNA_FARM, YARD)).toBe(1)
-		expect(parts:FindPart(uid)).never.toBeNil()
+		expect(items:Find(uid)).never.toBeNil()
 	end)
 end)

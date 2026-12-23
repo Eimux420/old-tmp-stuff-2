@@ -7,7 +7,7 @@ const UseClientService = require(
 )
 
 --[[
-	The keys and gamepad buttons of walking, carrying and Work mode, as Input
+	The keys and gamepad buttons of walking and of Work mode, as Input
 	Action System contexts (file 04, section 10.1). Buttons on the screen call
 	the same functions, so nothing here is only for one device. E and the
 	gamepad's X are UseSystem's, except in Work mode.
@@ -20,7 +20,6 @@ local Module = {}
 export type Actions = {
 	SwitchView: InputAction,
 	UndoOnFoot: InputAction,
-	Drop: InputAction,
 
 	Leave: InputAction,
 	LiftOff: InputAction,
@@ -105,18 +104,15 @@ local function build(): Actions
 	local Key = Enum.KeyCode
 	local always = newContext("PartsWalking", 400)
 	local onFoot = newContext("PartsOnFoot", 500)
-	local carrying = newContext("PartsCarrying", 600)
 	local working = newContext("PartsWorkMode", 2000)
 	-- Nothing else hears a key that Work mode uses.
 	working.Sink = true
 	UseClientService:AddKeys(always, { "Walking", "Carrying" })
 	UseClientService:AddKeys(onFoot, { "Walking" })
-	UseClientService:AddKeys(carrying, { "Carrying" })
 	UseClientService:AddKeys(working, { "Bolting" })
 	return {
 		SwitchView = newButton(always, "SwitchView", { Key.V, Key.DPadUp }),
 		UndoOnFoot = newButton(onFoot, "Undo", { Key.Z, Key.ButtonY }),
-		Drop = newButton(carrying, "Drop", { Key.Q, Key.ButtonB }),
 
 		Leave = newButton(working, "Leave", { Key.Q, Key.Backspace, Key.ButtonB }),
 		LiftOff = newButton(working, "LiftOff", { Key.E, Key.ButtonX }),

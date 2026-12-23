@@ -66,13 +66,16 @@ local function helpNewDrivers()
 end
 
 local function onDriverChanged(engine: Engine)
-	if engine.State.Phase ~= "Running" and getDriver(engine) and not isNewDriver(engine) then
+	local isTried = engine.Model:GetAttribute(ColdStartTest.FirstStartAttribute) == true
+	local isStarted = engine.State.Phase == "Running"
+	if not (isTried or isStarted) and getDriver(engine) and not isNewDriver(engine) then
 		engine.State.FirstTry = 0
 	end
 	helpNewDrivers()
 end
 
 local function onCaught(engine: Engine)
+	engine.Model:SetAttribute(ColdStartTest.FirstStartAttribute, nil)
 	local driver = getDriver(engine)
 	local starts = if driver then getDrawer(driver) else nil
 	if starts then
@@ -86,8 +89,11 @@ local function onCarAdded(model: Model)
 	end
 	local seat = model:FindFirstChild(VehicleServerService.DriverSeat)
 	assert(seat and seat:IsA("Seat"), "A van needs a driver's seat")
-	count += 1
-	model:SetAttribute("Uid", `van{count}`)
+	-- One that belongs to a farm brings its own.
+	if EngineServerService:GetUid(model) == "" then
+		count += 1
+		model:SetAttribute("Uid", `van{count}`)
+	end
 	local engine = EngineServerService:Add(
 		model,
 		seat,

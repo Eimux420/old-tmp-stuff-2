@@ -1,0 +1,114 @@
+--!strict
+
+const Arrival = require("@self/Arrival")
+const DevToolsServerService = require(
+	"@game/ServerScriptService/Modules/Systems/Tooling/DevToolsSystem/SystemPackage/DevToolsServerService"
+)
+const FarmBuilder = require("@self/FarmBuilder")
+const FarmLayout = require("./FarmLayout")
+const FarmServerService = require("../SystemPackage/FarmServerService")
+const FarmTest = require("./FarmTest")
+const MapCatalog =
+	require("@game/ServerScriptService/Modules/Systems/Gameplay/MapSystem/SystemPackage/MapCatalog")
+const MapSharedService = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/MapSystem/SystemPackage/MapSharedService"
+)
+const SaveServerService = require(
+	"@game/ServerScriptService/Modules/Systems/Core/SaveSystem/SystemPackage/SaveServerService"
+)
+
+const PLOT = "Farm1"
+-- Seconds that a farm is gone when it leaves and comes back
+const AWAY = 2
+
+--[[
+	Builds the farm of the first player on farm 1, from its record, and takes it
+	away when it closes. Everybody else is a guest there. When the first one
+	leaves, the next farm that is open gets the plot.
+]]
+local Module = {}
+
+local folder: Folder
+local plot: MapCatalog.Plot
+-- The open farms, in the order they came. The first one has the plot.
+local openFarms: { string } = {}
+local onPlot: string? = nil
+-- Builds the farm on the plot as soon as it can
+local building: thread? = nil
+
+local function isWaiting(): boolean
+	return building ~= nil and coroutine.status(building) == "suspended"
+end
+
+-- Gives the plot to the farm that came first, unless it has one.
+local function fillPlot()
+	local farmId = openFarms[1]
+	if onPlot or farmId == nil then
+		return
+	end
+	onPlot = farmId
+	building = task.spawn(function()
+		Arrival.waitForGroundAsync(FarmLayout.getFrame(plot))
+		FarmBuilder.build(farmId, plot, folder)
+	end)
+end
+
+local function onFarmClosed(farmId: string)
+	local index = table.find(openFarms, farmId)
+	if index then
+		table.remove(openFarms, index)
+	end
+	if onPlot ~= farmId then
+		return
+	end
+	-- One that never had to wait is done by now.
+	if building and isWaiting() then
+		task.cancel(building)
+	end
+	building = nil
+	FarmBuilder.takeAway(farmId)
+	onPlot = nil
+	-- Later, because the other systems still take away what is theirs
+	task.defer(fillPlot)
+end
+
+-- The farm leaves as if its player had left, and comes back from its record.
+local function comeBack(farmId: string)
+	if onPlot ~= farmId or isWaiting() then
+		return
+	end
+	SaveServerService.FarmSaving:Fire(farmId)
+	FarmBuilder.takeAway(farmId)
+	building = task.delay(AWAY, FarmBuilder.build, farmId, plot, folder)
+end
+
+function Module:Init()
+	folder = Instance.new("Folder")
+	folder.Name = "Farms"
+	folder.Parent = workspace
+	for _, candidate in MapSharedService:GetPlots() do
+		if candidate.Id == PLOT then
+			plot = candidate
+		end
+	end
+	Arrival.startPlayersAt(folder, FarmLayout.getFrame(plot))
+	FarmServerService:SetKeeper({ ComeBack = comeBack, BringVanHome = FarmBuilder.bringVanHome })
+	SaveServerService.FarmOpened:Connect(function(farmId: string)
+		table.insert(openFarms, farmId)
+		fillPlot()
+	end)
+	SaveServerService.FarmClosed:Connect(onFarmClosed)
+
+	DevToolsServerService:On(FarmTest.ComeBack, function()
+		if onPlot then
+			FarmServerService:ComeBack(onPlot)
+		end
+	end)
+	DevToolsServerService:On(FarmTest.VanHome, function()
+		if onPlot then
+			FarmServerService:BringVanHome(onPlot)
+		end
+	end)
+end
+
+return Module

@@ -569,7 +569,7 @@ A Dusty Trip has stayed popular for almost three years by adding a new tag such 
 | Phones can't run it | Most players use 2 to 4 GB Android phones | Performance budgets from day one, and a test on a real cheap phone every week |
 | Photo textures use too much memory | Textures are the biggest memory cost on a phone | Small textures in shared sheets, budgets checked by script, and a memory test on the cheap phone in Phase 0 |
 | The turn of the year is too heavy for cheap phones | The whole map changes behind a 3-second fade | The season test. It has to pass on a real phone before summer is built, with a longer loading screen as the first way out (file 06, section 13) |
-| One tester for many coders | You play and judge every piece, so finished work can pile up | At most 3 coder chats at once, a Main Tester chat that checks work before you play it, and outside testers from Phase 1 |
+| One tester for many coders | You play and judge every piece, so finished work can pile up | At most 3 coder chats at once, the main chat plays the pieces together before you do, and outside testers from Phase 1 |
 | Too complicated for kids | MSC has no tutorial, and 12% of its negative reviews say you need guides | Halvor's notes, know-how, Work mode outlines, the "won't start" checklist |
 | Scope too big | The car alone is a lot of work | Ship the launch list only; everything else waits for player data |
 | Griefing | Public servers mix strangers | Permissions, reduced damage between crews, ghost mode for rammers |
