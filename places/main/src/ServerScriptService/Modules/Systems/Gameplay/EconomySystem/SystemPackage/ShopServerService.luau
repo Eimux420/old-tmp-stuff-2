@@ -65,6 +65,10 @@ local soldAt: { [Player]: number? } = {}
 -- What went straight to a buyer leaves the button as it was, and their hands free.
 -- So within these seconds the shop asks before it sells them another one.
 const ASKS_FOR = 20
+-- Studs from which goods can be bought. It is far, so that everything a customer
+-- looks at from the counter is in reach. Otherwise the button would go to
+-- something else that is a little nearer.
+const REACH = 10
 type Given = { Goods: Goods, At: number, IsAsked: boolean }
 local lastGiven: { [Player]: Given? } = {}
 
@@ -182,6 +186,7 @@ function Module:AddShop(shop: Shop)
 			At = goods.At,
 			Text = `Buy {goods.Name}`,
 			Note = MoneyRules.words(goods.Price),
+			Reach = REACH,
 			OnUse = function(player: Player)
 				local answer = sell(player, shop, goods)
 				if answer.No then
