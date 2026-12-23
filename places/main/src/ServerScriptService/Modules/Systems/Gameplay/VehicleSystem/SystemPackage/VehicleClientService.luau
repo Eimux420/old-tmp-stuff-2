@@ -12,6 +12,7 @@ const DrivingAssists = require("./DrivingAssists")
 const DrivingCamera = require("./DrivingCamera")
 const DrivingControls = require("./DrivingControls")
 const DrivingScreen = require("./DrivingScreen")
+const FriendCars = require("./FriendCars")
 const GripCatalog = require("./GripCatalog")
 const NetClientService = require(
 	"@game/ServerScriptService/Modules/Systems/Core/NetSystem/SystemPackage/NetClientService"
@@ -169,6 +170,12 @@ function Module:GetThrottle(): number
 	return current.Throttle
 end
 
+-- How far the front wheels of the car this player drives are turned, from -1 (left)
+-- to 1 (right).
+function Module:GetSteer(): number
+	return if drive then drive.Runner.State.Assists.Steer else 0
+end
+
 -- Presses the gas for a thumb that came down on another button.
 function Module:PressGas(throttle: number)
 	controls:PressPedals(throttle, 0)
@@ -304,6 +311,10 @@ local function holdTowedCar(current: Drive, dt: number)
 end
 
 local function step(dt: number)
+	local camera = workspace.CurrentCamera
+	if camera then
+		FriendCars.step(camera.CFrame.Position, if drive then drive.Model else nil, dt)
+	end
 	if leftCar then
 		leftCar.Drive.Runner:Hold(dt)
 		holdTowedCar(leftCar.Drive, dt)
@@ -426,6 +437,7 @@ function Module:Start()
 		end,
 	})
 
+	FriendCars.start()
 	RunService.PreSimulation:Connect(step)
 	SchedulerSharedService:Every("VehicleScreen", SCREEN_HZ, function()
 		if drive then

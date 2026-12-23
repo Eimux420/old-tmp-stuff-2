@@ -20,6 +20,7 @@ const ColdStartTest = require("./ColdStartTest")
 const EngineDrawer = require("./EngineDrawer")
 const EngineServerService = require("../SystemPackage/EngineServerService")
 const Headlights = require("./Headlights")
+const SteerControl = require("./SteerControl")
 const TestControls = require("@self/TestControls")
 const readAir = require("@self/readAir")
 
@@ -136,6 +137,12 @@ function Module:Init()
 	EngineServerService:RegisterControl(Headlights.Control, function(engine: Engine, value: number)
 		Headlights.set(engine.Model, value > 0)
 	end)
+	EngineServerService:RegisterControl(
+		SteerControl.Control,
+		function(engine: Engine, value: number)
+			VehicleServerService:SetSteer(engine.Model, value)
+		end
+	)
 	EngineServerService:SetWheelReader(function(model: Model, throttle: number): number?
 		return VehicleServerService:GetEngineRpm(model, throttle)
 	end)

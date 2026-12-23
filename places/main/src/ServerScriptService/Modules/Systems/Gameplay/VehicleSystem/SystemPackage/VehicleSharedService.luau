@@ -17,6 +17,11 @@ Module.__index = Module
 
 Module.NameAttribute = "VehicleName"
 Module.DriverSeat = "DriverSeat"
+-- The tag of every car in use
+Module.Tag = "Vehicle"
+-- How far a car's front wheels are turned, from -1 (left) to 1 (right), for the
+-- players who don't drive it
+Module.SteerAttribute = "Steer"
 -- On a car while its driver can ask the server to help it
 Module.StuckAttribute = "IsStuck"
 -- The server's time from which on a car can be helped again
