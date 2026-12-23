@@ -280,7 +280,9 @@ local function buttons(): { VehicleClientService.StarterButton }
 		{
 			-- Start is a big button until the van drives.
 			Name = "Ignition",
-			Icon = "Stop",
+			Icon = function()
+				return if Controls.CanStop() then "Stop" else "Tighten"
+			end,
 			Text = function()
 				return if Controls.CanStop() then "Stop" else "Start"
 			end,

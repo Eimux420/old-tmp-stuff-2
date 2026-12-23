@@ -27,6 +27,28 @@ local function with(build: () -> Instance, look: (built: any) -> ())
 end
 
 describe("a piece of tape at the top", function()
+	it("changes its sign together with its word", function()
+		local canStop = source(true)
+		with(function()
+			return tapeTab({
+				Name = "Ignition",
+				Icon = function()
+					return if canStop() then "Stop" else "Tighten"
+				end,
+				Text = function()
+					return if canStop() then "Stop" else "Start"
+				end,
+				LayoutOrder = 1,
+			})
+		end, function(tab)
+			local icon = tab.Turned.Signs.Icon
+			local stop = icon.ImageRectOffset
+			canStop(false)
+			expect(tab.Turned.Word.Text).toBe("Start")
+			expect(icon.ImageRectOffset).never.toEqual(stop)
+		end)
+	end)
+
 	it("is cream with its word, and grey with a lock while it isn't possible", function()
 		local isLocked, words = source(false), source("Unstuck")
 		with(function()

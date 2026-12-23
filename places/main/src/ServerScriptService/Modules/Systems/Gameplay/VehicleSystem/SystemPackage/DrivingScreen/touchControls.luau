@@ -18,7 +18,7 @@ const touchPad = require("./touchPad")
 -- turn needs both at once. Sizes are in parts of the screen's height.
 const PAD_SIZE = PedalPad.Size
 const EDGE = PedalPad.Edge
-const ROW_HEIGHT = 0.16
+const ROW_HEIGHT = 0.18
 const ROW_GAP = 0.025
 const HALF_WIDTH = PedalPad.HalfWidth
 const RIGHT_HALF = 0.52

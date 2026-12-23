@@ -16,6 +16,10 @@ const thumbTape = require(
 const Vide = require("@game/ReplicatedStorage/Packages/vide")
 
 const Drag = require("./Drag")
+const HelperPlace = require("./HelperPlace")
+const ScreenFacts = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/VehicleSystem/SystemPackage/ScreenFacts"
+)
 const VehicleClientService = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/VehicleSystem/SystemPackage/VehicleClientService"
 )
@@ -39,10 +43,9 @@ const PHONE_START_SIZE = 108
 const GAP = 14
 const CHOKE_KEYS = { Key = Enum.KeyCode.C, PadKey = Enum.KeyCode.DPadUp }
 const START_KEYS = { Key = Enum.KeyCode.F, PadKey = Enum.KeyCode.ButtonA }
--- The lights and the words end here, in parts of the screen's height, so the dials
--- below them stay free.
-const HELPER_BOTTOM = 0.6
-const LIGHT_SIZE, PHONE_LIGHT_SIZE = Vector2.new(168, 58), Vector2.new(124, 46)
+const LIGHT_SIZE = Vector2.new(168, 58)
+const PHONE_LIGHT_SIZE = Vector2.new(124, HelperPlace.PhoneStrip)
+const COMPACT_LIGHT_SIZE = Vector2.new(78, HelperPlace.PhoneStrip)
 const LIGHT_TURNS = { -1, 1, -1 }
 const PEN_GREEN = Color3.fromRGB(27, 100, 44)
 
@@ -130,6 +133,16 @@ local function chalk(): Color3
 	return Theme.Chalk
 end
 
+local function chokeSize(): Vector2
+	return if Screen.isPhone() then PHONE_CHOKE_SIZE else CHOKE_SIZE
+end
+
+-- Whether the strips have room only for a sign and one word
+local function isCompact(): boolean
+	local width = Screen.view().X / Screen.scale()
+	return HelperPlace.isCompact(Screen.isPhone(), width, Screen.isTouch())
+end
+
 -- A line of the marker pen
 local function marked(props: { [any]: any }): TextLabel
 	return create("TextLabel")({
@@ -159,14 +172,11 @@ local function chokeSlider(actions: Actions): Instance
 	local isHeld = source(false)
 	local slot: Frame
 
-	local function size(): Vector2
-		return if Screen.isPhone() then PHONE_CHOKE_SIZE else CHOKE_SIZE
-	end
 	local function knob(): number
 		return if Screen.isPhone() then PHONE_KNOB else KNOB
 	end
 	local function range(): number
-		return size().Y - 2 * SLOT_END - knob()
+		return chokeSize().Y - 2 * SLOT_END - knob()
 	end
 
 	local function drag(position: Vector2)
@@ -204,7 +214,7 @@ local function chokeSlider(actions: Actions): Instance
 		AnchorPoint = Vector2.new(0, 1),
 		Position = UDim2.new(0, EDGE, 1, -EDGE),
 		Size = function()
-			return UDim2.fromOffset(size().X, size().Y)
+			return UDim2.fromOffset(chokeSize().X, chokeSize().Y)
 		end,
 		AutoButtonColor = false,
 		Text = "",
@@ -230,7 +240,10 @@ local function chokeSlider(actions: Actions): Instance
 			Name = "Out",
 			Position = UDim2.fromOffset(0, 8),
 			Size = UDim2.new(1, 0, 0, 20),
-			Text = "OUT",
+			-- Whoever moves it with keys reads here where it is.
+			Text = function()
+				return `OUT {math.round(Module.Choke())}%`
+			end,
 			TextSize = 15,
 		}),
 		row({
@@ -430,7 +443,10 @@ local function light(spec: LightSpec): Instance
 		Name = spec.Name,
 		LayoutOrder = spec.LayoutOrder,
 		Size = function()
-			local size = if Screen.isPhone() then PHONE_LIGHT_SIZE else LIGHT_SIZE
+			local size = if isCompact()
+				then COMPACT_LIGHT_SIZE
+				elseif Screen.isPhone() then PHONE_LIGHT_SIZE
+				else LIGHT_SIZE
 			return UDim2.fromOffset(size.X, size.Y)
 		end,
 		BackgroundTransparency = 1,
@@ -447,8 +463,16 @@ local function light(spec: LightSpec): Instance
 			}),
 			row({
 				Name = "Icon",
-				Position = UDim2.fromScale(0.05, 0),
-				Size = UDim2.fromScale(0.23, 1),
+				Position = function()
+					return if isCompact()
+						then UDim2.fromScale(0.12, 0.06)
+						else UDim2.fromScale(0.05, 0)
+				end,
+				Size = function()
+					return if isCompact()
+						then UDim2.fromScale(0.4, 0.5)
+						else UDim2.fromScale(0.23, 1)
+				end,
 				Icon.icon({
 					Icon = function()
 						return spec.Icon
@@ -467,12 +491,25 @@ local function light(spec: LightSpec): Instance
 				TextColor3 = Theme.Ink,
 				TextSize = textSize,
 				Text = spec.Name,
+				Visible = function()
+					return not isCompact()
+				end,
 			}),
 			marked({
 				Name = "Word",
-				Position = UDim2.fromScale(0.29, 0.48),
-				Size = UDim2.fromScale(0.5, 0.4),
-				TextXAlignment = Enum.TextXAlignment.Left,
+				Position = function()
+					return if isCompact()
+						then UDim2.fromScale(0, 0.55)
+						else UDim2.fromScale(0.29, 0.48)
+				end,
+				Size = function()
+					return UDim2.fromScale(if isCompact() then 1 else 0.5, 0.4)
+				end,
+				TextXAlignment = function()
+					return if isCompact()
+						then Enum.TextXAlignment.Center
+						else Enum.TextXAlignment.Left
+				end,
 				TextColor3 = Theme.Ink,
 				TextSize = textSize,
 				Text = function()
@@ -483,7 +520,11 @@ local function light(spec: LightSpec): Instance
 			create("Frame")({
 				Name = "Sign",
 				AnchorPoint = Vector2.new(0.5, 0.5),
-				Position = UDim2.fromScale(0.87, 0.5),
+				Position = function()
+					return if isCompact()
+						then UDim2.fromScale(0.7, 0.32)
+						else UDim2.fromScale(0.87, 0.5)
+				end,
 				Size = function()
 					return UDim2.fromOffset(signSize(), signSize())
 				end,
@@ -608,7 +649,7 @@ local function bigPrompt(): Frame
 		LayoutOrder = 3,
 		AutomaticSize = Enum.AutomaticSize.X,
 		Size = function()
-			return UDim2.fromOffset(0, if Screen.isPhone() then 50 else 68)
+			return UDim2.fromOffset(0, if Screen.isPhone() then HelperPlace.PhoneWords else 68)
 		end,
 		BackgroundTransparency = 1,
 		Visible = function()
@@ -629,7 +670,7 @@ local function bigPrompt(): Frame
 				end,
 				Colour = ink,
 				Size = function()
-					return if Screen.isPhone() then 24 else 34
+					return if Screen.isPhone() then 18 else 34
 				end,
 				IsShown = function()
 					return Module.ChokeArrow() ~= "OK"
@@ -642,7 +683,7 @@ local function bigPrompt(): Frame
 				Size = UDim2.fromScale(0, 1),
 				TextColor3 = ink,
 				TextSize = function()
-					return if Screen.isPhone() then 28 else 40
+					return if Screen.isPhone() then 22 else 40
 				end,
 				Text = function()
 					return Module.BigPrompt() or ""
@@ -652,18 +693,33 @@ local function bigPrompt(): Frame
 	} :: any) :: Frame
 end
 
--- The lights and the words, over the dials
+-- The lights and the words, over the dials or at the top beside the choke
 local function helper(): Instance
+	local function isAtTop(): boolean
+		return HelperPlace.isAtTop(Screen.isPhone(), ScreenFacts.getHeight())
+	end
 	return create("Frame")({
 		Name = "Start helper",
-		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.fromScale(0.5, HELPER_BOTTOM),
+		AnchorPoint = function()
+			return if isAtTop() then Vector2.zero else Vector2.new(0.5, 1)
+		end,
+		Position = function()
+			return if isAtTop()
+				then UDim2.fromOffset(EDGE + chokeSize().X + 6, HelperPlace.Top)
+				else UDim2.fromScale(0.5, HelperPlace.Bottom)
+		end,
 		AutomaticSize = Enum.AutomaticSize.XY,
 		BackgroundTransparency = 1,
 		create("UIListLayout")({
-			Padding = UDim.new(0, 8),
+			Padding = function()
+				return UDim.new(0, if Screen.isPhone() then HelperPlace.PhoneGap else 8)
+			end,
 			SortOrder = Enum.SortOrder.LayoutOrder,
-			HorizontalAlignment = Enum.HorizontalAlignment.Center,
+			HorizontalAlignment = function()
+				return if isAtTop()
+					then Enum.HorizontalAlignment.Left
+					else Enum.HorizontalAlignment.Center
+			end,
 		}),
 		lights(),
 		caption(),
