@@ -89,4 +89,15 @@ A plot that nobody has shows the same house and barn as every farm (`FreeFarm`).
 Specs: `PlotBook`, `PlotServerService`, `FarmServerService`, `VanRules`, the van's place (`Arrival`) and `FreeFarm`, which is tried grey and with the stand-ins of the
 finished models. `SaveServerService` covers the two minutes, and `twoFarms` two whole farms side by side.
 
-Not played yet, and no spec covers the words to friends who stand on a farm that goes, because they need real players.
+Played with one player, in a built file with `day-base-11` (23 December):
+
+- From the start: the van, the stove, the barn, the engine, and out to the first bend. No red line.
+- Granlund by day and by night: boards on the windows, no light, the sign beside the lane. The van drives past the sign, and
+  the shut door of the house holds.
+- Building a farm: the longest single step held the server for 89 ms, and a free farm for 63 ms.
+- The two minutes, with the save closed by hand: back after 5 seconds, the farm had its 30 things again, also the one that
+  was taken away meanwhile, and none twice. Then it went dark after 120 seconds, and van and things were gone. Back after
+  that, it stood again with all 30.
+
+Not played: everything that needs two players. No spec covers the words to friends who stand on a farm that goes, or how
+they are brought out of its house.
