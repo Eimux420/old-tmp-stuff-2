@@ -15,6 +15,7 @@ const CrankDice = require("./CrankDice")
 const EngineRevs = require("./EngineRevs")
 const EngineSharedService = require("./EngineSharedService")
 const EngineTwin = require("./EngineTwin")
+const isNear = require("./isNear")
 
 const FRAMES_A_SECOND = 60
 -- A slider or a trigger moves every frame. All controls together may send 20
@@ -77,6 +78,14 @@ export type Follower = {
 	Destroy: (() -> ())?,
 }
 
+type Maker = {
+	New: (engine: Engine) -> Follower,
+	-- Studs from the camera to the engine up to which it is there
+	Reach: number,
+}
+-- One of the followers of an engine, or nil while the engine is too far away
+type Place = { Maker: Maker, Follower: Follower? }
+
 -- What only the driver's device keeps.
 type Driving = {
 	Engine: Engine,
@@ -95,8 +104,8 @@ type Driving = {
 local Module = setmetatable({}, EngineSharedService)
 
 const engines: { [Model]: Engine? } = {}
-const followers: { [Model]: { Follower }? } = {}
-const makers: { (engine: Engine) -> Follower } = {}
+const places: { [Model]: { Place }? } = {}
+const makers: { Maker } = {}
 local driving: Driving? = nil
 
 local function send(drive: Driving, control: string, value: number)
@@ -198,13 +207,41 @@ local function phaseMoment(old: ColdStart.Phase, new: ColdStart.Phase): Moment?
 	end
 end
 
-local function followersOf(model: Model): { Follower }
-	return followers[model] or {}
+local function placesOf(model: Model): { Place }
+	return places[model] or {}
+end
+
+local function clear(place: Place)
+	local follower = place.Follower
+	place.Follower = nil
+	if follower and follower.Destroy then
+		follower.Destroy()
+	end
+end
+
+-- Makes the followers that the camera has come near to, and takes away those that
+-- are too far to see or hear.
+local function updatePlaces(engine: Engine)
+	local camera = workspace.CurrentCamera
+	if not camera then
+		return
+	end
+	local distance = (camera.CFrame.Position - engine.Seat.Position).Magnitude
+	for _, place in placesOf(engine.Model) do
+		local didShow = place.Follower ~= nil
+		local shows = isNear(distance, place.Maker.Reach, didShow)
+		if shows and not didShow then
+			place.Follower = place.Maker.New(engine)
+		elseif didShow and not shows then
+			clear(place)
+		end
+	end
 end
 
 local function tell(model: Model, moment: Moment)
-	for _, follower in followersOf(model) do
-		if follower.Happen then
+	for _, place in placesOf(model) do
+		local follower = place.Follower
+		if follower and follower.Happen then
 			follower.Happen(moment)
 		end
 	end
@@ -277,23 +314,27 @@ local function stepEngine(engine: Engine, dt: number)
 		engine.Throttle,
 		math.clamp(2 * math.noise(os.clock() * 2.3), -1, 1),
 		dt,
-		Module:ReadWheels(model, engine.Throttle)
+		-- The server knows it from the driver's device.
+		if engine.IsDriven then Module:ReadWheels(model, engine.Throttle) else Module:ReadRpm(model)
 	)
 
+	updatePlaces(engine)
 	if isFresh then
 		tell(model, "Renew")
 	else
 		tellChanges(engine, old)
 	end
-	for _, follower in followersOf(model) do
-		follower.Step(dt)
+	for _, place in placesOf(model) do
+		if place.Follower then
+			place.Follower.Step(dt)
+		end
 	end
 end
 
-local function addFollower(engine: Engine, newFollower: (engine: Engine) -> Follower)
-	local list = followersOf(engine.Model)
-	followers[engine.Model] = list
-	table.insert(list, newFollower(engine))
+local function addPlace(engine: Engine, maker: Maker)
+	local list = placesOf(engine.Model)
+	places[engine.Model] = list
+	table.insert(list, { Maker = maker, Follower = nil })
 end
 
 local function waitForSeatAsync(model: Model): Seat?
@@ -327,34 +368,33 @@ local function addAsync(model: Model)
 		Version = Module:ReadVersion(model),
 	}
 	engines[model] = engine
-	for _, newFollower in makers do
-		addFollower(engine, newFollower)
+	for _, maker in makers do
+		addPlace(engine, maker)
 	end
 end
 
 local function remove(model: Model)
-	local list = followersOf(model)
+	local list = placesOf(model)
 	local engine = engines[model]
-	followers[model] = nil
+	places[model] = nil
 	engines[model] = nil
 	if driving ~= nil and driving.Engine == engine then
 		driving = nil
 	end
-	for _, follower in list do
-		if follower.Destroy then
-			follower.Destroy()
-		end
+	for _, place in list do
+		clear(place)
 	end
 end
 
 --[[
-	Gives every engine, now and later, a follower of its own. Followers step
-	after their engine, once a frame.
+	Gives every engine, now and later, a follower of its own while the camera is
+	within reach of it, in studs. Followers step after their engine, once a frame.
 ]]
-function Module:Follow(newFollower: (engine: Engine) -> Follower)
-	table.insert(makers, newFollower)
+function Module:Follow(reach: number, newFollower: (engine: Engine) -> Follower)
+	local maker: Maker = { New = newFollower, Reach = reach }
+	table.insert(makers, maker)
 	for _, engine in engines :: { [Model]: Engine } do
-		addFollower(engine, newFollower)
+		addPlace(engine, maker)
 	end
 end
 

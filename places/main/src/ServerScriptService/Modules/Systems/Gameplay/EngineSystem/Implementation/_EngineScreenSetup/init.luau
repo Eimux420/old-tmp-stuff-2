@@ -344,7 +344,8 @@ function Module:Init()
 		KeyHint = keyHint,
 		Build = build,
 	})
-	EngineClientService:Follow(followEngine)
+	-- Only the driver has the screen, and their camera can be anywhere.
+	EngineClientService:Follow(math.huge, followEngine)
 end
 
 return Module
