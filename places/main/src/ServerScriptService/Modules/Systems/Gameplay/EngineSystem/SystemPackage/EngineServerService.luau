@@ -13,6 +13,7 @@ const SchedulerSharedService = require(
 const CrankDice = require("./CrankDice")
 const EngineRevs = require("./EngineRevs")
 const EngineSharedService = require("./EngineSharedService")
+const RevReport = require("./RevReport")
 const Signal = require("@game/ServerScriptService/Modules/Utilities/Signal")
 
 const STEPS_A_SECOND = 10
@@ -33,6 +34,9 @@ export type Engine = {
 	HeldAt: number,
 	Throttle: number,
 	SteppedAt: number,
+	-- What the driver's device said last. Everybody else hears and sees it, and
+	-- the cold start doesn't trust it.
+	Report: RevReport.Report?,
 	-- The battery never falls below this charge, from 0 to 100.
 	LeastCharge: number,
 }
@@ -62,8 +66,17 @@ local function rpmOf(engine: Engine): number
 	)
 end
 
+-- What everybody but the driver hears
+local function heardRpmOf(engine: Engine): number
+	local reported = RevReport.read(engine.Report, os.clock())
+	if reported == nil or engine.State.Phase ~= "Running" then
+		return rpmOf(engine)
+	end
+	return EngineRevs.steady(engine.State.Choke, engine.Throttle, reported)
+end
+
 local function publish(engine: Engine)
-	Module:WriteState(engine.Model, engine.State, engine.Throttle, rpmOf(engine))
+	Module:WriteState(engine.Model, engine.State, engine.Throttle, heardRpmOf(engine))
 	Module:WriteSeed(engine.Model, engine.Dice.Seed)
 end
 
@@ -94,6 +107,7 @@ local function letGo(engine: Engine)
 	advance(engine)
 	engine.IsStartHeld = false
 	engine.Throttle = 0
+	engine.Report = nil
 	publish(engine)
 end
 
@@ -112,6 +126,14 @@ local function onCarControl(player: Player, uid: string, name: string, value: nu
 	advance(engine)
 	control(engine, value, player)
 	publish(engine)
+end
+
+-- The step after it tells everybody.
+local function onCarReport(player: Player, uid: string, rpm: number)
+	local engine = engines[uid]
+	if engine and isDriver(engine, player) then
+		engine.Report = { Rpm = rpm, At = os.clock() }
+	end
 end
 
 --[[
@@ -149,6 +171,7 @@ function Module:Add(
 		HeldAt = 0,
 		Throttle = 0,
 		SteppedAt = os.clock(),
+		Report = nil,
 		LeastCharge = 0,
 	}
 	engines[uid] = engine
@@ -219,6 +242,7 @@ function Module:Init()
 		end
 	end)
 	NetServerService:On("CarControl", onCarControl)
+	NetServerService:On("CarReport", onCarReport)
 	SchedulerSharedService:Every("EngineServer", STEPS_A_SECOND, function()
 		for _, engine in engines :: { [string]: Engine } do
 			if engine.IsStartHeld and os.clock() - engine.HeldAt > LONGEST_SILENCE then
