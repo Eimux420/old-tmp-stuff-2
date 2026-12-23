@@ -35,8 +35,6 @@ local function hush(body: BasePart)
 	local sound = body:FindFirstChild(ROBLOX_STEPS)
 	if sound and sound:IsA("Sound") and sound.Volume > 0 then
 		sound.Volume = 0
-	elseif sound and sound:IsA("AudioPlayer") and sound.Volume > 0 then
-		sound.Volume = 0
 	end
 end
 
