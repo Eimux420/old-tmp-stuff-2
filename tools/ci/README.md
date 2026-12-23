@@ -5,6 +5,7 @@
 | Every pull request, push to `main`, and manual run | `CI / Checks` | Builds every place, then `luau-lsp analyze` on each with Roblox's types and its own sourcemap, then selene and StyLua. Saves the installed packages as the `packages` artifact for 7 days, for `tools/get-packages.sh` on machines where pesde can't run |
 | Every pull request and push to `main` | `CI / Specs` | Saves each place's test build to its place in the CI experience and runs its specs there, one Luau Execution task per place, all at once |
 | A push to `main` (a merged pull request) | `CI / Publish to staging` | Publishes every place to the staging experience, after Checks and Specs pass |
+| `gh workflow run trial.yml --ref <branch>` | `Trial / Publish to the trial place` | Publishes that branch to the CI experience, so it can be played before a merge. Only a commit whose specs have passed |
 | A published GitHub release | `Release / Publish to production` | Publishes every place at the release's commit to the production experience, if that commit is on `main` |
 
 `places.json` at the repo root says where each place goes. Specs and the two publish jobs skip
@@ -20,7 +21,7 @@ publishing any place.
 | `install-pesde.sh` | Installs pesde in a CI job from its GitHub release |
 | `build.luau` | Checks `places.json` against the folders in `places/`, then builds each place into `build/<name>.rbxl` |
 | `run-tests.luau` | For each place: turns on `LoadStringEnabled` (Jest needs it on a game server) and disables server Scripts, saves that as an unpublished version of its CI place, and runs `run-specs-task.luau` in a task pinned to that version. Exits 1 when any place's specs fail |
-| `publish.luau <staging\|production>` | Removes `ServerScriptService.Tests` from every place's build, then publishes each as the version players join |
+| `publish.luau <staging\|production\|trial>` | Removes `ServerScriptService.Tests` from every place's build, then publishes each as the version players join |
 | `places.luau`, `open-cloud.luau`, `prepare-test-place.luau` | Modules the scripts share: reading `places.json`, Open Cloud requests, and the test-place changes |
 
 The scripts run on Lune 0.10.5, which doesn't parse `const`, so they use `local`. Run `lune setup`
@@ -85,6 +86,23 @@ with its id in all three experiences (`CLAUDE.md`, "To add a place").
 Last, add a branch ruleset for `main` in the repo's settings that requires the `Checks` and `Specs`
 status checks. Changes then reach `main`, and with it staging, only through a passing pull request.
 GitHub offers rulesets on public repos, and on private repos with GitHub Pro, Team, or Enterprise Cloud.
+
+## The trial place
+
+Real saves, streaming and a phone can only be tried in a published place, and staging gets a branch
+only after its merge. So one branch at a time can go into the CI experience's place, where the specs
+run. They only save versions there, so what you publish stays the version that players join. Its saves
+are its own: nothing you do there touches a farm in staging.
+
+1. The branch has `.github/workflows/trial.yml` in it, and so does `main`, because GitHub starts a
+   workflow by hand only when `main` knows it. Its newest commit has passed CI.
+2. Publishing needs the developer's yes. Then run `gh workflow run trial.yml --ref <branch>` and wait
+   with `gh run watch`.
+3. Everybody leaves the place and joins again. A server that was already running keeps the old code
+   until it is empty.
+4. The place's link is `https://www.roblox.com/games/<place id>`, with the `ci` id from `places.json`.
+
+The next branch replaces it. To put the merged game there, use `--ref main`.
 
 ## Publishing endpoint
 
