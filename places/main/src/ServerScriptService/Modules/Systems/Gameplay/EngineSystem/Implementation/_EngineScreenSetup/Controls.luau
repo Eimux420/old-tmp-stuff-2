@@ -2,26 +2,34 @@
 
 const ColdStart = require("@game/ServerScriptService/Modules/Shared/Sim/ColdStart")
 const exhaustiveMatch = require("@game/ServerScriptService/Modules/Utilities/exhaustiveMatch")
+const Icon = require("@game/ServerScriptService/Modules/Shared/Look/Icon")
+const KeyHint =
+	require("@game/ServerScriptService/Modules/Systems/Core/UseSystem/SystemPackage/KeyHint")
+const PenRing = require("@game/ServerScriptService/Modules/Shared/Look/PenRing")
 const Screen = require("@game/ServerScriptService/Modules/Utilities/Screen")
+const Sheet = require("@game/ServerScriptService/Modules/Shared/Look/Sheet")
+const Tape = require("@game/ServerScriptService/Modules/Shared/Look/Tape")
 const Theme = require("@game/ServerScriptService/Modules/Shared/Theme")
+const thumbTape = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/VehicleSystem/SystemPackage/DrivingScreen/thumbTape"
+)
 const Vide = require("@game/ReplicatedStorage/Packages/vide")
 
 const Drag = require("./Drag")
 const VehicleClientService = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/VehicleSystem/SystemPackage/VehicleClientService"
 )
-const Widgets = require("./Widgets")
 
 const create, source, spring = Vide.create, Vide.source, Vide.spring
-const corner, outline, words = Widgets.corner, Widgets.outline, Widgets.words
-const glass, textSize = Widgets.glass, Widgets.textSize
 
 const EDGE = 16
-const PHONE_CHOKE_WIDTH = 96
-const PHONE_CAPTION = 215
--- Room above and below the choke's slot, for its number and its name.
-const SLOT_END = 40
-const KNOB_HEIGHT = 40
+const CHOKE_SIZE, PHONE_CHOKE_SIZE = Vector2.new(116, 300), Vector2.new(92, 236)
+-- Room above and below the choke's slot, for its words.
+const SLOT_END = 34
+const KNOB, PHONE_KNOB = 74, 60
+const ROD = Color3.fromRGB(185, 194, 200)
+-- The marks beside the slot, in parts of the choke's way
+const MARKS = { 0, 0.5, 1 }
 -- A thumb can't rest on the very end of a slider, so the last bit snaps to it.
 const SNAP = 0.04
 const START_SIZE = 132
@@ -29,6 +37,14 @@ const START_SIZE = 132
 const PHONE_START_SIZE = 108
 -- Between Start and the gas
 const GAP = 14
+const CHOKE_KEYS = { Key = Enum.KeyCode.C, PadKey = Enum.KeyCode.DPadUp }
+const START_KEYS = { Key = Enum.KeyCode.F, PadKey = Enum.KeyCode.ButtonA }
+-- The lights and the words end here, in parts of the screen's height, so the dials
+-- below them stay free.
+const HELPER_BOTTOM = 0.6
+const LIGHT_SIZE, PHONE_LIGHT_SIZE = Vector2.new(168, 58), Vector2.new(124, 46)
+const LIGHT_TURNS = { -1, 1, -1 }
+const PEN_GREEN = Color3.fromRGB(27, 100, 44)
 
 export type Actions = {
 	-- Where the choke slider was dragged to, from 0 to 1.
@@ -39,10 +55,12 @@ export type Actions = {
 	PressGas: (throttle: number) -> (),
 }
 
-type Light = { Shape: string, Word: string, Colour: Color3 }
+-- What the pen has written behind the word: a sign, or "!" without one
+type Light = { Sign: Icon.Name?, Word: string, IsGood: boolean? }
 
 type LightSpec = {
 	Name: string,
+	Icon: Icon.Name,
 	LayoutOrder: number,
 	Look: () -> Light,
 }
@@ -53,8 +71,8 @@ type StartSpec = { Actions: Actions, Gas: Gas }
 
 --[[
 	The controls that start an engine: the choke on the left, Start beside the gas
-	on the right, and the start helper's lights at the top. The gas itself belongs
-	to the driving.
+	on the right, and the start helper's lights over the dials. The gas itself
+	belongs to the driving.
 ]]
 local Module = {}
 
@@ -74,11 +92,11 @@ Module.BigPrompt = source(nil :: string?)
 
 local function batteryLook(light: ColdStart.BatteryLight): Light
 	if light == "Green" then
-		return { Shape = "●", Word = "Strong", Colour = Theme.Green }
+		return { Sign = "Tick", Word = "Strong", IsGood = true }
 	elseif light == "Yellow" then
-		return { Shape = "▲", Word = "Weak", Colour = Theme.Yellow }
+		return { Word = "Weak" }
 	elseif light == "Red" then
-		return { Shape = "■", Word = "Too weak", Colour = Theme.Red }
+		return { Sign = "Cross", Word = "Too weak" }
 	else
 		return exhaustiveMatch(light)
 	end
@@ -86,11 +104,11 @@ end
 
 local function chokeLook(arrow: ColdStart.ChokeArrow): Light
 	if arrow == "OK" then
-		return { Shape = "●", Word = "Right", Colour = Theme.Green }
+		return { Sign = "Tick", Word = "Right", IsGood = true }
 	elseif arrow == "More" then
-		return { Shape = "▲", Word = "More", Colour = Theme.Yellow }
+		return { Sign = "Up", Word = "More" }
 	elseif arrow == "Less" then
-		return { Shape = "▼", Word = "Less", Colour = Theme.Yellow }
+		return { Sign = "Down", Word = "Less" }
 	else
 		return exhaustiveMatch(arrow)
 	end
@@ -98,31 +116,63 @@ end
 
 local function fuelLook(light: ColdStart.FuelLight): Light
 	if light == "Dry" then
-		return { Shape = "●", Word = "Good", Colour = Theme.Green }
+		return { Sign = "Tick", Word = "Good", IsGood = true }
 	elseif light == "Wet" then
-		return { Shape = "▲", Word = "Wet", Colour = Theme.Yellow }
+		return { Word = "Wet" }
 	elseif light == "Flooded" then
-		return { Shape = "■", Word = "Flooded", Colour = Theme.Red }
+		return { Sign = "Cross", Word = "Flooded" }
 	else
 		return exhaustiveMatch(light)
 	end
+end
+
+local function chalk(): Color3
+	return Theme.Chalk
+end
+
+-- A line of the marker pen
+local function marked(props: { [any]: any }): TextLabel
+	return create("TextLabel")({
+		BackgroundTransparency = 1,
+		Font = Theme.Marker,
+		TextColor3 = Theme.Chalk,
+		props,
+	} :: any) :: TextLabel
+end
+
+-- A row with a few things side by side in its middle
+local function row(props: { [any]: any }): Frame
+	return create("Frame")({
+		BackgroundTransparency = 1,
+		create("UIListLayout")({
+			FillDirection = Enum.FillDirection.Horizontal,
+			HorizontalAlignment = Enum.HorizontalAlignment.Center,
+			VerticalAlignment = Enum.VerticalAlignment.Center,
+			SortOrder = Enum.SortOrder.LayoutOrder,
+			Padding = UDim.new(0, 5),
+		}),
+		props,
+	} :: any) :: Frame
 end
 
 local function chokeSlider(actions: Actions): Instance
 	local isHeld = source(false)
 	local slot: Frame
 
-	local function height(): number
-		return if Screen.isPhone() then 206 else 280
+	local function size(): Vector2
+		return if Screen.isPhone() then PHONE_CHOKE_SIZE else CHOKE_SIZE
+	end
+	local function knob(): number
+		return if Screen.isPhone() then PHONE_KNOB else KNOB
 	end
 	local function range(): number
-		return height() - 2 * SLOT_END - KNOB_HEIGHT
+		return size().Y - 2 * SLOT_END - knob()
 	end
 
 	local function drag(position: Vector2)
 		local bottom = slot.AbsolutePosition.Y + slot.AbsoluteSize.Y
 		local travel = range() * Screen.scale()
-		local share = (bottom - KNOB_HEIGHT / 2 * Screen.scale() - position.Y) / travel
+		local share = (bottom - knob() / 2 * Screen.scale() - position.Y) / travel
 		share = math.clamp(share, 0, 1)
 		if share < SNAP then
 			share = 0
@@ -132,17 +182,33 @@ local function chokeSlider(actions: Actions): Instance
 		actions.DragChoke(share)
 	end
 
+	local marks = {}
+	for _, share in MARKS do
+		table.insert(
+			marks,
+			create("Frame")({
+				Name = "Mark",
+				AnchorPoint = Vector2.new(0, 0.5),
+				Position = function()
+					return UDim2.new(1, 20, 1, -knob() / 2 - range() * share)
+				end,
+				Size = UDim2.fromOffset(12, 3),
+				BackgroundColor3 = Theme.Chalk,
+				BorderSizePixel = 0,
+			})
+		)
+	end
+
 	return create("TextButton")({
 		Name = "Choke",
 		AnchorPoint = Vector2.new(0, 1),
 		Position = UDim2.new(0, EDGE, 1, -EDGE),
 		Size = function()
-			return UDim2.fromOffset(if Screen.isPhone() then PHONE_CHOKE_WIDTH else 124, height())
+			return UDim2.fromOffset(size().X, size().Y)
 		end,
 		AutoButtonColor = false,
 		Text = "",
-		BackgroundColor3 = Theme.Panel,
-		BackgroundTransparency = glass(0.2),
+		BackgroundTransparency = 1,
 		InputBegan = function(input: InputObject)
 			Drag.follow(input, function(position)
 				isHeld(true)
@@ -153,74 +219,93 @@ local function chokeSlider(actions: Actions): Instance
 				actions.HoldChoke(false)
 			end)
 		end,
-		corner(20),
-		outline(),
-		words({
-			Name = "Share",
-			Position = UDim2.fromOffset(0, 8),
-			Size = UDim2.new(1, 0, 0, 26),
-			TextSize = 22,
-			Text = function()
-				return `{math.round(Module.Choke())}%`
+		-- Only the knob moves, so the tape stays as it is.
+		Tape.tape({
+			Kind = function()
+				return "Black" :: Tape.Kind
 			end,
+			IsSquare = true,
 		}),
-		words({
+		marked({
+			Name = "Out",
+			Position = UDim2.fromOffset(0, 8),
+			Size = UDim2.new(1, 0, 0, 20),
+			Text = "OUT",
+			TextSize = 15,
+		}),
+		row({
 			Name = "Title",
 			AnchorPoint = Vector2.new(0, 1),
-			Position = UDim2.new(0, 0, 1, -8),
+			Position = UDim2.new(0, 0, 1, -6),
 			Size = UDim2.new(1, 0, 0, 24),
-			-- The narrow box on a phone has less room beside a key's name.
-			TextSize = function()
-				local isTight = Screen.isPhone() and not Screen.isTouch()
-				return if isTight then 13 else textSize(16)()
-			end,
-			Text = function()
-				local key = Widgets.keyHint("C", "D-pad")
-				return if key == "" then "CHOKE" else `CHOKE [{key}]`
-			end,
+			marked({
+				Name = "Word",
+				AutomaticSize = Enum.AutomaticSize.X,
+				Size = UDim2.fromScale(0, 1),
+				Text = "CHOKE",
+				-- The narrow tape of a phone has less room beside a key.
+				TextSize = function()
+					return if Screen.isPhone() and not Screen.isTouch() then 14 else 18
+				end,
+			}),
+			KeyHint.keyHint(CHOKE_KEYS),
 		}),
 		create("Frame")({
 			Name = "Slot",
 			AnchorPoint = Vector2.new(0.5, 0),
 			Position = UDim2.new(0.5, 0, 0, SLOT_END),
-			Size = UDim2.new(0, 12, 1, -2 * SLOT_END),
+			Size = UDim2.new(0, 14, 1, -2 * SLOT_END),
 			BackgroundColor3 = Color3.new(0, 0, 0),
-			BackgroundTransparency = 0.4,
+			BackgroundTransparency = 0.25,
 			Vide.action(function(instance: Instance)
 				slot = instance :: Frame
 			end),
-			corner(6),
+			create("UICorner")({ CornerRadius = UDim.new(0.5, 0) }),
+			marks,
 			create("Frame")({
-				Name = "Out",
-				AnchorPoint = Vector2.new(0, 1),
-				Position = UDim2.fromScale(0, 1),
+				Name = "Rod",
+				AnchorPoint = Vector2.new(0.5, 1),
+				Position = UDim2.fromScale(0.5, 1),
 				Size = function()
-					return UDim2.new(1, 0, 0, KNOB_HEIGHT / 2 + range() * Module.Choke() / 100)
+					return UDim2.fromOffset(8, knob() / 2 + range() * Module.Choke() / 100)
 				end,
-				BackgroundColor3 = Theme.Amber,
-				corner(6),
+				BackgroundColor3 = ROD,
+				BorderSizePixel = 0,
 			} :: any),
 			create("Frame")({
 				Name = "Knob",
-				AnchorPoint = Vector2.new(0.5, 1),
+				AnchorPoint = Vector2.new(0.5, 0.5),
 				Position = function()
-					return UDim2.new(0.5, 0, 1, -range() * Module.Choke() / 100)
+					return UDim2.new(0.5, 0, 1, -knob() / 2 - range() * Module.Choke() / 100)
 				end,
 				Size = function()
-					return UDim2.fromOffset(if isHeld() then 84 else 74, KNOB_HEIGHT)
+					return UDim2.fromOffset(knob(), knob())
 				end,
-				BackgroundColor3 = function()
-					return if isHeld() then Theme.Amber else Theme.Words
-				end,
-				corner(12),
-				create("Frame")({
-					AnchorPoint = Vector2.new(0.5, 0.5),
-					Position = UDim2.fromScale(0.5, 0.5),
-					Size = UDim2.fromOffset(34, 4),
-					BackgroundColor3 = Theme.Panel,
-					BackgroundTransparency = 0.35,
-					corner(2),
+				BackgroundTransparency = 1,
+				ZIndex = 2,
+				create("UIScale")({
+					Scale = function()
+						return if isHeld() then 1.1 else 1
+					end,
+				}),
+				create("ImageLabel")({
+					Name = "Picture",
+					Size = UDim2.fromScale(1, 1),
+					Sheet.show("ChokeKnob"),
 				} :: any),
+				row({
+					Name = "Sign",
+					Size = UDim2.fromScale(1, 1),
+					Icon.icon({
+						Icon = function()
+							return "Choke" :: Icon.Name
+						end,
+						Colour = chalk,
+						Size = function()
+							return knob() * 0.45
+						end,
+					}),
+				}),
 			} :: any),
 		} :: any),
 	} :: any)
@@ -229,16 +314,13 @@ end
 local function startButton(spec: StartSpec): Instance
 	local actions, gas = spec.Actions, spec.Gas
 	local isOnGas = false
-	local function fullSize(): number
+	local function size(): number
 		return if Screen.isPhone() then PHONE_START_SIZE else START_SIZE
 	end
-	local springy = spring(function()
-		return if Module.IsStartHeld() then fullSize() - 10 else fullSize()
-	end, 0.14, 0.7)
-	local function size(): number
-		return if Screen.isCalm() then fullSize() else springy()
+	local function heldNow(): number
+		return if Module.IsStartHeld() then 1 else 0
 	end
-	local seeThrough = glass(0.1)
+	local springy = spring(heldNow, 0.14, 0.7)
 
 	-- Start and the gas are both under the right thumb, and a flooded engine
 	-- needs the two at once. A thumb that slides on to the gas holds both.
@@ -263,255 +345,322 @@ local function startButton(spec: StartSpec): Instance
 
 	return create("TextButton")({
 		Name = "Start",
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		-- Its middle stays put when it shrinks under the thumb.
+		AnchorPoint = Vector2.new(1, 1),
 		Position = function()
-			local left = if Screen.isTouch() then gas.GetRoom() + GAP else EDGE
-			local half = fullSize() / 2
-			return UDim2.new(1, -left - half, 1, -EDGE - half)
+			local right = if Screen.isTouch() then gas.GetRoom() + GAP else EDGE
+			return UDim2.new(1, -right, 1, -EDGE)
 		end,
 		Size = function()
 			return UDim2.fromOffset(size(), size())
 		end,
 		AutoButtonColor = false,
 		Text = "",
-		BackgroundColor3 = function()
-			if Module.CanStop() then
-				return Theme.Red
-			end
-			return if Module.IsStartHeld() then Theme.Amber else Theme.Panel
-		end,
-		BackgroundTransparency = function()
-			return if Module.CanStop() or Module.IsStartHeld() then 0 else seeThrough()
-		end,
+		BackgroundTransparency = 1,
 		InputBegan = function(input: InputObject)
 			Drag.hold(input, hold, letGo)
 		end,
-		create("UICorner")({ CornerRadius = UDim.new(0.5, 0) }),
-		create("UIStroke")({
-			Color = Theme.Amber,
-			Thickness = 4,
-			Transparency = function()
-				return if Module.CanStop() then 1 else 0
+		thumbTape({
+			Turn = -1.5,
+			Kind = function(): Tape.Kind
+				return if Module.CanStop() then "Red" else "Black"
 			end,
-		} :: any),
-		words({
-			Name = "Title",
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = function()
-				return UDim2.fromScale(
-					0.5,
-					if Widgets.keyHint("F", "A", "Cross") == "" then 0.5 else 0.42
-				)
+			Pressed = function()
+				return if Screen.isCalm() then heldNow() else springy()
 			end,
-			Size = UDim2.new(1, 0, 0, 32),
-			TextSize = 27,
-			TextColor3 = function()
-				local isLit = Module.IsStartHeld() or Module.CanStop()
-				return if isLit then Theme.DarkWords else Theme.Words
-			end,
-			Text = function()
-				return if Module.CanStop() then "STOP" else "START"
-			end,
-		}),
-		words({
-			Name = "Hint",
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromScale(0.5, 0.66),
-			Size = UDim2.new(1, 0, 0, 20),
-			TextColor3 = function()
-				local isLit = Module.IsStartHeld() or Module.CanStop()
-				return if isLit then Theme.DarkWords else Theme.Quiet
-			end,
-			Text = function()
-				local key = Widgets.keyHint("F", "A", "Cross")
-				if key == "" then
-					return ""
-				end
-				return if Module.CanStop() then `press {key}` else `hold {key}`
-			end,
+			Children = {
+				row({
+					Name = "Signs",
+					Position = UDim2.fromScale(0, 0.12),
+					Size = UDim2.fromScale(1, 0.42),
+					Icon.icon({
+						Icon = function(): Icon.Name
+							return if Module.CanStop() then "Stop" else "Tighten"
+						end,
+						Colour = chalk,
+						Size = function()
+							return size() * 0.38
+						end,
+					}),
+					KeyHint.keyHint(START_KEYS),
+				}),
+				marked({
+					Name = "Title",
+					Position = UDim2.fromScale(0, 0.56),
+					Size = UDim2.fromScale(1, 0.24),
+					TextSize = 25,
+					Text = function()
+						return if Module.CanStop() then "STOP" else "START"
+					end,
+				}),
+				marked({
+					Name = "Hint",
+					Position = UDim2.fromScale(0, 0.79),
+					Size = UDim2.fromScale(1, 0.14),
+					Font = Theme.Hand,
+					TextSize = 17,
+					Text = function()
+						return if Module.CanStop() then "press" else "hold"
+					end,
+					Visible = function()
+						return not Screen.isTouch()
+					end,
+				}),
+				PenRing.penRing(Module.IsStartHeld),
+			} :: { any },
 		}),
 	} :: any)
 end
 
 local function light(spec: LightSpec): Instance
 	local look = spec.Look
+	local function ink(): Color3
+		return Theme.Ink
+	end
+	local function signColour(): Color3
+		return if look().IsGood then PEN_GREEN else Theme.RedTape
+	end
+	local function textSize(): number
+		return if Screen.isPhone() then 14 else 18
+	end
 	return create("Frame")({
 		Name = spec.Name,
 		LayoutOrder = spec.LayoutOrder,
 		Size = function()
-			return if Screen.isPhone() then UDim2.fromOffset(98, 48) else UDim2.fromOffset(142, 56)
+			local size = if Screen.isPhone() then PHONE_LIGHT_SIZE else LIGHT_SIZE
+			return UDim2.fromOffset(size.X, size.Y)
 		end,
-		BackgroundColor3 = Theme.Panel,
-		BackgroundTransparency = glass(0.15),
-		corner(12),
-		create("UIStroke")({
-			Thickness = 2,
-			Color = function()
-				return look().Colour
-			end,
-		} :: any),
-		words({
-			Name = "Shape",
-			Position = UDim2.fromOffset(6, 0),
-			Size = UDim2.new(0, 22, 1, 0),
-			TextSize = 20,
-			TextColor3 = function()
-				return look().Colour
-			end,
-			Text = function()
-				return look().Shape
-			end,
-		}),
-		words({
-			Name = "Title",
-			Position = UDim2.new(0, 32, 0.1, 0),
-			Size = UDim2.new(1, -34, 0.4, 0),
-			TextXAlignment = Enum.TextXAlignment.Left,
-			TextColor3 = Theme.Quiet,
-			TextSize = textSize(14),
-			Text = spec.Name,
-		}),
-		words({
-			Name = "Word",
-			Position = UDim2.new(0, 32, 0.5, 0),
-			Size = UDim2.new(1, -34, 0.4, 0),
-			TextXAlignment = Enum.TextXAlignment.Left,
-			TextSize = textSize(14),
-			Text = function()
-				return look().Word
-			end,
-		}),
-	} :: any)
-end
-
--- On a phone and a tablet the row of buttons needs the right half of the top.
-local function isHelperAtLeft(): boolean
-	return Screen.isPhone() or Screen.isTouch()
-end
-
-local function helper(): Instance
-	return create("Frame")({
-		Name = "Start helper",
-		AnchorPoint = function()
-			return Vector2.new(if isHelperAtLeft() then 0 else 0.5, 0)
-		end,
-		Position = function()
-			return if isHelperAtLeft() then UDim2.fromOffset(EDGE, 8) else UDim2.new(0.5, 0, 0, 8)
-		end,
-		AutomaticSize = Enum.AutomaticSize.XY,
 		BackgroundTransparency = 1,
-		create("UIListLayout")({
-			Padding = UDim.new(0, 6),
-			SortOrder = Enum.SortOrder.LayoutOrder,
-			HorizontalAlignment = function()
-				return if isHelperAtLeft()
-					then Enum.HorizontalAlignment.Left
-					else Enum.HorizontalAlignment.Center
-			end,
-		}),
+		-- The lights lie in a list, and Roblox draws nothing in one turned.
 		create("Frame")({
-			Name = "Lights",
-			LayoutOrder = 1,
-			AutomaticSize = Enum.AutomaticSize.XY,
+			Name = "Turned",
+			Size = UDim2.fromScale(1, 1),
 			BackgroundTransparency = 1,
-			-- The caption stays without them, for players who can't hear.
-			Visible = Module.HasHelper,
-			create("UIListLayout")({
-				Padding = UDim.new(0, 6),
-				FillDirection = Enum.FillDirection.Horizontal,
-				SortOrder = Enum.SortOrder.LayoutOrder,
-			}),
-			light({
-				Name = "Battery",
-				LayoutOrder = 1,
-				Look = function()
-					return batteryLook(Module.BatteryLight())
+			Rotation = LIGHT_TURNS[spec.LayoutOrder],
+			Tape.tape({
+				Kind = function()
+					return "Cream" :: Tape.Kind
 				end,
 			}),
-			light({
-				Name = "Choke",
-				LayoutOrder = 2,
-				Look = function()
-					return chokeLook(Module.ChokeArrow())
-				end,
-			}),
-			light({
-				Name = "Fuel",
-				LayoutOrder = 3,
-				Look = function()
-					return fuelLook(Module.FuelLight())
-				end,
-			}),
-		} :: any),
-		create("Frame")({
-			Name = "Below",
-			LayoutOrder = 2,
-			AutomaticSize = Enum.AutomaticSize.XY,
-			BackgroundTransparency = 1,
-			-- On a phone the choke reaches up to the lights, so the line stands
-			-- beside it, in the room that the row of buttons leaves.
-			create("UIPadding")({
-				PaddingLeft = function()
-					return UDim.new(0, if Screen.isPhone() then PHONE_CHOKE_WIDTH + 8 else 0)
-				end,
-			}),
-			create("TextLabel")({
-				Name = "Caption",
-				AutomaticSize = Enum.AutomaticSize.XY,
-				BackgroundColor3 = Theme.Panel,
-				BackgroundTransparency = glass(0.25),
-				Font = Theme.Bold,
-				TextColor3 = Theme.Words,
-				TextSize = textSize(15),
-				TextWrapped = true,
-				Text = Module.Caption,
-				Visible = function()
-					return Module.Caption() ~= "" and Module.BigPrompt() == nil
-				end,
-				create("UISizeConstraint")({
-					MaxSize = function()
-						return Vector2.new(if Screen.isPhone() then PHONE_CAPTION else 620, 200)
+			row({
+				Name = "Icon",
+				Position = UDim2.fromScale(0.05, 0),
+				Size = UDim2.fromScale(0.23, 1),
+				Icon.icon({
+					Icon = function()
+						return spec.Icon
+					end,
+					Colour = ink,
+					Size = function()
+						return if Screen.isPhone() then 24 else 32
 					end,
 				}),
-				corner(10),
-				create("UIPadding")({
-					PaddingLeft = UDim.new(0, 12),
-					PaddingRight = UDim.new(0, 12),
-					PaddingTop = UDim.new(0, 6),
-					PaddingBottom = UDim.new(0, 6),
+			}),
+			marked({
+				Name = "Title",
+				Position = UDim2.fromScale(0.29, 0.1),
+				Size = UDim2.fromScale(0.5, 0.4),
+				TextXAlignment = Enum.TextXAlignment.Left,
+				TextColor3 = Theme.Ink,
+				TextSize = textSize,
+				Text = spec.Name,
+			}),
+			marked({
+				Name = "Word",
+				Position = UDim2.fromScale(0.29, 0.48),
+				Size = UDim2.fromScale(0.5, 0.4),
+				TextXAlignment = Enum.TextXAlignment.Left,
+				TextColor3 = Theme.Ink,
+				TextSize = textSize,
+				Text = function()
+					return look().Word
+				end,
+			}),
+			row({
+				Name = "Sign",
+				Position = UDim2.fromScale(0.78, 0),
+				Size = UDim2.fromScale(0.18, 1),
+				Icon.icon({
+					Icon = function(): Icon.Name
+						return look().Sign or "Cross"
+					end,
+					Colour = signColour,
+					Size = function()
+						return if Screen.isPhone() then 18 else 24
+					end,
+					IsShown = function()
+						return look().Sign ~= nil
+					end,
 				}),
-			} :: any),
+				marked({
+					Name = "Mark",
+					Size = UDim2.new(0, 14, 1, 0),
+					TextColor3 = signColour,
+					TextSize = 26,
+					Text = "!",
+					Visible = function()
+						return look().Sign == nil
+					end,
+				}),
+			}),
 		} :: any),
 	} :: any)
 end
 
-local function bigPrompt(): Instance
-	return create("TextLabel")({
-		Name = "Big prompt",
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.5),
+local function lights(): Frame
+	return create("Frame")({
+		Name = "Lights",
+		LayoutOrder = 1,
 		AutomaticSize = Enum.AutomaticSize.XY,
-		BackgroundColor3 = Theme.Panel,
-		BackgroundTransparency = glass(0.25),
-		Font = Theme.Bold,
-		TextColor3 = Theme.Amber,
-		TextSize = function()
-			return if Screen.isPhone() then 30 else 44
+		BackgroundTransparency = 1,
+		-- The caption stays without them, for players who can't hear.
+		Visible = Module.HasHelper,
+		create("UIListLayout")({
+			Padding = UDim.new(0, 6),
+			FillDirection = Enum.FillDirection.Horizontal,
+			SortOrder = Enum.SortOrder.LayoutOrder,
+		}),
+		light({
+			Name = "Battery",
+			Icon = "Battery",
+			LayoutOrder = 1,
+			Look = function()
+				return batteryLook(Module.BatteryLight())
+			end,
+		}),
+		light({
+			Name = "Choke",
+			Icon = "Choke",
+			LayoutOrder = 2,
+			Look = function()
+				return chokeLook(Module.ChokeArrow())
+			end,
+		}),
+		light({
+			Name = "Fuel",
+			Icon = "Fuel",
+			LayoutOrder = 3,
+			Look = function()
+				return fuelLook(Module.FuelLight())
+			end,
+		}),
+	} :: any) :: Frame
+end
+
+-- What the engine does, for players who can't hear, on a strip of cream tape
+local function caption(): Frame
+	return create("Frame")({
+		Name = "Caption",
+		LayoutOrder = 2,
+		AutomaticSize = Enum.AutomaticSize.XY,
+		BackgroundTransparency = 1,
+		Visible = function()
+			return Module.Caption() ~= "" and Module.BigPrompt() == nil
 		end,
-		Text = function()
-			return Module.BigPrompt() or ""
+		Tape.tape({
+			Kind = function()
+				return "Cream" :: Tape.Kind
+			end,
+			IsSquare = true,
+		}),
+		create("TextLabel")({
+			Name = "Words",
+			AutomaticSize = Enum.AutomaticSize.XY,
+			BackgroundTransparency = 1,
+			Font = Theme.Hand,
+			TextColor3 = Theme.Ink,
+			TextSize = function()
+				return if Screen.isPhone() then 18 else 22
+			end,
+			TextWrapped = true,
+			Text = Module.Caption,
+			create("UISizeConstraint")({
+				MaxSize = function()
+					return Vector2.new(if Screen.isPhone() then 380 else 620, 200)
+				end,
+			}),
+			create("UIPadding")({
+				PaddingLeft = UDim.new(0, 16),
+				PaddingRight = UDim.new(0, 16),
+				PaddingTop = UDim.new(0, 6),
+				PaddingBottom = UDim.new(0, 6),
+			}),
+		} :: any),
+	} :: any) :: Frame
+end
+
+-- The one thing to do now. It is red while the choke is wrong, with an arrow to it.
+local function bigPrompt(): Frame
+	local function kind(): Tape.Kind
+		return if Module.ChokeArrow() == "OK" then "Cream" else "Red"
+	end
+	local function ink(): Color3
+		return Tape.wordsOn(kind())
+	end
+	return create("Frame")({
+		Name = "Big prompt",
+		LayoutOrder = 3,
+		AutomaticSize = Enum.AutomaticSize.X,
+		Size = function()
+			return UDim2.fromOffset(0, if Screen.isPhone() then 50 else 68)
 		end,
+		BackgroundTransparency = 1,
 		Visible = function()
 			return Module.BigPrompt() ~= nil
 		end,
-		corner(14),
-		create("UIPadding")({
-			PaddingLeft = UDim.new(0, 20),
-			PaddingRight = UDim.new(0, 20),
-			PaddingTop = UDim.new(0, 10),
-			PaddingBottom = UDim.new(0, 10),
+		Tape.tape({ Kind = kind }),
+		row({
+			Name = "Words",
+			AutomaticSize = Enum.AutomaticSize.X,
+			Size = UDim2.fromScale(0, 1),
+			create("UIPadding")({
+				PaddingLeft = UDim.new(0, 22),
+				PaddingRight = UDim.new(0, 22),
+			}),
+			Icon.icon({
+				Icon = function()
+					return "Left" :: Icon.Name
+				end,
+				Colour = ink,
+				Size = function()
+					return if Screen.isPhone() then 24 else 34
+				end,
+				IsShown = function()
+					return Module.ChokeArrow() ~= "OK"
+				end,
+			}),
+			marked({
+				Name = "Word",
+				LayoutOrder = 1,
+				AutomaticSize = Enum.AutomaticSize.X,
+				Size = UDim2.fromScale(0, 1),
+				TextColor3 = ink,
+				TextSize = function()
+					return if Screen.isPhone() then 28 else 40
+				end,
+				Text = function()
+					return Module.BigPrompt() or ""
+				end,
+			}),
 		}),
+	} :: any) :: Frame
+end
+
+-- The lights and the words, over the dials
+local function helper(): Instance
+	return create("Frame")({
+		Name = "Start helper",
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.fromScale(0.5, HELPER_BOTTOM),
+		AutomaticSize = Enum.AutomaticSize.XY,
+		BackgroundTransparency = 1,
+		create("UIListLayout")({
+			Padding = UDim.new(0, 8),
+			SortOrder = Enum.SortOrder.LayoutOrder,
+			HorizontalAlignment = Enum.HorizontalAlignment.Center,
+		}),
+		lights(),
+		caption(),
+		bigPrompt(),
 	} :: any)
 end
 
@@ -523,7 +672,6 @@ function Module.new(actions: Actions, gas: Gas): { Instance }
 		chokeSlider(actions),
 		startButton({ Actions = actions, Gas = gas }),
 		helper(),
-		bigPrompt(),
 	}
 end
 
