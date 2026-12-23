@@ -14,6 +14,8 @@ export type Farm = {
 	-- Its vehicles, as in the drawer "vehicles"
 	KettuId: string,
 	VanId: string,
+	-- The engine stand to the part system, where the block is in it
+	StandId: string?,
 }
 
 --[[

@@ -7,8 +7,8 @@ the counter where you spend it, and the fixed places on the screen.
 
 - You start with 300 D. In the shop three samples stand on the counter, each with its price: the battery
   (120 D), the oil pump (140 D) and the head gasket (45 D).
-- The button says "Buy battery 120 D". Press it, and a real battery stands on the counter. You pick it up
-  like any other part and carry it out.
+- The button says "Buy battery 120 D". Press it, and you have a real battery in your hands. With something in
+  your hands the button says "Put the battery down first", so the same key doesn't buy a second one by mistake.
 - Your money is at the top right. It shows for six seconds when it changes, and all the time while you
   stand at a counter. For the first three seconds the change stands under it.
 - When something doesn't work, the shop says why: too little money, or no room on the counter.
@@ -41,8 +41,9 @@ What is checked when somebody presses the button, all on the server:
 2. Their save is open, and they have enough money.
 3. One of the four spots is free. The one nearest to the sample comes first.
 
-Then the thing is put out with `ItemServerService:Add`, and only then the money goes. If the first fails,
-the player still has the money. A second press within a second after a sale does nothing, so a double press
+Then the thing is put out with `ItemServerService:Add` and goes into the buyer's hands with `PickUp`
+(`putOut.luau`), and only then the money goes. Where they can't take it, it stays on its spot. If putting it out
+fails, the player still has the money. A second press within a second after a sale does nothing, so a double press
 doesn't buy two.
 
 `ShopServerService.Bought` tells other systems who bought what, and in which shop.

@@ -33,7 +33,7 @@ Branch `notes-facts`, from `order-1`. What a review and the tester found in the 
 
 ## What was tried
 
-Specs for the wiring (letters, purchases of a guest, the seat, a broken, an empty and a good battery), for whose farm a
+Specs for what a guest buys at the counter, for the wiring (letters, purchases of a guest, the seat, a broken, an empty and a good battery), for whose farm a
 player plays on, for the order of the notes, and for the paper beside the door and on the job board, from 2 to 9 studs. They run on GitHub.
 
 **Not played:** no Studio window was free. So nobody has looked at the card with E, the double tap or the job board yet.

@@ -1,24 +1,18 @@
 --!strict
 
-const FarmServerService = require(
-	"@game/ServerScriptService/Modules/Systems/Gameplay/FarmSystem/SystemPackage/FarmServerService"
-)
 const ItemModels = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/ItemSystem/Implementation/ItemModels"
-)
-const ItemServerService = require(
-	"@game/ServerScriptService/Modules/Systems/Gameplay/ItemSystem/SystemPackage/ItemServerService"
 )
 const MirjasShop = require("./MirjasShop")
 const MoneyRules = require("../SystemPackage/MoneyRules")
 const Shapes =
 	require("@game/ServerScriptService/Modules/Systems/Gameplay/MapSystem/SystemPackage/Shapes")
 const ShopServerService = require("../SystemPackage/ShopServerService")
-const ThingId = require("@game/ServerScriptService/Modules/Shared/ThingId")
+const putOut = require("./putOut")
 
 --[[
 	Mirja's counter. At the back is a shelf with a sample of all she sells and
-	its price, and in front of it is the room for what you bought.
+	its price. What you buy comes into your hands, or in front of the shelf.
 ]]
 local Module = {}
 
@@ -34,8 +28,6 @@ const CARD = Vector2.new(3.6, 0.76)
 const CARD_BACK = 0.1
 const SPOTS_ACROSS = { -6, -2, 2, 6 }
 const SPOT_BACK = -0.8
--- How high above the counter a thing comes, so that it lands on it
-const DROP = 0.5
 
 -- Stands a sample on the shelf. Nobody can take it.
 local function addSample(parent: Instance, id: string, place: CFrame): BasePart
@@ -54,16 +46,6 @@ local function addSample(parent: Instance, id: string, place: CFrame): BasePart
 	local root = model.PrimaryPart
 	assert(root, "a part's model has a PrimaryPart")
 	return root
-end
-
--- What a guest buys belongs to the farm that they play on, and stays there when
--- they leave.
-local function putOut(buyer: Player, id: string, spot: CFrame)
-	local farm = FarmServerService:GetFarmOf(buyer)
-	ItemServerService:Add(if farm then farm.Id else ThingId.farmOfPlayer(buyer.UserId), {
-		Type = id,
-		At = spot * CFrame.new(0, DROP, 0),
-	})
 end
 
 local function open(block: Instance, counter: Attachment)

@@ -61,6 +61,8 @@ const STARTER_CLOTHES = 8
 const ROOKIE_SECONDS = 45 * 60
 -- The reason of the slow-down
 const NEEDS = "Needs"
+-- Who says that a player is down
+const WHO = "Survival"
 
 local drawer: SaveTypes.Drawer<Contents>? = nil
 local shelters: { Shelter } = {}
@@ -137,6 +139,8 @@ local function step(player: Player, person: Person, contents: Contents, seconds:
 	local empty: Needs.Need? = Needs.emptyBar(bars)
 	if empty then
 		person.IsOut = true
+		-- Their device stops their keys too, but only the server can be sure.
+		UseServerService:SetState(player, WHO, "Down")
 		send(player, person, SurvivalSharedService.FaintMessage, 1)
 		Module.Fainted:Fire(player, empty)
 	end
@@ -185,6 +189,7 @@ function Module:WakeUp(player: Player)
 	local person, contents = people[player], contentsOf(player)
 	if person and contents and person.IsOut then
 		person.IsOut = false
+		UseServerService:SetState(player, WHO, nil)
 		setBars(player, person, contents, Needs.afterFainting(person.Bars))
 		send(player, person, SurvivalSharedService.FaintMessage, 0)
 	end

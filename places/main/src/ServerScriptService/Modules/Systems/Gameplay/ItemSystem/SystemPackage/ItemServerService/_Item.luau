@@ -23,6 +23,9 @@ const HOLD = CFrame.new(0, -0.2, -2)
 const BEHIND = CFrame.new(0, 0, 3)
 -- A thing this far below where it was safe last has fallen off the world.
 const LOST_DEPTH = 20
+-- The colour of a broken thing, and how much of it shows
+const DIRT = Color3.fromRGB(98, 66, 42)
+const DIRTY = 0.7
 -- Slower than this, in studs a second, a loose thing lies still.
 const STILL = 0.5
 -- Faster than this up or down, whoever holds a thing is falling.
@@ -142,12 +145,31 @@ function Module.new(record: Types.PartRecord, model: Model, parent: Instance): I
 	return new
 end
 
+-- Gives a broken thing the colour of rust and dirt, and a whole one its own, so
+-- two of the same type can be told apart.
+local function setWorn(model: Model, isWorn: boolean)
+	for _, piece in model:GetDescendants() do
+		if not piece:IsA("BasePart") then
+			continue
+		end
+		local own = piece:GetAttribute("OwnColour")
+		if isWorn and own == nil then
+			piece:SetAttribute("OwnColour", piece.Color)
+			piece.Color = piece.Color:Lerp(DIRT, DIRTY)
+		elseif not isWorn and typeof(own) == "Color3" then
+			piece:SetAttribute("OwnColour", nil)
+			piece.Color = own
+		end
+	end
+end
+
 --[[
 	Writes the record's place, bolts and state to the model, for the devices.
 ]]
 function Module.Show(self: Item)
 	local isBroken = ItemSharedService:StateOf(self.Record.c) == "broken"
 	self.Model:SetAttribute("Broken", if isBroken then true else nil)
+	setWorn(self.Model, isBroken)
 	self.Model:SetAttribute("At", self.Record.at)
 	self.Model:SetAttribute("Bolts", self.Record.b)
 end
@@ -218,17 +240,31 @@ function Module.PutDown(self: Item, body: BasePart?)
 	self:Show()
 end
 
+local function letLie(item: Item)
+	breakJoint(item)
+	item.Record.at = ItemSharedService.InWorld
+	item.Record.b = nil
+	setSolid(item, true)
+end
+
 --[[
 	Lays the thing down at this place, loose and at rest.
 ]]
 function Module.LayAt(self: Item, position: Vector3)
-	breakJoint(self)
-	self.Record.at = ItemSharedService.InWorld
-	self.Record.b = nil
-	setSolid(self, true)
+	letLie(self)
 	Lying.layDown(self.Model, position)
 	self:SetHome()
 	setFree(self, Vector3.zero)
+	self:Show()
+end
+
+--[[
+	The same for a thing that stands turned in just this way.
+]]
+function Module.StandAt(self: Item, place: CFrame)
+	letLie(self)
+	self.Rest, self.Home = place, place
+	self:GoBack()
 	self:Show()
 end
 
