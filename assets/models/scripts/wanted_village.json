@@ -1,0 +1,38 @@
+{
+ "about": "Typed in from _Village.luau, Houses.luau and Rooms.luau, never from the scripts that build the models. Boxes are low x, y, z and high x, y, z from the zero point.",
+ "sheets": {"village": 1024, "village_things": 1024},
+ "houses": {
+  "house_1": {"size": [30, 11, 22], "rise": 9, "room": false},
+  "house_2": {"size": [28, 13, 24], "rise": 9, "room": false},
+  "house_3": {"size": [32, 11, 22], "rise": 8, "room": true},
+  "house_4": {"size": [28, 12, 24], "rise": 10, "room": true},
+  "house_5": {"size": [34, 11, 22], "rise": 9, "room": false},
+  "house_6": {"size": [28, 11, 22], "rise": 9, "room": false}
+ },
+ "house_at_most": 1500,
+ "house_snow_at_most": 450,
+ "models": {
+  "home_door": {"meshes": ["Door"], "triangles": 250, "box": [-2.41, -3.71, -0.37, 2.41, 3.71, 0.37]},
+  "church": {"meshes": ["Church", "GlowWindows", "Tower"], "triangles": 2600, "box": [-24.3, -2, -47, 24.3, 91.5, 31.6]},
+  "church_snow": {"meshes": ["Snow"], "triangles": 800, "box": [-25, -0.3, -48, 25, 67, 34]},
+  "street_lamp": {"meshes": ["GlowLamp", "Lamp"], "triangles": 260, "box": [-0.75, -0.01, -5.9, 0.75, 15.1, 0.4]},
+  "street_lamp_snow": {"meshes": ["Snow"], "triangles": 50, "box": [-0.75, 14, -5.9, 0.75, 15.5, 0.4]},
+  "mailbox": {"meshes": ["Mailbox"], "triangles": 120, "box": [-0.96, -0.7, -1.5, 0.96, 5.05, 1.31]},
+  "mailbox_snow": {"meshes": ["Snow"], "triangles": 40, "box": [-1.0, 4.6, -1.5, 1.0, 5.4, 1.4]},
+  "mailbox_number_1": {"meshes": ["Number1"], "triangles": 12, "box": [-0.66, 3.5, -1.5, 0.66, 4.9, -1.2]},
+  "mailbox_number_2": {"meshes": ["Number2"], "triangles": 12, "box": [-0.66, 3.5, -1.5, 0.66, 4.9, -1.2]},
+  "mailbox_number_3": {"meshes": ["Number3"], "triangles": 12, "box": [-0.66, 3.5, -1.5, 0.66, 4.9, -1.2]},
+  "mailbox_number_4": {"meshes": ["Number4"], "triangles": 12, "box": [-0.66, 3.5, -1.5, 0.66, 4.9, -1.2]},
+  "mailbox_number_5": {"meshes": ["Number5"], "triangles": 12, "box": [-0.66, 3.5, -1.5, 0.66, 4.9, -1.2]},
+  "mailbox_number_6": {"meshes": ["Number6"], "triangles": 12, "box": [-0.66, 3.5, -1.5, 0.66, 4.9, -1.2]},
+  "job_board": {"meshes": ["JobBoard", "Notes"], "triangles": 260, "box": [-5.71, -0.7, -1.2, 5.71, 10.4, 1.8]},
+  "job_board_snow": {"meshes": ["Snow"], "triangles": 40, "box": [-5.8, 9.4, -1.5, 5.8, 10.9, 2.0]},
+  "fence_garden": {"meshes": ["Fence"], "triangles": 120, "box": [-0.29, -0.61, -0.29, 10.01, 3.95, 0.29]},
+  "fence_garden_snow": {"meshes": ["Snow"], "triangles": 40, "box": [-0.4, 2.8, -0.4, 10.01, 4.4, 0.4]},
+  "fence_garden_post": {"meshes": ["Post"], "triangles": 12, "box": [-0.29, -0.61, -0.29, 0.29, 3.95, 0.29]},
+  "fence_garden_post_snow": {"meshes": ["Snow"], "triangles": 20, "box": [-0.4, 3.8, -0.4, 0.4, 4.4, 0.4]},
+  "fence_yard": {"meshes": ["Fence"], "triangles": 50, "box": [-0.36, -0.81, -0.36, 20.01, 4.55, 0.36]},
+  "fence_yard_snow": {"meshes": ["Snow"], "triangles": 40, "box": [-0.4, 3.8, -0.4, 20.01, 4.8, 0.4]}
+ },
+ "village_at_most": 22000
+}
