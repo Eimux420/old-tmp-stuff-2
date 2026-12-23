@@ -51,6 +51,8 @@ Of the seats of one car only the nearest can win, whatever the player looks at, 
 door they stand at. So at the driver's door it says Drive, also to somebody who looks at the seat in the
 middle. A tap on another seat's dot still brings the button there.
 
+![At the van's driver's door with empty hands, and with a wheel](one-button-van.jpg)
+
 A thing is in reach when its nearest side is, so a barn door can be used from as far away as a small one. The
 dot is on its middle, and on something taller than 8 studs it is 4 studs over the foot, where a handle would
 be. The button floats 1.5 studs higher than the dot.
