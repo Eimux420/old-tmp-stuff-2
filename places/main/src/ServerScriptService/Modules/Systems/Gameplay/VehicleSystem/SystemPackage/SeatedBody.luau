@@ -1,5 +1,7 @@
 --!strict
 
+const CarHull = require("./CarHull")
+
 const FOLDER_NAME = "NoCarCollision"
 
 --[[
@@ -30,13 +32,7 @@ export type SeatedBody = typeof(setmetatable(
 
 -- For the server. The devices get what it does to the body from there.
 function Module.new(character: Model, car: Model): SeatedBody
-	local hulls: { BasePart } = {}
-	for _, item in car:GetDescendants() do
-		if item:IsA("BasePart") and item.CanCollide then
-			table.insert(hulls, item)
-		end
-	end
-
+	local hulls = CarHull.find(car)
 	local parts: { [BasePart]: boolean } = {}
 	local noCollision = Instance.new("Folder")
 	noCollision.Name = FOLDER_NAME
@@ -46,12 +42,7 @@ function Module.new(character: Model, car: Model): SeatedBody
 		end
 		parts[item] = item.Massless
 		item.Massless = true
-		for _, hull in hulls do
-			local pair = Instance.new("NoCollisionConstraint")
-			pair.Part0 = hull
-			pair.Part1 = item
-			pair.Parent = noCollision
-		end
+		CarHull.letThrough(hulls, item, noCollision)
 	end
 	for _, item in character:GetDescendants() do
 		take(item)

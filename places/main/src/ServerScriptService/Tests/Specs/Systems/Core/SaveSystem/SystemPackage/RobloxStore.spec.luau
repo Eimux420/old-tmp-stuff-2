@@ -163,6 +163,46 @@ describe("RobloxStore", function()
 		expect(stored()).toEqual(SaveRules.blank(SCHEMA))
 	end)
 
+	it("says whose save it is, so that Roblox finds it for a player", function()
+		local keeper = newKeeper()
+		openWith(keeper)
+		keeper:Close(key)
+		waitUntil(isLetGo)
+
+		expect(entries[key].UserIds).toEqual({ keyNumber })
+	end)
+
+	it("says when it can't write, and when it can again", function()
+		local troubles: { boolean } = {}
+		local keeper = SaveKeeper.new({
+			Store = store,
+			Schema = SCHEMA,
+			OnTrouble = function(_key: string, isInTrouble: boolean)
+				table.insert(troubles, isInTrouble)
+			end,
+		})
+		openWith(keeper)
+		failures = 2
+		for _ = 1, 2 do
+			local left = failures
+			keeper:Write(key)
+			waitUntil(function()
+				return failures < left
+			end)
+		end
+		waitUntil(function()
+			return #troubles == 1
+		end)
+		keeper:Write(key)
+		waitUntil(function()
+			return #troubles == 2
+		end)
+
+		expect(troubles).toEqual({ true, false })
+		keeper:Close(key)
+		waitUntil(isLetGo)
+	end)
+
 	it("brings a farm with all 55 parts back the same, field by field", function()
 		local keeper = newKeeper()
 		local save = openWith(keeper)

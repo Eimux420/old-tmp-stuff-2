@@ -1,5 +1,10 @@
 --!strict
 
+const FinishedBody = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/ItemSystem/SystemPackage/FinishedBody"
+)
+const MapSharedService = require("./MapSharedService")
+const Rooms = require("./Rooms")
 const SeasonSharedService = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/SeasonSystem/SystemPackage/SeasonSharedService"
 )
@@ -12,7 +17,8 @@ const WHITE = rgb(238, 236, 228)
 const SNOW = rgb(240, 245, 251)
 const STONE = rgb(122, 120, 116)
 const ROOF = rgb(70, 66, 68)
-const GLASS = rgb(255, 226, 150)
+const WINDOW_LIGHT = rgb(255, 206, 130)
+const WINDOW_RANGE = 24
 
 const ROOF_THICKNESS = 0.6
 const SNOW_THICKNESS = 1.1
@@ -25,6 +31,21 @@ export type House = {
 	Colour: Color3,
 	-- Whether a wide gate takes the place of the door and the windows
 	HasGate: boolean?,
+	-- The id of its door. A house with one has a room that players can go into,
+	-- and one without is solid.
+	DoorId: string?,
+	-- The finished models that take its place as soon as their files are there
+	Look: Look?,
+}
+
+export type Look = {
+	-- Its snow has the same name with _snow behind it.
+	Model: string,
+	-- Its zero point, from the place of the house
+	At: CFrame?,
+	Door: string?,
+	-- The zero point of the door, from the middle of the plain leaf
+	DoorAt: CFrame?,
 }
 
 --[[
@@ -63,6 +84,106 @@ local function coverRoof(
 	end
 end
 
+-- The clock lights it at dusk (_WindowsViewSetup). One with a light shines on the
+-- snow before it then.
+local function buildWindow(model: Model, at: CFrame, hasLight: boolean)
+	Shapes.box(model, "Frame", Vector3.new(4.4, 4.4, 0.2), at, WHITE)
+	local size, place = Vector3.new(3.6, 3.6, 0.2), at * CFrame.new(0, 0, -0.1)
+	local pane = Shapes.box(model, "Window", size, place, MapSharedService.DarkGlass)
+	pane.CastShadow = false
+	if hasLight then
+		local light = Instance.new("SpotLight")
+		light.Enabled = false
+		light.Face = Enum.NormalId.Front
+		light.Angle = 120
+		light.Range = WINDOW_RANGE
+		light.Brightness = 2
+		light.Color = WINDOW_LIGHT
+		light.Parent = pane
+	end
+	pane:AddTag(MapSharedService.WindowTag)
+end
+
+-- The boards of a finished house get their colour from here.
+const PAINTED: { [string]: boolean? } = { Church = true, House = true, Tower = true }
+-- What stays of the plain room: its lamps
+const STAYS: { [string]: boolean? } = { Cord = true, Lamp = true }
+const FINISHED_WINDOWS = "GlowWindows"
+-- The shop has clear glass, and lights up these small panes under its roof.
+const ATTIC = "GlowAttic"
+
+-- All windows of a finished house are one mesh, so they light up together. One
+-- light in the middle of the house shines out at the front, through its walls.
+local function lightWindows(windows: BasePart)
+	local light = Instance.new("SpotLight")
+	light.Enabled = false
+	-- The front of the house, because Roblox turned the mesh half around.
+	light.Face = Enum.NormalId.Back
+	light.Angle = 120
+	light.Range = WINDOW_RANGE + windows.Size.Z / 2
+	light.Brightness = 2
+	light.Color = WINDOW_LIGHT
+	light.Parent = windows
+	windows:AddTag(MapSharedService.WindowTag)
+end
+
+--[[
+	Puts the finished house over the plain one, if its files are there. The plain
+	blocks still collide.
+]]
+function Module.dress(model: Model, house: House, place: CFrame)
+	local look = house.Look
+	if look == nil or not FinishedBody.has(look.Model) then
+		return
+	end
+	local plain, leaf = {}, nil
+	for _, piece in model:GetChildren() do
+		if piece:IsA("BasePart") and not STAYS[piece.Name] then
+			table.insert(plain, piece)
+			piece:RemoveTag(MapSharedService.WindowTag)
+			for _, light in piece:GetChildren() do
+				if light:IsA("Light") then
+					light:Destroy()
+				end
+			end
+			if piece.Name == "DoorLeaf" then
+				leaf = piece
+			end
+		end
+	end
+	FinishedBody.cover(plain)
+	local finished = FinishedBody.stand(look.Model, place * (look.At or CFrame.identity), model)
+	for _, piece in finished:GetChildren() do
+		if piece:IsA("BasePart") and PAINTED[piece.Name] then
+			piece.Color = house.Colour
+		elseif piece:IsA("BasePart") and piece.Name == FINISHED_WINDOWS then
+			piece.Color = MapSharedService.DarkGlass
+			lightWindows(piece)
+		elseif piece:IsA("BasePart") and piece.Name == ATTIC then
+			piece.Color = MapSharedService.DarkGlass
+			piece:AddTag(MapSharedService.WindowTag)
+		end
+	end
+	-- The finished leaf hangs on the plain one, which swings.
+	if leaf and look.Door and FinishedBody.has(look.Door) then
+		FinishedBody.join(
+			FinishedBody.new(look.Door, leaf.CFrame * (look.DoorAt or CFrame.identity)),
+			leaf,
+			model
+		)
+	end
+end
+
+--[[
+	Puts finished snow where a finished thing stands. It leaves in summer, like the
+	snow of the plain houses.
+]]
+function Module.addSnow(parent: Instance, name: string, at: CFrame)
+	if FinishedBody.has(name) then
+		FinishedBody.stand(name, at, parent):AddTag(SeasonSharedService.Tags.Winter.Far)
+	end
+end
+
 local function buildFront(model: Model, house: House, place: CFrame)
 	local size = house.Size
 	local front = -size.Z / 2 - 0.15
@@ -72,8 +193,10 @@ local function buildFront(model: Model, house: House, place: CFrame)
 		Shapes.box(model, "Gate", gate, at, rgb(92, 34, 28), Material.WoodPlanks)
 		return
 	end
-	local door = place * CFrame.new(0, 3.6, front)
-	Shapes.box(model, "Door", Vector3.new(3.4, 7, 0.3), door, rgb(72, 54, 42), Material.Wood)
+	if not house.DoorId then
+		local door = place * CFrame.new(0, 3.6, front)
+		Shapes.box(model, "Door", Vector3.new(3.4, 7, 0.3), door, rgb(72, 54, 42), Material.Wood)
+	end
 	Shapes.box(
 		model,
 		"Step",
@@ -87,16 +210,21 @@ local function buildFront(model: Model, house: House, place: CFrame)
 			local at = place
 				* CFrame.Angles(0, face, 0)
 				* CFrame.new(side * size.X * 0.31, size.Y * 0.52, front)
-			Shapes.box(model, "Frame", Vector3.new(4.4, 4.4, 0.2), at, WHITE)
-			local pane = Shapes.box(
-				model,
-				"Window",
-				Vector3.new(3.6, 3.6, 0.2),
-				at * CFrame.new(0, 0, -0.1),
-				GLASS,
-				Material.Neon
-			)
-			pane.CastShadow = false
+			buildWindow(model, at, face == 0)
+		end
+	end
+end
+
+-- The ends of a house look along the street, so whoever drives into the village sees
+-- these from far away.
+local function buildEnds(model: Model, house: House, place: CFrame)
+	local size = house.Size
+	for _, turn in { -math.pi / 2, math.pi / 2 } do
+		for _, side in { -1, 1 } do
+			local at = place
+				* CFrame.Angles(0, turn, 0)
+				* CFrame.new(side * size.Z * 0.24, size.Y * 0.52, -size.X / 2 - 0.15)
+			buildWindow(model, at, false)
 		end
 	end
 end
@@ -108,6 +236,8 @@ end
 function Module.build(parent: Instance, name: string, house: House, place: CFrame): Model
 	local model = Instance.new("Model")
 	model.Name = name
+	-- A player must never stand in half a house.
+	model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
 	local size = house.Size
 	Shapes.box(
 		model,
@@ -117,14 +247,16 @@ function Module.build(parent: Instance, name: string, house: House, place: CFram
 		STONE,
 		Material.Concrete
 	)
-	model.PrimaryPart = Shapes.box(
-		model,
-		"Walls",
-		size,
-		place * CFrame.new(0, size.Y / 2, 0),
-		house.Colour,
-		Material.WoodPlanks
-	)
+	model.PrimaryPart = if house.DoorId
+		then Rooms.build(model, size, house.Colour, place, house.DoorId)
+		else Shapes.box(
+			model,
+			"Walls",
+			size,
+			place * CFrame.new(0, size.Y / 2, 0),
+			house.Colour,
+			Material.WoodPlanks
+		)
 	for side = 0, 1 do
 		Shapes.wedge(
 			model,
@@ -151,6 +283,9 @@ function Module.build(parent: Instance, name: string, house: House, place: CFram
 	end
 	coverRoof(model, "Roof", house, place, 0, ROOF_THICKNESS, ROOF, Material.Slate)
 	buildFront(model, house, place)
+	if not house.HasGate then
+		buildEnds(model, house, place)
+	end
 
 	local chimney = place * CFrame.new(size.X * 0.22, size.Y + house.Rise + 0.6, size.Z * 0.08)
 	Shapes.box(
@@ -161,8 +296,14 @@ function Module.build(parent: Instance, name: string, house: House, place: CFram
 		rgb(116, 70, 58),
 		Material.Brick
 	)
+	Module.dress(model, house, place)
 	model.Parent = parent
 
+	local look = house.Look
+	if look and FinishedBody.has(look.Model) then
+		Module.addSnow(parent, `{look.Model}_snow`, place * (look.At or CFrame.identity))
+		return model
+	end
 	local snow = Instance.new("Model")
 	snow.Name = `SnowOn{name}`
 	coverRoof(snow, "Snow", house, place, ROOF_THICKNESS, SNOW_THICKNESS, SNOW, Material.Snow)

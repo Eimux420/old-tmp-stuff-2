@@ -1,0 +1,146 @@
+--!strict
+
+const Players = game:GetService("Players")
+
+const NetClientService = require(
+	"@game/ServerScriptService/Modules/Systems/Core/NetSystem/SystemPackage/NetClientService"
+)
+const SchedulerSharedService = require(
+	"@game/ServerScriptService/Modules/Systems/Core/SchedulerSystem/SystemPackage/SchedulerSharedService"
+)
+const StateRules =
+	require("@game/ServerScriptService/Modules/Systems/Core/UseSystem/SystemPackage/StateRules")
+const UseClientService = require(
+	"@game/ServerScriptService/Modules/Systems/Core/UseSystem/SystemPackage/UseClientService"
+)
+const Vide = require("@game/ReplicatedStorage/Packages/vide")
+
+const Sounds = require("@self/_Sounds")
+const Top = require("@self/_Top")
+const WarningRules = require("./WarningRules")
+const WarningView = require("@self/_WarningView")
+
+const source = Vide.source
+
+--[[
+	The fixed places on the screen for what a player always needs: the bars, the
+	goal, the money and one warning at a time. The systems that know these things
+	fill them:
+
+		HudClientService:Fill("Money", function()
+			return create("TextLabel")({ ... })
+		end)
+		HudClientService:SetGoal("Buy a battery at Mirja's shop")
+		HudClientService:Warn("storm", "Weather", "A storm is coming")
+]]
+local Module = {}
+
+-- How often it looks whether a warning is over
+const LOOKS_A_SECOND = 4
+
+const goal = source(nil :: string?)
+const state = source("Walking" :: StateRules.State)
+const shown = source(nil :: WarningRules.Warning?)
+
+local warnings: { WarningRules.Warning } = {}
+-- Those that have made their sound
+local heard: { [WarningRules.Warning]: boolean? } = setmetatable({}, { __mode = "k" }) :: any
+
+local function refresh()
+	local now = WarningRules.pick(warnings, os.clock())
+	shown(now)
+	-- One that waited behind a more important one sounds once it shows.
+	if now and not heard[now] then
+		heard[now] = true
+		Sounds:Play(now.Kind)
+	end
+end
+
+-- In Work mode the name of the place stands where the goal is.
+local function goalNow(): string?
+	return if state() == "Bolting" then nil else goal()
+end
+
+local function isInCar(): boolean
+	return state() == "Sitting"
+end
+
+--[[
+	Draws in a fixed place, which fits what build gives back: as wide as that
+	place, and as high as Theme.Finger. Returns what takes it away again.
+]]
+function Module:Fill(place: Top.Place, build: () -> Instance): () -> ()
+	return Vide.mount(function()
+		local content = build()
+		-- Unmounting alone would leave it on the screen.
+		Vide.cleanup(content)
+		return content
+	end, Top.Places[place])
+end
+
+--[[
+	Says in one short line what to do next, or nothing.
+]]
+function Module:SetGoal(words: string?)
+	goal(words)
+end
+
+--[[
+	Warns the player in big words, for so many seconds, or until EndWarning. A
+	more important one that is there stays, and a second one with the same id
+	takes the first one's place.
+]]
+function Module:Warn(id: string, kind: WarningRules.Kind, words: string, seconds: number?)
+	local now = os.clock()
+	local new: WarningRules.Warning = {
+		Id = id,
+		Kind = kind,
+		Words = words,
+		Ends = if seconds then now + seconds else nil,
+	}
+	warnings = WarningRules.add(warnings, new, now)
+	refresh()
+end
+
+--[[
+	Whether a warning is on the screen now. Something else in its place can hide as
+	long as that. It is a Vide source, so what reads it follows it.
+]]
+function Module:HasWarning(): boolean
+	return shown() ~= nil
+end
+
+--[[
+	Takes a warning away again.
+]]
+function Module:EndWarning(id: string)
+	warnings = WarningRules.without(warnings, id)
+	refresh()
+end
+
+function Module:Init()
+	-- Without a kind the server ends the warning.
+	NetClientService:Listen(
+		"Notify",
+		function(id: string, kind: WarningRules.Kind?, words: string?, seconds: number?)
+			if kind and words then
+				self:Warn(id, kind, words, seconds)
+			else
+				self:EndWarning(id)
+			end
+		end
+	)
+	UseClientService.StateChanged:Connect(function(new: StateRules.State)
+		state(new)
+	end)
+	SchedulerSharedService:Every("HudWarning", LOOKS_A_SECOND, refresh)
+end
+
+function Module:Start()
+	Sounds:SetUp()
+	local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
+	Top:Mount(playerGui, goalNow)
+	WarningView:Mount(playerGui, shown, isInCar)
+end
+
+return Module

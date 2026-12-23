@@ -1,27 +1,29 @@
 --!strict
 
 const GuiService = game:GetService("GuiService")
-const Players = game:GetService("Players")
 const RunService = game:GetService("RunService")
 const UserInputService = game:GetService("UserInputService")
 
 const Vide = require("@game/ReplicatedStorage/Packages/vide")
 
+const BigPrompt = require("@self/BigPrompt")
 const Captions = require("@self/Captions")
-const ColdStartTest = require("./ColdStartTest")
+const ColdStart = require("@game/ServerScriptService/Modules/Shared/Sim/ColdStart")
 const Controls = require("@self/Controls")
 const Drag = require("@self/Drag")
 const EngineClientService = require("../SystemPackage/EngineClientService")
 const Headlights = require("./Headlights")
+const SteerControl = require("./SteerControl")
 const Inputs = require("@self/Inputs")
 const Screen = require("@game/ServerScriptService/Modules/Utilities/Screen")
 const StartingSet = require("./StartingSet")
-const TestPanel = require("@self/TestPanel")
 const Units =
 	require("@game/ServerScriptService/Modules/Systems/Gameplay/VehicleSystem/SystemPackage/Units")
+const Widgets = require("@self/Widgets")
 const VehicleClientService = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/VehicleSystem/SystemPackage/VehicleClientService"
 )
+const addTestButtons = require("@self/addTestButtons")
 
 type Engine = EngineClientService.Engine
 type Follower = EngineClientService.Follower
@@ -45,9 +47,16 @@ const isStarting = Vide.source(false)
 const hasLights = Vide.source(false)
 local set = StartingSet.new(true)
 local isStartDown = false
+-- What the server heard last about the steering, and of which van
+local sentSteer: { Model: Model?, Steer: number } = { Model = nil, Steer = 0 }
 local isChokeDragged = false
 local isChokeHeld = false
 local lastMoment: Moment? = nil
+-- What the choke's light said when the line of words last changed
+local saidArrow: ColdStart.ChokeArrow = "OK"
+-- Somebody who runs to the van still holds Shift when they sit down, and doesn't
+-- mean the choke with it.
+local isShiftFromRunning = false
 local buzz: HapticEffect
 
 local function setStart(isDown: boolean)
@@ -74,6 +83,7 @@ local function switchLights()
 	end
 end
 
+-- C pushes the choke in with this.
 local function isShiftDown(): boolean
 	return UserInputService:IsKeyDown(Enum.KeyCode.LeftShift)
 		or UserInputService:IsKeyDown(Enum.KeyCode.RightShift)
@@ -109,15 +119,21 @@ end
 
 local function connectInputs()
 	inputs.Crank.Pressed:Connect(function()
-		setStart(not (TestPanel.IsTapStart() and isStartDown))
+		setStart(not (Controls.IsTapStart() and isStartDown))
 	end)
 	inputs.Crank.Released:Connect(function()
-		if not TestPanel.IsTapStart() then
+		if not Controls.IsTapStart() then
 			setStart(false)
 		end
 	end)
+	UserInputService.InputEnded:Connect(function(input: InputObject)
+		if input.KeyCode == Enum.KeyCode.LeftShift or input.KeyCode == Enum.KeyCode.RightShift then
+			isShiftFromRunning = false
+		end
+	end)
 	inputs.ChokeKey.Pressed:Connect(function()
-		moveChoke(if isShiftDown() then -CHOKE_A_KEY_PRESS else CHOKE_A_KEY_PRESS)
+		local isIn = isShiftDown() and not isShiftFromRunning
+		moveChoke(if isIn then -CHOKE_A_KEY_PRESS else CHOKE_A_KEY_PRESS)
 	end)
 	inputs.ChokePad.StateChanged:Connect(function(direction: number)
 		if direction ~= 0 then
@@ -138,6 +154,8 @@ local function sitDown(engine: Engine)
 	isChokeHeld = false
 	lastMoment = nil
 	set = StartingSet.new(engine.State.Phase == "Running")
+	isShiftFromRunning = isShiftDown()
+	saidArrow = engine.Readings.ChokeArrow
 	Controls.Caption(Captions.onSitting(engine, Screen.isTouch()))
 	isSeated(true)
 	refreshKeys()
@@ -146,13 +164,20 @@ end
 local function getUp()
 	isSeated(false)
 	isStarting(false)
-	TestPanel.IsOpen(false)
 	letGo()
 end
 
 local function getSpeed(model: Model): number
 	local block = model.PrimaryPart
 	return if block then block.AssemblyLinearVelocity.Magnitude * KMH_PER_STUD else 0
+end
+
+local function sendSteer(engine: Engine)
+	local steer = SteerControl.round(VehicleClientService:GetSteer())
+	if sentSteer.Model ~= engine.Model or sentSteer.Steer ~= steer then
+		sentSteer = { Model = engine.Model, Steer = steer }
+		EngineClientService:SendControl(SteerControl.Control, steer)
+	end
 end
 
 local function show(engine: Engine, dt: number)
@@ -163,15 +188,16 @@ local function show(engine: Engine, dt: number)
 		isChokeDragged = false
 		EngineClientService:SetChoke(math.round(100 * inputs.ChokeSlider:GetState()))
 	end
-	if isStartDown and state.Phase == "Running" and TestPanel.IsTapStart() then
+	if isStartDown and state.Phase == "Running" and Controls.IsTapStart() then
 		setStart(false)
 	end
 	EngineClientService:SetThrottle(VehicleClientService:GetThrottle())
+	sendSteer(engine)
 
 	set = StartingSet.step(set, {
 		IsRunning = state.Phase == "Running",
 		Speed = getSpeed(engine.Model),
-		IsTouched = isStartDown or isChokeHeld or TestPanel.IsOpen(),
+		IsTouched = isStartDown or isChokeHeld,
 	}, dt)
 	isStarting(set.IsStarting)
 	hasLights(Headlights.isOn(engine.Model))
@@ -182,10 +208,18 @@ local function show(engine: Engine, dt: number)
 	Controls.IsStartHeld(isStartDown and state.Phase ~= "Running")
 	Controls.BatteryLight(readings.BatteryLight)
 	Controls.ChokeArrow(readings.ChokeArrow)
-	Controls.FuelLight(readings.FuelLight)
-	if TestPanel.IsOpen() then
-		TestPanel.show(engine)
+	if readings.ChokeArrow ~= saidArrow then
+		saidArrow = readings.ChokeArrow
+		local line = Captions.onChoke(engine, Screen.isTouch())
+		if line then
+			Controls.Caption(line)
+		end
 	end
+	Controls.FuelLight(readings.FuelLight)
+	Controls.BigPrompt(BigPrompt.write(engine, {
+		Choke = Widgets.keyHint("C", "D-pad"),
+		Start = Widgets.keyHint("F", "A", "Cross"),
+	}))
 end
 
 local function followEngine(engine: Engine): Follower
@@ -215,6 +249,7 @@ local function followEngine(engine: Engine): Follower
 			end
 			local caption = Captions.of(moment, lastMoment, engine, Screen.isTouch())
 			lastMoment = moment
+			saidArrow = engine.Readings.ChokeArrow
 			if caption ~= nil then
 				Controls.Caption(caption)
 			end
@@ -274,21 +309,6 @@ local function buttons(): { VehicleClientService.StarterButton }
 			end,
 		},
 	}
-	if ColdStartTest.isTester(Players.LocalPlayer) then
-		table.insert(list, {
-			Name = "Test",
-			Text = function()
-				return "Test"
-			end,
-			LayoutOrder = -2,
-			IsShown = isStarting,
-			Press = function(input: InputObject)
-				Drag.hold(input, function() end, function()
-					TestPanel.IsOpen(not TestPanel.IsOpen())
-				end)
-			end,
-		})
-	end
 	return list
 end
 
@@ -314,7 +334,6 @@ local function build(gas: VehicleClientService.Gas): any
 				VehicleClientService:PressGas(throttle)
 			end,
 		}, gas),
-		if ColdStartTest.isTester(Players.LocalPlayer) then TestPanel.new() else {},
 	} :: any)
 end
 
@@ -329,6 +348,7 @@ end
 
 function Module:Init()
 	Vide.strict = RunService:IsStudio()
+	addTestButtons()
 	inputs = Inputs.new()
 	connectInputs()
 	buzz = Instance.new("HapticEffect")
@@ -347,7 +367,8 @@ function Module:Init()
 		KeyHint = keyHint,
 		Build = build,
 	})
-	EngineClientService:Follow(followEngine)
+	-- Only the driver has the screen, and their camera can be anywhere.
+	EngineClientService:Follow(math.huge, followEngine)
 end
 
 return Module

@@ -97,6 +97,10 @@ type Server = {
 	Crash: () -> (),
 	Keeper: SaveKeeper.SaveKeeper,
 	Lost: { string },
+	-- What it said about trouble, in order
+	Troubles: { boolean },
+	-- The switch that stops all writing
+	Switch: { IsOn: boolean },
 }
 
 describe("SaveKeeper", function()
@@ -111,18 +115,28 @@ describe("SaveKeeper", function()
 		cloud.Failures = 0
 	end)
 
-	local function addServer(longestWait: number?): Server
+	local function addServer(longestWait: number?, retryAfter: number?): Server
 		local server = cloud:AddServer()
-		local lost: { string } = {}
+		local lost: { string }, troubles: { boolean } = {}, {}
+		local switch = { IsOn = true }
 		return {
 			Crash = server.Crash,
 			Lost = lost,
+			Troubles = troubles,
+			Switch = switch,
 			Keeper = SaveKeeper.new({
 				Store = server.Store,
 				Schema = SCHEMA,
 				LongestWait = longestWait,
+				RetryAfter = retryAfter,
 				OnLost = function(key: string)
 					table.insert(lost, key)
+				end,
+				OnTrouble = function(_key: string, isInTrouble: boolean)
+					table.insert(troubles, isInTrouble)
+				end,
+				MayWrite = function(): boolean
+					return switch.IsOn
 				end,
 			}),
 		}
@@ -376,6 +390,149 @@ describe("SaveKeeper", function()
 			expect(server.Keeper:Write(KEY)).toBeNil()
 			expect(HttpService:JSONDecode(cloud.Texts[KEY] :: string).player.money.cash).toBe(5)
 		end)
+	end)
+
+	describe("a save that can't be written", function()
+		it("is no trouble the first time, because it is tried again", function()
+			local server = addServer()
+			openAt(server)
+			cloud.Failures = 1
+
+			server.Keeper:Write(KEY)
+			server.Keeper:Write(KEY)
+
+			expect(server.Troubles).toEqual({})
+		end)
+
+		it("is trouble the second time, once, until a write is through", function()
+			local server = addServer()
+			openAt(server).player.money.cash = 77
+			cloud.Failures = 3
+
+			for _ = 1, 3 do
+				server.Keeper:Write(KEY)
+			end
+			expect(server.Troubles).toEqual({ true })
+			server.Keeper:Write(KEY)
+
+			expect(server.Troubles).toEqual({ true, false })
+			server.Crash()
+			expect(openAt(addServer()).player.money.cash).toBe(77)
+		end)
+
+		it("is tried again by itself, with a longer wait each time", function()
+			local server = addServer(nil, 0.1)
+			openAt(server).player.money.cash = 77
+			cloud.Failures = 2
+
+			server.Keeper:Write(KEY)
+			task.wait(0.2)
+			expect(cloud.Failures).toBe(0)
+			expect(server.Troubles).toEqual({ true })
+			task.wait(0.3)
+
+			expect(server.Troubles).toEqual({ true, false })
+			server.Crash()
+			expect(openAt(addServer()).player.money.cash).toBe(77)
+		end)
+
+		it("is not tried again once the player has left", function()
+			local server = addServer(nil, 0.1)
+			openAt(server)
+			cloud.Failures = 1
+			server.Keeper:Write(KEY)
+			server.Keeper:Close(KEY)
+			local save = openAt(addServer())
+			save.player.money.cash = 5
+
+			cloud.Failures = 1
+			task.wait(0.3)
+
+			expect(cloud.Failures).toBe(1)
+		end)
+
+		it("is trouble at once when a check fails, until it passes", function()
+			local server = addServer()
+			local save = openAt(server)
+
+			save.player.money.cash = -1
+			server.Keeper:Write(KEY)
+			server.Keeper:Write(KEY)
+			expect(server.Troubles).toEqual({ true })
+			save.player.money.cash = 1
+			server.Keeper:Write(KEY)
+
+			expect(server.Troubles).toEqual({ true, false })
+		end)
+	end)
+
+	describe("the switch that stops all writing", function()
+		it("leaves what is stored as it is, also when the player leaves", function()
+			local saved = storeFullFarm()
+			local server = addServer()
+			local save = openAt(server)
+			server.Switch.IsOn = false
+			save.player.money.cash = 0
+			save.farms.main.parts = {}
+
+			expect(server.Keeper:Write(KEY)).toBe("saving is switched off")
+			server.Keeper:Close(KEY)
+
+			expect(server.Troubles).toEqual({ true })
+			expect(openAt(addServer())).toEqual(saved)
+		end)
+
+		it("is trouble for a save that has just opened, before any write", function()
+			local server = addServer()
+			server.Switch.IsOn = false
+			openAt(server)
+
+			server.Keeper:CheckSwitch(KEY)
+
+			expect(server.Troubles).toEqual({ true })
+			server.Switch.IsOn = true
+			server.Keeper:Write(KEY)
+			expect(server.Troubles).toEqual({ true, false })
+		end)
+
+		it("stores everything since then once it is on again", function()
+			local server = addServer()
+			local save = openAt(server)
+			server.Switch.IsOn = false
+			save.player.money.cash = 55
+			server.Keeper:Write(KEY)
+
+			server.Switch.IsOn = true
+			server.Keeper:Write(KEY)
+
+			expect(server.Troubles).toEqual({ true, false })
+			server.Crash()
+			expect(openAt(addServer()).player.money.cash).toBe(55)
+		end)
+
+		it("does not change a save from an older schema", function()
+			cloud.Texts[KEY] = OldSaves.Texts[1]
+			local server = addServer()
+			server.Switch.IsOn = false
+
+			openAt(server)
+			server.Keeper:Close(KEY)
+
+			expect(cloud.Texts[KEY]).toBe(OldSaves.Texts[1])
+		end)
+	end)
+
+	it("opens nothing on a server where a system with a drawer is missing", function()
+		local saved = storeFullFarm()
+		local schema = table.clone(SCHEMA)
+		schema.MustHave = { "Player.money", "Farm.stove" }
+		local keeper = SaveKeeper.new({ Store = cloud:AddServer().Store, Schema = schema })
+
+		local save, refusal = keeper:Open(KEY)
+
+		expect(save).toBeNil()
+		expect(refusal).toBe(PLEASE_REJOIN)
+		expect(openAt(addServer())).toEqual(saved)
 	end)
 
 	describe("one server at a time", function()

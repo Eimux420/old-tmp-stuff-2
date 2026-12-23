@@ -7,7 +7,7 @@ const UseClientService = require(
 )
 
 --[[
-	The keys and gamepad buttons of walking, carrying and Work mode, as Input
+	The keys and gamepad buttons of walking and of Work mode, as Input
 	Action System contexts (file 04, section 10.1). Buttons on the screen call
 	the same functions, so nothing here is only for one device. E and the
 	gamepad's X are UseSystem's, except in Work mode.
@@ -20,7 +20,6 @@ local Module = {}
 export type Actions = {
 	SwitchView: InputAction,
 	UndoOnFoot: InputAction,
-	Drop: InputAction,
 
 	Leave: InputAction,
 	LiftOff: InputAction,
@@ -30,9 +29,6 @@ export type Actions = {
 	TightenAll: InputAction,
 	-- A tap of the gamepad's Y is Undo. Held, it is Tighten all.
 	UndoOrAll: InputAction,
-	-- One key for each tool in PartConfig, in its order.
-	Tools: { InputAction },
-	NextTool: InputAction,
 	-- Both are read every frame while Work mode is on.
 	Orbit: InputAction,
 	Zoom: InputAction,
@@ -105,18 +101,15 @@ local function build(): Actions
 	local Key = Enum.KeyCode
 	local always = newContext("PartsWalking", 400)
 	local onFoot = newContext("PartsOnFoot", 500)
-	local carrying = newContext("PartsCarrying", 600)
 	local working = newContext("PartsWorkMode", 2000)
 	-- Nothing else hears a key that Work mode uses.
 	working.Sink = true
 	UseClientService:AddKeys(always, { "Walking", "Carrying" })
 	UseClientService:AddKeys(onFoot, { "Walking" })
-	UseClientService:AddKeys(carrying, { "Carrying" })
 	UseClientService:AddKeys(working, { "Bolting" })
 	return {
 		SwitchView = newButton(always, "SwitchView", { Key.V, Key.DPadUp }),
 		UndoOnFoot = newButton(onFoot, "Undo", { Key.Z, Key.ButtonY }),
-		Drop = newButton(carrying, "Drop", { Key.Q, Key.ButtonB }),
 
 		Leave = newButton(working, "Leave", { Key.Q, Key.Backspace, Key.ButtonB }),
 		LiftOff = newButton(working, "LiftOff", { Key.E, Key.ButtonX }),
@@ -125,13 +118,6 @@ local function build(): Actions
 		Loosen = newButton(working, "Loosen", { Key.ButtonL2 }),
 		TightenAll = newButton(working, "TightenAll", { Key.F }),
 		UndoOrAll = newButton(working, "UndoOrAll", { Key.ButtonY }),
-		Tools = {
-			newButton(working, "Tool1", { Key.One }),
-			newButton(working, "Tool2", { Key.Two }),
-			newButton(working, "Tool3", { Key.Three }),
-		},
-		-- Roblox keeps the right stick's press while a ring is chosen.
-		NextTool = newButton(working, "NextTool", { Key.ButtonL3 }),
 		Orbit = newOrbit(working),
 		Zoom = newZoom(working),
 	}

@@ -4,6 +4,9 @@ const Players = game:GetService("Players")
 
 const Bolting = require("@game/ServerScriptService/Modules/Shared/Sim/Bolting")
 const exhaustiveMatch = require("@game/ServerScriptService/Modules/Utilities/exhaustiveMatch")
+const ItemClientService = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/ItemSystem/SystemPackage/ItemClientService"
+)
 const NetClientService = require(
 	"@game/ServerScriptService/Modules/Systems/Core/NetSystem/SystemPackage/NetClientService"
 )
@@ -30,25 +33,26 @@ const PartSharedService = require("./PartSharedService")
 const PartWorld = require("@self/_PartWorld")
 const TightenAll = require("@self/_TightenAll")
 const Turning = require("@self/_Turning")
+const WaitingWork = require("@self/_WaitingWork")
 const WalkView = require("@self/_WalkView")
+const WorkMarks = require("@self/_WorkMarks")
 const WorkMode = require("@self/_WorkMode")
 
 --[[
-	The player's side of parts: it finds what is in reach, puts it on
-	UseSystem's list, and asks the server. What it shows comes from the server's
+	The player's side of the parts on a car: it finds what is in reach, puts it
+	on UseSystem's list, and asks the server. Picking up and putting down is
+	ItemClientService's. What it shows comes from the server's
 	attributes, so it is never ahead of the server except in Work mode's turning
 	bolts.
 ]]
 local Module = setmetatable({}, PartSharedService)
 
--- Who puts parts on UseSystem's list, and says that the player carries or bolts.
+-- Who puts parts on UseSystem's list, and says that the player bolts.
 const WHO = "Parts"
 -- Times a second the client looks at what is in reach.
 const LOOK_HZ = 10
 -- Seconds between two asks, so a double tap is one ask.
 const ASK_GAP = 0.3
--- Seconds after a switch of tools when the server's answer is here for sure.
-const SWITCH_TIME = 1
 -- Seconds that View does nothing after a seat. It comes up under a finger that
 -- has just tapped "Get out", and a quick finger taps twice.
 const VIEW_PAUSE = 0.5
@@ -66,7 +70,9 @@ const localPlayer = Players.LocalPlayer
 
 local carriedUid: string? = nil
 local lastAsk = 0
-local lastSwitch = 0
+-- Whether the player knows that the cold makes their hands slow. They hear it once
+-- each time they get cold.
+local knowsSlow = false
 -- When the player last got out of a seat, or came back to life.
 local backAt = 0
 -- Hears the server's answer to the last ask to fit a part.
@@ -78,11 +84,12 @@ local undoUntil = 0
 local undoPart: PartWorld.CarPart? = nil
 local workPart: PartWorld.CarPart? = nil
 
--- The root part of a living player who sits in no seat.
+-- The root part of a player who is on their feet. Whoever has fainted isn't, so
+-- Work mode closes. Roblox can leave SeatPart set after somebody got up.
 local function bodyOfPlayer(): BasePart?
 	local character = localPlayer.Character
 	local humanoid = if character then character:FindFirstChildOfClass("Humanoid") else nil
-	if humanoid == nil or humanoid.Health <= 0 or humanoid.SeatPart then
+	if humanoid == nil or humanoid.Sit or UseClientService:GetState() == "Down" then
 		return nil
 	end
 	return humanoid.RootPart
@@ -103,18 +110,12 @@ local function ask(name: string, ...: any): boolean
 	return true
 end
 
-local function useTool(toolId: string)
-	HudState.Tool(toolId)
-	Turning:UseTool(toolId)
-end
-
--- Net drops a switch when a player makes too many in a row. Then the tool the
--- server knows of is the one in hand.
+-- The server says which tool is in hand.
 local function checkTool()
 	local toolId = localPlayer:GetAttribute("Tool")
-	local isSettled = os.clock() - lastSwitch > SWITCH_TIME
-	if isSettled and typeof(toolId) == "string" and toolId ~= HudState.Tool() then
-		useTool(toolId)
+	if typeof(toolId) == "string" and toolId ~= HudState.Tool() then
+		HudState.Tool(toolId)
+		Turning:UseTool(toolId)
 	end
 end
 
@@ -198,9 +199,7 @@ end
 
 local function act(chosen: Offers.Offer)
 	local kind: Offers.Kind = chosen.Kind
-	if kind == "PickUp" then
-		ask("PickUp", chosen.CarPart.Uid)
-	elseif kind == "Work" then
+	if kind == "Work" then
 		openWork(chosen.CarPart)
 	elseif kind == "LiftOff" then
 		takeOff(chosen.CarPart)
@@ -252,6 +251,14 @@ local function announceKnowHow(fits: number)
 	end
 end
 
+local function tellSlowHands()
+	local isSlow = PartSharedService:SlownessOf(localPlayer) > 1
+	if isSlow and not knowsSlow then
+		HudState:Announce("Your hands are cold, so bolts turn slower.")
+	end
+	knowsSlow = isSlow
+end
+
 -- The title, bolt score and buttons of Work mode.
 local function showWork(carPart: PartWorld.CarPart)
 	local score = Bolting.score(carPart.Bolts)
@@ -272,26 +279,61 @@ local function showWork(carPart: PartWorld.CarPart)
 	HudState.Fits(fits)
 end
 
+-- Whether something came before the bolts, such as a door that somebody shut. A
+-- loose part keeps its bolts free, and the word of that can come a moment after
+-- the part was fitted.
+local function isCovered(carPart: PartWorld.CarPart, cars: { PartWorld.Car }): boolean
+	for _, car in cars do
+		if car.Uid == carPart.CarUid and carPart.SlotId then
+			return car.IsCovered(carPart.SlotId) and Bolting.score(carPart.Bolts) == 1
+		end
+	end
+	return false
+end
+
 local function updateWork(carParts: { PartWorld.CarPart }, cars: { PartWorld.Car }, from: Vector3)
 	local carPart = WorkMode:Refresh(carParts, cars)[1]
-	if carPart == nil or carriedUid then
+	if carPart == nil or carriedUid or isCovered(carPart, cars) then
 		WorkMode:Close()
 	elseif not isInReach(carPart, from) then
 		WorkMode:Close()
 		HudState:Say("You are too far away now")
 	else
 		showWork(carPart)
+		tellSlowHands()
 	end
 end
 
 -- The part that Undo would take back. In Work mode it has to be the part that
 -- is open, as the buttons there are about that one.
-local function findUndoPart(carParts: { PartWorld.CarPart }, now: number): PartWorld.CarPart?
+local function findUndoPart(
+	carParts: { PartWorld.CarPart },
+	cars: { PartWorld.Car },
+	now: number
+): PartWorld.CarPart?
 	local carPart = if now < undoUntil then PartWorld.find(carParts, undoUid) else nil
 	if carPart == nil or carPart.SlotId == nil or carriedUid then
 		return nil
 	end
+	for _, car in cars do
+		if car.Uid == carPart.CarUid and car.IsHeld(carPart.SlotId) then
+			return nil
+		end
+	end
 	return if workPart == nil or workPart.Uid == carPart.Uid then carPart else nil
+end
+
+-- The small wrenches. In Work mode the rings show what to do, and somebody who
+-- reads or sits does not look for work.
+local function showMarks(
+	carParts: { PartWorld.CarPart },
+	cars: { PartWorld.Car },
+	from: Vector3,
+	carriedType: string?
+)
+	local mode = HudState.Mode()
+	local isLooking = mode == "OnFoot" or mode == "Carrying"
+	WorkMarks:Show(if isLooking then WaitingWork.find(carParts, cars, from, carriedType) else {})
 end
 
 local function lookFrom(from: Vector3)
@@ -303,25 +345,22 @@ local function lookFrom(from: Vector3)
 			carried = carPart
 		end
 	end
-	if carried and carried.Uid ~= carriedUid then
-		Feedback:PickUp()
-	end
 	carriedUid = if carried then carried.Uid else nil
+	HudState.CardOf(if carried then carried.Type else "")
+	showMarks(carParts, cars, from, if carried then carried.Type else nil)
 
 	if WorkMode:IsOpen() then
 		updateWork(carParts, cars, from)
 	end
 	local now = os.clock()
-	undoPart = findUndoPart(carParts, now)
+	undoPart = findUndoPart(carParts, cars, now)
 	HudState.UndoLeft(if undoPart then math.ceil(undoUntil - now) else 0)
 	if WorkMode:IsOpen() then
 		return
 	elseif carried then
 		HudState.Title(PartSharedService:PartName(carried.Type))
-		UseClientService:SetState(WHO, "Carrying")
 		showCarrying(carried, cars, from)
 	else
-		UseClientService:SetState(WHO, nil)
 		Ghost:Hide()
 		show(Offers.onFoot(carParts, cars, from), false)
 	end
@@ -333,10 +372,10 @@ local function look()
 	if body then
 		lookFrom(body.Position)
 	else
-		-- The server puts down what a dead player carries.
 		carriedUid = nil
 		undoPart = nil
 		WorkMode:Close()
+		WorkMarks:Show({})
 		stopOffering()
 		HudState.UndoLeft(0)
 	end
@@ -367,24 +406,19 @@ local function liftOff()
 end
 
 local function drop()
-	if carriedUid and ask("Drop", false) then
+	ItemClientService:Drop()
+end
+
+local function connectHands()
+	ItemClientService.Took:Connect(function()
+		Feedback:PickUp()
+	end)
+	ItemClientService.PutAway:Connect(function()
 		Feedback:Drop()
-	end
-end
-
-local function pickTool(toolId: string)
-	useTool(toolId)
-	lastSwitch = os.clock()
-	NetClientService:Fire("PickUp", toolId)
-end
-
-local function pickNextTool()
-	for index, tool in PartConfig.Tools do
-		if tool.Id == HudState.Tool() then
-			pickTool(PartConfig.Tools[index % #PartConfig.Tools + 1].Id)
-			return
-		end
-	end
+	end)
+	ItemClientService.Refused:Connect(function()
+		Feedback:Denied()
+	end)
 end
 
 local function leaveWork()
@@ -402,7 +436,6 @@ local function connectInputs()
 	local actions = Inputs:Actions()
 	actions.SwitchView.Pressed:Connect(switchView)
 	actions.UndoOnFoot.Pressed:Connect(undo)
-	actions.Drop.Pressed:Connect(drop)
 
 	actions.Leave.Pressed:Connect(leaveWork)
 	actions.LiftOff.Pressed:Connect(liftOff)
@@ -423,12 +456,6 @@ local function connectInputs()
 			undo()
 		end
 	end)
-	for index, action in actions.Tools do
-		action.Pressed:Connect(function()
-			pickTool(PartConfig.Tools[index].Id)
-		end)
-	end
-	actions.NextTool.Pressed:Connect(pickNextTool)
 end
 
 local function buildScreen(playerGui: Instance)
@@ -437,7 +464,6 @@ local function buildScreen(playerGui: Instance)
 		Drop = drop,
 		Undo = undo,
 		LiftOff = liftOff,
-		PickTool = pickTool,
 		PressAll = function(input: InputObject)
 			TightenAll:Press(input)
 		end,
@@ -449,6 +475,7 @@ end
 function Module:Start()
 	Feedback:SetUp()
 	connectInputs()
+	connectHands()
 	onStateChanged(UseClientService:GetState())
 	UseClientService.StateChanged:Connect(onStateChanged)
 	task.spawn(function()

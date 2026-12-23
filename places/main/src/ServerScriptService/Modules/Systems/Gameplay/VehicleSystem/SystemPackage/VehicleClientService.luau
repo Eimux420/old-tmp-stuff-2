@@ -12,7 +12,12 @@ const DrivingAssists = require("./DrivingAssists")
 const DrivingCamera = require("./DrivingCamera")
 const DrivingControls = require("./DrivingControls")
 const DrivingScreen = require("./DrivingScreen")
+const FriendBodies = require("./FriendBodies")
+const FriendCars = require("./FriendCars")
 const GripCatalog = require("./GripCatalog")
+const NetClientService = require(
+	"@game/ServerScriptService/Modules/Systems/Core/NetSystem/SystemPackage/NetClientService"
+)
 const PlayerControls = require("@game/ServerScriptService/Modules/Utilities/PlayerControls")
 const SchedulerSharedService = require(
 	"@game/ServerScriptService/Modules/Systems/Core/SchedulerSystem/SystemPackage/SchedulerSharedService"
@@ -62,6 +67,8 @@ const NO_READINGS: VehicleTypes.Readings = {
 }
 
 const SCREEN_HZ = 15
+-- Seconds between two messages Unstuck, as in Shared/Remotes, and a bit more
+const ASK_PAUSE = 60.5
 const KMH_PER_STUD = Units.MetresPerStud * 3.6
 -- The server needs a moment to take the car over from its driver.
 const HAND_OVER_SECONDS = 1
@@ -78,6 +85,7 @@ type Drive = {
 	-- The car on this one's rope
 	Towed: TowedCar?,
 	Rig: WheelRig.WheelRig,
+	Friends: FriendBodies.FriendBodies,
 	StopMeter: StopMeter.State,
 	UprightAt: number,
 	-- How far the driver has the gas pedal down
@@ -114,6 +122,9 @@ const isDriving = source(false)
 const isRiding = source(false)
 const readings = source(NO_READINGS)
 const isTipped = source(false)
+const hasTestTools = source(false)
+local askedAt = -math.huge
+const help = source({ Text = "Unstuck", IsReady = false, IsWaiting = false } :: DrivingScreen.Help)
 -- Metres that the last stop from 50 km/h took
 const lastStop = source(nil :: number?)
 const tyre = source("Winter" :: GripCatalog.Tyre)
@@ -144,6 +155,11 @@ function Module:SetStarter(new: DrivingScreen.Starter)
 	starter = new
 end
 
+-- Shows the grips, the setup and the last stop on the driving screen, or hides them.
+function Module:SwitchTestTools()
+	hasTestTools(not hasTestTools())
+end
+
 -- How far down the gas is in the car this player drives, from 0 to 1. Backing up
 -- by itself, the brake pedal is the gas.
 function Module:GetThrottle(): number
@@ -154,6 +170,12 @@ function Module:GetThrottle(): number
 		return current.Runner.State.Assists.Throttle
 	end
 	return current.Throttle
+end
+
+-- How far the front wheels of the car this player drives are turned, from -1 (left)
+-- to 1 (right).
+function Module:GetSteer(): number
+	return if drive then drive.Runner.State.Assists.Steer else 0
 end
 
 -- Presses the gas for a thumb that came down on another button.
@@ -184,6 +206,7 @@ local function stopDriving()
 		return
 	end
 	drive = nil
+	ended.Friends:Destroy()
 	isDriving(false)
 	controls:SetDriving(false)
 	leftCar = { Drive = ended, SecondsLeft = HAND_OVER_SECONDS }
@@ -200,8 +223,11 @@ local function startDriving(model: Model, vehicle: VehicleTypes.Vehicle)
 		Runner = ChassisRunner.new(model, vehicle),
 		Towed = nil,
 		Rig = WheelRig.new(model),
+		Friends = FriendBodies.new(model),
 		StopMeter = StopMeter.newState(),
-		UprightAt = 0,
+		-- The X of a gamepad sits a player down, and a second one right after it
+		-- must not lift the car.
+		UprightAt = os.clock(),
 		Throttle = 0,
 	}
 	-- A jump throws a seated player out of the seat, and the open chat lies over
@@ -289,6 +315,10 @@ local function holdTowedCar(current: Drive, dt: number)
 end
 
 local function step(dt: number)
+	local camera = workspace.CurrentCamera
+	if camera then
+		FriendCars.step(camera.CFrame.Position, if drive then drive.Model else nil, dt)
+	end
 	if leftCar then
 		leftCar.Drive.Runner:Hold(dt)
 		holdTowedCar(leftCar.Drive, dt)
@@ -329,12 +359,36 @@ local function step(dt: number)
 	debug.profileend()
 end
 
+-- What the button that helps a stuck car says, and whether it works now. A car
+-- without an id is only there to test driving, and its driver helps it alone.
+local function readHelp(model: Model): DrivingScreen.Help
+	if model:GetAttribute("Uid") == nil then
+		return { Text = "Upright", IsReady = true, IsWaiting = false }
+	end
+	local from = model:GetAttribute(VehicleSharedService.HelpAttribute)
+	local carWait = if typeof(from) == "number" then from - workspace:GetServerTimeNow() else 0
+	-- Unstuck goes to the server once in 60 seconds, whichever car it is for.
+	local wait = math.max(carWait, askedAt + ASK_PAUSE - os.clock())
+	if wait > 0 then
+		return { Text = `Unstuck {math.ceil(wait)}`, IsReady = false, IsWaiting = true }
+	end
+	local isStuck = model:GetAttribute(VehicleSharedService.StuckAttribute) == true
+	return { Text = "Unstuck", IsReady = isStuck, IsWaiting = false }
+end
+
 local function onPutUpright()
 	local current = drive
 	if not current or os.clock() - current.UprightAt < Upright.PauseSeconds then
 		return
 	end
-	if not Upright.help(current.Model) then
+	local uid = current.Model:GetAttribute("Uid")
+	if typeof(uid) == "string" then
+		if not readHelp(current.Model).IsReady then
+			return
+		end
+		NetClientService:Fire("Unstuck", uid)
+		askedAt = os.clock()
+	elseif not Upright.help(current.Model) then
 		return
 	end
 	current.UprightAt = os.clock()
@@ -372,8 +426,10 @@ function Module:Start()
 		IsRiding = isRiding,
 		Controls = controls,
 		IsTipped = isTipped,
+		Help = help,
 		Readings = readings,
 		LastStop = lastStop,
+		HasTestTools = hasTestTools,
 		Tyre = tyre,
 		Settings = getSettings,
 		Starter = starter,
@@ -385,11 +441,17 @@ function Module:Start()
 		end,
 	})
 
+	FriendCars.start()
 	RunService.PreSimulation:Connect(step)
 	SchedulerSharedService:Every("VehicleScreen", SCREEN_HZ, function()
 		if drive then
 			readings(drive.Runner:GetReadings())
 			isTipped(Upright.isNeeded(drive.Model))
+			local new = readHelp(drive.Model)
+			local old = help()
+			if new.Text ~= old.Text or new.IsReady ~= old.IsReady then
+				help(new)
+			end
 			lastStop(drive.StopMeter.LastStop)
 		end
 	end)

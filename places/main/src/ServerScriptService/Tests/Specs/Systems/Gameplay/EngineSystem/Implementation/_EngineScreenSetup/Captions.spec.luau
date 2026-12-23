@@ -57,6 +57,20 @@ describe("Captions", function()
 		expect(onSitting(engine)).toBe("The engine runs!")
 	end)
 
+	it("changes the words with the choke, but not over a running engine", function()
+		local function onChoke(state: State): string?
+			return Captions.onChoke({
+				State = state,
+				Setup = SETUP,
+				Readings = ColdStart.read(state, SETUP.Oil, SETUP.Weather),
+			}, false)
+		end
+
+		expect(onChoke(engineAt(100))).toBe("Push the choke in a bit, then hold Start")
+		expect(onChoke(engineAt(80))).toBe("Hold Start to start the engine")
+		expect(onChoke(runningEngine())).toBeNil()
+	end)
+
 	it("tells a driver who sits down at a flooded engine how to dry it", function()
 		local engine = engineAt(0)
 		engine.IsFlooded = true

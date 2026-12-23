@@ -30,8 +30,17 @@
       "$path": "src/MaterialService",
       "$ignoreUnknownInstances": true
     },
+    "Players": {
+      "$className": "Players",
+      "$properties": {
+        "CharacterAutoLoads": false
+      }
+    },
     "ReplicatedStorage": {
       "$className": "ReplicatedStorage",
+      "Models": {
+        "$path": "src/ReplicatedStorage/Models"
+      },
       "Packages": {
         "$path": "../../roblox_packages"
       }

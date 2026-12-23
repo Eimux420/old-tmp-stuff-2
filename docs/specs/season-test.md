@@ -44,7 +44,8 @@ Robots have no screen, so line 1 counts one player so far. Lines 1 to 5 run agai
 - **The buttons** at the top left turn the year, switch between day and night, let it snow or rain,
   run the whole test, and take you back to the start. On a phone one button opens them, and a
   touch on the headline opens the list. Only one of the two is open at a time. While you sit in a
-  car on a phone both are gone, because the driving buttons need the room.
+  car on a phone both are gone, because the driving buttons need the room. On a PC the buttons
+  stand lower then, below the speed box.
 - **The whole test** ("Start season test") takes about 7 minutes for six turns. Before each one it
   puts three people on the lake: in winter far out on the ice, on the ice and in a car, in summer
   far out in the water, in the water and in the rowboat. After each turn a car rolls over every kind

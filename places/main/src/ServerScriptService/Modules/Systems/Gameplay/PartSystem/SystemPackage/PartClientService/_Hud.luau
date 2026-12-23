@@ -8,6 +8,7 @@ const Vide = require("@game/ReplicatedStorage/Packages/vide")
 
 const HudState = require("./_HudState")
 const Inputs = require("./_Inputs")
+const NoteCard = require("./_NoteCard")
 const PartConfig = require("../PartConfig")
 
 const create = Vide.create
@@ -26,7 +27,6 @@ export type Handlers = {
 	Drop: () -> (),
 	Undo: () -> (),
 	LiftOff: () -> (),
-	PickTool: (toolId: string) -> (),
 	PressAll: (input: InputObject) -> (),
 	SwitchView: () -> (),
 }
@@ -37,8 +37,6 @@ const LIFT_OFF_KEYS: KeyHint.Keys = { Key = Key.E, PadKey = Key.ButtonX }
 const UNDO_KEYS: KeyHint.Keys = { Key = Key.Z, PadKey = Key.ButtonY }
 const ALL_KEYS: KeyHint.Keys = { Key = Key.F, PadKey = Key.ButtonY }
 const VIEW_KEYS: KeyHint.Keys = { Key = Key.V, PadKey = Key.DPadUp }
--- One gamepad button goes through the tools, and the help line names it.
-const TOOL_KEYS: { KeyHint.Keys } = { { Key = Key.One }, { Key = Key.Two }, { Key = Key.Three } }
 
 const WIDTH, WIDE = 124, 190
 -- Under a finger a button is as high as Roblox's jump button on a phone (file
@@ -231,7 +229,7 @@ local function undoButton(handlers: Handlers, isHere: () -> boolean): Instance
 		Name = "Undo",
 		Order = 2,
 		Text = function()
-			return `Undo ({HudState.UndoLeft()})`
+			return `Undo: {HudState.UndoLeft()} s`
 		end,
 		Keys = UNDO_KEYS,
 		Colour = function()
@@ -288,35 +286,6 @@ local function wayButton(way: HudState.Way, order: number): Instance
 			HudState.Way(way)
 		end,
 	})
-end
-
--- The test's switch between the three tools.
-local function toolButtons(handlers: Handlers): { Instance }
-	local buttons: { Instance } = {}
-	for order, tool in PartConfig.Tools do
-		table.insert(
-			buttons,
-			button({
-				Name = tool.Id,
-				Order = order,
-				Text = function()
-					return tool.Name
-				end,
-				Note = function()
-					return `{tool.BoltSeconds} s a bolt`
-				end,
-				Keys = TOOL_KEYS[order],
-				Colour = function()
-					return if HudState.Tool() == tool.Id then Theme.Main else Theme.Panel
-				end,
-				IsShown = isWorking,
-				Tap = function()
-					handlers.PickTool(tool.Id)
-				end,
-			})
-		)
-	end
-	return buttons
 end
 
 local function allButton(handlers: Handlers): Instance
@@ -467,12 +436,24 @@ local function titlePanel(): Instance
 end
 
 -- It takes the title's place, as anywhere lower it would cover the rings.
+-- On a phone the big button can be anywhere but at the bottom, where Undo comes
+-- after a fit. So a message for somebody on foot goes there.
+local function isMessageLow(): boolean
+	return Screen.isTouch() and HudState.Mode() == "OnFoot" and HudState.UndoLeft() == 0
+end
+
 local function message(): Instance
 	local side, top = UDim.new(0, 14), UDim.new(0, 4)
 	return create("TextLabel")({
 		Name = "Message",
-		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, EDGE),
+		AnchorPoint = function()
+			return Vector2.new(0.5, if isMessageLow() then 1 else 0)
+		end,
+		Position = function()
+			return if isMessageLow()
+				then UDim2.new(0.5, 0, 1, -EDGE)
+				else UDim2.new(0.5, 0, 0, EDGE)
+		end,
 		AutomaticSize = Enum.AutomaticSize.Y,
 		Size = UDim2.new(1, -COLUMNS, 0, TITLE_HEIGHT),
 		BackgroundColor3 = Theme.Raised,
@@ -530,8 +511,7 @@ local function helpText(): string
 	if Screen.isTouch() then
 		return "Hold a ring to turn it. Drag to look around."
 	elseif Screen.isGamepad() then
-		return "Left stick: choose a ring. RT: tighten. LT: loosen. "
-			.. "Right stick: look around. Press the left stick for the next tool."
+		return "Left stick: choose a ring. RT: tighten. LT: loosen. " .. "Right stick: look around."
 	end
 	return "Hold left mouse on a ring: tighten. Right mouse: loosen. "
 		.. "Scroll: one step. A D W S: look around."
@@ -551,6 +531,7 @@ function Module:Mount(playerGui: Instance, handlers: Handlers)
 			create("UIScale")({ Scale = Screen.scale }),
 			titlePanel(),
 			message(),
+			NoteCard.view(),
 			plainLine({
 				Name = "Blocked",
 				At = 0,
@@ -578,7 +559,6 @@ function Module:Mount(playerGui: Instance, handlers: Handlers)
 				wayButton("Tighten", 1),
 				wayButton("Loosen", 2),
 			}),
-			column("Tools", Vector2.new(1, 0), toolButtons(handlers)),
 			column("All", Vector2.new(1, 1), { allButton(handlers) }),
 			column("View", Vector2.new(1, 0), { viewButton(handlers) }),
 			column("Hands", Vector2.new(0.5, 1), {

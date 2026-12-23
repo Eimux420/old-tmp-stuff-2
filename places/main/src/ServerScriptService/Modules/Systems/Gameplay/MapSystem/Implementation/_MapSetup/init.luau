@@ -2,6 +2,7 @@
 
 const CollectionService = game:GetService("CollectionService")
 
+const ClosedRoads = require("@self/_ClosedRoads")
 const Forest = require("@self/_Forest")
 const Land = require("@self/_Land")
 const Roadside = require("@self/_Roadside")
@@ -13,7 +14,6 @@ const SeasonSharedService = require(
 )
 const Shapes = require("../SystemPackage/Shapes")
 const Signs = require("@self/_Signs")
-const TestCar = require("@self/_TestCar")
 const TestGrounds = require("@self/_TestGrounds")
 const Village = require("@self/_Village")
 const Yards = require("@self/_Yards")
@@ -55,6 +55,7 @@ local function buildAsync()
 	Land.layIce(map)
 	rest()
 	Roadside.build(map)
+	ClosedRoads.build(map)
 	rest()
 	Yards.build(map)
 	rest()
@@ -80,7 +81,6 @@ function Module:Init()
 end
 
 function Module:Start()
-	TestCar.add()
 	task.spawn(buildAsync)
 end
 

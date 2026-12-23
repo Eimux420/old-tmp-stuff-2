@@ -12,8 +12,8 @@ const source = Vide.source
 ]]
 local Module = {}
 
--- Away is for a player who is dead or in a seat: nothing shows then, and no key
--- is heard. In a seat, the car has the screen, the keys and the camera.
+-- Away is for a player who is dead, in a seat or reads a list: nothing shows
+-- then, and no key is heard. In a seat, the car has the screen, the keys and the camera.
 export type Mode = "OnFoot" | "Carrying" | "Working" | "Away"
 export type Way = "Tighten" | "Loosen"
 
@@ -36,6 +36,8 @@ Module.UndoLeft = source(0)
 Module.CanLiftOff = source(false)
 -- How often the player has fitted this kind of part.
 Module.Fits = source(0)
+-- The kind of part the card is about, or nothing for no card.
+Module.CardOf = source("")
 -- How much of its second the Tighten all button has been held, from 0 to 1.
 Module.AllHeld = source(0)
 Module.IsTighteningAll = source(false)

@@ -1,20 +1,26 @@
 --!strict
 
+const ItemSharedService = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/ItemSystem/SystemPackage/ItemSharedService"
+)
 const Parts = require("@game/ServerScriptService/Modules/Shared/Data/Parts")
+const Places = require("@game/ServerScriptService/Modules/Shared/Places")
 
 --[[
 	How the state of parts reaches the clients: as tags and attributes on their
 	models. The server writes them and every client reads them, so a player who
 	joins late sees the same.
 
-	A part's model has the tag CarPartTag and the attributes Uid, PartType, At
-	and Bolts, which are the u, t, at and b of its save record. While it is
-	carried, At is "hands:<user id>". While a bolt is turned, the attribute
+	A part's model has the tag CarPartTag and the attributes that
+	ItemSharedService describes. While a bolt is turned, the attribute
 	TurnAttribute gives holds the user id of the player who turns it.
 
-	A car's model has the tag CarTag and a Uid. Its PrimaryPart has one
-	attachment for each slot, with the slot's id as its name. BuiltIn lists
-	the slots that count as filled though no part of this system is in them.
+	A car's model has the tag CarTag and a Uid. BuiltIn lists the slots that
+	count as filled though no part of this system is in them, and Held those
+	whose parts carry the car. Each slot is an attachment anywhere on the car,
+	with the slot's id as its name, the tag SlotTag and the car's id in the
+	attribute Car. Covered is true while nobody gets at its bolts, such as those
+	behind a shut door.
 
 	A player has the attributes Tool, the id of the tool in their hand, and
 	CrewNumber, which gives their colour. FitsOf reads how often they have
@@ -23,14 +29,20 @@ const Parts = require("@game/ServerScriptService/Modules/Shared/Data/Parts")
 local Module = {}
 Module.__index = Module
 
-Module.CarPartTag = "CarPart"
+Module.CarPartTag = ItemSharedService.Tag
 Module.CarTag = "PartCar"
-Module.InWorld = "world"
+Module.SlotTag = "CarSlot"
 
 -- What the client asks a Bolt remote for.
 Module.Tighten = "tighten"
 Module.Loosen = "loosen"
 const STOP = "stop"
+
+-- What a player who never fitted a kind of part has to know.
+export type Advice = {
+	Where: string,
+	First: string?, -- what goes on before it
+}
 
 -- One for each player of a crew. None of them is a ring's yellow or green.
 const CREW_COLOURS = {
@@ -40,10 +52,17 @@ const CREW_COLOURS = {
 	Color3.fromRGB(255, 160, 70),
 }
 
--- The game supplies both through SetAreas and SetSides, so this package names
--- no slot of any car.
+-- What makes a player's hands slow: an attribute of the player, and how many times
+-- as long a bolt takes for each of its values.
+export type Slowness = { Attribute: string, Factors: { [string]: number? } }
+
+-- The game supplies them through SetAreas, SetSides, SetViews, SetAdvice and
+-- SetSlowness, so this package names no slot of any car.
 local areas: { [string]: { string }? } = {}
 local sides: { [string]: string? } = {}
+local views: { [string]: Vector3? } = {}
+local advice: { [string]: Advice? } = {}
+local slowness: Slowness? = nil
 
 --[[
 	Sets which slots of a car are worked on together, such as a wheel's and
@@ -73,6 +92,52 @@ function Module:SetSides(sideBySlot: { [string]: string? })
 	sides = sideBySlot
 end
 
+--[[
+	Sets from where Work mode looks at a slot first, as the way there from the
+	slot, in the car's own directions. A slot without one is seen from the side
+	its bolts face.
+]]
+function Module:SetViews(viewBySlot: { [string]: Vector3? })
+	views = viewBySlot
+end
+
+--[[
+	Sets what the card says about each kind of part. One without advice has no
+	card.
+]]
+function Module:SetAdvice(adviceByType: { [string]: Advice? })
+	advice = adviceByType
+end
+
+function Module:AdviceOn(partType: string): Advice?
+	return advice[partType]
+end
+
+function Module:SetSlowness(new: Slowness?)
+	slowness = new
+end
+
+--[[
+	How many times as long a bolt takes this player now, such as while they
+	shiver. Both sides read it, so the client's bolts turn like the server's.
+]]
+function Module:SlownessOf(player: Player): number
+	if slowness == nil then
+		return 1
+	end
+	local value = player:GetAttribute(slowness.Attribute)
+	return if typeof(value) == "string" then slowness.Factors[value] or 1 else 1
+end
+
+--[[
+	The way from a slot to the first place of the camera, in the world, or nil.
+]]
+function Module:ViewOf(point: Attachment): Vector3?
+	local view = views[point.Name]
+	local car = point.Parent
+	return if view and car and car:IsA("BasePart") then car.CFrame:VectorToWorldSpace(view) else nil
+end
+
 function Module:AtHands(userId: number): string
 	return `hands:{userId}`
 end
@@ -82,10 +147,22 @@ function Module:AtSlot(carUid: string, slotId: string): string
 end
 
 --[[
-	The car and slot a fitted part is in, or nil when it is somewhere else.
+	The same for a slot on an engine stand.
+]]
+function Module:AtStand(standUid: string, slotId: string): string
+	return `stand:{standUid}:{slotId}`
+end
+
+--[[
+	The car or stand and the slot a fitted part is in, or nil when it is
+	somewhere else.
 ]]
 function Module:ReadSlot(at: string): (string?, string?)
-	return string.match(at, "^car:([^:]+):([^:]+)$")
+	local place = Places.read(at)
+	if place and (place.Kind == "car" or place.Kind == "stand") then
+		return place.Holder, place.Spot
+	end
+	return nil, nil
 end
 
 function Module:TurnAttribute(bolt: number): string
@@ -132,12 +209,7 @@ end
 	A part's short name: "Wheel" for "Wheel (steel rim and tyre)".
 ]]
 function Module:PartName(partType: string): string
-	local part = Parts.Types[partType]
-	if part == nil then
-		return partType
-	end
-	local short = string.match(part.Name, "^(.-)%s*%(")
-	return short or part.Name
+	return ItemSharedService:NameOf(partType)
 end
 
 --[[

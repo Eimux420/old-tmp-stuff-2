@@ -101,6 +101,22 @@ describe("DrivingAssists", function()
 		end
 	)
 
+	it("keeps a car where it stands on a slope while no pedal is pressed", function()
+		local car = TestCar.new({
+			Surface = "PackedSnow",
+			Tyre = "Winter",
+			Slope = 0.1,
+			Settings = withAssists({ HasAutomaticGearbox = true }),
+		})
+
+		car:Drive(10, 60)
+		expect(math.abs(car:GetSpeed())).toBeLessThan(0.1)
+
+		car.Controls.Throttle = 1
+		car:Drive(5, 60)
+		expect(car:GetSpeed()).toBeGreaterThan(3)
+	end)
+
 	it("brakes a car that rolls back down a slope before it backs up", function()
 		local car = TestCar.new({
 			Surface = "PackedSnow",
@@ -117,6 +133,57 @@ describe("DrivingAssists", function()
 		end)
 
 		expect(slowest).toBeLessThan(2)
+	end)
+
+	it("stops a car soon that backs up once the driver lets go of the brake", function()
+		local car = TestCar.new({
+			Surface = "PackedSnow",
+			Tyre = "Winter",
+			Settings = withAssists({ HasAutomaticGearbox = true }),
+		})
+		car.Controls.Brake = 1
+		car:Drive(5, 60)
+		expect(car.State.Engine.Gear).toBe(-1)
+		expect(car:GetSpeed()).toBeLessThan(-10)
+
+		car.Controls.Brake = 0
+		car:Drive(5, 60)
+
+		expect(math.abs(car:GetSpeed())).toBeLessThan(1)
+	end)
+
+	it("keeps the wheels turning on ice while a car in reverse stops by itself", function()
+		local car = TestCar.new({
+			Surface = "Ice",
+			Tyre = "Winter",
+			Speed = -20,
+			Gear = -1,
+			Settings = withAssists({ HasAutomaticGearbox = true }),
+		})
+
+		local locked, steps = 0, 0
+		car:Drive(1.5, 60, function()
+			steps += 1
+			for _, wheel in car.State.Wheels do
+				locked += if math.abs(wheel.Slip) > 0.9 then 1 / 4 else 0
+			end
+		end)
+
+		expect(car:GetSpeed()).toBeGreaterThan(-15)
+		expect(locked / steps).toBeLessThan(0.1)
+	end)
+
+	it("lets a car that goes forward roll on when the driver lets go of the gas", function()
+		local car = TestCar.new({
+			Surface = "PackedSnow",
+			Tyre = "Winter",
+			Speed = 40,
+			Settings = withAssists({ HasAutomaticGearbox = true }),
+		})
+
+		car:Drive(1, 60)
+
+		expect(car.State.Assists.Brake).toBe(0)
 	end)
 
 	-- The brakes hold on this slope, with 0.18 of grip on all four wheels. The
@@ -240,6 +307,8 @@ describe("DrivingAssists", function()
 			Gear = -1,
 			Settings = ALL_ON,
 		})
+		-- In reverse the brake is the gas. Without it the car would stop.
+		car.Controls.Brake = 0.1
 		car.Controls.Steer = 1
 
 		-- A car this long turns at 6 km/h with its wheels at 35 degrees by
@@ -249,19 +318,22 @@ describe("DrivingAssists", function()
 		expect(car:GetHeading()).toBeLessThan(-25)
 	end)
 
-	it("turns the car back along the road when the driver lets go of the steering", function()
-		local car = TestCar.new({
-			Surface = "DryAsphalt",
-			Tyre = "Winter",
-			Speed = 40,
-			Road = getRoad(20),
-			Settings = ALL_ON,
-		})
+	it.each({ { turn = 20 }, { turn = 45 } })(
+		"turns the car back along a road $turn degrees away once the driver lets go",
+		function(row: { turn: number })
+			local car = TestCar.new({
+				Surface = "DryAsphalt",
+				Tyre = "Winter",
+				Speed = 40,
+				Road = getRoad(row.turn),
+				Settings = ALL_ON,
+			})
 
-		car:Drive(5, 60)
+			car:Drive(5, 60)
 
-		expect(math.abs(car:GetHeading() - 20)).toBeLessThan(2)
-	end)
+			expect(math.abs(car:GetHeading() - row.turn)).toBeLessThan(2)
+		end
+	)
 
 	it("lets the car drive straight across a road", function()
 		local car = TestCar.new({

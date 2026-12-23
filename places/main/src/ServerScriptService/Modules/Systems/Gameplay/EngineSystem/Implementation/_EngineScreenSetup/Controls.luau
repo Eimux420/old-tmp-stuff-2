@@ -25,6 +25,8 @@ const KNOB_HEIGHT = 40
 -- A thumb can't rest on the very end of a slider, so the last bit snaps to it.
 const SNAP = 0.04
 const START_SIZE = 132
+-- A bigger one lies over the temperature dial there.
+const PHONE_START_SIZE = 108
 -- Between Start and the gas
 const GAP = 14
 
@@ -61,10 +63,14 @@ Module.Choke = source(0)
 Module.IsStartHeld = source(false)
 Module.CanStop = source(false)
 Module.HasHelper = source(true)
+-- A tester's other way to start: one press turns the engine until it catches.
+Module.IsTapStart = source(false)
 Module.BatteryLight = source("Green" :: ColdStart.BatteryLight)
 Module.ChokeArrow = source("OK" :: ColdStart.ChokeArrow)
 Module.FuelLight = source("Dry" :: ColdStart.FuelLight)
 Module.Caption = source("")
+-- For a first start, or nil
+Module.BigPrompt = source(nil :: string?)
 
 local function batteryLook(light: ColdStart.BatteryLight): Light
 	if light == "Green" then
@@ -223,11 +229,14 @@ end
 local function startButton(spec: StartSpec): Instance
 	local actions, gas = spec.Actions, spec.Gas
 	local isOnGas = false
+	local function fullSize(): number
+		return if Screen.isPhone() then PHONE_START_SIZE else START_SIZE
+	end
 	local springy = spring(function()
-		return if Module.IsStartHeld() then START_SIZE - 10 else START_SIZE
+		return if Module.IsStartHeld() then fullSize() - 10 else fullSize()
 	end, 0.14, 0.7)
 	local function size(): number
-		return if Screen.isCalm() then START_SIZE else springy()
+		return if Screen.isCalm() then fullSize() else springy()
 	end
 	local seeThrough = glass(0.1)
 
@@ -258,7 +267,8 @@ local function startButton(spec: StartSpec): Instance
 		-- Its middle stays put when it shrinks under the thumb.
 		Position = function()
 			local left = if Screen.isTouch() then gas.GetRoom() + GAP else EDGE
-			return UDim2.new(1, -left - START_SIZE / 2, 1, -EDGE - START_SIZE / 2)
+			local half = fullSize() / 2
+			return UDim2.new(1, -left - half, 1, -EDGE - half)
 		end,
 		Size = function()
 			return UDim2.fromOffset(size(), size())
@@ -375,15 +385,19 @@ local function light(spec: LightSpec): Instance
 	} :: any)
 end
 
+-- On a phone and a tablet the row of buttons needs the right half of the top.
+local function isHelperAtLeft(): boolean
+	return Screen.isPhone() or Screen.isTouch()
+end
+
 local function helper(): Instance
 	return create("Frame")({
 		Name = "Start helper",
-		-- On a phone the row of buttons takes the right half of the top.
 		AnchorPoint = function()
-			return Vector2.new(if Screen.isPhone() then 0 else 0.5, 0)
+			return Vector2.new(if isHelperAtLeft() then 0 else 0.5, 0)
 		end,
 		Position = function()
-			return if Screen.isPhone() then UDim2.fromOffset(EDGE, 8) else UDim2.new(0.5, 0, 0, 8)
+			return if isHelperAtLeft() then UDim2.fromOffset(EDGE, 8) else UDim2.new(0.5, 0, 0, 8)
 		end,
 		AutomaticSize = Enum.AutomaticSize.XY,
 		BackgroundTransparency = 1,
@@ -391,7 +405,7 @@ local function helper(): Instance
 			Padding = UDim.new(0, 6),
 			SortOrder = Enum.SortOrder.LayoutOrder,
 			HorizontalAlignment = function()
-				return if Screen.isPhone()
+				return if isHelperAtLeft()
 					then Enum.HorizontalAlignment.Left
 					else Enum.HorizontalAlignment.Center
 			end,
@@ -453,7 +467,7 @@ local function helper(): Instance
 				TextWrapped = true,
 				Text = Module.Caption,
 				Visible = function()
-					return Module.Caption() ~= ""
+					return Module.Caption() ~= "" and Module.BigPrompt() == nil
 				end,
 				create("UISizeConstraint")({
 					MaxSize = function()
@@ -472,6 +486,35 @@ local function helper(): Instance
 	} :: any)
 end
 
+local function bigPrompt(): Instance
+	return create("TextLabel")({
+		Name = "Big prompt",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		AutomaticSize = Enum.AutomaticSize.XY,
+		BackgroundColor3 = Theme.Panel,
+		BackgroundTransparency = glass(0.25),
+		Font = Theme.Bold,
+		TextColor3 = Theme.Amber,
+		TextSize = function()
+			return if Screen.isPhone() then 30 else 44
+		end,
+		Text = function()
+			return Module.BigPrompt() or ""
+		end,
+		Visible = function()
+			return Module.BigPrompt() ~= nil
+		end,
+		corner(14),
+		create("UIPadding")({
+			PaddingLeft = UDim.new(0, 20),
+			PaddingRight = UDim.new(0, 20),
+			PaddingTop = UDim.new(0, 10),
+			PaddingBottom = UDim.new(0, 10),
+		}),
+	} :: any)
+end
+
 --[[
 	All the controls, for the driving screen.
 ]]
@@ -480,6 +523,7 @@ function Module.new(actions: Actions, gas: Gas): { Instance }
 		chokeSlider(actions),
 		startButton({ Actions = actions, Gas = gas }),
 		helper(),
+		bigPrompt(),
 	}
 end
 

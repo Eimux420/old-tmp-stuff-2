@@ -1,11 +1,16 @@
 --!strict
 
+const FinishedBody = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/ItemSystem/SystemPackage/FinishedBody"
+)
 const Ground = require("./_Ground")
 const Houses = require("../../SystemPackage/Houses")
 const MapCatalog = require("../../SystemPackage/MapCatalog")
 const MapSharedService = require("../../SystemPackage/MapSharedService")
 const Roads = require("../../SystemPackage/Roads")
+const Rooms = require("../../SystemPackage/Rooms")
 const Shapes = require("../../SystemPackage/Shapes")
+const ShopRoom = require("./_ShopRoom")
 
 const Material = Enum.Material
 const rgb = Color3.fromRGB
@@ -26,12 +31,28 @@ const RIGHT, LEFT = 1, -1
 -- from the middle of the street to the middle of the house.
 type Place = { West: number, Side: number, Off: number }
 
+const SHOP_MODEL = "shop"
 const SHOP: Place & { House: Houses.House } = {
 	West = -14,
 	Side = RIGHT,
 	Off = 58,
-	House = { Size = Vector3.new(60, 15, 40), Rise = 11, Colour = rgb(178, 142, 84) },
+	House = {
+		Size = Vector3.new(60, 15, 40),
+		Rise = 11,
+		Colour = rgb(178, 142, 84),
+		DoorId = "shop-door",
+		Look = {
+			Model = SHOP_MODEL,
+			Door = "shop_door",
+			-- The foot of its hinge, from the middle of the plain leaf
+			DoorAt = CFrame.new(2.4, -3.7, 0),
+		},
+	},
 }
+-- Where Mirja sells
+const COUNTER = Vector3.new(16, 3.2, 3)
+-- Studs from the middle of the shop to the back
+const COUNTER_BACK = 6
 -- Beside the shop's door
 const JOB_BOARD = { West = 28, Side = RIGHT, Off = 34 }
 const CHURCH = { West = 214, Side = RIGHT, Off = 84 }
@@ -42,43 +63,83 @@ const HOUSES: { Place & { House: Houses.House } } = {
 		West = -262,
 		Side = LEFT,
 		Off = 50,
-		House = { Size = Vector3.new(30, 11, 22), Rise = 9, Colour = rgb(138, 60, 50) },
+		House = {
+			Size = Vector3.new(30, 11, 22),
+			Rise = 9,
+			Colour = rgb(138, 60, 50),
+			Look = { Model = "house_1" },
+		},
 	},
 	{
 		West = -168,
 		Side = RIGHT,
 		Off = 52,
-		House = { Size = Vector3.new(28, 13, 24), Rise = 9, Colour = rgb(196, 188, 166) },
+		House = {
+			Size = Vector3.new(28, 13, 24),
+			Rise = 9,
+			Colour = rgb(196, 188, 166),
+			Look = { Model = "house_2" },
+		},
 	},
 	{
 		West = -120,
 		Side = LEFT,
 		Off = 48,
-		House = { Size = Vector3.new(32, 11, 22), Rise = 8, Colour = rgb(112, 132, 144) },
+		House = {
+			Size = Vector3.new(32, 11, 22),
+			Rise = 8,
+			Colour = rgb(112, 132, 144),
+			Look = { Model = "house_3", Door = "home_door" },
+			DoorId = "house3-door",
+		},
 	},
 	{
 		West = 112,
 		Side = LEFT,
 		Off = 50,
-		House = { Size = Vector3.new(28, 12, 24), Rise = 10, Colour = rgb(198, 166, 96) },
+		House = {
+			Size = Vector3.new(28, 12, 24),
+			Rise = 10,
+			Colour = rgb(198, 166, 96),
+			Look = { Model = "house_4", Door = "home_door" },
+			DoorId = "house4-door",
+		},
 	},
 	{
 		West = 236,
 		Side = LEFT,
 		Off = 52,
-		House = { Size = Vector3.new(34, 11, 22), Rise = 9, Colour = rgb(106, 122, 98) },
+		House = {
+			Size = Vector3.new(34, 11, 22),
+			Rise = 9,
+			Colour = rgb(106, 122, 98),
+			Look = { Model = "house_5" },
+		},
 	},
 	{
 		West = 318,
 		Side = RIGHT,
 		Off = 50,
-		House = { Size = Vector3.new(28, 11, 22), Rise = 9, Colour = rgb(160, 92, 66) },
+		House = {
+			Size = Vector3.new(28, 11, 22),
+			Rise = 9,
+			Colour = rgb(160, 92, 66),
+			Look = { Model = "house_6" },
+		},
 	},
 }
+
+-- Studs of trodden snow around a house that players go into, and the width of
+-- the way to its door. The land is made of cells of 4 studs.
+const TRODDEN = 3
+const WAY = 10
 
 const MAILBOX_OFF = 21
 -- The mailbox stands beside the way to the door.
 const MAILBOX_ASIDE = 7
+
+-- A garden fence on both sides of the way to a door
+const FENCE = { Off = 26, Aside = 7, Steps = 3, Step = 10, Height = 3.9, Thickness = 0.6 }
 
 const LAMP_GAP = 60
 const LAMP_OFF = 18
@@ -98,10 +159,45 @@ local function beside(place: Place): CFrame
 	return CFrame.lookAlong(ground, place.Side * Vector3.new(spot.Way.Y, 0, -spot.Way.X))
 end
 
+-- Grass grows on the land beside the street, and would grow through a floor.
+local function tread(place: Place & { House: Houses.House })
+	if place.House.DoorId then
+		local size = place.House.Size
+		local around = 2 * TRODDEN
+		Ground.tread(beside(place), Vector2.new(size.X + around, size.Z + around))
+		-- From the middle of the street to the middle of the house
+		local way = { West = place.West, Side = place.Side, Off = place.Off / 2 }
+		Ground.tread(beside(way), Vector2.new(WAY, place.Off))
+	end
+end
+
+tread(SHOP)
+for _, place in HOUSES do
+	tread(place)
+end
+
+-- An empty counter. The shop's own system puts things on it, at the attachment
+-- in the middle of its top, which looks at the customer.
+local function buildCounter(shop: Model, place: CFrame)
+	local block = Shapes.box(
+		shop,
+		"CounterBlock",
+		COUNTER,
+		place * CFrame.new(0, Rooms.FloorHeight + COUNTER.Y / 2, COUNTER_BACK),
+		WOOD,
+		Material.Wood
+	)
+	local top = Instance.new("Attachment")
+	top.Name = "Counter"
+	top.Position = Vector3.new(0, COUNTER.Y / 2, 0)
+	top.Parent = block
+end
+
 local function buildShop(parent: Instance)
 	local place = beside(SHOP)
 	local size = SHOP.House.Size
 	local shop = Houses.build(parent, "Shop", SHOP.House, place)
+	buildCounter(shop, place)
 	local front = place * CFrame.new(0, 0, -size.Z / 2)
 	Shapes.board(
 		shop,
@@ -109,7 +205,7 @@ local function buildShop(parent: Instance)
 		front * CFrame.new(0, size.Y - 1.6, -0.6),
 		Vector2.new(26, 4)
 	)
-	Shapes.box(
+	local porch = Shapes.box(
 		shop,
 		"Porch",
 		Vector3.new(16, 0.5, 7),
@@ -117,6 +213,10 @@ local function buildShop(parent: Instance)
 		ROOF,
 		Material.Slate
 	)
+	if FinishedBody.has(SHOP_MODEL) then
+		FinishedBody.cover({ porch })
+	end
+	ShopRoom.furnish(shop, place)
 end
 
 local function buildJobBoard(parent: Instance)
@@ -147,12 +247,23 @@ local function buildJobBoard(parent: Instance)
 		)
 	end
 	board.Parent = parent
+	if FinishedBody.has("job_board") then
+		FinishedBody.cover(board:GetChildren())
+		FinishedBody.stand("job_board", place, board)
+		Houses.addSnow(parent, "job_board_snow", place)
+	end
 end
 
 -- The long house stands behind the tower, and the tower at the street.
 local function buildChurch(parent: Instance)
 	local place = beside(CHURCH)
-	local house: Houses.House = { Size = Vector3.new(60, 20, 40), Rise = 24, Colour = WHITE }
+	local house: Houses.House = {
+		Size = Vector3.new(60, 20, 40),
+		Rise = 24,
+		Colour = WHITE,
+		-- The finished one looks at the street, and brings its tower.
+		Look = { Model = "church", At = CFrame.Angles(0, -math.pi / 2, 0) },
+	}
 	local church = Houses.build(parent, "Church", house, place * CFrame.Angles(0, math.pi / 2, 0))
 	local tower = place * CFrame.new(0, 0, -34)
 	Shapes.box(
@@ -197,6 +308,48 @@ local function buildChurch(parent: Instance)
 			IRON
 		)
 	end
+	if FinishedBody.has("church") then
+		FinishedBody.cover(church:GetChildren())
+	end
+end
+
+-- Only the finished village has garden fences. Each step stands on the ground at both
+-- of its ends, because the land is not flat.
+local function buildFences(parent: Instance, place: Place)
+	if not FinishedBody.has("fence_garden", "fence_garden_post") then
+		return
+	end
+	local fences = Instance.new("Model")
+	fences.Name = "GardenFence"
+	local function at(across: number): Vector3
+		-- The right side of somebody who looks from the house to the street
+		local west = place.West + place.Side * across
+		return beside({ West = west, Side = place.Side, Off = FENCE.Off }).Position
+	end
+	for _, first in { FENCE.Aside, -FENCE.Aside - FENCE.Steps * FENCE.Step } do
+		local step = CFrame.identity
+		for number = 0, FENCE.Steps - 1 do
+			local from = at(first + number * FENCE.Step)
+			local along = at(first + (number + 1) * FENCE.Step) - from
+			local out = along:Cross(Vector3.yAxis)
+			step = CFrame.fromMatrix(from, along.Unit, out:Cross(along).Unit)
+			FinishedBody.stand("fence_garden", step, fences)
+			Houses.addSnow(parent, "fence_garden_snow", step)
+			local block = Shapes.box(
+				fences,
+				"FenceBlock",
+				Vector3.new(FENCE.Step, FENCE.Height, FENCE.Thickness),
+				step * CFrame.new(FENCE.Step / 2, FENCE.Height / 2, 0),
+				WHITE
+			)
+			block.Transparency = 1
+			block.CastShadow = false
+		end
+		local last = step * CFrame.new(FENCE.Step, 0, 0)
+		FinishedBody.stand("fence_garden_post", last, fences)
+		Houses.addSnow(parent, "fence_garden_post_snow", last)
+	end
+	fences.Parent = parent
 end
 
 local function buildMailbox(parent: Instance, number: number, place: Place)
@@ -229,7 +382,26 @@ local function buildMailbox(parent: Instance, number: number, place: Place)
 		ground * CFrame.new(0, 4.2, -1.2),
 		Vector2.new(1.3, 1.3)
 	)
+	local plate = `mailbox_number_{number}`
+	if FinishedBody.has("mailbox", plate) then
+		FinishedBody.cover(mailbox:GetChildren())
+		FinishedBody.stand("mailbox", ground, mailbox)
+		FinishedBody.stand(plate, ground, mailbox)
+		Houses.addSnow(parent, "mailbox_snow", ground)
+	end
 	mailbox.Parent = parent
+end
+
+-- The clock lights the glass of the finished lamp, in the place of the plain head.
+local function finishLamp(lamp: Model, head: BasePart, light: SpotLight, place: CFrame)
+	FinishedBody.cover(lamp:GetChildren())
+	local finished = FinishedBody.stand("street_lamp", place, lamp)
+	local glass = finished:FindFirstChild("GlowLamp")
+	if glass then
+		light.Parent = glass
+		head:RemoveTag(MapSharedService.StreetLampTag)
+		glass:AddTag(MapSharedService.StreetLampTag)
+	end
 end
 
 local function buildLamps(parent: Instance)
@@ -266,6 +438,10 @@ local function buildLamps(parent: Instance)
 		light.Color = rgb(255, 214, 150)
 		light.Parent = head
 		head:AddTag(MapSharedService.StreetLampTag)
+		if FinishedBody.has("street_lamp") then
+			finishLamp(lamp, head, light, place)
+			Houses.addSnow(lamps, "street_lamp_snow", place)
+		end
 		lamp.Parent = lamps
 	end
 end
@@ -278,6 +454,7 @@ function Module.build(parent: Instance)
 	for number, place in HOUSES do
 		Houses.build(village, `House{number}`, place.House, beside(place))
 		buildMailbox(village, number, place)
+		buildFences(village, place)
 	end
 	buildLamps(village)
 end

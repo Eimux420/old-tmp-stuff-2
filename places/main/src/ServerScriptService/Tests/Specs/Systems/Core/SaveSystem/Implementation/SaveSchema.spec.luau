@@ -11,6 +11,8 @@ const it = JestGlobals.it
 
 const FakeCloud =
 	require("@game/ServerScriptService/Modules/Systems/Core/SaveSystem/SystemPackage/FakeCloud")
+const FirstDrawers =
+	require("@game/ServerScriptService/Modules/Systems/Core/SaveSystem/Implementation/FirstDrawers")
 const SaveKeeper =
 	require("@game/ServerScriptService/Modules/Systems/Core/SaveSystem/SystemPackage/SaveKeeper")
 const SaveRules =
@@ -42,16 +44,38 @@ describe("SaveSchema", function()
 		schema = { Current = SaveSchema.Current, Steps = SaveSchema.Steps, Drawers = everyDrawer() }
 	end)
 
-	it("finds the drawers of the game", function()
+	it("keeps the drawers that were there with the first real save", function()
 		local names = {}
 		for _, drawer in schema.Drawers do
-			names[drawer.Name] = drawer.Record
+			if drawer.IsAlwaysThere then
+				table.insert(names, `{drawer.Record}.{drawer.Name}`)
+			end
 		end
+		local wanted = table.clone(FirstDrawers)
+		table.sort(names)
+		table.sort(wanted)
 
-		expect(names.money).toBe("Player")
-		expect(names.ids).toBe("Farm")
-		expect(names.parts).toBe("Farm")
-		expect(names.vehicles).toBe("Farm")
+		expect(#wanted).toBe(10)
+		expect(names).toEqual(wanted)
+	end)
+
+	it("doesn't open a save that has lost one of them", function()
+		for _, drawer in schema.Drawers do
+			if drawer.IsAlwaysThere then
+				local save: any = SaveRules.blank(schema)
+				save.player[drawer.Name], save.farms.main[drawer.Name] = nil, nil
+
+				SaveRules.mend(save, schema.Drawers)
+
+				expect(SaveRules.problem(save, schema.Drawers)).toContain(`it has no {drawer.Name}`)
+			end
+		end
+	end)
+
+	it("finds nothing to put right in a farm of today", function()
+		local save = HttpService:JSONDecode(Saves[SaveSchema.Current])
+
+		expect(SaveRules.mend(save, schema.Drawers)).toEqual({})
 	end)
 
 	it("has a saved farm of every schema", function()
