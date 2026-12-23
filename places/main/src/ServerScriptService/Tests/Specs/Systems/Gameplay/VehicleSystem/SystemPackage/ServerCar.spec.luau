@@ -65,6 +65,32 @@ describe("getOwner", function()
 	end)
 end)
 
+-- A car at the origin with this speed, in studs per second
+local function newMovingCar(speed: number, isAnchored: boolean?): Car
+	local block = Instance.new("Part")
+	block.AssemblyLinearVelocity = Vector3.new(speed, 0, 0)
+	block.Anchored = isAnchored or false
+	local car = newCar(nil)
+	car.Block = block
+	return car
+end
+
+describe("isComing", function()
+	it("says that a car comes to a place close by", function()
+		expect(ServerCar.isComing(newMovingCar(5), Vector3.new(20, 0, 0))).toBe(true)
+		expect(ServerCar.isComing(newMovingCar(5), Vector3.new(60, 0, 0))).toBe(false)
+	end)
+
+	it("sees a fast car from further away", function()
+		expect(ServerCar.isComing(newMovingCar(80), Vector3.new(90, 0, 0))).toBe(true)
+	end)
+
+	it("leaves out a car that stands, also an anchored one that kept its speed", function()
+		expect(ServerCar.isComing(newMovingCar(0), Vector3.new(5, 0, 0))).toBe(false)
+		expect(ServerCar.isComing(newMovingCar(20, true), Vector3.new(5, 0, 0))).toBe(false)
+	end)
+end)
+
 describe("isInOrder", function()
 	it("notices a driven car that jumps", function()
 		local car = newGuardedCar()

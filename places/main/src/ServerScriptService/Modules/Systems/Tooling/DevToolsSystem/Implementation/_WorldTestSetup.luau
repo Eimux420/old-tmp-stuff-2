@@ -12,8 +12,6 @@ const bringPlayerAsync = require(
 -- The old start, among the boards of the tests of Phase 0
 const TESTS = CFrame.new(0, 4, 0)
 const STANDING = Vector3.new(0, 4, 0)
--- Seconds that a player gets at most to get out of a seat
-const MOST_STAND_UP = 1
 -- The boxes stand around the player in a square, on several floors.
 const MOST_BOXES = 10000
 const BOXES_A_ROW = 20
@@ -29,19 +27,6 @@ const ABOVE = 20
 local Module = {}
 
 local boxes: Folder? = nil
-
--- Moving somebody in a seat would move the car with them.
-local function standUpAsync(player: Player)
-	local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
-	if not (humanoid and humanoid.SeatPart) then
-		return
-	end
-	humanoid.Sit = false
-	local latest = os.clock() + MOST_STAND_UP
-	while humanoid.SeatPart and os.clock() < latest do
-		task.wait()
-	end
-end
 
 local function findPlace(id: string): CFrame?
 	if id == WorldTest.Tests then
@@ -110,7 +95,6 @@ function Module:Init()
 	DevToolsServerService:On(WorldTest.GoCommand, function(player: Player, args: string?)
 		local place = findPlace(args or "")
 		if place then
-			standUpAsync(player)
 			bringPlayerAsync(player, place)
 		end
 	end)
