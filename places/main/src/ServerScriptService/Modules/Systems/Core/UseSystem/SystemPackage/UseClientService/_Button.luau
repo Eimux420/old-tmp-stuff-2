@@ -235,6 +235,9 @@ local function newButton(mark: Vide.Source<Mark>): TextButton
 			Font = Theme.Plain,
 			Size = 16,
 			Colour = function()
+				if isFilling() then
+					return Theme.Words
+				end
 				return if mark().Use.Hold and isHinting() then Theme.Amber else Theme.Quiet
 			end,
 			Text = function()
