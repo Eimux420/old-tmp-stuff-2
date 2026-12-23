@@ -13,6 +13,9 @@ const DrivingCamera = require("./DrivingCamera")
 const DrivingControls = require("./DrivingControls")
 const DrivingScreen = require("./DrivingScreen")
 const GripCatalog = require("./GripCatalog")
+const NetClientService = require(
+	"@game/ServerScriptService/Modules/Systems/Core/NetSystem/SystemPackage/NetClientService"
+)
 const PlayerControls = require("@game/ServerScriptService/Modules/Utilities/PlayerControls")
 const SchedulerSharedService = require(
 	"@game/ServerScriptService/Modules/Systems/Core/SchedulerSystem/SystemPackage/SchedulerSharedService"
@@ -114,6 +117,7 @@ const isDriving = source(false)
 const isRiding = source(false)
 const readings = source(NO_READINGS)
 const isTipped = source(false)
+const help = source({ Text = "Unstuck", IsReady = false } :: DrivingScreen.Help)
 -- Metres that the last stop from 50 km/h took
 const lastStop = source(nil :: number?)
 const tyre = source("Winter" :: GripCatalog.Tyre)
@@ -329,12 +333,33 @@ local function step(dt: number)
 	debug.profileend()
 end
 
+-- What the button that helps a stuck car says, and whether it works now. A car
+-- without an id is only there to test driving, and its driver helps it alone.
+local function readHelp(model: Model): DrivingScreen.Help
+	if model:GetAttribute("Uid") == nil then
+		return { Text = "Upright", IsReady = true }
+	end
+	local from = model:GetAttribute(VehicleSharedService.HelpAttribute)
+	local wait = if typeof(from) == "number" then from - workspace:GetServerTimeNow() else 0
+	if wait > 0 then
+		return { Text = `Unstuck {math.ceil(wait)}`, IsReady = false }
+	end
+	local isStuck = model:GetAttribute(VehicleSharedService.StuckAttribute) == true
+	return { Text = "Unstuck", IsReady = isStuck }
+end
+
 local function onPutUpright()
 	local current = drive
 	if not current or os.clock() - current.UprightAt < Upright.PauseSeconds then
 		return
 	end
-	if not Upright.help(current.Model) then
+	local uid = current.Model:GetAttribute("Uid")
+	if typeof(uid) == "string" then
+		if not readHelp(current.Model).IsReady then
+			return
+		end
+		NetClientService:Fire("Unstuck", uid)
+	elseif not Upright.help(current.Model) then
 		return
 	end
 	current.UprightAt = os.clock()
@@ -372,6 +397,7 @@ function Module:Start()
 		IsRiding = isRiding,
 		Controls = controls,
 		IsTipped = isTipped,
+		Help = help,
 		Readings = readings,
 		LastStop = lastStop,
 		Tyre = tyre,
@@ -390,6 +416,11 @@ function Module:Start()
 		if drive then
 			readings(drive.Runner:GetReadings())
 			isTipped(Upright.isNeeded(drive.Model))
+			local new = readHelp(drive.Model)
+			local old = help()
+			if new.Text ~= old.Text or new.IsReady ~= old.IsReady then
+				help(new)
+			end
 			lastStop(drive.StopMeter.LastStop)
 		end
 	end)

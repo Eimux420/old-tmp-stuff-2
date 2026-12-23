@@ -2,6 +2,7 @@
 
 const CarGuard = require("./CarGuard")
 const ChassisRunner = require("./ChassisRunner")
+const StuckWatch = require("./StuckWatch")
 const VehicleTypes = require("./VehicleTypes")
 
 -- What the server knows about a car in the world, and who may move it.
@@ -24,6 +25,7 @@ export type ServerCar = {
 	WatchSeconds: number,
 	-- How long the server still keeps a car that it had to put back
 	HeldSeconds: number,
+	Stuck: StuckWatch.StuckWatch,
 	-- Whether it stands still until it is let go, whoever sits in it
 	IsHeld: boolean,
 }

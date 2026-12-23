@@ -5,16 +5,25 @@ const RunService = game:GetService("RunService")
 
 const CarGuard = require("./CarGuard")
 const ChassisRunner = require("./ChassisRunner")
+const NetServerService = require(
+	"@game/ServerScriptService/Modules/Systems/Core/NetSystem/SystemPackage/NetServerService"
+)
 const SchedulerSharedService = require(
 	"@game/ServerScriptService/Modules/Systems/Core/SchedulerSystem/SystemPackage/SchedulerSharedService"
 )
 const SeatedBody = require("./SeatedBody")
 const Signal = require("@game/ServerScriptService/Modules/Utilities/Signal")
 const ServerCar = require("./ServerCar")
+const StuckWatch = require("./StuckWatch")
 const TowRope = require("./TowRope")
 const Upright = require("./Upright")
+const UseServerService = require(
+	"@game/ServerScriptService/Modules/Systems/Core/UseSystem/SystemPackage/UseServerService"
+)
+const UseSharedService = require(
+	"@game/ServerScriptService/Modules/Systems/Core/UseSystem/SystemPackage/UseSharedService"
+)
 const VehicleSharedService = require("./VehicleSharedService")
-const findSitter = require("./findSitter")
 
 -- A parked car freezes after standing still this many seconds with nobody
 -- within this many studs, so nobody can push it onto the lake.
@@ -35,6 +44,14 @@ const HELD_SECONDS = 0.5
 -- over. Without this, a cheat could move it and get out in the same moment.
 const WATCH_SECONDS = 0.5
 
+-- Studs from which a player can sit down
+const SEAT_REACH = 9
+const STUCK_LOOKS_HZ = 5
+-- Seconds until the same car can be helped again (file 01, section 9.2)
+const HELP_PAUSE = 60
+-- Who came a bit earlier than that by the server's clock
+const HELP_SLACK = 1
+
 type Car = ServerCar.ServerCar
 
 local Module = setmetatable({}, VehicleSharedService)
@@ -49,6 +66,9 @@ const leavers: { [SeatedBody.SeatedBody]: number } = {}
 -- any seat of the map, and the server hears of it as if that were fine.
 const guests: { [Seat]: Humanoid? } = {}
 local isHoldingCars = false
+local seatCount = 0
+local readGas: ((model: Model) -> number?)? = nil
+local findRoadPlace: ((model: Model) -> CFrame?)? = nil
 
 -- A car that Put brought, by its uid
 type Placed = { Name: string, Place: CFrame, Model: Model? }
@@ -68,6 +88,14 @@ local function setOwner(car: Car)
 	end
 end
 
+-- Sets a car on its wheels at a place that its driver's device didn't choose. The
+-- car at the front of its rope has to be kept by the server already.
+local function putDown(car: Car, frame: CFrame)
+	setOwner(car)
+	Upright.set(car.Model, frame)
+	car.Guard = CarGuard.new(car.Model:GetPivot(), car.Vehicle.TopSpeed)
+end
+
 --[[
 	Puts a car back when a player's device moved it in a way that no car can, dt
 	seconds after the last check. The other cars on its tow rope go back too, or
@@ -82,9 +110,7 @@ local function checkCar(car: Car, dt: number)
 	for _, other in cars do
 		local otherGuard = other.Guard
 		if otherGuard and ServerCar.getFront(other) == front then
-			setOwner(other)
-			Upright.set(other.Model, otherGuard.GoodFrame)
-			other.Guard = CarGuard.new(other.Model:GetPivot(), other.Vehicle.TopSpeed)
+			putDown(other, otherGuard.GoodFrame)
 		end
 	end
 end
@@ -136,20 +162,43 @@ local function throwOut(seat: Seat, occupant: Humanoid)
 	end)
 end
 
+-- The button of a seat, or nil for a seat that says nothing about itself.
+local function newSeatUse(
+	id: string,
+	seat: Seat,
+	sit: (player: Player) -> ()
+): UseSharedService.Use?
+	local names = VehicleSharedService.SeatAttributes
+	local action, thing = seat:GetAttribute(names.Action), seat:GetAttribute(names.Thing)
+	if typeof(action) ~= "string" then
+		return nil
+	end
+	return {
+		Id = id,
+		At = seat,
+		Text = action,
+		Note = if typeof(thing) == "string" then thing else nil,
+		Reach = SEAT_REACH,
+		OnUse = sit,
+	}
+end
+
 local function watchSeat(car: Car, seat: Seat)
-	local prompt = seat:FindFirstChildOfClass("ProximityPrompt")
 	local seated: Humanoid? = nil
 	local body: SeatedBody.SeatedBody? = nil
 
-	if prompt then
-		prompt.Triggered:Connect(function(player: Player)
-			local humanoid = findSitter(player, seat, prompt)
-			if humanoid then
-				wake(car)
-				Module:LetIn(seat, humanoid)
-				seat:Sit(humanoid)
-			end
-		end)
+	seatCount += 1
+	local use = newSeatUse(`seat{seatCount}`, seat, function(player: Player)
+		local character = player.Character
+		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+		if humanoid and seat.Occupant == nil then
+			wake(car)
+			Module:LetIn(seat, humanoid)
+			seat:Sit(humanoid)
+		end
+	end)
+	if use then
+		UseServerService:Add(use)
 	end
 
 	seat:GetPropertyChangedSignal("Occupant"):Connect(function()
@@ -165,8 +214,10 @@ local function watchSeat(car: Car, seat: Seat)
 			guests[seat] = nil
 		end
 		seated = occupant
-		if prompt then
-			prompt.Enabled = occupant == nil
+		if use and occupant then
+			UseServerService:Remove(use.Id)
+		elseif use and seat.Parent and not seat:HasTag(UseSharedService.Tag) then
+			UseServerService:Add(use)
 		end
 		if body then
 			body:GetUp()
@@ -247,6 +298,7 @@ function Module:AddCar(model: Model)
 		Guard = nil,
 		WatchSeconds = 0,
 		HeldSeconds = 0,
+		Stuck = StuckWatch.new(),
 	}
 	table.insert(cars, car)
 	for _, seat in model:GetChildren() do
@@ -364,6 +416,12 @@ local function getCar(model: Model): Car
 	error("The model is no car in use: " .. model:GetFullName())
 end
 
+-- The car with this id that Put brought, or nil while there is none.
+function Module:Find(uid: string): Model?
+	local parked = placed[uid]
+	return if parked then parked.Model else nil
+end
+
 --[[
 	Sets a car that Put brought down at another place, at rest and with all that is
 	fixed to it. Answers whether it did: it does nothing while somebody sits in it.
@@ -389,6 +447,51 @@ function Module:Move(uid: string, place: CFrame): boolean
 		wake(car)
 	end
 	return true
+end
+
+--[[
+	Tells how much gas a car's driver gives, from 0 to 1, or nil for a car
+	without an engine of its own.
+]]
+function Module:SetGasReader(reader: (model: Model) -> number?)
+	readGas = reader
+end
+
+--[[
+	Tells where on a road close by a stuck car can stand, or nil where there is
+	no road. Without it a stuck car is set on its wheels where it is.
+]]
+function Module:SetRoadPlaceFinder(finder: (model: Model) -> CFrame?)
+	findRoadPlace = finder
+end
+
+--[[
+	Helps a car that is stuck, for its driver: it stands on its wheels again, on
+	the road if there is one close by. Answers whether it did.
+]]
+function Module:Help(player: Player, uid: string): boolean
+	local now = workspace:GetServerTimeNow()
+	for _, car in cars do
+		local model = car.Model
+		if car.Driver ~= player or model:GetAttribute("Uid") ~= uid or car.IsHeld then
+			continue
+		end
+		local from = model:GetAttribute(VehicleSharedService.HelpAttribute)
+		local isTooSoon = typeof(from) == "number" and now < from - HELP_SLACK
+		if isTooSoon or model:GetAttribute(VehicleSharedService.StuckAttribute) ~= true then
+			return false
+		end
+		-- A rope would pull the car right back, or the other one with it.
+		Module:Untie(model)
+		car.HeldSeconds = HELD_SECONDS
+		local road = if findRoadPlace then findRoadPlace(model) else nil
+		putDown(car, road or model:GetPivot())
+		car.Stuck = StuckWatch.new()
+		model:SetAttribute(VehicleSharedService.StuckAttribute, nil)
+		model:SetAttribute(VehicleSharedService.HelpAttribute, now + HELP_PAUSE)
+		return true
+	end
+	return false
 end
 
 -- Ties a rope from the first car's tail to the second one's nose.
@@ -440,6 +543,23 @@ local function guardCars(dt: number)
 	end
 end
 
+local function lookForStuckCars(dt: number)
+	for _, car in cars do
+		local isStuck = false
+		if car.Driver and not car.IsHeld then
+			isStuck = car.Stuck:Look({
+				Frame = car.Model:GetPivot(),
+				HasGround = car.Runner:HasGround(),
+				Gas = if readGas then readGas(car.Model) or 0 else 0,
+			}, dt)
+		else
+			car.Stuck = StuckWatch.new()
+		end
+		-- Only a change is sent to the players.
+		car.Model:SetAttribute(VehicleSharedService.StuckAttribute, if isStuck then true else nil)
+	end
+end
+
 local function freezeParkedCars(dt: number)
 	for _, car in cars do
 		if car.Driver or car.IsHeld or ServerCar.getFront(car).Driver then
@@ -474,9 +594,16 @@ local function letGoOfLeavers(dt: number)
 	end
 end
 
+function Module:Init()
+	NetServerService:On("Unstuck", function(player: Player, uid: string)
+		self:Help(player, uid)
+	end)
+end
+
 function Module:Start()
 	RunService.PreSimulation:Connect(holdCars)
 	SchedulerSharedService:Every("VehicleGuard", GUARD_HZ, guardCars)
+	SchedulerSharedService:Every("VehicleStuck", STUCK_LOOKS_HZ, lookForStuckCars)
 	SchedulerSharedService:Every("VehicleParking", PARKING_CHECK_HZ, freezeParkedCars)
 	SchedulerSharedService:Every("VehicleLeavers", LEAVER_CHECK_HZ, letGoOfLeavers)
 end
