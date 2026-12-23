@@ -38,7 +38,7 @@ SCREEN = ((3.68, 2.78), (6.44, 2.64))
 MASK, GRILLE = (2.90, 1.50, 2.62, -7.87), (1.50, 1.60, 2.52, -7.10)
 FAN = (0.0, 2.06, -7.42)
 # The heights of a back door's two hinges, and the z of the line around which it turns.
-HINGES, HINGE = (2.02, 5.60), v.TAIL + 0.045
+HINGES, HINGE = (2.02, 6.15), v.TAIL + 0.045
 EXHAUST = (-1.35, 0.72, 7.98)
 
 
@@ -83,6 +83,7 @@ def hull():
 
 def room():
     """The room for the people and the cargo."""
+    # The roof is not yet at its full height right behind the windscreen, so the ceiling rises to there too.
     low, high = v.BELT, 6.80
     front = [v.windscreen(y) + 0.15 for y in (low, v.RAIL, high)]
     return [
@@ -90,7 +91,7 @@ def room():
                (FIREWALL, low)], OVER, INSIDE, "cabin"),
         loft("room", [[(OVER, y, a), (x, y, a), (x, y, b), (OVER, y, b)] for y, x, a, b in (
             (low - 0.3, INSIDE - 0.2, FIREWALL + 0.2, BACK_WALL - 0.2), (low, INSIDE, front[0], BACK_WALL), (v.RAIL, INSIDE_TOP, front[1], BACK_WALL),
-            (high, 2.40, front[2] + 0.05, BACK_WALL))], "cabin"),
+            (high, 2.40, v.HEAD[0] + 0.48, BACK_WALL))], "cabin"),
     ]
 
 
@@ -170,7 +171,7 @@ def front_door():
 
 
 def back_door():
-    """The right one of the two back doors."""
+    """The right one of the two back doors. The handle comes on in `back_strip`, because only this one has it."""
     _, x1, y0, y1 = v.BACK_DOOR
     g, f = GAP, FLANGE + GAP
     door = Carved(box("door", (g / 2, y0 + g, v.TAIL - DEEP + 0.012), (x1 - g, y1 - g, v.TAIL), "paint"))
@@ -181,9 +182,10 @@ def back_door():
 
 
 def back_strip():
-    """The rubber strip that closes the slit between the two back doors. It hangs on the right one."""
+    """The rubber strip that closes the slit between the two back doors, and their one handle. Both hang on the right door."""
     y0, y1 = v.BACK_DOOR[2:]
-    return box("strip", (-0.05, y0 + GAP + 0.02, v.TAIL + 0.004), (0.05, y1 - GAP - 0.02, v.TAIL + 0.03), "rubber")
+    return [box("strip", (-0.05, y0 + GAP + 0.02, v.TAIL + 0.004), (0.05, y1 - GAP - 0.02, v.TAIL + 0.03), "rubber"),
+            box("grip", (0.15, 3.20, v.TAIL - 0.02), (0.27, 3.66, v.TAIL + 0.09), "handle", top=(0.02, 0.03), bottom=(0.02, 0.03))]
 
 
 # ---------- what is put on ----------
@@ -229,12 +231,14 @@ def outside():
         bumper(-8.04, -1), bumper(8.04, 1),
         box("plate", (-0.80, 1.36, v.TAIL - 0.03), (0.80, 1.72, v.TAIL + 0.04), "plate"),
         post("cap", (v.side(CAP[0]) - 0.05, *CAP), (1, 0, 0), 0.17, 0.083, 8, "handle", end=0.15),
+        # `Carved` cuts the exhaust's channel on both sides, and only the left one has a pipe in it.
+        box("fill", (-EXHAUST[0] - 0.29, 0.64, 0.78), (-EXHAUST[0] + 0.29, 1.07, v.TAIL - 0.02), "paint"),
         box("vent", (-0.55, 6.86, 2.6), (0.55, 6.96, 3.5), "paint", top=(0.08, 0.10)),
     ]
 
 
 def tail_lamp():
-    return [box("tail", (2.685, 2.15, v.TAIL - 0.04), (2.945, 3.15, v.TAIL + 0.07), "tail", top=(0.015, 0.015), bottom=(0.015, 0.015))]
+    return [box("tail", (2.685, 2.02, v.TAIL - 0.04), (2.945, 3.36, v.TAIL + 0.07), "tail", top=(0.015, 0.015), bottom=(0.015, 0.015))]
 
 
 def channel():
@@ -253,8 +257,8 @@ def exhaust():
 def fan():
     """Six blades that turn behind the bars of the grille."""
     x, y, z = FAN
-    made = [post("fan", (x, y, z - 0.06), (0, 0, 1), 0.10, 0.12, 6, "blade")]
-    blade = box("blade", (-0.07, 0.07, -0.012), (0.09, 0.42, 0.012), "blade")
+    made = [post("fan", (x, y, z - 0.06), (0, 0, 1), 0.13, 0.12, 6, "blade")]
+    blade = box("blade", (-0.10, 0.07, -0.012), (0.12, 0.44, 0.012), "blade")
     for n in range(6):
         made.append(moved(blade, Matrix.Translation(FAN) @ Matrix.Rotation(math.tau * (n + 0.25) / 6, 4, "Z") @ Matrix.Rotation(math.radians(28), 4, "Y")))
     return made
@@ -309,7 +313,7 @@ def build():
         "meshes": {
             "Body": [body.faces(), *outside()],
             "DoorL": [mirrored(s) for s in front], "DoorR": front,
-            "BackDoorL": [mirrored(s) for s in back], "BackDoorR": [*back, back_strip()],
+            "BackDoorL": [mirrored(s) for s in back], "BackDoorR": [*back, *back_strip()],
             "HeadlightL": [mirrored(s) for s in head], "HeadlightR": head,
             "TailLights": [*tail, *map(mirrored, tail)],
             **wipers, "Fan": fan(), "Exhaust": exhaust(),

@@ -149,11 +149,13 @@ def choke_knob():
 
 
 def key():
-    """The key in its barrel, with a tag on a ring."""
+    """The key in its barrel: a round head with a hole, a ring through it, and a tag on the ring."""
     x, up = KEY
-    return [panel_piece("blade", x - 0.012, x + 0.012, up - 0.04, up + 0.04, 0.05, 0.12, "steel"),
-            panel_piece("bow", x - 0.022, x + 0.022, up - 0.075, up + 0.075, 0.12, 0.24, "key"),
-            panel_piece("tag", x - 0.05, x + 0.05, up - 0.27, up - 0.10, 0.155, 0.185, "tag")]
+    return [panel_piece("blade", x - 0.012, x + 0.012, up - 0.04, up + 0.04, 0.05, 0.108, "steel"),
+            post("bow", v.on_panel(x - 0.018, up, 0.205), (1, 0, 0), 0.10, 0.036, 10, "key", top="key"),
+            lathe("ring", ((-0.009, 0.050), (0.009, 0.050), (0.0, 0.066)), 8, (("ring", "strip", "chrome"),) * 3, closed=True,
+                  at=v.on_panel(x, up - 0.115, 0.215), axis=OUT),
+            panel_piece("tag", x - 0.052, x + 0.052, up - 0.33, up - 0.165, 0.20, 0.23, "tag")]
 
 
 def cushion(x0, x1):
@@ -195,7 +197,7 @@ def build():
     return {
         "meshes": {"Dash": [*dashboard(), *controls(), *floor_things(), *above()], "Gauges": [gauges], "SteeringWheel": steering_wheel(),
                    "ChokeKnob": choke_knob(), "Key": key(), "GasPedal": pedal(PEDALS["gas"], 0.13), "Seats": seats(), "Cargo": cargo()},
-        "sizes": {"gauges.front": 0.3, "gauges.back": 4.2, "gauges": 0.5, "horn": 2.2, "choke": 4.0, "radio": 1.7, "heater": 1.5, "body.back": 0.5},
+        "sizes": {"gauges.front": 0.3, "gauges.back": 4.2, "gauges": 0.5, "bow": 2.5, "tag": 2.0, "choke": 4.0, "radio": 1.7, "heater": 1.5, "body.back": 0.5},
         "bolts": [],
         "points": {
             "Gauges": (v.on_panel(0, 0, 0.05), tuple(OUT)), "steering_wheel": (v.WHEEL, wheel_out),

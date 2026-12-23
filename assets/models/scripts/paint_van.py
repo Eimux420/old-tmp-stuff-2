@@ -76,16 +76,17 @@ def paint_outside(some):
     # The roof: ribs from front to back, bleached metal, and rust where the water stands along the gutter.
     roof = top * (y > 6.4)
     rib = np.abs((x + 0.30) / 0.60 % 1 - 0.5) * 0.60 + nothing_at(some, roof * (z > -3.4) * (z < 7.35) * (x < 2.3))
-    coat.add(rgb("#120D0A"), 0.34 * smooth(0.085, 0.045, rib))
+    coat.add(rgb("#120D0A"), 0.22 * smooth(0.085, 0.045, rib))
     coat.add(rgb("#FFFFFF"), 0.28 * smooth(0.045, 0.015, rib))
     coat.add(rgb("#EFE6D6"), roof * (0.10 + 0.24 * smooth(0.35, 0.75, wide)))
-    coat.add(rgb("#5B4A39"), 0.30 * roof * smooth(0.55, 0.80, spots))
+    coat.add(rgb("#5B4A39"), 0.14 * roof * smooth(0.55, 0.80, spots))
     flaked(coat, some, np.where(roof, 0.13 * smooth(0.55, 0.80, clouds(some.place, 0.45, 144)) * smooth(2.0, 2.6, x) - 0.06 + 0.10 * (fine - 0.5), -9.0))
 
     # Water runs down from the gutter, the windows and the pressed fields.
     runs = smooth(0.50, 0.80, clouds(some.place * np.array([1, 0.08, 1]), 0.13, 145))
-    coat.add(rgb("#33261A"), 0.30 * runs * upright * smooth(5.4, 6.5, y) * (z > -4))
-    coat.add(rgb("#33261A"), 0.30 * runs * upright * smooth(2.9, 3.6, y) * smooth(3.75, 3.62, y))
+    long = 0.25 + 1.5 * clouds(some.place * np.array([1, 0, 1]), 0.4, 198) ** 2
+    coat.add(rgb("#33261A"), 0.17 * runs * upright * smooth(6.55 - long, 6.55, y) * (z > -4))
+    coat.add(rgb("#33261A"), 0.17 * runs * upright * smooth(3.66 - 0.7 * long, 3.66, y) * smooth(3.75, 3.62, y))
     # Dirt lies along every seam.
     coat.add(rgb("#4E3F30"), 0.32 * smooth(0.07, 0.0, some.corner))
 
@@ -108,12 +109,7 @@ def paint_outside(some):
     scratch = np.abs(y - 2.28 - 0.035 * (z - 1.2) - 0.03 * (noise(some.place * (0, 0, 1), 0.5, 150) - 0.5)) + nothing_at(some, side * (z > 0.5) * (z < 2.9))
     coat.add(rgb("#D8D4CA"), 0.65 * smooth(0.016, 0.005, scratch) * smooth(0.35, 0.55, fine + 0.15))
 
-    # The lock of the back doors, and everything that nobody sees from below.
-    if rear.any():
-        far = np.hypot(x - 0.22, y - 3.35) + nothing_at(some, rear)
-        coat.add(rgb("#120D0A"), 0.6 * smooth(0.135, 0.10, far))
-        coat.add(rgb("#A9B2B8"), smooth(0.105, 0.09, far))
-        coat.add(rgb("#1A1A1C"), smooth(0.055, 0.045, far))
+    # Everything that nobody sees from below.
     under = n[:, 1] < -0.7
     coat.add(rgb("#2E2A27") * (0.7 + 0.6 * spots)[:, None], under)
     return coat.add(rgb("#6E6152"), 0.45 * under * smooth(0.45, 0.8, fine))
@@ -195,10 +191,10 @@ def paint_lens(some):
 def paint_tail(some):
     """Three glasses above each other: amber to turn, red to brake, white to go back."""
     y = some.place[:, 1]
-    code = np.where((y > 2.82)[:, None], rgb("#C9761C"), np.where((y > 2.42)[:, None], rgb("#A81C16"), rgb("#D9D5CB")))
+    code = np.where((y > 2.94)[:, None], rgb("#C9761C"), np.where((y > 2.34)[:, None], rgb("#A81C16"), rgb("#D9D5CB")))
     ribs = np.abs(y / 0.045 % 1 - 0.5) * 2
     coat = Coat(some, code * (0.78 + 0.35 * ribs)[:, None])
-    coat.add(rgb("#1A1412"), 0.85 * smooth(0.020, 0.010, np.minimum(np.abs(y - 2.82), np.abs(y - 2.42))))
+    coat.add(rgb("#1A1412"), 0.85 * smooth(0.020, 0.010, np.minimum(np.abs(y - 2.94), np.abs(y - 2.34))))
     coat.add(rgb("#1A1412"), 0.7 * smooth(0.024, 0.012, some.edge))
     return coat.add(rgb("#857A6E"), 0.45 * smooth(0.45, 0.8, clouds(some.place, 0.2, 160)))
 
@@ -234,8 +230,8 @@ def paint_steel(some):
 
 
 def paint_blade(some):
-    """The fan, yellow so that a player outside sees how fast it turns."""
-    coat = Coat(some, rgb("#A8863C"))
+    """The fan, of dull metal that is light enough to see it turn behind the bars."""
+    coat = Coat(some, rgb("#8B9095"))
     coat.add(rgb("#2A2016"), 0.60 * smooth(0.4, 0.8, clouds(some.place, 0.1, 163)))
     return coat.shade(0.5 + 0.5 * some.light)
 
@@ -271,7 +267,7 @@ def paint_inner_walls(some):
     coat.add(rgb("#6E5A40"), 0.40 * head * smooth(0.55, 0.8, clouds(some.place, 0.8, 168)))
     coat.add(rgb("#1A1714"), 0.6 * roof * smooth(0.05, 0.02, np.abs(z - v.STEP)))
 
-    # The cargo floor: sheets of plywood under steel strips, with a corner painted at every place for cargo.
+    # The cargo floor: sheets of plywood under steel strips, with a frame painted around every place for cargo.
     deck = floor * bay * (y < v.BAY + 0.1)
     wood = grained(some, "#8C6A43", 2, 169)
     coat.add(wood.colour, deck)
@@ -280,9 +276,9 @@ def paint_inner_walls(some):
     joint = np.minimum(np.abs(z - 2.55), np.abs(z - 5.05)) + nothing_at(some, deck)
     coat.add(rgb("#1B1009"), 0.8 * smooth(0.024, 0.010, joint))
     for cz in (3.70, 6.40):
-        a, b = np.abs(x - 1.10), np.abs(z - cz)
-        line = np.abs(np.maximum(a, b) - 0.99) + nothing_at(some, deck)
-        coat.add(rgb("#D8A62A"), 0.80 * smooth(0.036, 0.026, line) * (np.minimum(a, b) > 0.62) * smooth(0.75, 0.6, fine))
+        # A whole frame for each place. Corners alone would make a cross where the four places meet.
+        line = np.abs(np.maximum(np.abs(x - 1.10), np.abs(z - cz)) - 0.93) + nothing_at(some, deck)
+        coat.add(rgb("#D8A62A"), 0.70 * smooth(0.034, 0.024, line) * smooth(0.80, 0.62, fine))
 
     # The cab's floor: a rubber mat with ribs, wet boots and dried salt.
     mat = floor * ~bay * (y < 1.3)
@@ -363,7 +359,7 @@ def paint_vinyl(some):
 
 # The gauges stand where the game draws its own over them (Dials.luau), so a player sees no jump. Each has its
 # middle as a share of the panel's width, its name, its numbers from left to right, and where its red begins.
-DIALS = ((0.20, "RPM", [str(n) for n in range(8)], 2, 6 / 7), (0.80, "ENGINE", ["-40", "0", "40", "80", "120"], 4, 150 / 160))
+DIALS = ((0.20, "RPM", [str(n) for n in range(8)], 2, 6 / 7), (0.80, "TEMP", ["-40", "0", "40", "80", "120"], 4, 150 / 160))
 LIGHTS = (("IGNITION", "#6B4A14"), ("BATTERY", "#6B1D16"), ("CHOKE", "#6B4A14"))
 SWEEP = math.radians(125)
 
@@ -374,7 +370,7 @@ def paint_gauges(some):
     c, s = math.cos(v.PANEL_LEAN), math.sin(v.PANEL_LEAN)
     x = some.place[:, 0] - px
     up = (some.place[:, 1] - py) * c - (some.place[:, 2] - pz) * s
-    ink, quiet, red = rgb("#EDE7D2"), rgb("#A9A492"), rgb("#E2483A")
+    ink, quiet, red, blue = rgb("#EDE7D2"), rgb("#A9A492"), rgb("#E2483A"), rgb("#6FA8E0")
     coat = Coat(some, rgb("#1C1B1A"))
     for share, name, numbers, small, limit in DIALS:
         a, r0 = x - (share - 0.5) * 2 * half, 0.47 * 2 * tall
@@ -385,19 +381,21 @@ def paint_gauges(some):
         steps = (len(numbers) - 1) * small
         near = np.abs(at * steps - np.round(at * steps)) / steps * 2 * SWEEP * r * r0
         big = np.round(at * steps) % small == 0
-        colour = np.where((at > limit - 0.01)[:, None], red, ink)
+        # The temperature is blue below zero, so that nobody takes the gauge for a speedometer.
+        cold = 0.24 if name == "TEMP" else -1
+        colour = np.where((at > limit - 0.01)[:, None], red, np.where((at < cold)[:, None], blue, ink))
         coat.add(colour, (at > -0.02) * (at < 1.02) * smooth(0.93, 0.91, r) * np.where(big, smooth(0.74, 0.76, r), smooth(0.81, 0.83, r))
                  * smooth(np.where(big, 0.0068, 0.0045), np.where(big, 0.0040, 0.0020), near))
         high = r0 * (0.25 if len(numbers) > 5 else 0.21)
         for n, number in enumerate(numbers):
             share_ = n / (len(numbers) - 1)
             b = SWEEP * (2 * share_ - 1)
-            coat.add(red if share_ >= limit else ink, word(some, a - 0.58 * r0 * math.sin(b), up - 0.58 * r0 * math.cos(b), number, high, 0.18))
+            coat.add(red if share_ >= limit else blue if share_ < cold else ink, word(some, a - 0.58 * r0 * math.sin(b), up - 0.58 * r0 * math.cos(b), number, high, 0.18))
         coat.add(quiet, word(some, a, up + 0.62 * r0, name, r0 * 0.15, 0.18))
         # The needle at rest, on the first number.
         way = (-math.sin(SWEEP), math.cos(SWEEP))
         along, off = a * way[0] + up * way[1], np.abs(a * way[1] - up * way[0])
-        coat.add(rgb("#FF6830"), (along > -0.12 * r0) * smooth(0.80 * r0, 0.78 * r0, along) * smooth(0.011, 0.007, off))
+        coat.add(rgb("#FF6830"), (along > -0.12 * r0) * smooth(0.44 * r0, 0.42 * r0, along) * smooth(0.011, 0.007, off))
         coat.add(rgb("#2A2B2E"), smooth(0.15, 0.13, r))
     for n, (name, code) in enumerate(LIGHTS):
         middle = 0.190 - 0.165 * n
@@ -424,11 +422,12 @@ def choke_sign(coat, x, y, size, code):
 
 
 def paint_choke_plate(some):
-    """Brushed metal behind the choke, with its name under the knob."""
-    coat = metal(some, "#8F9397", 178, rust=0.1, shine=0.3)
+    """A black plate behind the choke, with its name in white under the knob."""
+    coat = Coat(some, rgb("#17181A"))
+    coat.add(rgb("#B9BDC2"), 0.8 * smooth(0.010, 0.004, np.abs(some.edge - 0.010)))
     x, y = panel_place(some, (1.36, 0.06))
     facing = some.normal[:, 2] > 0.7
-    return coat.add(rgb("#101112"), facing * word(some, x, y + 0.134, "CHOKE", 0.040, 0.20))
+    return coat.add(rgb("#F1EFE6"), facing * word(some, x, y + 0.134, "CHOKE", 0.037, 0.21))
 
 
 def paint_knob(some):
@@ -492,23 +491,24 @@ def paint_black(some):
 
 
 def paint_seat(some):
-    """Brown tweed with a woven stripe down the middle of each seat, piped edges, and tape over a tear."""
+    """Dark green-grey tweed, so that it stands out from all the wood behind it, with a woven stripe down the middle of each seat, piped edges, and tape over a tear."""
     x, y, z = some.place.T
-    weave = 0.5 + 0.25 * np.sin(x / 0.028) * np.sin((y + z) / 0.028) + 0.5 * (noise(some.place, 0.03, 184) - 0.5)
+    on_side, level = np.abs(some.normal[:, 0]) > 0.7, some.normal[:, 1] > 0.55
+    weave = 0.5 + 0.25 * np.sin(np.where(on_side, z, x) / 0.028) * np.sin(np.where(level, z, y) / 0.028) + 0.5 * (noise(some.place, 0.03, 184) - 0.5)
     spots = clouds(some.place, 0.4, 185)
-    coat = Coat(some, rgb("#6E4B31") * (0.72 + 0.42 * weave + 0.18 * spots)[:, None])
+    coat = Coat(some, rgb("#3F4C4B") * (0.72 + 0.42 * weave + 0.18 * spots)[:, None])
     # The three seats' middles. The broad one in the middle is a bench for two.
     a = np.min([np.abs(x - at) for at in (v.SEATS["DriverSeat"][0], v.SEATS["MiddleSeat"][0], v.SEATS["PassengerSeat"][0])], axis=0)
     face = (some.normal[:, 1] > 0.55) + (some.normal[:, 2] < -0.55)
-    for middle, wide, code in ((0.0, 0.46, "#8D6440"), (0.40, 0.050, "#C9782E"), (0.29, 0.030, "#D9B77C")):
+    for middle, wide, code in ((0.0, 0.46, "#5A6A66"), (0.40, 0.050, "#B5762F"), (0.29, 0.030, "#C9C2A4")):
         coat.add(rgb(code) * (0.72 + 0.42 * weave)[:, None], 0.9 * face * smooth(wide + 0.008, wide - 0.008, np.abs(a - middle)))
     pleat = np.abs((np.where(some.normal[:, 1] > 0.55, z, y)) / 0.42 % 1 - 0.5) * 0.42
     coat.add(rgb("#20140B"), 0.45 * face * (a < 0.46) * smooth(0.030, 0.005, pleat))
     coat.add(rgb("#24170E"), 0.85 * smooth(0.040, 0.020, some.edge))
-    coat.add(rgb("#A98A64"), 0.35 * smooth(0.012, 0.004, np.abs(some.edge - 0.012)))
+    coat.add(rgb("#8E9A94"), 0.35 * smooth(0.012, 0.004, np.abs(some.edge - 0.012)))
     # Worn pale where people sat, and dark from oil.
     worn = np.exp(-(((x - v.SEATS["DriverSeat"][0]) / 0.5) ** 2 + ((z + 2.1) / 0.45) ** 2)) * (some.normal[:, 1] > 0.55)
-    coat.add(rgb("#B79C78"), 0.40 * worn * smooth(0.3, 0.7, spots))
+    coat.add(rgb("#A3A796"), 0.35 * worn * smooth(0.3, 0.7, spots))
     coat.add(rgb("#20140B"), 0.30 * smooth(0.60, 0.85, clouds(some.place, 0.5, 186)))
     u, w = x - v.SEATS["DriverSeat"][0] - 0.42, z + 2.58
     tape = np.maximum(np.abs(u * 0.9 + w * 0.4) - 0.24, np.abs(w * 0.9 - u * 0.4) - 0.070) + nothing_at(some, some.normal[:, 1] > 0.55)
@@ -548,25 +548,37 @@ def paint_wood_lid(some):
 
 
 def paint_horn(some):
-    """The horn in the middle of the steering wheel, with a small V in a ring."""
-    coat = Coat(some, rgb("#1E1F22"))
-    c, s = math.cos(v.WHEEL_LEAN), math.sin(v.WHEEL_LEAN)
-    x = some.place[:, 0] - v.WHEEL[0]
-    up = (some.place[:, 1] - v.WHEEL[1]) * c - (some.place[:, 2] - v.WHEEL[2]) * s
-    coat.add(rgb("#B9BDC2"), smooth(0.010, 0.005, np.abs(np.hypot(x, up) - 0.085)))
-    return coat.add(rgb("#E3E6E8"), word(some, x, up + 0.006, "V", 0.085, 0.20))
+    """The horn in the middle of the steering wheel: a plain pad with a seam around it, and no sign."""
+    coat = soft_rubber(some, "#26282B", 192)
+    return coat.add(rgb("#0C0D0E"), 0.7 * smooth(0.010, 0.004, np.abs(some.edge - 0.030)))
+
+
+def paint_key(some):
+    """The key's head, bright worn metal with a round hole for the ring."""
+    coat = metal(some, "#C9CCD0", 195, rust=0.0, shine=0.5)
+    x, up = panel_place(some, (1.09, -0.08))
+    out = (some.place[:, 1] - v.PANEL[1]) * math.sin(v.PANEL_LEAN) + (some.place[:, 2] - v.PANEL[2]) * math.cos(v.PANEL_LEAN) - 0.205
+    flat_ = np.abs(some.normal[:, 0]) > 0.7
+    coat.add(rgb("#15161A"), flat_ * smooth(0.034, 0.026, np.hypot(up + 0.052, out)))
+    return coat.add(rgb("#5B6066"), 0.7 * flat_ * smooth(0.010, 0.004, np.abs(some.edge - 0.014)))
+
+
+def paint_visor(some):
+    """The sun visors: plain pale vinyl with a dark seam around it."""
+    coat = Coat(some, rgb("#8E8878") * (0.94 + 0.10 * clouds(some.place, 0.5, 197))[:, None])
+    return coat.add(rgb("#2E2A24"), 0.75 * smooth(0.012, 0.004, np.abs(some.edge - 0.035)))
 
 
 def paint_tag(some):
-    """A leather tag on the key's ring."""
-    coat = leather(some, 193, "#B0662A")
+    """A blue leather tag on the key's ring."""
+    coat = leather(some, 193, "#2F62A0")
     return coat.add(rgb("#E9D3A8"), 0.7 * smooth(0.006, 0.002, np.abs(some.edge - 0.014)))
 
 
 INSIDE = {
     "vinyl": paint_vinyl, "gauges": paint_gauges, "black": paint_black, "chrome": chrome, "plate": paint_choke_plate, "heater": paint_heater,
     "radio": paint_radio, "lid": paint_lid, "vent": paint_vent, "steel": lambda some: oily(some, "#7D8084", 194), "horn": paint_horn,
-    "knob": paint_knob, "key": lambda some: metal(some, "#C2B27C", 195, rust=0.05, shine=0.5), "tag": paint_tag, "seat": paint_seat,
+    "knob": paint_knob, "key": paint_key, "tag": paint_tag, "seat": paint_seat,
     "base": lambda some: enamel(some, "#3A3D41", 196, rust=0.5), "wood": paint_wood, "wood_lid": paint_wood_lid, "mirror": paint_mirror,
-    "visor": lambda some: leather(some, 197, "#A39781"),
+    "visor": paint_visor,
 }

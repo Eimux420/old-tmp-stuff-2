@@ -29,9 +29,13 @@ Blender, grey first and then painted, to the sizes of file 01, section 13, and t
 
 ## Tried, and not tried
 
-- `check_models.py` says yes to every line: 5,162 triangles with the wheels, the seats, cargo places, lamps and wheels
+- `check_models.py` says yes to every line: 5,240 triangles with the wheels, the seats, cargo places, lamps and wheels
   where the block van has them, wheels that steer without touching, doors that open, and gauges, key and choke in view
   on a level look.
 - Not tried: Studio, a phone, and the upload. `studio.py` was changed for the van's glass and its
   colour, but has not run since.
-- Still open: a fresh look by somebody who has not seen the van. The limit ended it.
+- A helper who had not seen the van looked at all 17 pictures. Mended after that: a slit of light over the windscreen,
+  the key (now a round head with a ring and a blue tag), a temperature gauge that looked like a speedometer, corner
+  marks in the cargo bay that made a cross, hinges across the glass, a horn sign that hinted at a real badge, the
+  yellow fan, hard streaks of dirt, and brown seats that melted into the wood.
+- Known and left: the left and the right side share their picture, so they have the same scratches.
