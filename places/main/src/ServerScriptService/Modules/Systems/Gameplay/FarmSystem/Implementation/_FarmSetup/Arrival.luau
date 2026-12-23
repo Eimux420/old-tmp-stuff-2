@@ -3,6 +3,7 @@
 const Players = game:GetService("Players")
 
 const FarmLayout = require("../FarmLayout")
+const FirstLook = require("../FirstLook")
 
 --[[
 	Where players come into the world: at a farm's gate. The map writes its land
@@ -104,6 +105,7 @@ function Module.startPlayersAt(parent: Instance, frame: CFrame)
 
 	local function useGate(player: Player)
 		player.RespawnLocation = spawn
+		player:SetAttribute(FirstLook.Attribute, spawn.CFrame.LookVector)
 	end
 	Players.PlayerAdded:Connect(useGate)
 	for _, player in Players:GetPlayers() do
