@@ -74,14 +74,8 @@ local function personOf(player: Player): Person
 	return person
 end
 
-local function send(player: Player, round: LettersRules.Round?, now: number)
-	NetServerService:Send(
-		"Delta",
-		player,
-		JobSharedService.LettersMessage,
-		if round then round.Left else nil,
-		if round then LettersRules.secondsToPay(round, now) else nil
-	)
+local function send(player: Player, left: { number }?, seconds: number?)
+	NetServerService:Send("Delta", player, JobSharedService.LettersMessage, left, seconds)
 end
 
 local function areBack(person: Person, memory: LettersRules.Memory?, now: number): boolean
@@ -90,21 +84,30 @@ local function areBack(person: Person, memory: LettersRules.Memory?, now: number
 		or (morning ~= nil and ClockSharedService:GetMoment() >= morning)
 end
 
+-- What the clock shows when the board has new letters. On another server than
+-- the one that paid them it can be another hour than the morning.
+local function hourWhenBack(person: Person, memory: LettersRules.Memory?, now: number): string
+	local wait = if memory then memory.back - now else 0
+	local moment = person.Morning or ClockRules.after(ClockSharedService:GetMoment(), wait)
+	local reading = ClockRules.read(moment)
+	return string.format("%02d:%02d", reading.Hour, reading.Minute)
+end
+
 -- Pays a player whose letters are all posted, once the shortest time is over.
 local function settle(player: Player, person: Person, now: number)
-	local round, memories = person.Round, memoriesOf(player)
-	if round == nil or memories == nil or LettersRules.secondsToPay(round, now) ~= 0 then
+	local id, pay = JobSharedService.Letters, LettersRules.Pay
+	local memories = memoriesOf(player)
+	local memory = memories and memories[id]
+	if memories == nil or memory == nil or LettersRules.secondsToPay(memory, now) ~= 0 then
 		return
 	end
-	local id, pay = JobSharedService.Letters, LettersRules.Pay
 	local moment = ClockSharedService:GetMoment()
 	local morning = ClockRules.nextTime(moment, MORNING)
 	local untilMorning = ClockRules.secondsBetween(moment, morning)
-	person.Round = nil
 	person.Morning = morning
-	memories[id] = LettersRules.paid(memories[id], now, untilMorning)
+	memories[id] = LettersRules.paid(memory, now, untilMorning)
 	EconomyServerService:Earn(player, pay)
-	send(player, nil, now)
+	send(player)
 	Module.Paid:Fire(player, id, pay)
 end
 
@@ -130,7 +133,8 @@ end
 ]]
 function Module:HasDone(player: Player, jobId: string): boolean
 	local memories = memoriesOf(player)
-	return memories ~= nil and memories[jobId] ~= nil
+	local memory = memories and memories[jobId]
+	return memory ~= nil and memory.n > 0
 end
 
 --[[
@@ -149,25 +153,28 @@ end
 function Module:TakeLetters(player: Player, now: number)
 	local memories = memoriesOf(player)
 	if memories == nil then
+		HudServerService:Refuse(player, "One moment, please.")
 		return
 	end
-	local person = personOf(player)
+	local person, memory = personOf(player), memories[JobSharedService.Letters]
 	local round = person.Round
 	if round then
 		local count = #round.Left
 		HudServerService:Refuse(
 			player,
-			if count == 0
-				then "Your pay comes in a moment"
-				elseif count == 1 then "You still have a letter to post"
+			if count == 1
+				then "You still have a letter to post"
 				else `You still have {count} letters to post`
 		)
-	elseif not areBack(person, memories[JobSharedService.Letters], now) then
-		HudServerService:Refuse(player, "No more letters today. New ones come at 07:00")
+	elseif memory and memory.due then
+		HudServerService:Refuse(player, "Your pay comes in a moment")
+	elseif not areBack(person, memory, now) then
+		local hour = hourWhenBack(person, memory, now)
+		HudServerService:Refuse(player, `No more letters today. New ones come at {hour}`)
 	else
 		local new = LettersRules.take(now)
 		person.Round = new
-		send(player, new, now)
+		send(player, new.Left)
 	end
 end
 
@@ -176,19 +183,38 @@ end
 	mailbox.
 ]]
 function Module:Post(player: Player, house: number, now: number)
-	local person, position = people[player], mailboxes[house]
+	local person, position, memories = people[player], mailboxes[house], memoriesOf(player)
 	local round = person and person.Round
-	if person == nil or round == nil or position == nil then
+	if person == nil or round == nil or position == nil or memories == nil then
 		return
 	end
-	local canUse = StateRules.allows(UseServerService:GetState(player), true)
-	if
-		canUse
+	local canPost = StateRules.allows(UseServerService:GetState(player), true)
 		and PlayerBody.reaches(player, position, JobSharedService.Reach + SLACK)
-		and LettersRules.post(round, house)
-	then
-		send(player, round, now)
-		settle(player, person, now)
+	if not (canPost and LettersRules.post(round, house)) then
+		return
+	end
+	if #round.Left > 0 then
+		send(player, round.Left)
+		return
+	end
+	local id = JobSharedService.Letters
+	local memory = LettersRules.finish(memories[id], round)
+	person.Round = nil
+	memories[id] = memory
+	send(player, {}, LettersRules.secondsToPay(memory, now))
+	settle(player, person, now)
+end
+
+--[[
+	Starts with a player whose save is open. Pay that they had to wait for when
+	they left comes now.
+]]
+function Module:AddPlayer(player: Player, now: number)
+	local memories = memoriesOf(player)
+	local seconds = LettersRules.secondsToPay(memories and memories[JobSharedService.Letters], now)
+	if seconds then
+		send(player, {}, seconds)
+		settle(player, personOf(player), now)
 	end
 end
 
@@ -217,6 +243,7 @@ end
 
 --[[
 	Forgets a player who left. The letters they still had are on the board again.
+	Pay that was on its way waits in their save.
 ]]
 function Module:RemovePlayer(player: Player)
 	people[player] = nil

@@ -19,6 +19,9 @@ export type Round = {
 export type Memory = {
 	n: number, -- how often they were paid for it
 	back: number, -- when the board has it for them again, in Unix time
+	-- When its pay comes, in Unix time, once the work is done. It is in the save
+	-- so that somebody who leaves before that still gets it.
+	due: number?,
 }
 
 const JOB = Jobs.ById.starter
@@ -51,15 +54,24 @@ function Module.post(round: Round, house: number): boolean
 end
 
 --[[
-	How long it takes until the round gets paid, or nil while letters are left.
-	Who runs fast can be done before the shortest time of the job is over. They
-	did it honestly, so the pay comes later and doesn't fall away.
+	What to remember once all letters of a round are posted. The village is
+	small, so a runner can be done before the shortest time of the job is over.
+	They did it honestly, so the pay comes later and doesn't fall away.
 ]]
-function Module.secondsToPay(round: Round, now: number): number?
-	if #round.Left > 0 then
-		return nil
-	end
-	return math.max(round.TakenAt + Module.MinSeconds - now, 0)
+function Module.finish(memory: Memory?, round: Round): Memory
+	return {
+		n = if memory then memory.n else 0,
+		back = if memory then memory.back else 0,
+		due = round.TakenAt + Module.MinSeconds,
+	}
+end
+
+--[[
+	How long it takes until the pay comes, or nil when none is due.
+]]
+function Module.secondsToPay(memory: Memory?, now: number): number?
+	local due = memory and memory.due
+	return if due then math.max(due - now, 0) else nil
 end
 
 --[[
@@ -73,11 +85,8 @@ end
 	What to remember once a player was paid. untilMorning is the time to the next
 	in-game morning.
 ]]
-function Module.paid(memory: Memory?, now: number, untilMorning: number): Memory
-	return {
-		n = if memory then memory.n + 1 else 1,
-		back = math.ceil(now + untilMorning),
-	}
+function Module.paid(memory: Memory, now: number, untilMorning: number): Memory
+	return { n = memory.n + 1, back = math.ceil(now + untilMorning) }
 end
 
 return Module

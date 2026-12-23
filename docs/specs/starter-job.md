@@ -9,17 +9,17 @@ van.
 - **A mark** with an envelope stands over each mailbox that still waits. It shows from anywhere in the village and
   through houses, and only you see your marks.
 - **At a mailbox:** "Post letter", with how many are left. It works with something in your hands, but not from a seat.
-- **The last letter** pays 80 D.
+- **The last letter** pays 80 D. Whoever is done before 90 seconds sees "All posted. Pay in 20 s" there first.
 - **The next morning** at 07:00 the board has new letters. Until then it says "No more letters today. New ones come at
-  07:00".
+  07:00". On another server, whose clock shows something else, it names that server's hour.
 
 ## What other systems call
 
 On the server:
 
 ```luau
-JobServerService:HasDone(player, "starter") -- whether they were ever paid for it
-JobServerService:GetLetters(player) -- the houses that still wait, or nil without letters
+JobServerService:HasDone(player, "starter") -- whether they were ever paid for it. False while their save isn't open
+JobServerService:GetLetters(player) -- the houses that still wait, or nil when none does
 JobServerService.Paid:Connect(function(player, jobId, pay) end)
 ```
 
@@ -27,7 +27,8 @@ JobServerService.Paid:Connect(function(player, jobId, pay) end)
 
 The rules are in `JobSystem/SystemPackage/LettersRules`, and the pay and the 90 seconds in `Shared/Data/Jobs`. The
 letters a player still has are only in the server's memory. The player's save has the drawer `jobs`: by the job's id, how
-often it was paid (`n`) and when the board has it again (`back`, in Unix time).
+often it was paid (`n`), when the board has it again (`back`), and when pay is due (`due`), both in Unix time. A job
+that a server doesn't know stays in the save as it is.
 
 ## What the server checks
 
@@ -36,11 +37,11 @@ feet and at most 11 studs from that mailbox. It alone counts the time and pays.
 
 ## Chosen while the developer slept
 
-- **Who is faster than 90 seconds waits for the pay.** File 03 says that a job done sooner pays nothing. A fast runner
-  could be done sooner without cheating, so the pay comes when the 90 seconds are over. A small sign at the last mailbox
-  counts down.
+- **Who is faster than 90 seconds waits for the pay.** File 03 says that a job done sooner pays nothing. The village is
+  small: a round is about 860 studs, 50 seconds for a runner who knows the way. So the pay comes when the 90 seconds are
+  over. A small sign at the last mailbox counts down, and you can walk on meanwhile. Leaving the game doesn't lose it.
 - **"Once every day in the game" means until the next 07:00**, as for deliveries. The save keeps it in real time too, so
-  going to another server brings no new letters.
+  going to another server brings no new letters (once `live-save` keeps the saves).
 - **Leaving the game puts letters you didn't post back on the board.** You can take all six again.
 - **Each player has their own six letters.** Doing them together, with pay for both, comes with the second player's
   pieces.

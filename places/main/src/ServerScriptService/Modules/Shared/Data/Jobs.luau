@@ -22,7 +22,8 @@ export type Job = {
 	-- The job table's limit per work day, in words; the numbers are in the
 	-- job's own table.
 	Limit: string,
-	-- A job finished sooner pays nothing (file 03, section 8.5).
+	-- A job finished sooner pays nothing (file 03, section 8.5). Only the
+	-- letters pay then too, once this time is over.
 	MinSeconds: number?,
 }
 

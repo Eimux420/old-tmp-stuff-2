@@ -1,6 +1,5 @@
 --!strict
 
-const Jobs = require("@game/ServerScriptService/Modules/Shared/Data/Jobs")
 const SaveTypes =
 	require("@game/ServerScriptService/Modules/Systems/Core/SaveSystem/SystemPackage/SaveTypes")
 
@@ -14,7 +13,9 @@ end
 
 --[[
 	What a player's record holds of their jobs: by the job's id, how often it was
-	paid, and when the board has it again.
+	paid, when the board has it again, and when pay is due. A job that this
+	version doesn't know stays as it is, so an older server doesn't refuse the
+	save.
 ]]
 local Module: SaveTypes.Drawer<Memories> = {
 	Record = "Player",
@@ -27,10 +28,10 @@ local Module: SaveTypes.Drawer<Memories> = {
 			return "it is no table"
 		end
 		for id, memory in memories do
-			if Jobs.ById[id] == nil then
-				return `there is no job {id}`
-			elseif
-				typeof(memory) ~= "table" or not (isCount(memory.n) and isCount(memory.back))
+			if
+				typeof(memory) ~= "table"
+				or not (isCount(memory.n) and isCount(memory.back))
+				or not (memory.due == nil or isCount(memory.due))
 			then
 				return `the job {id} has a wrong count or time`
 			end

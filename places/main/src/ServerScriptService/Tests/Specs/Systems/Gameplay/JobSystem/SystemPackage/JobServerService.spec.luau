@@ -43,6 +43,7 @@ local clock: Clock
 local anna: Player
 local root: Part
 local body: Model
+local humanoid: Humanoid
 -- The last letters message to a device: the houses left, and the seconds to the
 -- pay.
 local shown: { Left: { number }?, Pay: number? } = {}
@@ -103,7 +104,8 @@ beforeEach(function()
 	root.Anchored = true
 	root.Parent = body
 	body.PrimaryPart = root
-	Instance.new("Humanoid").Parent = body
+	humanoid = Instance.new("Humanoid")
+	humanoid.Parent = body
 	body.Parent = workspace
 	-- A table that stands in for a player, as specs cannot make a real one.
 	anna = {
@@ -154,12 +156,48 @@ describe("JobServerService", function()
 		expect(economy:GetCash(anna)).toBe(380)
 	end)
 
+	it("pays somebody who left before the 90 seconds when they come back", function()
+		jobs:TakeLetters(anna, START)
+		postAll(START + 60)
+		jobs:TakeLetters(anna, START + 61)
+		expect(refusals).toEqual({ "Your pay comes in a moment" })
+		jobs:RemovePlayer(anna)
+		saves:Close(anna)
+		saves:OpenAsync(anna)
+
+		jobs:AddPlayer(anna, START + 80)
+		expect(shown).toEqual({ Left = {}, Pay = 10 })
+		expect(jobs:HasDone(anna, "starter")).toBe(false)
+		jobs:Update(START + 90)
+		expect(economy:GetCash(anna)).toBe(380)
+		expect(jobs:HasDone(anna, "starter")).toBe(true)
+		-- The save remembers that too.
+		jobs:RemovePlayer(anna)
+		saves:Close(anna)
+		saves:OpenAsync(anna)
+		jobs:AddPlayer(anna, START + 200)
+		jobs:Update(START + 201)
+		expect(economy:GetCash(anna)).toBe(380)
+		expect(jobs:HasDone(anna, "starter")).toBe(true)
+	end)
+
+	it("asks for a moment while the save isn't open", function()
+		saves:Close(anna)
+		jobs:TakeLetters(anna, START)
+		expect(refusals).toEqual({ "One moment, please." })
+		expect(jobs:GetLetters(anna)).toBeNil()
+		expect(jobs:HasDone(anna, "starter")).toBe(false)
+	end)
+
 	it("posts nothing from far away, from a seat, or without letters", function()
 		postAt(1, START)
 		expect(jobs:GetLetters(anna)).toBeNil()
 
 		jobs:TakeLetters(anna, START)
-		root.CFrame = CFrame.new(mailboxAt(1) + Vector3.new(12, 0, 0))
+		humanoid.Sit = true
+		postAt(1, START)
+		humanoid.Sit = false
+		root.CFrame = CFrame.new(mailboxAt(1) + Vector3.new(11.5, 0, 0))
 		jobs:Post(anna, 1, START)
 		jobs:Post(anna, 7, START)
 		expect(jobs:GetLetters(anna)).toEqual({ 1, 2, 3, 4, 5, 6 })
@@ -187,6 +225,8 @@ describe("JobServerService", function()
 		jobs:RemovePlayer(anna)
 		jobs:TakeLetters(anna, START + 100 + 1460)
 		expect(jobs:GetLetters(anna)).toBeNil()
+		-- The other server's clock still shows 07:30, and three seconds later.
+		expect(refusals[2]).toBe("No more letters today. New ones come at 07:32")
 		jobs:TakeLetters(anna, START + 100 + 1464)
 		expect(jobs:GetLetters(anna)).toEqual({ 1, 2, 3, 4, 5, 6 })
 	end)

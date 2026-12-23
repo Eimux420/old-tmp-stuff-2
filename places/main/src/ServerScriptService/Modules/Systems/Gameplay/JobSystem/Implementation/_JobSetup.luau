@@ -9,6 +9,9 @@ const Jobs = require("@game/ServerScriptService/Modules/Shared/Data/Jobs")
 const NetServerService = require(
 	"@game/ServerScriptService/Modules/Systems/Core/NetSystem/SystemPackage/NetServerService"
 )
+const SaveServerService = require(
+	"@game/ServerScriptService/Modules/Systems/Core/SaveSystem/SystemPackage/SaveServerService"
+)
 const SchedulerSharedService = require(
 	"@game/ServerScriptService/Modules/Systems/Core/SchedulerSystem/SystemPackage/SchedulerSharedService"
 )
@@ -57,6 +60,9 @@ function Module:Init()
 	end)
 	DevToolsServerService:On(JobTest.Command, function(player: Player)
 		JobServerService:BringBack(player)
+	end)
+	SaveServerService.FarmOpened:Connect(function(_farmId: string, owner: Player)
+		JobServerService:AddPlayer(owner, os.time())
 	end)
 	Players.PlayerRemoving:Connect(function(player: Player)
 		JobServerService:RemovePlayer(player)
