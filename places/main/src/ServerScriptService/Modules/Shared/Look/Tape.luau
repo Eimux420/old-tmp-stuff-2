@@ -101,10 +101,9 @@ function Module.tape(spec: Spec): Instance
 		ImageColor3 = colour,
 		Sheet.show(name) :: any,
 		filling(filled),
-		function(): Instance?
-			if SheetLoad.isLoaded() then
-				return nil
-			end
+		Vide.show(function()
+			return not SheetLoad.isLoaded()
+		end, function()
 			return create("Frame")({
 				Name = "Plain",
 				Position = UDim2.fromOffset(edge, edge),
@@ -113,7 +112,7 @@ function Module.tape(spec: Spec): Instance
 				BorderSizePixel = 0,
 				filling(filled),
 			} :: any)
-		end,
+		end),
 	} :: any)
 end
 
