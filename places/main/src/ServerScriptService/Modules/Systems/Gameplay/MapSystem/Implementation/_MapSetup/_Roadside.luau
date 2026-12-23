@@ -55,6 +55,22 @@ local function eachSide(road: string, gap: number, build: (Roads.Spot, side: num
 	end
 end
 
+-- A marker pole with its foot at place
+function Module.buildPole(parent: Instance, place: Vector3)
+	local foot = CFrame.new(place)
+	local band = foot * CFrame.new(0, POLE_HEIGHT - 1.4, 0)
+	for _, part in
+		{
+			Shapes.post(parent, "Pole", POLE_HEIGHT, 0.5, foot, POLE),
+			Shapes.post(parent, "Band", 0.8, 0.6, band, BAND, Material.Neon),
+		}
+	do
+		-- It bends away under a car.
+		part.CanCollide = false
+		part.CastShadow = false
+	end
+end
+
 function Module.build(parent: Instance)
 	local random = Random.new(SEED)
 	local banks = Shapes.folder(parent, "Snowbanks")
@@ -92,18 +108,7 @@ function Module.build(parent: Instance)
 		eachSide(road.Id, POLE_STEP, function(spot, side)
 			local place = Ground.beside(spot, side, spot.Piece.Width / 2 + 3)
 			if isFree(place, road.Id) then
-				local foot = CFrame.new(place)
-				local band = foot * CFrame.new(0, POLE_HEIGHT - 1.4, 0)
-				for _, part in
-					{
-						Shapes.post(poles, "Pole", POLE_HEIGHT, 0.5, foot, POLE),
-						Shapes.post(poles, "Band", 0.8, 0.6, band, BAND, Material.Neon),
-					}
-				do
-					-- It bends away under a car.
-					part.CanCollide = false
-					part.CastShadow = false
-				end
+				Module.buildPole(poles, place)
 			end
 		end)
 	end
