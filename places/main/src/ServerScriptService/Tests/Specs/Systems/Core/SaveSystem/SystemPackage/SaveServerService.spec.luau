@@ -247,6 +247,23 @@ describe("SaveServerService", function()
 		expect(cloud.Texts.User_1).toBe(stored)
 	end)
 
+	it("says at once that nothing is saved to a player who comes while it is off", function()
+		service:SetSwitch(function()
+			return false
+		end)
+		local heard: { Player } = {}
+		service.SavingFailed:Connect(function(player: Player, isInTrouble: boolean)
+			if isInTrouble then
+				table.insert(heard, player)
+			end
+		end)
+
+		service:OpenAsync(anna)
+
+		expect(#heard).toBe(1)
+		expect(heard[1]).toBe(anna)
+	end)
+
 	describe("NewId", function()
 		it("gives every thing an id nobody else has", function()
 			service:OpenAsync(anna)

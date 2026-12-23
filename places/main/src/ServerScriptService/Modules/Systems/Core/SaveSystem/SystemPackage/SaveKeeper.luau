@@ -25,6 +25,8 @@ export type Setup = {
 	MayWrite: (() -> boolean)?,
 	-- Seconds until an opening gives up.
 	LongestWait: number?,
+	-- Seconds until a write that failed is tried again, the first time.
+	RetryAfter: number?,
 }
 
 -- One save on this server, from the start of its opening until its last write
@@ -38,6 +40,8 @@ type Entry = {
 	Problem: string?,
 	-- How many writes in a row the store could not do
 	Failures: number,
+	-- Whether a failed write is about to be tried again
+	IsRetryComing: boolean,
 	-- What OnTrouble said last
 	IsInTrouble: boolean,
 }
@@ -53,8 +57,13 @@ const COULD_NOT_LOAD = "Your save could not load, please rejoin."
 const IS_NEWER = "The game was just updated. Please rejoin to get your farm."
 const IS_NOT_OPEN = "it is not open on this server"
 const IS_SWITCHED_OFF = "saving is switched off"
--- The store tries again within seconds, so a single failure is no trouble yet.
+-- A failed write is tried again within seconds, so a single failure is no
+-- trouble yet.
 const TROUBLE_AFTER = 2
+-- The wait before the next try doubles with every failure, up to four times
+-- this. Roblox wants about 6 seconds between two writes of one key.
+const DEFAULT_RETRY_AFTER = 8
+const MOST_DOUBLINGS = 2
 -- As long as ProfileStore tries by itself. To take a save over from a crashed
 -- server, it needs about 45 seconds.
 const DEFAULT_LONGEST_WAIT = 120
@@ -98,6 +107,33 @@ local function tellTrouble(self: SaveKeeper, key: string, entry: Entry)
 	end
 end
 
+-- Tries a failed write again soon. The store itself would wait for its next
+-- write of the minute: it only repeats the last one of a session.
+local function tryAgain(self: SaveKeeper, entry: Entry)
+	if entry.IsRetryComing or entry.Save == nil then
+		return
+	end
+	entry.IsRetryComing = true
+	local first = self.Setup.RetryAfter or DEFAULT_RETRY_AFTER
+	task.delay(first * 2 ^ math.min(entry.Failures - 1, MOST_DOUBLINGS), function()
+		entry.IsRetryComing = false
+		-- Meanwhile a write may have come through, or the save was closed.
+		if entry.Failures > 0 and entry.Save and entry.Session then
+			entry.Session.Write()
+		end
+	end)
+end
+
+-- Whether saving is switched off. An open save is in trouble then.
+local function isSwitchedOff(self: SaveKeeper, key: string, entry: Entry): boolean
+	if self.Setup.MayWrite == nil or self.Setup.MayWrite() then
+		return false
+	end
+	entry.Problem = IS_SWITCHED_OFF
+	tellTrouble(self, key, entry)
+	return true
+end
+
 -- What the store writes: a checked copy of the live save, or nil to keep the
 -- last good one.
 local function pack(self: SaveKeeper, key: string, entry: Entry): RawSave?
@@ -105,9 +141,7 @@ local function pack(self: SaveKeeper, key: string, entry: Entry): RawSave?
 	if save == nil then
 		return nil
 	end
-	if self.Setup.MayWrite and not self.Setup.MayWrite() then
-		entry.Problem = IS_SWITCHED_OFF
-		tellTrouble(self, key, entry)
+	if isSwitchedOff(self, key, entry) then
 		return nil
 	end
 	local beforeWrite: any = self.Setup.BeforeWrite
@@ -193,7 +227,12 @@ function Module.Open(self: SaveKeeper, key: string): (Save?, string?)
 		warn(`[Save] {key} did not open: this server is not done with it, or the player left`)
 		return nil, COULD_NOT_LOAD
 	end
-	local entry: Entry = { IsLost = false, Failures = 0, IsInTrouble = false }
+	local entry: Entry = {
+		IsLost = false,
+		Failures = 0,
+		IsRetryComing = false,
+		IsInTrouble = false,
+	}
 	self.Entries[key] = entry
 	local isClaimed, session, raw = pcall(self.Setup.Store.Claim, key, {
 		IsWanted = isWanted,
@@ -213,6 +252,7 @@ function Module.Open(self: SaveKeeper, key: string): (Save?, string?)
 		Failed = function()
 			entry.Failures += 1
 			tellTrouble(self, key, entry)
+			tryAgain(self, entry)
 		end,
 	})
 	if not isClaimed or session == nil or raw == nil then
@@ -240,6 +280,18 @@ function Module.Open(self: SaveKeeper, key: string): (Save?, string?)
 	entry.Save = save :: any
 	self.Openings[key] = nil
 	return entry.Save, nil
+end
+
+--[[
+	Says at once that a save is in trouble when saving is switched off, and not
+	only with its first write. For a save that has just opened, once whoever
+	hears OnTrouble knows it.
+]]
+function Module.CheckSwitch(self: SaveKeeper, key: string)
+	local entry = self.Entries[key]
+	if entry and entry.Save then
+		isSwitchedOff(self, key, entry)
+	end
 end
 
 --[[

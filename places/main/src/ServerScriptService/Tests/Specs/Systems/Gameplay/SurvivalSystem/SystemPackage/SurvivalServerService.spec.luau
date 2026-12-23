@@ -138,6 +138,27 @@ describe("SurvivalServerService", function()
 		expect(screen.warmthChange).toBe(21)
 	end)
 
+	it.each({ { "ColdPercent", "Warmth" }, { "HungerPercent", "Hunger" } })(
+		"still lets a player faint when a live setting slows the loss: %s",
+		function(setting: any, need: any)
+			local settings: any = require(
+				"@game/ServerScriptService/Modules/Systems/Core/LiveConfigSystem/SystemPackage/LiveConfigServerService"
+			)
+			settings:Try(setting, 50)
+			if need == "Hunger" then
+				survival:AddShelter(function()
+					return 22
+				end)
+			end
+			local gains: any = { [need] = 1 - (survival:GetBars(anna) :: any)[need] }
+			survival:Give(anna, gains)
+
+			live(5 * 60)
+
+			expect(fainted).toEqual({ need })
+		end
+	)
+
 	it("cools faster once somebody has played for 45 minutes", function()
 		local air = 12
 		survival:AddShelter(function()

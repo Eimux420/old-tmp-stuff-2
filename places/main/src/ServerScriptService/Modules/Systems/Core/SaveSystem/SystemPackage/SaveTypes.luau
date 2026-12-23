@@ -95,7 +95,8 @@ export type Holder = {
 	Over: () -> (),
 	-- A write is through.
 	Written: (() -> ())?,
-	-- The store could not write. It tries again by itself.
+	-- The store could not write. It only tries again by itself for the last write
+	-- of a session.
 	Failed: (() -> ())?,
 }
 
