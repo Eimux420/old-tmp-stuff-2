@@ -87,7 +87,7 @@ end
 
 --[[
 	The properties that show this picture in an ImageLabel or an ImageButton.
-	Turned over, it is its own mirror picture.
+	Turned over, it is its own mirror picture. The background is up to the caller.
 ]]
 function Module.show(name: Name, isTurnedOver: boolean?): { [string]: unknown }
 	local picture = Module.Pictures[name]
@@ -96,7 +96,6 @@ function Module.show(name: Name, isTurnedOver: boolean?): { [string]: unknown }
 		x, width = x + width, -width
 	end
 	return {
-		BackgroundTransparency = 1,
 		Image = Module.Image,
 		ImageRectOffset = Vector2.new(x, picture.Y),
 		ImageRectSize = Vector2.new(width, picture.Height),
