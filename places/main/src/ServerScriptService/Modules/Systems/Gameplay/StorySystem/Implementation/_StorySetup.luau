@@ -222,14 +222,13 @@ function Module:Init()
 	end)
 	ShopServerService.Bought:Connect(function(player: Player, _shopId: string, goodsId: string)
 		local fact = factOf(goodsId)
-		local farmId = farmFor(player)
-		if fact and farmId then
-			StoryServerService:Tell(farmId, fact, true)
+		if fact then
+			StoryServerService:Tell(FarmServerService:GetKeeperOf(player), fact, true)
 		end
 	end)
 	JobServerService.Paid:Connect(function(player: Player, jobId: string)
-		local farmId = farmFor(player)
-		if jobId == JobSharedService.Letters and farmId then
+		if jobId == JobSharedService.Letters then
+			local farmId = FarmServerService:GetKeeperOf(player)
 			StoryServerService:Tell(farmId, NoteCatalog.Letters, true)
 		end
 	end)
