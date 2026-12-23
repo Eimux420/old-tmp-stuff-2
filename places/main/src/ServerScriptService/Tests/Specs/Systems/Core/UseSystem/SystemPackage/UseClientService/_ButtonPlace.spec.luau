@@ -1,0 +1,83 @@
+--!strict
+
+const JestGlobals = require("@game/ServerScriptService/Tests/Packages/JestGlobals")
+const describe = JestGlobals.describe
+const expect = JestGlobals.expect
+const it = JestGlobals.it
+
+const ButtonPlace = require(
+	"@game/ServerScriptService/Modules/Systems/Core/UseSystem/SystemPackage/UseClientService/_ButtonPlace"
+)
+
+-- A small phone and a laptop. The corner is what "View" and "Note" take there.
+const PHONE: ButtonPlace.Free = {
+	View = Vector2.new(705, 338),
+	Edge = 10,
+	Top = 58,
+	Bottom = 102,
+	Corner = Vector2.new(108, 136),
+}
+const LAPTOP: ButtonPlace.Free = {
+	View = Vector2.new(1366, 700),
+	Edge = 10,
+	Top = 58,
+	Bottom = 96,
+	Corner = Vector2.new(108, 114),
+}
+const SIZE = Vector2.new(200, 70)
+
+local function find(x: number, y: number, free: ButtonPlace.Free?): Vector2
+	return ButtonPlace.find(Vector2.new(x, y), SIZE, free or PHONE)
+end
+
+describe("ButtonPlace.find", function()
+	it("puts the button on its thing where there is room", function()
+		expect(find(300, 150)).toEqual(Vector2.new(300, 150))
+	end)
+
+	it("keeps it on the screen, below the bar and above what is at the bottom", function()
+		expect(find(-500, 150)).toEqual(Vector2.new(110, 150))
+		expect(find(300, -500)).toEqual(Vector2.new(300, 58 + 10 + 35))
+		expect(find(300, 900)).toEqual(Vector2.new(300, 338 - 102 - 35))
+	end)
+
+	it("goes below what stands in the top right corner", function()
+		-- Its right edge would be 1 pixel in that corner, and then all of it.
+		expect(find(1159, 0, LAPTOP)).toEqual(Vector2.new(1159, 58 + 114 + 35))
+		expect(find(2000, 0, LAPTOP)).toEqual(Vector2.new(1256, 58 + 114 + 35))
+		-- One pixel farther left it has the whole height again.
+		expect(find(1158, 0, LAPTOP)).toEqual(Vector2.new(1158, 58 + 10 + 35))
+	end)
+
+	it("stays on its thing below that corner", function()
+		expect(find(2000, 400, LAPTOP)).toEqual(Vector2.new(1256, 400))
+	end)
+
+	it("goes beside that corner on a small phone, which has no room below it", function()
+		expect(find(900, 0)).toEqual(Vector2.new(497, 58 + 10 + 35))
+		expect(find(900, 190)).toEqual(Vector2.new(497, 190))
+		expect(find(497, 190)).toEqual(Vector2.new(497, 190))
+	end)
+
+	it("takes the middle where there is no room at all", function()
+		local small = table.clone(PHONE)
+		small.View = Vector2.new(150, 200)
+		expect(ButtonPlace.find(Vector2.new(0, 0), SIZE, small).X).toBe(75)
+	end)
+end)
+
+describe("ButtonPlace.isInCorner", function()
+	-- Jump and Run on a small phone, and a dot that a finger can hit.
+	local CORNER, DOT = Vector2.new(177, 90), Vector2.new(44, 44)
+
+	it.each({
+		{ Case = "on Jump", X = 650, Y = 290, Is = true },
+		{ Case = "beside Run, so that they touch", X = 507, Y = 290, Is = true },
+		{ Case = "left of Run", X = 506, Y = 290, Is = false },
+		{ Case = "over them", X = 650, Y = 226, Is = false },
+		{ Case = "in the middle of the screen", X = 350, Y = 170, Is = false },
+	})("answers $Is $Case", function(row)
+		local at = Vector2.new(row.X, row.Y)
+		expect(ButtonPlace.isInCorner(at, DOT, PHONE.View, CORNER)).toBe(row.Is)
+	end)
+end)

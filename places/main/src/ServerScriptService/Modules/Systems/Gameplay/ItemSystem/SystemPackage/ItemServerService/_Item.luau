@@ -1,0 +1,285 @@
+--!strict
+
+const CollectionService = game:GetService("CollectionService")
+const Players = game:GetService("Players")
+
+const ItemSharedService = require("../ItemSharedService")
+const Lying = require("./_Lying")
+const Places = require("@game/ServerScriptService/Modules/Shared/Places")
+const Types = require("@game/ServerScriptService/Modules/Shared/Types")
+
+--[[
+	One thing on the server: its record, the model that stands for it, and what
+	holds that model in place. It does as it is told. ItemServerService and
+	PartServerService decide who may do what.
+]]
+local Module = {}
+Module.__index = Module
+
+-- Where a thing sits in the hands when its model does not say.
+const HOLD = CFrame.new(0, -0.2, -2)
+-- Where a thing is put down when there is no room in front of the player:
+-- behind them, where they came from.
+const BEHIND = CFrame.new(0, 0, 3)
+-- A thing this far below where it was safe last has fallen off the world.
+const LOST_DEPTH = 20
+-- Slower than this, in studs a second, a loose thing lies still.
+const STILL = 0.5
+-- Faster than this up or down, whoever holds a thing is falling.
+const FALLING = 20
+-- The most speed a dropped thing keeps from its player, in studs a second.
+const MOST_DROP_SPEED = 24
+-- And what every dropped thing gets on top of that, downwards.
+const FALL_SPEED = 1
+
+export type Item = typeof(setmetatable(
+	{} :: {
+		-- What a farm's save holds. It changes first, then the model follows.
+		Record: Types.PartRecord,
+		Model: Model,
+		Root: BasePart,
+		-- A copy of the model as it came, for when Roblox destroys this one.
+		Spare: Model,
+		Hold: CFrame, -- where it sits in the hands, from the character's root
+		-- Where it comes back to when it falls off the world, and where it lay
+		-- still before that, in case it falls from there again.
+		Rest: CFrame,
+		Home: CFrame,
+		Solids: { BasePart }, -- the pieces that collide while it lies around
+		-- What holds it to the hands, the car or the van.
+		Joint: Weld?,
+	},
+	Module
+))
+
+local function setSolid(item: Item, isSolid: boolean)
+	for _, piece in item.Solids do
+		piece.CanCollide = isSolid
+	end
+	for _, piece in item.Model:GetDescendants() do
+		if piece:IsA("BasePart") then
+			piece.Massless = not isSolid
+		end
+	end
+end
+
+local function breakJoint(item: Item)
+	if item.Joint then
+		item.Joint:Destroy()
+		item.Joint = nil
+	end
+end
+
+local function setFree(item: Item, velocity: Vector3)
+	-- The server keeps it, so no device can fling it.
+	if not item:IsDestroyed() then
+		item.Root:SetNetworkOwner(nil)
+	end
+	-- With no speed at all it would stay asleep and hang in the air, when its
+	-- player stands still. FALL_SPEED wakes it.
+	item.Root.AssemblyLinearVelocity = velocity - Vector3.yAxis * FALL_SPEED
+	item.Root.AssemblyAngularVelocity = Vector3.zero
+end
+
+-- Whether a thing can be put down here: nothing solid is there, or between
+-- there and the body that puts it down.
+local function hasRoom(item: Item, from: Vector3, place: CFrame): boolean
+	local ignored: { Instance } = { item.Model }
+	for _, player in Players:GetPlayers() do
+		if player.Character then
+			table.insert(ignored, player.Character)
+		end
+	end
+	local around = OverlapParams.new()
+	around.FilterType = Enum.RaycastFilterType.Exclude
+	around.FilterDescendantsInstances = ignored
+	around.RespectCanCollide = true
+	local way = RaycastParams.new()
+	way.FilterDescendantsInstances = ignored
+	way.RespectCanCollide = true
+	local size = item.Model:GetExtentsSize() * 0.9
+	return #workspace:GetPartBoundsInBox(place, size, around) == 0
+		and workspace:Raycast(from, place.Position - from, way) == nil
+end
+
+--[[
+	Makes a model stand for a record, in this parent. Its Hold attribute may say
+	how it sits in the hands, and Lies how it lies on the ground.
+]]
+function Module.new(record: Types.PartRecord, model: Model, parent: Instance): Item
+	local root = model.PrimaryPart
+	assert(root, "a thing needs a PrimaryPart")
+	local spare = model:Clone()
+
+	local solids: { BasePart } = {}
+	for _, piece in model:GetDescendants() do
+		if piece:IsA("BasePart") then
+			piece.CanTouch = false
+			if piece.CanCollide then
+				table.insert(solids, piece)
+			end
+		end
+	end
+	local hold = model:GetAttribute("Hold")
+	local new: Item = setmetatable({
+		Record = record,
+		Model = model,
+		Root = root,
+		Spare = spare,
+		Hold = if typeof(hold) == "CFrame" then hold else HOLD,
+		Rest = model:GetPivot(),
+		Home = model:GetPivot(),
+		Solids = solids,
+	}, Module)
+
+	model:SetAttribute("Uid", record.u)
+	model:SetAttribute("PartType", record.t)
+	new:Show()
+	-- A device gets the whole thing at once, with its bolt points.
+	model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
+	CollectionService:AddTag(model, ItemSharedService.Tag)
+	model.Parent = parent
+	return new
+end
+
+--[[
+	Writes the record's place, bolts and state to the model, for the devices.
+]]
+function Module.Show(self: Item)
+	local isBroken = ItemSharedService:StateOf(self.Record.c) == "broken"
+	self.Model:SetAttribute("Broken", if isBroken then true else nil)
+	self.Model:SetAttribute("At", self.Record.at)
+	self.Model:SetAttribute("Bolts", self.Record.b)
+end
+
+-- It weighs nothing then. A Weld says where the thing goes, wherever the part is
+-- by now, which a WeldConstraint doesn't.
+local function join(item: Item, to: BasePart, offset: CFrame)
+	breakJoint(item)
+	setSolid(item, false)
+	item.Model:PivotTo(to.CFrame * offset)
+	local weld = Instance.new("Weld")
+	weld.Name = "Held"
+	weld.Part0 = to
+	weld.Part1 = item.Root
+	weld.C0 = to.CFrame:ToObjectSpace(item.Root.CFrame)
+	weld.Parent = item.Root
+	item.Joint = weld
+end
+
+--[[
+	Holds the thing fast to a car or a van, at this offset from it.
+]]
+function Module.HoldFast(self: Item, to: BasePart, offset: CFrame)
+	-- A thing out of somebody's hands is still their device's, and would make the
+	-- whole vehicle theirs too. The server's springs then push a van that it no
+	-- longer moves, and it tips over.
+	const isKept = to:CanSetNetworkOwnership() and not to:GetNetworkOwnershipAuto()
+	const owner = if isKept then to:GetNetworkOwner() else nil
+	join(self, to, offset)
+	if isKept then
+		to:SetNetworkOwner(owner)
+	end
+end
+
+function Module.PutInHands(self: Item, player: Player, body: BasePart)
+	self.Record.at = Places.inHands(player.UserId)
+	self.Record.b = nil
+	join(self, body, self.Hold)
+	self:Show()
+end
+
+--[[
+	Lets go of the thing in front of a player's body, or where it is when they
+	have none any more.
+]]
+function Module.PutDown(self: Item, body: BasePart?)
+	breakJoint(self)
+	self.Record.at = ItemSharedService.InWorld
+	self.Record.b = nil
+	local velocity = Vector3.zero
+	if body then
+		local place = body.CFrame * self.Hold
+		if not hasRoom(self, body.Position, place) then
+			place = body.CFrame * BEHIND
+			if not hasRoom(self, body.Position, place) then
+				-- At their feet, where they fit themselves
+				place = body.CFrame
+			end
+		end
+		self.Model:PivotTo(place)
+		velocity = body.AssemblyLinearVelocity
+		if velocity.Magnitude > MOST_DROP_SPEED then
+			velocity = velocity.Unit * MOST_DROP_SPEED
+		end
+	end
+	setSolid(self, true)
+	setFree(self, velocity)
+	self:Show()
+end
+
+--[[
+	Lays the thing down at this place, loose and at rest.
+]]
+function Module.LayAt(self: Item, position: Vector3)
+	breakJoint(self)
+	self.Record.at = ItemSharedService.InWorld
+	self.Record.b = nil
+	setSolid(self, true)
+	Lying.layDown(self.Model, position)
+	self:SetHome()
+	setFree(self, Vector3.zero)
+	self:Show()
+end
+
+--[[
+	Says that the thing is safe where it is now, also if it moves.
+]]
+function Module.SetHome(self: Item)
+	self.Rest = CFrame.new(self.Model:GetPivot().Position) * Lying.turnOf(self.Model)
+	self.Home = self.Rest
+end
+
+--[[
+	Puts a loose thing back where it was safe last.
+]]
+function Module.GoBack(self: Item)
+	self.Model:PivotTo(self.Rest)
+	self.Rest = self.Home
+	setFree(self, Vector3.zero)
+end
+
+--[[
+	Remembers where the thing is as a safe place, unless it moves too much for
+	that. Somebody who falls with it, or a van that does, is not safe.
+]]
+function Module.NoteRest(self: Item)
+	local velocity = self.Root.AssemblyLinearVelocity
+	if self.Joint then
+		if math.abs(velocity.Y) < FALLING then
+			self.Rest = CFrame.new(self.Model:GetPivot().Position) * Lying.turnOf(self.Model)
+		end
+	elseif velocity.Magnitude < STILL then
+		self.Rest = self.Model:GetPivot()
+		self.Home = self.Rest
+	end
+end
+
+function Module.HasFallen(self: Item): boolean
+	return self.Root.Position.Y < self.Rest.Position.Y - LOST_DEPTH
+end
+
+--[[
+	Whether the model is gone. Roblox destroys whatever falls far enough out of
+	the world.
+]]
+function Module.IsDestroyed(self: Item): boolean
+	return not self.Root:IsDescendantOf(workspace)
+end
+
+function Module.Destroy(self: Item)
+	self.Model:Destroy()
+	self.Spare:Destroy()
+end
+
+return Module
