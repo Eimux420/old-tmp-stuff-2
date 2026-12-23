@@ -134,8 +134,10 @@ describe("SurvivalServerService", function()
 			return if body.X > 5 then 22 else nil
 		end)
 		live(1)
-		expect(screen.warmthChange).toBe(-9)(anna :: any).Character.PrimaryPart.Position =
-			Vector3.new(10, 0, 0)
+		expect(screen.warmthChange).toBe(-9)
+
+		local body: any = (anna.Character :: Model).PrimaryPart
+		body.Position = Vector3.new(10, 0, 0)
 		live(1)
 		expect(screen.warmthChange).toBe(21)
 	end)
