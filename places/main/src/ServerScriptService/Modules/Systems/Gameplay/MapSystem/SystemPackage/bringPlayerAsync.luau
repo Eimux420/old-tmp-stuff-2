@@ -27,8 +27,10 @@ local function standUpAsync(player: Player, humanoid: Humanoid)
 	while humanoid.SeatPart and os.clock() < latest do
 		task.wait()
 	end
-	local seat = humanoid.SeatPart
-	local weld = seat and seat:FindFirstChild("SeatWeld")
+	-- Roblox can leave SeatPart set after somebody got up, and then the seat can
+	-- hold another player.
+	local seat = humanoid.SeatPart :: Seat?
+	local weld = if seat and seat.Occupant == humanoid then seat:FindFirstChild("SeatWeld") else nil
 	if weld then
 		weld:Destroy()
 	end
