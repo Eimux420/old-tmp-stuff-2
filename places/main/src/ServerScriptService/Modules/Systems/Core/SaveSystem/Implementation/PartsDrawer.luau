@@ -12,7 +12,8 @@ type PartRecord = Types.PartRecord
 
 const NEW_QUALITY = 1
 const BEST_QUALITY = 2
-const POSITION_LENGTH = 3
+-- X, Y and Z, and perhaps how far it is turned
+const POSITION_LENGTH, TURNED_LENGTH = 3, 4
 
 local function partProblem(part: PartRecord): string?
 	if Parts.Types[part.t] == nil then
@@ -41,12 +42,12 @@ local function partProblem(part: PartRecord): string?
 		end
 	end
 	if part.p then
-		if #part.p ~= POSITION_LENGTH then
+		if #part.p ~= POSITION_LENGTH and #part.p ~= TURNED_LENGTH then
 			return `has a position of {#part.p} numbers`
 		end
-		for _, distance in part.p do
-			if not RecordLists.isFinite(distance) then
-				return `is {distance} studs away`
+		for _, number in part.p do
+			if not RecordLists.isFinite(number) then
+				return `has {number} in its position`
 			end
 		end
 	end
