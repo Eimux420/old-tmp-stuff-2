@@ -38,6 +38,8 @@ const MARK, POINT = 40, 8
 const ABOVE = 1.6
 -- Under what stands at the top of the screen
 const PAY_DOWN = 64
+-- Seconds that somebody reads that they have letters now
+const TAKEN_SECONDS = 6
 -- Between the gauges on both sides of a phone and the ones below
 const GET_OUT_DOWN = 106
 const ORDER = 5
@@ -57,8 +59,12 @@ type Mailbox = {
 -- By the number of the house
 local mailboxes: { [number]: Mailbox } = {}
 const waitSeconds = source(0)
+-- How many letters somebody has just got, or 0 once they have read it
+const taken = source(0)
 const hasToGetOut = source(false)
 const isInSeat = source(false)
+local countBefore = 0
+local takenAt = -math.huge
 
 local function isWaiting(house: number): boolean
 	local left = JobClientService.Left()
@@ -166,6 +172,25 @@ local function note(spec: NoteSpec): Instance
 	return screenOf(spec.Name, Enum.ScreenInsets.CoreUISafeInsets, words)
 end
 
+-- For who has just got letters. The board looks as it did before, and the marks
+-- can stand at the edge of the screen.
+local function takenNote(): Instance
+	return note({
+		Name = "LettersTaken",
+		Down = PAY_DOWN,
+		Width = 370,
+		Text = function()
+			local count = taken()
+			return if count == 1
+				then "You have a letter. Follow the yellow mark."
+				else `You have {count} letters. Follow the yellow marks.`
+		end,
+		IsShown = function()
+			return taken() > 0
+		end,
+	})
+end
+
 -- For who posted the last letter before the job's shortest time was over
 local function payNote(): Instance
 	return note({
@@ -228,6 +253,14 @@ local function follow()
 	end
 end
 
+local function lookAtCount(count: number)
+	if count > 0 and countBefore == 0 then
+		takenAt = os.clock()
+	end
+	countBefore = count
+	taken(if os.clock() - takenAt < TAKEN_SECONDS then count else 0)
+end
+
 local function look()
 	local payAt = JobClientService.PayAt()
 	waitSeconds(if payAt then math.max(math.ceil(payAt - os.clock()), 0) else 0)
@@ -238,6 +271,7 @@ local function look()
 	local view = workspace.CurrentCamera.CFrame
 	local state: StateRules.State = UseClientService:GetState()
 	isInSeat(state == "Sitting")
+	lookAtCount(#left)
 	local isBesideOne = false
 	local uses: { UseClientService.Use } = {}
 	for _, house in left do
@@ -277,6 +311,7 @@ function Module:Start()
 		for _, at in CollectionService:GetTagged(JobSharedService.MailboxTag) do
 			addMailbox(at, playerGui)
 		end
+		Vide.mount(takenNote, playerGui)
 		Vide.mount(payNote, playerGui)
 		Vide.mount(getOutNote, playerGui)
 		SchedulerSharedService:Every("Letters", LOOKS_A_SECOND, look)
