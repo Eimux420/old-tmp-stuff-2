@@ -24,6 +24,7 @@ describe("the place of the start helper", function()
 	it("ends above a warning on the smallest phone", function()
 		local bottom = HelperPlace.Top
 			+ HelperPlace.PhoneStrip
+			+ HelperPlace.PhoneEdges
 			+ HelperPlace.PhoneGap
 			+ HelperPlace.PhoneWords
 		expect(bottom).toBeLessThanOrEqual(WARNING * SMALLEST_HEIGHT)

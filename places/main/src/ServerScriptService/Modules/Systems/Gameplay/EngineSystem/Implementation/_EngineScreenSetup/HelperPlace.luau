@@ -12,8 +12,9 @@ local Module = {}
 Module.Bottom = 0.63
 -- The top of the helper, in units, when it stands at the top
 Module.Top = 4
--- On a phone: the height of a strip, the room below it, and the height of the words
-Module.PhoneStrip, Module.PhoneGap, Module.PhoneWords = 46, 4, 32
+-- On a phone: the height of a strip, what its turned tape adds to the row, the room
+-- below it, and the height of the words
+Module.PhoneStrip, Module.PhoneEdges, Module.PhoneGap, Module.PhoneWords = 46, 4, 0, 32
 
 -- With less height a warning would lie over the strips above the dials.
 const LEAST_HEIGHT = 640
