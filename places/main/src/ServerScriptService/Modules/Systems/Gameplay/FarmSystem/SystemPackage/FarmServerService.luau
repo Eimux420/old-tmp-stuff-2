@@ -3,7 +3,11 @@
 const PlotServerService = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/PlotSystem/SystemPackage/PlotServerService"
 )
+const SaveServerService = require(
+	"@game/ServerScriptService/Modules/Systems/Core/SaveSystem/SystemPackage/SaveServerService"
+)
 const Signal = require("@game/ServerScriptService/Modules/Utilities/Signal")
+const ThingId = require("@game/ServerScriptService/Modules/Shared/ThingId")
 
 export type Farm = {
 	Id: string,
@@ -127,6 +131,18 @@ end
 ]]
 function Module:GetFarmOf(player: Player): Farm?
 	return farms[PlotServerService:HomeOf(player)]
+end
+
+--[[
+	The farm whose save keeps what a player buys or earns for a farm: the one they
+	play on. It is their own while that one doesn't stand, and once its owner has
+	gone, because nobody saves that farm any more.
+]]
+function Module:GetKeeperOf(player: Player): string
+	local farm = Module:GetFarmOf(player)
+	return if farm and not SaveServerService:HasLeft(farm.Id)
+		then farm.Id
+		else ThingId.farmOfPlayer(player.UserId)
 end
 
 --[[

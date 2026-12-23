@@ -9,7 +9,7 @@ Two players live on one server, each on a farm of their own. It is the last big 
 | 1 | Who gets which farm. Both farms are built, each from its owner's save | done |
 | 2 | A free farm stands dark and boarded up, with the sign FREE FARM | done |
 | 3 | Coming and going: built a little at a time, saved at once, dark two minutes later | done |
-| 4 | Nothing is shared between two farms | open |
+| 4 | Nothing is shared between two farms | done |
 
 ## Who gets which farm
 
@@ -42,6 +42,17 @@ They read who has left. Everybody else notices nothing.
 - **Back in time.** An owner who is back within the two minutes gets the same plot. What still stands there goes, and the farm
   is built from its record. So nothing is lost, and nothing is there twice.
 - Nobody new becomes a guest on a farm whose owner has gone. What a guest buys then belongs to their own farm.
+
+## Nothing is shared
+
+All systems were read for places that still think there is only one farm. Stoves, doors, buttons, boxes, stands, cars and
+things carry the id of their farm, and so do the notes and the goal. One place mixed two farms up:
+
+- What a guest buys or earns while the farm's owner has gone now counts for the guest's own farm, the thing and the note
+  alike. Before, the note of the farm that goes away heard of it (`FarmServerService:GetKeeperOf`).
+
+`twoFarms.spec` builds two whole farms next to each other. It looks at every button, thing, box and car, lights one stove,
+opens one door, and takes one farm away.
 
 ## The van and a friend from the other farm
 
@@ -76,4 +87,17 @@ A plot that nobody has shows the same house and barn as every farm (`FreeFarm`).
 ## How it was tested
 
 Specs: `PlotBook`, `PlotServerService`, `FarmServerService`, `VanRules`, the van's place (`Arrival`) and `FreeFarm`, which is tried grey and with the stand-ins of the
-finished models. Not played yet.
+finished models. `SaveServerService` covers the two minutes, and `twoFarms` two whole farms side by side.
+
+Played with one player, in a built file with `day-base-11` (23 December):
+
+- From the start: the van, the stove, the barn, the engine, and out to the first bend. No red line.
+- Granlund by day and by night: boards on the windows, no light, the sign beside the lane. The van drives past the sign, and
+  the shut door of the house holds.
+- Building a farm: the longest single step held the server for 89 ms, and a free farm for 63 ms.
+- The two minutes, with the save closed by hand: back after 5 seconds, the farm had its 30 things again, also the one that
+  was taken away meanwhile, and none twice. Then it went dark after 120 seconds, and van and things were gone. Back after
+  that, it stood again with all 30.
+
+Not played: everything that needs two players. No spec covers the words to friends who stand on a farm that goes, or how
+they are brought out of its house.

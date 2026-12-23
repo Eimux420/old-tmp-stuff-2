@@ -106,6 +106,26 @@ describe("The story's setup", function()
 		expect(story.facts.bought_headgasket).toBe(true)
 	end)
 
+	it("counts what a guest does for their own farm once the owner has gone", function()
+		local own = NoteRules.new()
+		StoryServerService:SetReader(function(farmId: string): NoteRules.Story?
+			return if farmId == FARM then story else own
+		end)
+		local saves = require(
+			"@game/ServerScriptService/Modules/Systems/Core/SaveSystem/SystemPackage/SaveServerService"
+		)
+		saves.HasLeft = function(_, farmId: string): boolean
+			return farmId == FARM
+		end
+
+		ShopServerService.Bought:Fire(GUEST, "mirja", "oilpump")
+		JobServerService.Paid:Fire(GUEST, "starter", 80)
+
+		expect(story.facts.bought_oilpump).toBeNil()
+		expect(own.facts.bought_oilpump).toBe(true)
+		expect(own.facts.letters).toBe(true)
+	end)
+
 	it("counts food from Mirja, but not a coffee", function()
 		story.note = "shop"
 		expect(StoryServerService:GetLine(FARM)).toBe("Food and battery 0 of 2")
