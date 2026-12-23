@@ -4,7 +4,7 @@ const FarmServerService = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/FarmSystem/SystemPackage/FarmServerService"
 )
 const HudServerService = require(
-	"@game/ServerScriptService/Modules/Systems/Gameplay/HudSystem/SystemPackage/HudServerService"
+	"@game/ServerScriptService/Modules/Systems/Core/HudSystem/SystemPackage/HudServerService"
 )
 const SchedulerSharedService = require(
 	"@game/ServerScriptService/Modules/Systems/Core/SchedulerSystem/SystemPackage/SchedulerSharedService"
