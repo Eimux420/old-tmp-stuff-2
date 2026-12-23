@@ -9,7 +9,7 @@ from `needs-first`.
    35% you shiver, which the others see too.
 2. Go into the house and press "Light the stove". A log goes from the woodbox into the stove, and the room is warm
    after about a minute. Beside the stove it is warm at once.
-3. Watch the bar climb, with an orange glow at the edges, and the frost melt.
+3. Watch the bar climb and the frost melt. For three seconds the edges glow orange.
 4. Press "Add a log" for two more minutes each. Six logs fit in.
 5. Sit in the van. It gets warm once the engine has 60 °C.
 6. Stay out until the bar is empty. The screen fades to white, and you wake up at home beside the stove, with half of
@@ -23,6 +23,7 @@ from `needs-first`.
 | House with a fire | 22 °C | From 8 °C in about a minute |
 | House without | 4 °C above outside | From 22 °C to below 10 °C in about 2 minutes 20 seconds at -20 °C, three times as fast with the door open |
 | Within 6 studs of the front of a burning stove | 15 °C more than the room | At once |
+| Mirja's shop, and the two houses in the village with an open door | 18 °C | Always. That is 9% a minute, half as fast as in your own warm house |
 | Barn | 6 °C above outside | With the big door open it falls to 2 °C above |
 | Van, engine running | 3 °C above outside, and 20 °C once the engine has 60 °C | About 20 seconds |
 | Van, engine off | Outside | From 20 °C to below 0 °C in about 80 seconds at -20 °C |
