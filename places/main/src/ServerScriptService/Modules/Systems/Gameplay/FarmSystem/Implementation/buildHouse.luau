@@ -5,6 +5,7 @@ const Models = require("@game/ServerScriptService/Modules/Shared/Models")
 const Shapes =
 	require("@game/ServerScriptService/Modules/Systems/Gameplay/MapSystem/SystemPackage/Shapes")
 const buildHall = require("./buildHall")
+const dress = require("@game/ServerScriptService/Modules/Shared/dress")
 
 const Material = Enum.Material
 const rgb = Color3.fromRGB
@@ -22,7 +23,12 @@ const BARK = rgb(112, 82, 58)
 const BULB = rgb(255, 214, 150)
 
 -- Foot is the lower end of its hinge, seen from the building.
-export type Leaf = { Foot: Vector3, Size: Vector3 }
+export type Leaf = {
+	Foot: Vector3,
+	Size: Vector3,
+	-- The name of its finished model
+	Finished: string,
+}
 
 local Module = {}
 
@@ -32,6 +38,7 @@ const DOORWAY = { At = 0, Width = 4.4, Top = 7.6 }
 Module.Leaf = {
 	Foot = Vector3.new(-DOORWAY.Width / 2, FLOOR, -FarmLayout.HouseSize.Y / 2 + 0.4),
 	Size = Vector3.new(DOORWAY.Width, DOORWAY.Top - FLOOR, 0.3),
+	Finished = "house_door",
 } :: Leaf
 
 local function put(parent: Instance, name: string, model: Model, place: CFrame): Model
@@ -170,6 +177,7 @@ function Module.build(parent: Instance, place: CFrame): Model
 			window("Left", 0),
 			window("Right", 0),
 		},
+		Finished = "house",
 	}, place)
 
 	put(
@@ -182,7 +190,7 @@ function Module.build(parent: Instance, place: CFrame): Model
 	)
 	local pipe = place * FarmLayout.Stove * CFrame.new(0, 4, 0.8)
 	Shapes.post(model, "Pipe", HEIGHT - 4, 0.7, pipe, IRON, Material.Metal)
-	Shapes.box(
+	local chimney = Shapes.box(
 		model,
 		"Chimney",
 		-- It begins above the ceiling, or the two would flicker into each other.
@@ -191,6 +199,11 @@ function Module.build(parent: Instance, place: CFrame): Model
 		rgb(116, 70, 58),
 		Material.Brick
 	)
+	if Models:Has("house") then
+		-- The finished house has one of its own, and it is higher.
+		chimney:Destroy()
+	end
+	dress({ Name = "home", At = place, Parent = model })
 	buildWoodbox(model, place * FarmLayout.Woodbox)
 	for index, bed in FarmLayout.Beds do
 		buildBed(model, place * bed, BLANKETS[index])
