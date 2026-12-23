@@ -1,10 +1,17 @@
 # The upload to Roblox
 
-All models of Phase 1 in few calls. **Nothing of this is in Roblox yet.** The developer said yes to the look of every model, and on
+All models of Phase 1 in few calls. The developer said yes to the look of every model, and on
 23 December at 12:43 to the upload of exactly these files: "Yes, upload them".
 
 `upload.sha256` has the fingerprint of each file. Before the first upload, run this in the folder `to-roblox`:
 `sha256sum -c --quiet <repo>/assets/models/done/upload.sha256`. It prints nothing when every file is still the same.
+
+## How far it is
+
+**5 of 55 files are up** (23 December, 12:55): `farm_signs.png`, `pack_farm_signs.glb`, `cabin.png`, `engine_2.png` and `farm_barn.png`. The numbers are in
+`assets.json`, so a file with a number there doesn't go up again. The test with the five signs was right: five separate models,
+nothing mirrored, 0.0001 studs off at most. Then the app's auto mode blocked more uploads, so the other 50 wait for the developer's yes
+in the chat that uploads.
 
 ## In short
 
@@ -98,6 +105,6 @@ What the parts are like then:
   single files: 102,921 corners, all the same. It also noticed a file that was broken on purpose.
 - `try_studio.luau` goes the whole way without Roblox: part, car, pack, save and `check_rbxm.luau`, with a stand-in for Studio. All 322
   meshes are at most 0.0001 studs off, all 64 places of the Kettu are filled, and 10,678 checks say yes.
-- Not tried: an upload of a pack. The files of set 1 had two meshes at most, and a pack has up to 37.
+- Not tried: the upload of a big pack. The one that is up has 5 meshes, and the biggest has 37.
 
 To fill the folder again, empty it, and run `python pack_upload.py "C:\robloxGames\my roblox car\to-roblox"` in `scripts`.
