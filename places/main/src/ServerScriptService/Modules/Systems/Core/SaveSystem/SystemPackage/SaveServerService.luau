@@ -175,6 +175,15 @@ function Module:OpenAsync(player: Player)
 end
 
 --[[
+	Writes every save on this server now, instead of within the next minute.
+]]
+function Module:WriteAll()
+	for key in opens do
+		keeperOf():Write(key)
+	end
+end
+
+--[[
 	Saves a player and their farm a last time and lets go of them, when the
 	player leaves.
 ]]

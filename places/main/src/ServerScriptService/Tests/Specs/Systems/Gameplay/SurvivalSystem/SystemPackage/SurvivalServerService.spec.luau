@@ -123,6 +123,21 @@ describe("SurvivalServerService", function()
 		expect(anna:GetAttribute("WarmthStage")).toBe("Chilly")
 	end)
 
+	it("cools half as fast when the live setting says so, and warms as before", function()
+		local settings: any = require(
+			"@game/ServerScriptService/Modules/Systems/Core/LiveConfigSystem/SystemPackage/LiveConfigServerService"
+		)
+		settings:Try("ColdPercent", 50)
+		live(60)
+		expect(warmth()).toBeCloseTo(50.63, 1)
+
+		survival:AddShelter(function()
+			return 22
+		end)
+		live(1)
+		expect(screen.warmthChange).toBe(21)
+	end)
+
 	it("cools faster once somebody has played for 45 minutes", function()
 		local air = 12
 		survival:AddShelter(function()

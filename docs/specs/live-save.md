@@ -52,3 +52,37 @@ Specs at GitHub. Nothing of it shows in the game.
 ### How it was tested
 
 Specs at GitHub, for every line of the table. Not played yet: the barn door is played together with step 3.
+
+## Step 3: settings that change while the game runs
+
+Roblox has a page for this, **Experience configs**, on the Creator Dashboard. A change there reaches every running server
+by itself. `Shared/Data/LiveValues` has the list:
+
+| Name on the page | Usual value | What it does |
+|---|---|---|
+| `SaveWritesEnabled` | true | `false` stops all writing of saves, on every server. For when an update harms them |
+| `ColdPercent` | 100 | How fast a body gets cold. 50 is half as fast. From 0 to 300 |
+| `HungerPercent` | 100 | How fast a player gets hungry, in the same way |
+
+- Nothing has to be on the page. A name that isn't there, a value of the wrong kind or one out of its range counts as the
+  usual value.
+- When the page can't be read, the usual values count, and the server asks again every 30 seconds.
+- In Studio the page isn't asked, so a test is always the same. The button "Saving on, off" on the test panel, in the group
+  Farm, tries the switch there.
+- When the switch changes, every save is tried at once, so players read within a second that nothing is saved.
+
+### For the other coders
+
+```luau
+-- Ask every time, and don't keep it.
+LiveConfigServerService:GetNumber("ColdPercent")
+```
+
+Only the server knows these values. For a new one, add a line to `LiveValues`.
+
+### Chosen while the developer slept
+
+| Question | Chosen | Why |
+|---|---|---|
+| Which numbers are live at first? | Cold and hunger, as a percentage of the plan | They are what testers will feel first, and only the server uses them. Prices and pay are also shown on the device, so they need a message to it first |
+| What counts when a server can't read the page? | Saving is on | The page being down is much more likely than an update that harms saves at that moment |
