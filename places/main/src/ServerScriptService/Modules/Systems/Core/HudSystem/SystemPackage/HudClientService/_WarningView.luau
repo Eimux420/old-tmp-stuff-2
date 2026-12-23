@@ -29,6 +29,8 @@ const PLACES: { [Place]: UDim } = {
 	InCar = UDim.new(0.33, 0),
 	AtWork = UDim.new(1, -4),
 }
+-- One that stays would hide the line of help there, so it stands above it.
+const LASTING_AT_WORK = UDim.new(1, -40)
 const TURN = -1
 const MARK = 30
 const WIDEST = 420
@@ -218,7 +220,12 @@ function Module:Mount(playerGui: Instance, warning: () -> WarningRules.Warning?,
 					return Vector2.new(0, if place() == "AtWork" then 1 else 0)
 				end,
 				Position = function()
-					return UDim2.new(UDim.new(0, 0), PLACES[place()])
+					local where, now = place(), warning()
+					local isLasting = now ~= nil and now.Ends == nil
+					return UDim2.new(
+						UDim.new(0, 0),
+						if where == "AtWork" and isLasting then LASTING_AT_WORK else PLACES[where]
+					)
 				end,
 				-- As wide as the screen, or Roblox would wrap the words at half of it.
 				Size = UDim2.fromScale(1, 0),
