@@ -42,7 +42,7 @@ const barsPlace = newPlace("Bars", UDim.new(0, Theme.Edge), 0, BARS_WIDTH)
 const moneyPlace = newPlace("Money", UDim.new(1, -Theme.Edge - TEST_WIDTH), 1, MONEY_WIDTH)
 Module.Places = { Bars = barsPlace, Money = moneyPlace }
 
-local function goalLine(goal: () -> string?): Instance
+local function goalLine(goal: () -> string?): Frame
 	return create("Frame")({
 		Name = "Middle",
 		Position = UDim2.fromOffset(LEFT, 0),
@@ -78,7 +78,7 @@ local function goalLine(goal: () -> string?): Instance
 				PaddingRight = UDim.new(0, Theme.Edge),
 			}),
 		} :: any),
-	} :: any)
+	} :: any) :: Frame
 end
 
 --[[
