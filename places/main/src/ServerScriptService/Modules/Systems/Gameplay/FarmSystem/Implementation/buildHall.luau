@@ -15,6 +15,7 @@ const ROOF = rgb(70, 66, 68)
 const PANE = rgb(214, 226, 232)
 
 const WALL = 0.8
+const LINING = 0.05
 const FLOOR = 0.2
 const FOUNDATION = 3
 const ROOF_THICKNESS = 0.6
@@ -43,6 +44,8 @@ export type Hall = {
 	Rise: number,
 	Colour: Color3,
 	Floor: Color3,
+	-- The walls inside, or nil for bare planks
+	Inside: Color3?,
 	Openings: { Opening },
 }
 
@@ -148,6 +151,17 @@ local function buildWall(model: Model, hall: Hall, place: CFrame, which: Wall)
 			hall.Colour,
 			Material.WoodPlanks
 		)
+		if hall.Inside then
+			Shapes.box(
+				model,
+				"Lining",
+				Vector3.new(piece.Size.X, piece.Size.Y, LINING),
+				wall * CFrame.new(piece.Middle.X, piece.Middle.Y, (WALL + LINING) / 2),
+				hall.Inside,
+				Material.WoodPlanks
+			).CanCollide =
+				false
+		end
 	end
 end
 

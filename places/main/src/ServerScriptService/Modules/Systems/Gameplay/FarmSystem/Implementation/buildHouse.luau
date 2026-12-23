@@ -153,6 +153,7 @@ function Module.build(parent: Instance, place: CFrame): Model
 		Rise = 9,
 		Colour = rgb(148, 58, 46),
 		Floor = rgb(168, 132, 92),
+		Inside = rgb(222, 210, 184),
 		Openings = {
 			{
 				Side = "Front",
