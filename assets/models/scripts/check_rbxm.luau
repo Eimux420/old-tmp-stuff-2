@@ -186,7 +186,9 @@ for name, about in points.models do
 	end
 	local file = fs.readFile(path)
 	-- Studio may add an asset of its own, such as the texture pack of a SurfaceAppearance.
-	for number in string.gmatch(file, "rbxassetid://(%d+)") do
+	-- The file itself is packed, which can cut a number in two, so this looks at it as plain text.
+	local text = roblox.serializeModel(roblox.deserializeModel(file), true)
+	for number in string.gmatch(text, "rbxassetid://(%d+)") do
 		same(`{name}, assets.json knows {number}`, known[number] == true, true)
 	end
 

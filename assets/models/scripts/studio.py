@@ -69,8 +69,10 @@ local function addMesh(model, about, name, mesh)
 		-- Studio stores a texture pack for a SurfaceAppearance, so only see-through paint gets one.
 		part.Color = Color3.fromHex(mesh.colour)
 		local surface = Instance.new("SurfaceAppearance")
-		surface.ColorMap = mesh.picture
+		-- The picture comes last: each change after it would send one more texture pack, and Roblox refuses
+		-- two of them within two seconds.
 		surface.AlphaMode = Enum.AlphaMode.Overlay
+		surface.ColorMap = mesh.picture
 		surface.Parent = part
 	else
 		part.TextureID = mesh.picture

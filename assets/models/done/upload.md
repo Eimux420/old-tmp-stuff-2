@@ -12,6 +12,18 @@ All models of Phase 1 in few calls. The developer said yes to the look of every 
 `ground/snow_trodden.png` was sent twice, because Roblox answered the first time with an error of its own. So a second copy of that one
 picture may lie in the account, and nothing uses it.
 
+**All 192 models are put together and saved** in `rbxm/`, one file each, and `check_rbxm.luau` says yes to all of it: 313 new meshes, at
+most 0.0002 studs off, and every bolt of the Kettu touches its metal.
+
+What the real upload showed:
+
+- Studio made 4 new texture packs: `body_2`, `body_van`, `farm_things` and `village`. Their numbers are in `assets.json`.
+- Studio sends such a pack by itself as soon as a picture is set on a `SurfaceAppearance`, and again after each other change to it. Roblox
+  refuses two within two seconds ("Rate limit exceeded for TexturePack uploads"), and the model is then saved without its pack.
+  The van and the bed had that. `studio.py` now sets the picture last. Because of the tries, the account may hold a few spare packs.
+- A copy of a `SurfaceAppearance` that has its pack brings the pack along and sends nothing.
+- A `.rbxm` file is squeezed, and that can cut a number in two. So `check_rbxm.luau` looks at the text of it.
+
 ## In short
 
 - **55 files, 20.6 MB**, in `C:\robloxGames\my roblox car\to-roblox`: 22 packs of models, 23 picture sheets and 10 ground pictures.
