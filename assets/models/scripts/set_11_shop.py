@@ -33,6 +33,20 @@ THINGS = {"shop_things": 1024, "shop_food": 512, "mirja": 512}
 PARTS = {
     "sign": ("part_shop_sign", "shop_things", (0, 0, 1024, 152)),
     "door": ("part_shop_door", "shop_things", (0, 152, 240, 296)),
+    "counter": ("part_shop_counter", "shop_things", (376, 448, 184, 576)),
+    "boards": ("part_shop_boards", "shop_things", (240, 152, 784, 296)),
+    "shelves": ("part_shop_shelves", "shop_things", (0, 448, 376, 576)),
+    "room": ("part_shop_room", "shop_things", (560, 448, 464, 576)),
+    "mirja": ("part_mirja", "mirja", (0, 0, 512, 512)),
+    "food": ("part_shop_food", "shop_food", (0, 0, 512, 512)),
+}
+# Where each thing stands, from the shop's zero point: x, y, z, and how far it is turned around up, in degrees
+PLACES = {
+    "shop_sign": ((0, 0, 0, 0),), "shop_door": ((2.4, 0.7, -19.5, 0),), "counter": ((0, 0.6, 6, 0),), "counter_shelf": ((0, 3.8, 6, 0),),
+    "till_desk": ((10.1, 0.6, 6.3, 0),), "price_board": ((0, 12.0, 18.95, 0),), "weather_board": ((-17.2, 3.36, -18.2, 0),),
+    "shelf_food": ((8.8, 0.6, 18.2, 0),), "shelf_food_2": ((-8.8, 0.6, 18.2, 0),), "shelf_car": ((0, 0.6, 18.2, 0),), "shelf_low": ((15.5, 0.6, -4, 90), (-15.5, 0.6, -4, -90)),
+    "shop_lamp": ((15, 14.6, 0, 0), (-15, 14.6, 0, 0)), "cafe_table": ((-22, 0.6, 9, 0),), "jackets": ((26, 0.6, 2, 90),),
+    "window_sledge": ((18.6, 0.6, -18.25, 0),), "window_weather": ((-18.6, 0.6, -18.25, 0),), "mirja": ((9.6, 0.6, 8.6, 12),), "shop_mat": ((0, 0.6, -16.8, 0),),
 }
 
 
@@ -81,7 +95,7 @@ def main():
         import farm_paint
         save_png(os.path.join(folder, "shop_walls.png"), farm_paint.sheet("shop_walls"))
     with open(path, "w", encoding="utf-8", newline="\n") as file:
-        json.dump({"models": dict(sorted(models.items()))}, file, indent=1)
+        json.dump({"models": dict(sorted(models.items())), "places": PLACES}, file, indent=1)
         file.write("\n")
     print(f"DONE in {time.time() - start:.1f} s")
 
