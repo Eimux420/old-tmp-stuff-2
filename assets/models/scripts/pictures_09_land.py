@@ -27,7 +27,7 @@ from land_shape import STUDS
 from pictures import SKY, Stage, dress, place, plain, put
 from pictures_01_kettu import FOX, UPLOAD, Parts
 from pictures_06_farm import Files
-from shared import AXES, MODELS, Face, empty_scene, linear, make_mesh, outward, surface_of
+from shared import AXES, MODELS, Face, box, empty_scene, linear, make_mesh, outward, surface_of
 
 GROUND = os.path.join(MODELS, "textures", "ground")
 WIDE, PHONE = (1400, 800), (1600, 740)
@@ -37,12 +37,18 @@ PART = 0.5 if os.environ.get("SMALL") else 1
 # angle, the sun, how far the land goes, and what stands there
 VIEWS = {
     "first": (PHONE, "Loop", 2190, (-30, 6, 7.0), (22, -6, 5.5), 58, -1, 1300, "kettu,trees,boulders,rocks"),
+    # Without a road: the place as in file 03, and the way there as degrees from north to east
+    "above": (WIDE, None, (2350, 2050, 235), (-1500, 0, 1900), (560, 0, 0), 50, -1, 3400, "trees,rocks,farms"),
+    "stream": (PHONE, None, (1330, 2565, 262), (-60, 14, 10), (60, -4, 6), 60, 1, 1100, "trees,rocks"),
 }
 
 
 def at_road(road, along):
     """A place on a road, and the way it goes there."""
     steps = t.road_steps()[road][1]
+    if not road:
+        east, north, turn = along
+        return np.array(t.at(east, north)), np.array((math.sin(math.radians(turn)), -math.cos(math.radians(turn))))
     place_, way, _ = min(steps, key=lambda step: abs(step[2] - along))
     return place_, way
 
@@ -181,7 +187,6 @@ def add_trees(eye, reach, summer=False):
     fine &= np.array([(int(a // t.TILE), int(b // t.TILE)) in keys for a, b in zip(x, z)])
     x, z = x[fine], z[fine]
     for model, a, _, b, _, size in land_places.rocks():
-        x, z = (v[np.hypot(x - a, z - b) > (24 if "face_2" in model else 14 if "face" in model else 7) * size] if False else v for v in (x, z))
         far = np.hypot(x - a, z - b) > (22 if "face_2" in model else 13 if "face" in model else 7) * size
         x, z = x[far], z[far]
     y = land.height(x, z)
@@ -235,6 +240,15 @@ def main():
             for model, ahead, side, turn in (("boulder_3", 20, -27, 40), ("boulder_1", 5, 21.5, 100), ("boulder_2", 30, 25, 200)):
                 x, y, z = where(ahead, side, 0)
                 files.add(model, place(x, y, z, turn))
+        if "farms" in special:
+            # The farm of set 6 on both plots, and grey blocks for the village
+            for middle, _, level, _ in t.PLOTS:
+                turn = -90 if middle[0] > -3200 else 90
+                for model, a, b, more in (("house", -42, 5, -90), ("house_snow", -42, 5, -90), ("barn", 0, -58, 180), ("barn_snow", 0, -58, 180)):
+                    files.add(model, place(middle[0], level, middle[1], -turn) @ place(a, 0, b, more))
+            for k in range(8):
+                x, z = t.at(3700 + 85 * k, 900 + (80 if k % 2 else -80))
+                put(dress(make_mesh(f"House {k}", [box("h", (-16, 0, -12), (16, 14, 12), "h"), box("h", (-17, 14, -13), (17, 24, 13), "h", top=(0, 12.5))], None, "h"), plain("#8C97A3")), place(x, 6, z))
         if "kettu" in special:
             add_kettu(spot + 9 * right * 0.4, way)
         hazy()
