@@ -30,6 +30,10 @@ const ANSWER_WEIGHTS: { [FitRules.Answer]: number } = {
 	Wrong = 10,
 }
 
+-- Whoever brings a part to its spot wants to fit it there, and not to shut the
+-- car door beside it.
+const FIT_WEIGHT = -3
+
 export type Kind =
 	"Work" -- opens Work mode
 	| "LiftOff" -- for a fitted part without bolts
@@ -143,12 +147,13 @@ local function newSlotOffer(
 		Place = point,
 		Text = slotText(carPart.Type, slotId, answer, first),
 		Look = LOOKS[answer],
-		Weight = ANSWER_WEIGHTS[answer],
+		Weight = if answer == "Fits" then FIT_WEIGHT else ANSWER_WEIGHTS[answer],
 	}
 end
 
 --[[
-	What the best slot near the player says to the part in their hands.
+	What the best slot near the player says to the part in their hands. A slot
+	behind a shut door says nothing, so the button opens the door first.
 ]]
 function Module.carrying(carPart: PartWorld.CarPart, cars: { PartWorld.Car }, from: Vector3): Offer?
 	local view = workspace.CurrentCamera.CFrame
@@ -157,7 +162,7 @@ function Module.carrying(carPart: PartWorld.CarPart, cars: { PartWorld.Car }, fr
 	for _, car in cars do
 		for _, point in car.Slots do
 			local distance = (point.WorldPosition - from).Magnitude
-			if distance > PartConfig.GhostReach then
+			if distance > PartConfig.GhostReach or car.IsCovered(point.Name) then
 				continue
 			end
 			local answer: FitRules.Answer, first: string? =
