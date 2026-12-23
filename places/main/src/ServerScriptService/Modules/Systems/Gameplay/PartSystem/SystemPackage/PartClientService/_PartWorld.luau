@@ -29,8 +29,11 @@ export type CarPart = {
 
 export type Car = {
 	Uid: string,
-	Root: BasePart,
+	-- The places on it where parts go
+	Slots: { Attachment },
 	IsFilled: FitRules.IsFilled,
+	-- Whether the part in this slot carries the car, so it stays on
+	IsHeld: (slotId: string) -> boolean,
 }
 
 --[[
@@ -55,11 +58,26 @@ function Module.carParts(from: Vector3): { CarPart }
 	return list
 end
 
+-- The slots of every car on this device, by the car's id
+local function slotsByCar(): { [string]: { Attachment }? }
+	local byCar: { [string]: { Attachment }? } = {}
+	for _, point in CollectionService:GetTagged(PartSharedService.SlotTag) do
+		local uid = point:GetAttribute("Car")
+		if point:IsA("Attachment") and typeof(uid) == "string" then
+			local list = byCar[uid] or {}
+			table.insert(list, point)
+			byCar[uid] = list
+		end
+	end
+	return byCar
+end
+
 --[[
 	The cars near this place, with these parts on them.
 ]]
 function Module.cars(carParts: { CarPart }, from: Vector3): { Car }
 	local list = {}
+	local slots = slotsByCar()
 	for _, model in CollectionService:GetTagged(PartSharedService.CarTag) do
 		local root = ItemWorld.rootNear(model, from)
 		local uid, builtIn = model:GetAttribute("Uid"), model:GetAttribute("BuiltIn")
@@ -73,11 +91,16 @@ function Module.cars(carParts: { CarPart }, from: Vector3): { Car }
 					filled[carPart.SlotId] = true
 				end
 			end
+			local held = model:GetAttribute("Held")
 			table.insert(list, {
 				Uid = uid,
-				Root = root,
+				Slots = slots[uid] or {},
 				IsFilled = function(slotId: string): boolean
 					return filled[slotId] == true
+				end,
+				IsHeld = function(slotId: string): boolean
+					return typeof(held) == "string"
+						and table.find(string.split(held, ","), slotId) ~= nil
 				end,
 			})
 		end

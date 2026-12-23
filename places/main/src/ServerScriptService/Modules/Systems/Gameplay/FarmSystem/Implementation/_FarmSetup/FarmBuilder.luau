@@ -3,6 +3,7 @@
 const Arrival = require("./Arrival")
 const FarmLayout = require("../FarmLayout")
 const FarmServerService = require("../../SystemPackage/FarmServerService")
+const FarmKettu = require("./FarmKettu")
 const ItemServerService = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/ItemSystem/SystemPackage/ItemServerService"
 )
@@ -23,7 +24,6 @@ const VehiclesDrawer = require(
 const addDoor = require("./addDoor")
 const buildBarn = require("../buildBarn")
 const buildHouse = require("../buildHouse")
-const buildKettuShell = require("../buildKettuShell")
 
 type VehicleRecord = Types.VehicleRecord
 
@@ -34,7 +34,7 @@ const BARN_DOOR = Color3.fromRGB(104, 38, 32)
 --[[
 	The one place that puts a farm into the world and takes it out again. The
 	buildings come first, then the van, the things that lie there and the Kettu,
-	which looks at the things to know what is fitted on it. Ready is last. A farm
+	which takes the things that are fitted on it. Ready is last. A farm
 	goes the other way round, so everything still finds what it stands on.
 ]]
 local Module = {}
@@ -44,10 +44,10 @@ type Standing = { Model: Folder, VanId: string? }
 
 const standing: { [string]: Standing? } = {}
 
-local function idOf(vehicles: { VehicleRecord }, kind: string): string?
+local function find(vehicles: { VehicleRecord }, kind: string): VehicleRecord?
 	for _, vehicle in vehicles do
 		if vehicle.k == kind then
-			return vehicle.v
+			return vehicle
 		end
 	end
 	return nil
@@ -67,20 +67,21 @@ end
 
 -- The two vehicles of a farm. A new one gets them now, and with them all that
 -- lies in its barn.
-local function readVehicles(farmId: string, barn: CFrame): (string, string)
+local function readVehicles(farmId: string, barn: CFrame): (VehicleRecord, VehicleRecord)
 	local vehicles: { VehicleRecord }? = SaveServerService:FarmDrawer(farmId, VehiclesDrawer)
 	assert(vehicles, `the farm {farmId} is not open`)
-	local kettuId, vanId = idOf(vehicles, "kettu"), idOf(vehicles, "van")
-	if vanId == nil then
-		local new = SaveServerService:NewId(farmId)
-		table.insert(vehicles, { v = new, k = "van", x = {} })
-		vanId = new
+	local kettu, van = find(vehicles, "kettu"), find(vehicles, "van")
+	if van == nil then
+		local new: VehicleRecord = { v = SaveServerService:NewId(farmId), k = "van", x = {} }
+		table.insert(vehicles, new)
+		van = new
 	end
-	if kettuId == nil then
-		local new = SaveServerService:NewId(farmId)
-		local things = StartKit.getThings(farmId, new, barn)
-		table.insert(vehicles, { v = new, k = "kettu", x = {} })
-		kettuId = new
+	if kettu == nil then
+		local new: VehicleRecord =
+			{ v = SaveServerService:NewId(farmId), k = "kettu", x = { blk = 1 } }
+		local things = StartKit.getThings(farmId, new.v, barn)
+		table.insert(vehicles, new)
+		kettu = new
 		for _, thing in things do
 			-- The kit comes only once in a farm's life, so one broken thing
 			-- must not cost the others.
@@ -92,7 +93,7 @@ local function readVehicles(farmId: string, barn: CFrame): (string, string)
 			end
 		end
 	end
-	return kettuId :: string, vanId :: string
+	return kettu :: VehicleRecord, van :: VehicleRecord
 end
 
 local function buildHouses(farmId: string, model: Folder, house: CFrame, barn: CFrame): Model
@@ -129,24 +130,30 @@ function Module.build(farmId: string, plot: MapCatalog.Plot, parent: Instance)
 	local barn = frame * FarmLayout.Barn
 	local barnModel = buildHouses(farmId, model, frame * FarmLayout.House, barn)
 
-	local kettuId, vanId = readVehicles(farmId, barn)
-	now.VanId = vanId
+	local kettu, van = readVehicles(farmId, barn)
+	now.VanId = van.v
 	Arrival.clearVanPlace(frame)
-	VehicleServerService:Put(VAN, vanId, Arrival.standOnGround(frame, FarmLayout.Van))
+	VehicleServerService:Put(VAN, van.v, Arrival.standOnGround(frame, FarmLayout.Van))
 
 	ItemServerService:PutBack(farmId, FarmLayout.getYard(plot))
 	if filledSlots(farmId, "stand").block then
 		buildBarn.addBlock(barnModel, barn)
 	end
-	buildKettuShell(model, barn * FarmLayout.Kettu, filledSlots(farmId, "car"))
+	FarmKettu.put({
+		FarmId = farmId,
+		Record = kettu,
+		Place = barn * FarmLayout.Kettu,
+		Fitted = filledSlots(farmId, "car"),
+		Parent = model,
+	})
 
 	FarmServerService:Add({
 		Id = farmId,
 		PlotId = plot.Id,
 		Frame = frame,
 		Model = model,
-		KettuId = kettuId,
-		VanId = vanId,
+		KettuId = kettu.v,
+		VanId = van.v,
 	})
 end
 
@@ -169,6 +176,7 @@ function Module.takeAway(farmId: string)
 	if not isAway then
 		warn(`[Farm] The things of {farmId} did not go away: {problem}`)
 	end
+	FarmKettu.takeAway(farmId)
 	if now.VanId then
 		VehicleServerService:TakeAway(now.VanId)
 	end
