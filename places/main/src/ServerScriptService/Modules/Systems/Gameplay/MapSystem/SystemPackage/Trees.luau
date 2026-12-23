@@ -1,5 +1,6 @@
 --!strict
 
+const FinishedTrees = require("./FinishedTrees")
 const SeasonSharedService = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/SeasonSystem/SystemPackage/SeasonSharedService"
 )
@@ -7,15 +8,7 @@ const Shapes = require("./Shapes")
 
 type Season = SeasonSharedService.Season
 
-export type Tree = {
-	-- On the ground
-	Place: CFrame,
-	Height: number,
-	Width: number,
-	IsBirch: boolean,
-	-- Whether players come so close that it needs its details
-	IsNear: boolean,
-}
+export type Tree = FinishedTrees.Tree
 
 const Material = Enum.Material
 const rgb = Color3.fromRGB
@@ -29,8 +22,8 @@ const COLOURS = {
 }
 
 --[[
-	Trees made of plain shapes, with snow and bare birches in winter and green in
-	summer.
+	Trees with snow and bare birches in winter, and green ones in summer. They are
+	made of plain shapes while the finished models are not in the game.
 ]]
 local Module = {}
 
@@ -38,6 +31,28 @@ local function finish(part: BasePart, isNear: boolean)
 	part.CanCollide = false
 	part.CanQuery = false
 	part.CastShadow = isNear
+end
+
+-- The part of a tree that a car or a player bumps into, or nothing for a spruce
+-- far away
+local function buildTrunk(parent: Instance, tree: Tree): Part?
+	if tree.IsBirch then
+		local height = tree.Height * 0.8 * 0.85
+		return Shapes.post(parent, "Birch", height, 0.9, tree.Place, BIRCH_BARK, Material.Wood)
+	elseif tree.IsNear then
+		return Shapes.post(parent, "Trunk", 6, 1.3, tree.Place, BARK, Material.Wood)
+	end
+	return nil
+end
+
+-- Finished models stop nobody, so a clear trunk stands in each of them.
+local function buildClearTrunk(parent: Instance, tree: Tree)
+	local trunk = buildTrunk(parent, tree)
+	if trunk then
+		trunk.Name = "ClearTrunk"
+		trunk.Transparency = 1
+		trunk.CastShadow = false
+	end
 end
 
 local function buildSpruce(parent: Instance, tree: Tree, season: Season)
@@ -49,8 +64,11 @@ local function buildSpruce(parent: Instance, tree: Tree, season: Season)
 		finish(Shapes.cone(parent, "Spruce", size, at, colours.Far, Material.Grass), false)
 		return
 	end
-	-- It stands in the shadow of its own crown.
-	Shapes.post(parent, "Trunk", 6, 1.3, place, BARK, Material.Wood).CastShadow = false
+	local trunk = buildTrunk(parent, tree)
+	if trunk then
+		-- It stands in the shadow of its own crown.
+		trunk.CastShadow = false
+	end
 	local low = Vector3.new(width, height * 0.7, width)
 	finish(
 		Shapes.cone(
@@ -75,8 +93,10 @@ end
 
 local function buildBirch(parent: Instance, tree: Tree, season: Season)
 	local place, height, width = tree.Place, tree.Height * 0.8, tree.Width
-	local trunk = Shapes.post(parent, "Birch", height * 0.85, 0.9, place, BIRCH_BARK, Material.Wood)
-	trunk.CastShadow = tree.IsNear
+	local trunk = buildTrunk(parent, tree)
+	if trunk then
+		trunk.CastShadow = tree.IsNear
+	end
 	local crown = Vector3.one * width * 0.95
 	local at = place * CFrame.new(0, height * 0.74, 0)
 	if season == "Winter" then
@@ -112,8 +132,12 @@ end
 function Module.build(parent: Instance, name: string, trees: { Tree }, season: Season): Model
 	local model = Instance.new("Model")
 	model.Name = name
+	const plant = if FinishedTrees.has(season) then FinishedTrees.new(season) else nil
 	for _, tree in trees do
-		if tree.IsBirch then
+		if plant then
+			plant(model, tree)
+			buildClearTrunk(model, tree)
+		elseif tree.IsBirch then
 			buildBirch(model, tree, season)
 		else
 			buildSpruce(model, tree, season)

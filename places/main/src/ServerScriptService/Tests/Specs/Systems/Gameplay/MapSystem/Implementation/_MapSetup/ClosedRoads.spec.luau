@@ -8,6 +8,7 @@ const it = JestGlobals.it
 const ClosedRoads = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/MapSystem/Implementation/_MapSetup/_ClosedRoads"
 )
+const FinishedModels = require("@game/ServerScriptService/Tests/Fixtures/FinishedModels")
 const MapCatalog =
 	require("@game/ServerScriptService/Modules/Systems/Gameplay/MapSystem/SystemPackage/MapCatalog")
 const Roads =
@@ -41,5 +42,45 @@ describe("the closed side roads", function()
 		end
 		expect(count).toBeGreaterThan(0)
 		parent:Destroy()
+	end)
+
+	it("say so on both sides of their sign, the finished one too", function()
+		local function getBacks(): { SurfaceGui }
+			local parent = Instance.new("Folder")
+			ClosedRoads.build(parent)
+			local backs = {}
+			for _, words in parent:GetDescendants() do
+				if words:IsA("SurfaceGui") and words.Enabled then
+					if words.Face == Enum.NormalId.Back then
+						table.insert(backs, words)
+					end
+				end
+			end
+			return backs
+		end
+		expect(#getBacks()).toBe(#MapCatalog.ClosedRoads)
+
+		local takeAway = FinishedModels.put()
+		local backs = getBacks()
+		takeAway()
+		expect(#backs).toBe(#MapCatalog.ClosedRoads)
+		for _, words in backs do
+			expect((words:FindFirstChildOfClass("TextLabel") :: TextLabel).Text).toBe(
+				"ROAD CLOSED\nSNOW"
+			)
+			local plate = words.Parent :: Part
+			expect(plate.Transparency).toBe(1)
+			expect(plate.CanCollide).toBe(false)
+			-- Nothing of the finished sign stands in front of them.
+			local model = (plate.Parent :: Instance):FindFirstChild("sign_closed", true)
+			expect(model).never.toBeNil()
+			for _, part in (model :: Instance):GetDescendants() do
+				if part:IsA("BasePart") then
+					local behind = plate.CFrame:PointToObjectSpace(part.Position).Z
+						+ part.Size.Z / 2
+					expect(behind).toBeLessThan(plate.Size.Z / 2)
+				end
+			end
+		end
 	end)
 end)
