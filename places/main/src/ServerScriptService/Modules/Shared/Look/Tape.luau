@@ -90,7 +90,7 @@ function Module.tape(spec: Spec): Instance
 		BackgroundColor3 = colour,
 		BackgroundTransparency = SheetLoad.plain,
 		BorderSizePixel = 0,
-		Sheet.show(name) :: any,
+		Sheet.show(name),
 		create("UIGradient")({
 			Color = FILLING,
 			Enabled = function()
