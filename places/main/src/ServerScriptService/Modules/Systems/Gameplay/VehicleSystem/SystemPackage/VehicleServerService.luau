@@ -29,6 +29,14 @@ const VehicleSharedService = require("./VehicleSharedService")
 -- A parked car freezes after standing still this many seconds, so nobody can
 -- push it onto the lake.
 const FREEZE_SECONDS = 1
+-- A loose car has its brakes on. One that still moves after this many seconds is
+-- being pushed by somebody on foot.
+const MOST_LOOSE_SECONDS = 3
+-- Studs per second. Nobody walks faster, and a car that rolls on after its driver
+-- jumped out does.
+const MOST_PUSHING_SPEED = 20
+-- Studs from which a car that gives gas can already lean on a parked one
+const LEANING_DISTANCE = 30
 const PARKING_CHECK_HZ = 2
 -- A driver sees somebody who gets out move later than the server does, so the
 -- car stays open for them this much longer.
@@ -129,6 +137,7 @@ local function wake(car: Car)
 		return
 	end
 	car.StillSeconds = 0
+	car.LooseSeconds = 0
 	car.Block.Anchored = false
 	setOwner(car)
 	-- All cars on one tow rope belong to one player.
@@ -301,6 +310,7 @@ function Module:AddCar(model: Model)
 		TowCar = nil,
 		Runner = ChassisRunner.new(model, vehicle),
 		StillSeconds = 0,
+		LooseSeconds = 0,
 		IsHeld = false,
 		Owner = nil,
 		Guard = nil,
@@ -587,9 +597,20 @@ local function lookForStuckCars(dt: number)
 	end
 end
 
+-- Whether a driver gives gas right beside a parked car. It is a wall for them, so
+-- they stand still and still want to push it.
+local function isLeaning(car: Car, place: Vector3): boolean
+	if not car.Driver or (car.Block.Position - place).Magnitude > LEANING_DISTANCE then
+		return false
+	end
+	local gas = if readGas then readGas(car.Model) else nil
+	return gas == nil or gas > 0
+end
+
 local function isCarComing(car: Car): boolean
+	local place = car.Block.Position
 	for _, other in cars do
-		if ServerCar.isComing(other, car.Block.Position) then
+		if other ~= car and (ServerCar.isComing(other, place) or isLeaning(other, place)) then
 			return true
 		end
 	end
@@ -601,7 +622,9 @@ end
 -- with a loose van. Only another car can bump into a parked one and move it.
 local function freezeParkedCars(dt: number)
 	for _, car in cars do
-		if car.Driver or car.IsHeld or ServerCar.getFront(car).Driver then
+		-- A robot car drives by itself.
+		local isRobot = car.Model:GetAttribute("RobotLoop") ~= nil
+		if car.Driver or car.IsHeld or isRobot or ServerCar.getFront(car).Driver then
 			continue
 		end
 		if isCarComing(car) then
@@ -609,14 +632,18 @@ local function freezeParkedCars(dt: number)
 				wake(car)
 			end
 			car.StillSeconds = 0
-		elseif ServerCar.isStill(car) then
-			car.StillSeconds += dt
-			-- While a guard watches, the server may still have to put the car back.
-			if car.StillSeconds >= FREEZE_SECONDS and not car.Guard then
-				car.Block.Anchored = true
-			end
-		else
-			car.StillSeconds = 0
+			car.LooseSeconds = 0
+			continue
+		elseif car.Block.Anchored then
+			continue
+		end
+		local isSlow = car.Block.AssemblyLinearVelocity.Magnitude < MOST_PUSHING_SPEED
+		car.LooseSeconds = if isSlow then car.LooseSeconds + dt else 0
+		car.StillSeconds = if ServerCar.isStill(car) then car.StillSeconds + dt else 0
+		local isPushed = car.LooseSeconds >= MOST_LOOSE_SECONDS and car.Runner:HasGround()
+		-- While a guard watches, the server may still have to put the car back.
+		if not car.Guard and (car.StillSeconds >= FREEZE_SECONDS or isPushed) then
+			ServerCar.park(car)
 		end
 	end
 end

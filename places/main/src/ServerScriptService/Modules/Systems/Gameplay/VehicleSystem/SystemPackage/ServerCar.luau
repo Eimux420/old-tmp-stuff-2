@@ -25,6 +25,8 @@ export type ServerCar = {
 	-- Holds the car up while no player's device moves it
 	Runner: ChassisRunner.ChassisRunner,
 	StillSeconds: number,
+	-- How long it has been loose and slow, with nobody at its wheel and no car coming
+	LooseSeconds: number,
 	-- The player whose device moves the car now
 	Owner: Player?,
 	-- Watches the car while it has an owner, and for so many seconds after
@@ -70,6 +72,13 @@ function Module.isComing(car: ServerCar, place: Vector3): boolean
 	end
 	local reach = car.Block.AssemblyLinearVelocity.Magnitude * COMING_SECONDS
 	return (car.Block.Position - place).Magnitude <= COMING_DISTANCE + reach
+end
+
+-- Anchors a car that nobody drives, at rest.
+function Module.park(car: ServerCar)
+	car.Block.AssemblyLinearVelocity = Vector3.zero
+	car.Block.AssemblyAngularVelocity = Vector3.zero
+	car.Block.Anchored = true
 end
 
 -- Stops the car where it stands. The server may move it until it is let go.
