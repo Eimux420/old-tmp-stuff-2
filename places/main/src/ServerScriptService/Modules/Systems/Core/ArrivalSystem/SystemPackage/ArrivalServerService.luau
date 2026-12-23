@@ -212,15 +212,14 @@ function Module:Use(newWorld: World)
 end
 
 --[[
-	Lets everybody arrive once more, as if they had just joined: their farm goes
+	Lets a player arrive once more, as if they had just joined: their farm goes
 	away under their feet.
 ]]
-function Module:StartAgain()
-	for player, visit in visits do
-		if visit then
-			visit.HadBody = false
-			task.spawn(arriveAsync, player, visit)
-		end
+function Module:StartAgain(player: Player)
+	local visit = visits[player]
+	if visit then
+		visit.HadBody = false
+		task.spawn(arriveAsync, player, visit)
 	end
 end
 

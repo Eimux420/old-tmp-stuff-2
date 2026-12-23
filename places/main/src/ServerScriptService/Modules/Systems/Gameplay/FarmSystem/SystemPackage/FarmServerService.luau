@@ -1,7 +1,9 @@
 --!strict
 
+const PlotServerService = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/PlotSystem/SystemPackage/PlotServerService"
+)
 const Signal = require("@game/ServerScriptService/Modules/Utilities/Signal")
-const ThingId = require("@game/ServerScriptService/Modules/Shared/ThingId")
 
 export type Farm = {
 	Id: string,
@@ -118,12 +120,12 @@ function Module:GetFarms(): { Farm }
 end
 
 --[[
-	The farm that a player plays on: their own if it stands, or else the one where
-	they are a guest. Its goal is theirs, and what they buy belongs to it. Phase 1 has
-	no crews yet, so a guest is on the one that stands. Nil while none does.
+	The farm that a player plays on: their own, or the one where they are a guest
+	(PlotServerService). Its goal is theirs, and what they buy belongs to it. Nil
+	while it doesn't stand.
 ]]
 function Module:GetFarmOf(player: Player): Farm?
-	return farms[ThingId.farmOfPlayer(player.UserId)] or Module:GetFarms()[1]
+	return farms[PlotServerService:HomeOf(player)]
 end
 
 --[[

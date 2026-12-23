@@ -1,5 +1,7 @@
 --!strict
 
+const Players = game:GetService("Players")
+
 const FarmArrival = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/FarmSystem/Implementation/_FarmSetup/Arrival"
 )
@@ -46,9 +48,8 @@ local Module = {}
 
 const owners: { [string]: Player? } = {}
 
--- There is one farm until two-farms, and everybody is at home there.
-local function homeOf(_player: Player): Farm?
-	return FarmServerService:GetFarms()[1]
+local function homeOf(player: Player): Farm?
+	return FarmServerService:GetFarmOf(player)
 end
 
 local function findSeat(farm: Farm, isDriver: boolean): Seat?
@@ -128,7 +129,12 @@ function Module:Init()
 		owners[farmId] = nil
 	end)
 	FarmServerService.Gone:Connect(function()
-		ArrivalServerService:StartAgain()
+		for _, player in Players:GetPlayers() do
+			-- Whose home still stands stays where they are.
+			if homeOf(player) == nil then
+				ArrivalServerService:StartAgain(player)
+			end
+		end
 	end)
 end
 

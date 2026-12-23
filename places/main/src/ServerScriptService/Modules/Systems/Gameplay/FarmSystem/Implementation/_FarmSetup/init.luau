@@ -3,6 +3,9 @@
 const Players = game:GetService("Players")
 
 const Arrival = require("@self/Arrival")
+const ArrivalSigns = require(
+	"@game/ServerScriptService/Modules/Systems/Core/ArrivalSystem/SystemPackage/ArrivalSigns"
+)
 const DevToolsServerService = require(
 	"@game/ServerScriptService/Modules/Systems/Tooling/DevToolsSystem/SystemPackage/DevToolsServerService"
 )
@@ -18,12 +21,12 @@ const ItemServerService = require(
 )
 const MapCatalog =
 	require("@game/ServerScriptService/Modules/Systems/Gameplay/MapSystem/SystemPackage/MapCatalog")
-const MapSharedService = require(
-	"@game/ServerScriptService/Modules/Systems/Gameplay/MapSystem/SystemPackage/MapSharedService"
-)
 const OnceHere = require("@self/OnceHere")
 const PlayerBody = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/ItemSystem/SystemPackage/PlayerBody"
+)
+const PlotServerService = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/PlotSystem/SystemPackage/PlotServerService"
 )
 const SaveServerService = require(
 	"@game/ServerScriptService/Modules/Systems/Core/SaveSystem/SystemPackage/SaveServerService"
@@ -37,7 +40,6 @@ const bringPlayerAsync = require(
 const buildOrSendOut = require("@self/buildOrSendOut")
 const farewell = require("@self/farewell")
 
-const PLOT = "Farm1"
 -- What the engine still needs that is not in the box MOTOR
 const MIRJAS_ENGINE_PARTS = { "oilpump", "headgasket" }
 const SHOP = "mirja"
@@ -47,55 +49,60 @@ const AWAY = 2
 const NEWS_SECONDS = 10
 
 --[[
-	Builds the farm of the first player on farm 1, from its record, and takes it
-	away when it closes. Everybody else is a guest there. When the first one
-	leaves, the next farm that is open gets the plot.
+	Builds the farm of every player who has a plot, from its record, and takes it
+	away when it closes. Everybody else is a guest until a plot gets free
+	(PlotServerService).
 ]]
 local Module = {}
 
-local folder: Folder
-local plot: MapCatalog.Plot
--- The open farms, in the order they came. The first one has the plot.
-local openFarms: { string } = {}
-local owners: { [string]: Player? } = {}
-local onPlot: string? = nil
--- Builds the farm on the plot as soon as it can
-local building: thread? = nil
+-- A plot with a farm on it, or with one that is about to stand there
+type Site = {
+	Plot: MapCatalog.Plot,
+	-- Builds the farm as soon as it can
+	Building: thread?,
+}
 
-local function isWaiting(): boolean
-	return building ~= nil and coroutine.status(building) == "suspended"
+local folder: Folder
+-- The owner of every farm whose save is open
+local owners: { [string]: Player? } = {}
+local sites: { [string]: Site? } = {}
+
+local function isWaiting(site: Site): boolean
+	return site.Building ~= nil and coroutine.status(site.Building) == "suspended"
 end
 
-local function build(farmId: string)
+local function build(farmId: string, site: Site)
 	buildOrSendOut(farmId, owners[farmId], function()
-		FarmBuilder.build(farmId, plot, folder)
+		FarmBuilder.build(farmId, site.Plot, folder)
 	end)
 end
 
--- Gives the plot to the farm that came first, unless it has one.
-local function fillPlot()
-	local farmId = openFarms[1]
-	if onPlot or farmId == nil then
+-- Builds a farm once its save is open and it has a plot. Both can come first.
+local function settle(farmId: string)
+	local plot = PlotServerService:PlotOf(farmId)
+	if owners[farmId] == nil or plot == nil or sites[farmId] then
 		return
 	end
-	onPlot = farmId
-	building = task.spawn(function()
+	local site: Site = { Plot = plot, Building = nil }
+	sites[farmId] = site
+	site.Building = task.spawn(function()
 		Arrival.waitForGroundAsync(FarmLayout.getFrame(plot))
-		build(farmId)
+		build(farmId, site)
 	end)
 end
 
--- Tells everybody who stays why they are on another farm, once they are there.
+-- Tells the guests of a farm why they are on another one, once they are there.
 -- Whose it is shows only then: the next save may still be opening.
-local function sayFarewell(leaver: Player)
+local function sayFarewell(farmId: string, leaver: Player)
 	local name = leaver.DisplayName
 	for _, player in Players:GetPlayers() do
-		if player == leaver then
+		if player == leaver or PlotServerService:HomeOf(player) ~= farmId then
 			continue
 		end
 		OnceHere.tell(player, function()
-			local owner = if onPlot then owners[onPlot] else nil
-			if owner then
+			local home = PlotServerService:HomeOf(player)
+			local owner = owners[home]
+			if owner and home ~= farmId then
 				local other = if player == owner then nil else owner.DisplayName
 				local words = farewell(name, other)
 				HudServerService:Warn(player, "farm-gone", "News", words, NEWS_SECONDS)
@@ -105,76 +112,84 @@ local function sayFarewell(leaver: Player)
 end
 
 local function onFarmClosed(farmId: string)
-	local leaver = owners[farmId]
-	owners[farmId] = nil
-	local index = table.find(openFarms, farmId)
-	if index then
-		table.remove(openFarms, index)
-	end
-	if onPlot ~= farmId then
+	local leaver, site = owners[farmId], sites[farmId]
+	owners[farmId], sites[farmId] = nil, nil
+	if site == nil then
 		return
 	end
 	-- One that never had to wait is done by now.
-	if building and isWaiting() then
-		task.cancel(building)
+	if site.Building and isWaiting(site) then
+		task.cancel(site.Building)
 	end
-	building = nil
 	FarmBuilder.takeAway(farmId)
-	onPlot = nil
 	if leaver then
-		sayFarewell(leaver)
+		sayFarewell(farmId, leaver)
 	end
-	-- Later, because the other systems still take away what is theirs
-	task.defer(fillPlot)
+end
+
+-- A farm that waited gets the plot of one that has gone. Its player may be far
+-- away, on the farm of a friend, and nobody moves them.
+local function onGiven(farmId: string, plot: MapCatalog.Plot)
+	settle(farmId)
+	local owner = owners[farmId]
+	if owner and FarmServerService:GetFarm(farmId) and owner:GetAttribute(ArrivalSigns.Place) then
+		local words = `Your own farm is here now: {plot.Name}.`
+		HudServerService:Warn(owner, "farm-given", "News", words, NEWS_SECONDS)
+	end
 end
 
 -- The farm leaves as if its player had left, and comes back from its record.
 local function comeBack(farmId: string)
-	if onPlot ~= farmId or isWaiting() then
+	local site = sites[farmId]
+	if site == nil or isWaiting(site) then
 		return
 	end
 	SaveServerService.FarmSaving:Fire(farmId)
 	FarmBuilder.takeAway(farmId)
-	building = task.delay(AWAY, build, farmId)
+	site.Building = task.delay(AWAY, build, farmId, site)
 end
 
 function Module:Init()
 	folder = Instance.new("Folder")
 	folder.Name = "Farms"
 	folder.Parent = workspace
-	for _, candidate in MapSharedService:GetPlots() do
-		if candidate.Id == PLOT then
-			plot = candidate
-		end
-	end
 	FarmServerService:SetKeeper({ ComeBack = comeBack, BringVanHome = FarmBuilder.bringVanHome })
+	PlotServerService.Given:Connect(onGiven)
 	SaveServerService.FarmOpened:Connect(function(farmId: string, owner: Player)
 		owners[farmId] = owner
-		table.insert(openFarms, farmId)
-		fillPlot()
+		PlotServerService:Come(owner)
+		settle(farmId)
 	end)
 	SaveServerService.FarmClosed:Connect(onFarmClosed)
-	Players.PlayerRemoving:Connect(OnceHere.forget)
-
-	DevToolsServerService:On(FarmTest.ComeBack, function()
-		if onPlot then
-			FarmServerService:ComeBack(onPlot)
-		end
+	Players.PlayerAdded:Connect(function(player: Player)
+		PlotServerService:Come(player)
 	end)
-	DevToolsServerService:On(FarmTest.VanHome, function()
-		if onPlot then
-			FarmServerService:BringVanHome(onPlot)
-		end
+	for _, player in Players:GetPlayers() do
+		PlotServerService:Come(player)
+	end
+	Players.PlayerRemoving:Connect(function(player: Player)
+		OnceHere.forget(player)
+		-- Later, so their farm closes first, and every system takes away what is its
+		-- own.
+		task.defer(PlotServerService.Leave, PlotServerService, player)
+	end)
+
+	DevToolsServerService:On(FarmTest.ComeBack, function(player: Player)
+		FarmServerService:ComeBack(PlotServerService:HomeOf(player))
+	end)
+	DevToolsServerService:On(FarmTest.VanHome, function(player: Player)
+		FarmServerService:BringVanHome(PlotServerService:HomeOf(player))
 	end)
 	DevToolsServerService:On(FarmTest.ToBarn, function(player: Player)
-		if onPlot then
-			local barn = FarmLayout.getFrame(plot) * FarmLayout.Barn
+		local farm = FarmServerService:GetFarmOf(player)
+		if farm then
+			local barn = farm.Frame * FarmLayout.Barn
 			bringPlayerAsync(player, barn * FarmLayout.InBarn)
 		end
 	end)
 	DevToolsServerService:On(FarmTest.EngineParts, function(player: Player)
 		local root = PlayerBody.living(player)
-		local farm = if onPlot then FarmServerService:GetFarm(onPlot) else nil
+		local farm = FarmServerService:GetFarmOf(player)
 		if root == nil or farm == nil then
 			return
 		end
