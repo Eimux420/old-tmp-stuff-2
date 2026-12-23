@@ -23,17 +23,33 @@ van, the drive to the barn, the stove, a wheel with its four bolts, the battery 
 Kettu, a meat pie from Mirja (300 D became 282 D), six letters from the board and one of them in a mailbox. The log had no
 errors. It warns about some pictures while they load, and all of these showed.
 
-Between the farm, the shop and the mailboxes the player was set down by a command. The long drive to the village was not
-driven, and the pay for all six letters was not waited for.
-
 The barn was looked at with low and with high graphics, with the van at its door and its lights on.
+
+## The second look (branch `real-look-2`)
+
+Tried on 23 December:
+
+- The whole way from the farm to the village, on the road, about 80 seconds. A script steered. The first moose stood in
+  the way and stopped the van, as it should. A van that is stuck at a fence comes free with S.
+- All six letters, taken and posted with E. The pay came 90 seconds after they were taken: 300 D became 380 D. Between the
+  mailboxes a script set the player down.
+- The screen of the smallest phone in Studio, a Samsung Galaxy A06, by touch: choke, start, gas, brake, getting out,
+  picking up and fitting the battery, one of its bolts, and the stove. At Mirja's counter only a look.
+- What that phone draws, with low graphics: between 23,000 triangles at the counter and 94,000 in the yard, and at most
+  253 draw calls.
+
+Mended:
+
+- At Mirja's counter the flat things lean towards the customer on small trays: the meat pie, the cinnamon bun, the oil
+  pump and the head gasket. Their price cards hid them before.
+- The camera looks down on the battery more steeply, so the nose of the Kettu no longer hides it.
+- The stove's light is half as strong (0.8). With low graphics it had turned the whole room yellow.
 
 ## Not tried
 
-- A phone, and two players.
-- Triangles and draw calls from 750 studs away.
-- The choke knob, the wheel limit and the driver's eye were only seen in the van and by the specs. Nobody drove the test
-  Kettu.
+- A real phone, and two players.
+- Triangles and draw calls with high graphics.
+- The wheel limit and the driver's eye were only seen by the specs. Nobody drove the test Kettu.
 
 ## Chosen while the developer slept
 
@@ -43,5 +59,3 @@ The barn was looked at with low and with high graphics, with the van at its door
 
 - The lit windows of the village look a bit green. `GLOW` in `_WindowsViewSetup.luau` as 255, 120, 40 gave warm gold. The
   file was not part of this piece.
-- Close to Mirja's counter the price cards hide the meat pie and most of the oil pump. From three steps back both show.
-- The nose of the Kettu hides part of the battery while its bolts are turned. The rings show on top of it.
