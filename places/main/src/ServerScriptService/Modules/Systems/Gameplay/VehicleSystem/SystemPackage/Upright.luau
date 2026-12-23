@@ -25,11 +25,13 @@ function Module.set(model: Model, frame: CFrame)
 	block.AssemblyAngularVelocity = Vector3.zero
 end
 
---[[
-	Whether a car leans so far that it doesn't drive.
-]]
+-- Whether a car that stands like this leans so far that it doesn't drive.
+function Module.leans(frame: CFrame): boolean
+	return frame.UpVector.Y <= LEANING_UP
+end
+
 function Module.isNeeded(model: Model): boolean
-	return model:GetPivot().UpVector.Y <= LEANING_UP
+	return Module.leans(model:GetPivot())
 end
 
 --[[

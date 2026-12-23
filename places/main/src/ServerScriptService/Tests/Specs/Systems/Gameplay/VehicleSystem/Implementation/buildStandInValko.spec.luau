@@ -97,8 +97,7 @@ describe("buildStandInValko", function()
 		local seats: { [string]: string } = {}
 		for _, child in van:GetChildren() do
 			if child:IsA("Seat") then
-				local prompt = child:FindFirstChildOfClass("ProximityPrompt") :: ProximityPrompt
-				seats[child.Name] = prompt.ActionText
+				seats[child.Name] = child:GetAttribute("SeatAction") :: string
 			end
 		end
 

@@ -94,7 +94,8 @@ end
 local function readSeat()
 	local character = Players.LocalPlayer.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-	isSeated(humanoid ~= nil and humanoid.SeatPart ~= nil)
+	-- Roblox can leave SeatPart set after getting up.
+	isSeated(humanoid ~= nil and humanoid.Sit)
 end
 
 function Module:Init()
