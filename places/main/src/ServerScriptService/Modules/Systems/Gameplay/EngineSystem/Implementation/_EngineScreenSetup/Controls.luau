@@ -461,7 +461,7 @@ local function helper(): Instance
 				TextWrapped = true,
 				Text = Module.Caption,
 				Visible = function()
-					return Module.Caption() ~= ""
+					return Module.Caption() ~= "" and Module.BigPrompt() == nil
 				end,
 				create("UISizeConstraint")({
 					MaxSize = function()

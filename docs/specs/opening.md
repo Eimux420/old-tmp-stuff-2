@@ -3,8 +3,6 @@
 Branch `opening`, from `order-1`. Order 6 in `docs/game-design/07_phase_1.md`, and the first minute of the main plan,
 section 6.
 
-**So far there are only the rules and their specs.** Nothing in the game uses them yet, so playing it shows no change.
-
 ## What a player gets
 
 A stranger opens their eyes at the wheel of the van, at the gate of their farm. Snow falls, the radio reads out the
@@ -26,23 +24,25 @@ temperature, and two big prompts say PULL CHOKE and HOLD TO START.
   own, and they keep it.
 - `RadioLine.write` makes the radio's words from the air and the hour: "Minus 18 this morning in Frostvik."
 
-Both are in the new `Core/ArrivalSystem`.
+- `BigPrompt.write` picks the big words for somebody who never started an engine: one thing to do at a time.
 
-## What comes next, in small steps
+## How it works
 
-1. **One place decides.** `ArrivalServerService` loads every body, from `ArrivalRules`. `Players.CharacterAutoLoads` goes
-   off in `default.project.json` in the same commit, because alone it leaves everybody outside the world. The gate's
-   `SpawnLocation`, `startPlayersAt` in the farm's `Arrival` and `_FirstLookSetup` go away then.
-2. **The facts.** The farm says when it is ready (`FarmServerService.Ready`). The story knows whether the stove was ever
-   lit (`GetStory(farmId).facts.stove`), and that is already saved. The van says who sits where.
-3. **Into the seat.** The server lets the player in and seats them (`VehicleServerService:LetIn`), and the device looks out
-   of the windscreen. Whoever faints still wakes up beside the stove, as now.
-4. **The radio line and the two prompts.** The line stands as text in a fixed place of the HUD. The prompts are the choke
-   and Start that the van has, only bigger, until the engine runs for the first time.
-5. **The wait.** A dark screen with one line until the farm and the ground around the player are there.
+- **`ArrivalServerService` gives every player their body,** and nothing else does. `Players.CharacterAutoLoads` is off in
+  `default.project.json`. It asks for the facts, waits until the farm stands, loads the land there, and asks once more
+  right before it puts the player down, because somebody may have taken the seat meanwhile.
+- `_ArrivalSetup` tells it about the farm, its van and its beds. Whether the stove was ever lit is the story's fact
+  `stove`, which the farm saves already.
+- When the farm goes away, such as with "Leave and come back", everybody on it arrives once more.
+- `_ArrivalViewSetup` is the player's side: a dark screen until they are there, the way they look, and the radio line for
+  9 seconds.
+- The farm no longer starts players. Its hidden `FarmGate`, `FirstLook` and `_FirstLookSetup` are gone. One line of
+  Coder B's `_FarmSetup` went with them.
+- Whoever faints still wakes up beside the stove. That belongs to `HomeSystem`.
 
 ## Chosen while the developer slept
 
+- **Waking up in bed means standing at its foot,** with a look into the room. A body that lies down needs an animation.
 - **Whoever dies wakes up in bed, also before the stove was lit.** The van may be anywhere by then.
 - **A guest never gets the wheel** of somebody else's van at the start. They can still take it later, with the button.
 - **When all four beds are taken,** the next one shares the first bed.
@@ -51,4 +51,17 @@ Both are in the new `Core/ArrivalSystem`.
 
 ## What was tried
 
-Only the specs of the rules.
+The specs of the rules, the radio and the big words. Played alone on a PC:
+
+- Join: a dark screen, then at the wheel. Snow falls, and the radio says "Minus 13 this morning in Frostvik." PULL CHOKE
+  stands there, and after three presses of C it says HOLD TO START.
+- Reset, and a fall out of the world: at home after 3 to 4 seconds.
+- "Leave and come back" before the stove was lit: back at the wheel. After it: at home.
+
+Not tried: a second player, a phone, at night, and the whole way to the house. The line under the lights now hides while the
+big words show, and that was not looked at in Play.
+
+## Open
+
+- The dark screen stays until the map is built, which took 11 seconds in Studio. The main plan wants the van after 5. Players
+  waited for the map before too, only without a screen.
