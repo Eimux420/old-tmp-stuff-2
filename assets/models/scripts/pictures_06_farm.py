@@ -1,0 +1,116 @@
+"""Pictures of the farm (set 6): the buildings from outside and from inside, with the cars and a player.
+
+bash blender.sh -b --factory-startup -P pictures_06_farm.py -- <folder> [view,view] [folder with the farm's files]
+"""
+
+import sys
+
+sys.dont_write_bytecode = True
+
+import math
+import os
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+import bpy
+import numpy as np
+from mathutils import Matrix, Vector
+
+from check_models import fitted
+from pictures import Stage, copy, dress, painted, place, plain, put
+from pictures_01_kettu import FOX, GLASS, UPLOAD, Parts
+from shared import empty_scene
+
+WIDE, PHONE = (1400, 800), (1600, 740)
+# The doors of the barn turn around these places. `open` is how far, in degrees. They open away from the player.
+BARN_DOORS = (("barn_door_l", (-11.0, 0.2, -19.6), -1), ("barn_door_r", (11.0, 0.2, -19.6), 1))
+
+# View: which building, picture size, eye, target, angle, sun, what is there
+VIEWS = {
+    "barn_front": ("barn", WIDE, (-26, 7.5, -78), (0, 11.5, 0), 38, -1, "player"),
+    "barn_open": ("barn", PHONE, (5, 5.2, -44), (0, 7.2, 0), 50, 1, "open,kettu,player"),
+    "barn_side": ("barn", WIDE, (-66, 13, -46), (0, 11, 0), 42, 1, ""),
+    "barn_snow": ("barn", WIDE, (30, 6.0, -86), (0, 12, 0), 38, -1, "snow,player"),
+    "barn_in": ("barn", PHONE, (15, 5.4, -17.5), (-6, 4.6, 6), 70, -1, "open,kettu,lamp"),
+    "barn_back": ("barn", PHONE, (-20, 5.4, 16), (8, 5.0, -12), 74, 1, "open,kettu,lamp"),
+}
+
+
+class Files:
+    """The farm's models, opened when they are asked for."""
+
+    def __init__(self, folder):
+        self.folder, self.sheets, self.things = folder, {}, {}
+
+    def sheet(self, name):
+        if name not in self.sheets:
+            image = bpy.data.images.load(os.path.join(self.folder, name + ".png"))
+            wide, high = image.size
+            pixels = np.empty(wide * high * 4, np.float32)
+            image.pixels.foreach_get(pixels)
+            self.sheets[name] = pixels.reshape(high, wide, 4)[::-1]
+            bpy.data.images.remove(image)
+        return self.sheets[name]
+
+    def add(self, model, matrix=None):
+        if model not in self.things:
+            before = set(bpy.data.objects)
+            bpy.ops.import_scene.gltf(filepath=os.path.join(self.folder, model + ".glb"))
+            self.things[model] = [t for t in bpy.data.objects if t not in before]
+            for thing in self.things[model]:
+                thing.hide_render = True
+        made = []
+        for thing in self.things[model]:
+            twin = copy(thing)
+            twin.data = thing.data.copy()
+            sheet = thing.data.materials[0].name.split(".")[0]
+            dress(twin, plain("#9FB6C2", 0.1, 0.35) if thing.name.startswith(GLASS) else painted(sheet, self.sheet(sheet), "#FFFFFF"))
+            twin.hide_render = False
+            put(twin, matrix or Matrix.Identity(4))
+            made.append(twin)
+        return made
+
+
+def lamp(at, strength, size=0.5):
+    light = bpy.data.lights.new("Lamp", "POINT")
+    light.energy, light.color, light.shadow_soft_size = strength, (1.0, 0.80, 0.55), size
+    thing = bpy.data.objects.new("Lamp", light)
+    bpy.context.scene.collection.objects.link(thing)
+    put(thing, place(*at))
+
+
+def add_barn(files, special):
+    files.add("barn")
+    for name, at, way in BARN_DOORS:
+        files.add(name, place(*at, turn=way * (105 if "open" in special else 0)))
+    if "snow" in special:
+        files.add("barn_snow")
+    if "kettu" in special:
+        parts, there = Parts(), place(0, 1.1, 1)
+        parts.add(parts.wanted["car"]["body"], there, FOX)
+        for slot in parts.wanted["slots"].values():
+            parts.add(slot["model"], there @ fitted(slot), FOX)
+
+
+def main():
+    folder, *rest = sys.argv[sys.argv.index("--") + 1 :]
+    upload = rest[1] if len(rest) > 1 else UPLOAD
+    for name in rest[0].split(",") if rest and rest[0] != "all" else VIEWS:
+        _, size, eye, at, angle, sun, special = VIEWS[name]
+        empty_scene()
+        stage, files = Stage(folder), Files(upload)
+        add_barn(files, special)
+        if "lamp" in special:
+            for spot in ((-15, 13, 0), (15, 13, 0)):
+                lamp(spot, 2600)
+            lamp((8.4, 6.3, -8.2), 1500)
+        if "player" in special:
+            stage.player(-6, -25, 20)
+        stage.camera.data.angle = math.radians(angle)
+        stage.camera.data.clip_start = 0.05
+        stage.shoot(name, size, eye, at, sun=sun)
+    print("DONE")
+
+
+if __name__ == "__main__":
+    main()
