@@ -22,6 +22,10 @@ What the real upload showed:
   refuses two within two seconds ("Rate limit exceeded for TexturePack uploads"), and the model is then saved without its pack.
   The van and the bed had that. `studio.py` now sets the picture last. Because of the tries, the account may hold a few spare packs.
 - A copy of a `SurfaceAppearance` that has its pack brings the pack along and sends nothing.
+- **The saved files make no new packs.** In a second window all 18 painted surfaces kept the numbers of their packs, and Studio sent
+  nothing. So each new window with the game is fine. Only `studio.py part` makes new ones.
+- Played in the game with [pull request 112](https://github.com/Eimux420/cold-start/pull/112): no red line. Roblox writes a yellow line
+  "No asset content representation found" for each plain picture, 13 so far, and shows the picture all the same.
 - A `.rbxm` file is squeezed, and that can cut a number in two. So `check_rbxm.luau` looks at the text of it.
 
 ## In short
