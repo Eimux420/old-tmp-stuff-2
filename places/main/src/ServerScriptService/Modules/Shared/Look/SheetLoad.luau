@@ -58,8 +58,11 @@ end
 ]]
 function Module.whenLoaded(callback: () -> ())
 	Vide.root(function(destroy)
+		-- In Studio Vide runs every effect twice, to find those that can't take it.
+		local isCalled = false
 		Vide.effect(function()
-			if Module.isLoaded() then
+			if Module.isLoaded() and not isCalled then
+				isCalled = true
 				-- Outside this scope, so that what it builds stays.
 				task.defer(destroy)
 				task.defer(callback)
