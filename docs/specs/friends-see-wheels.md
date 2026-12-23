@@ -32,3 +32,12 @@ before, because the server sets them.
 ## What was tried
 
 Specs for the rolling, the steering, a car that was put somewhere else, a car far away, and the player's own car.
+
+Played alone in Studio. The server pushed the van at 15 studs a second while the player stood beside it, so their device
+saw it as it sees a friend's van:
+
+- All wheels rolled with the way the van went, one radian for each 1.18 studs. The front ones stood 0.37 rad to the
+  right at `Steer` 0.6, and the rear ones straight.
+- With **A** held at the wheel, the van's `Steer` on the server went to the left.
+
+Not tried: two players, and how smooth it looks when the van comes from another device.
