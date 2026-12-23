@@ -25,10 +25,23 @@ const ABOVE_ROAD = 0.35
 const CONE_LENGTH, CONE_DIP = 26, 2.5
 const CONE_WIDTH, CONE_END = 0.9, 5
 const CONE_LIGHT = 0.15
--- How bright the lamps' own light is when the van stands. The patch is there, too.
-const LAMP = 2
+-- The glow on each lamp, for whoever looks at the van: strips across it that always
+-- turn to the camera, a bright round one and a faint wide one
+const GLOWS = {
+	{ Long = 1.1, Wide = 0.5, Light = 0.6 },
+	{ Long = 0.8, Wide = 0.8, Light = 0.6 },
+	{ Long = 0.5, Wide = 1.1, Light = 0.6 },
+	{ Long = 2.6, Wide = 1.4, Light = 0.12 },
+	{ Long = 2, Wide = 2, Light = 0.12 },
+	{ Long = 1.4, Wide = 2.6, Light = 0.12 },
+}
+-- How bright the lamps' own light is when the van stands. The patch is there, too, and
+-- more light would turn the snow all white.
+const LAMP = 0.35
 -- How far over and under the lamps the road can be
 const CLIMB = 30
+-- The patch ends this far before a wall.
+const BEFORE_WALL = 1
 -- A hill hides the road behind it when it is this much higher than that road.
 const HILL = 9
 -- Trunks, people and cars that one look goes past
@@ -42,7 +55,7 @@ local Module = {}
 
 Module.reachOf = BeamRules.reachOf
 
-type Strip = { Beam: Beam, From: number, To: number, IsCone: boolean }
+type Strip = { Beam: Beam, From: number, To: number, IsOnLamp: boolean }
 
 local function newStrip(holder: Part, from: Attachment, to: Attachment): Beam
 	local beam = Instance.new("Beam")
@@ -69,7 +82,7 @@ local function newHolder(): Part
 	return holder
 end
 
-local function newPoint(holder: Part, name: string): Attachment
+local function newPoint(holder: Instance, name: string): Attachment
 	local point = Instance.new("Attachment")
 	point.Name = name
 	point.Parent = holder
@@ -85,9 +98,15 @@ local function findLamps(model: Model): (Attachment?, Attachment?)
 	return nil, nil
 end
 
+-- A parked car is welded to one part that is anchored.
+local function isFixed(part: BasePart): boolean
+	local root = part.AssemblyRootPart :: BasePart?
+	return part.Anchored or (root ~= nil and root.Anchored)
+end
+
 --[[
 	Shows the headlights of one van, for this player only: a bright patch on the
-	road ahead of it and a soft cone before each lamp. They are strips that shine by
+	road ahead of it and a soft cone before each lamp, with a glow on it. They are strips that shine by
 	themselves, because Roblox's own light comes too late at speed on a phone. It
 	only helps while the van is slow. The patch ends at a wall and behind a hill.
 ]]
@@ -112,7 +131,7 @@ function Module.new(engine: Engine): Follower
 				Beam = beam,
 				From = LAYER_LIGHT * near.Share,
 				To = LAYER_LIGHT * far.Share,
-				IsCone = false,
+				IsOnLamp = false,
 			})
 		end
 	end
@@ -122,6 +141,7 @@ function Module.new(engine: Engine): Follower
 	params.FilterDescendantsInstances = { engine.Model }
 	params.RespectCanCollide = true
 	local lampsOf: { Attachment } = {}
+	local glowPoints: { Attachment } = {}
 	local shownShare = -1
 
 	-- How far the light comes on its way, past trunks, poles and cars. Nil when
@@ -134,7 +154,7 @@ function Module.new(engine: Engine): Follower
 				return nil
 			end
 			local part = hit.Instance :: BasePart
-			local stops = part:IsA("Terrain") or (part.Anchored and BeamRules.isWide(part.Size))
+			local stops = part:IsA("Terrain") or (isFixed(part) and BeamRules.isWide(part.Size))
 			local distance = (hit.Position - from).Magnitude
 			if stops and (not isForWalls or BeamRules.isSteep(hit.Normal)) then
 				return distance
@@ -167,13 +187,21 @@ function Module.new(engine: Engine): Follower
 		end
 	end
 
+	local function clearGlow()
+		for _, point in glowPoints do
+			point:Destroy()
+		end
+		table.clear(glowPoints)
+	end
+
 	local function meet(left: Attachment, right: Attachment)
 		if lampsOf[1] == left and lampsOf[2] == right then
 			return
 		end
 		lampsOf = { left, right }
+		clearGlow()
 		for index = #strips, 1, -1 do
-			if strips[index].IsCone then
+			if strips[index].IsOnLamp then
 				strips[index].Beam:Destroy()
 				table.remove(strips, index)
 			end
@@ -183,7 +211,27 @@ function Module.new(engine: Engine): Follower
 			beam.Name = "Cone"
 			beam.FaceCamera = true
 			beam.Width0, beam.Width1 = CONE_WIDTH, CONE_END
-			table.insert(strips, { Beam = beam, From = CONE_LIGHT, To = 0, IsCone = true })
+			table.insert(strips, { Beam = beam, From = CONE_LIGHT, To = 0, IsOnLamp = true })
+			for _, glow in GLOWS do
+				local ends: { Attachment } = {}
+				for _, side in { -1, 1 } do
+					local point = newPoint(lamp.Parent :: Instance, "Glow")
+					point.CFrame = lamp.CFrame * CFrame.new(side * glow.Long / 2, 0, -0.2)
+					table.insert(ends, point)
+					table.insert(glowPoints, point)
+				end
+				local shine = newStrip(holder, ends[1], ends[2])
+				shine.Name = "Glow"
+				shine.FaceCamera = true
+				shine.ZOffset = 0.3
+				shine.Width0, shine.Width1 = glow.Wide, glow.Wide
+				table.insert(strips, {
+					Beam = shine,
+					From = glow.Light,
+					To = glow.Light,
+					IsOnLamp = true,
+				})
+			end
 		end
 		shownShare = -1
 	end
@@ -220,19 +268,22 @@ function Module.new(engine: Engine): Follower
 			-- missed
 			local wall = look(middle - way, way, BeamRules.Reach + 1, true)
 			local toWall = if wall then math.max(wall - 1, 0) else nil
-			local reach = toWall or BeamRules.Reach
+			local reach = if toWall then math.max(toWall - BEFORE_WALL, 0) else BeamRules.Reach
 
 			local places: { Vector3 } = {}
 			for number, stop in Stops do
 				local flat = middle + math.min(stop.Ahead, reach) * way
-				local top = flat + CLIMB * Vector3.yAxis
+				-- Under a roof the look down starts below it, or it would find its top.
+				local roof = look(flat, Vector3.yAxis, CLIMB, false)
+				local top = flat + (if roof then roof - 0.5 else CLIMB) * Vector3.yAxis
 				local down = look(top, -Vector3.yAxis, 2 * CLIMB, false)
 				local place = if down
 					then top - down * Vector3.yAxis
 					else places[number - 1] or flat
 				-- Before the lamps, so nobody who sits in the van is in the way
 				local from = middle + way + Vector3.yAxis
-				local over = place + HILL * Vector3.yAxis - from
+				local high = math.min(place.Y + HILL, top.Y)
+				local over = Vector3.new(place.X, high, place.Z) - from
 				local hill = if number > 1
 					then look(from, over.Unit, over.Magnitude, false)
 					else nil
@@ -264,6 +315,7 @@ function Module.new(engine: Engine): Follower
 			setLamps(brightness, BeamRules.reachOf(toWall))
 		end,
 		Destroy = function()
+			clearGlow()
 			holder:Destroy()
 		end,
 	}

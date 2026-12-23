@@ -8,15 +8,16 @@ local Module = {}
 
 -- A bright patch on the road, from the lamps to the 143 studs of file 01, section
 -- 12.6. At each stop: studs ahead of the lamps, half its width, and how much of
--- its light is there.
+-- its light is there. It is about as wide as the lane, because a wider one would hang in
+-- the air behind the snow bank.
 export type Stop = { Ahead: number, Half: number, Share: number }
 Module.Stops = {
-	{ Ahead = 3, Half = 6, Share = 0 },
-	{ Ahead = 14, Half = 10, Share = 1 },
-	{ Ahead = 34, Half = 13, Share = 0.8 },
-	{ Ahead = 62, Half = 15, Share = 0.55 },
-	{ Ahead = 98, Half = 16, Share = 0.3 },
-	{ Ahead = 143, Half = 16, Share = 0 },
+	{ Ahead = 3, Half = 4, Share = 0 },
+	{ Ahead = 14, Half = 7, Share = 1 },
+	{ Ahead = 34, Half = 9, Share = 0.8 },
+	{ Ahead = 62, Half = 10, Share = 0.55 },
+	{ Ahead = 98, Half = 10.5, Share = 0.3 },
+	{ Ahead = 143, Half = 10.5, Share = 0 },
 } :: { Stop }
 Module.Reach = 143
 
