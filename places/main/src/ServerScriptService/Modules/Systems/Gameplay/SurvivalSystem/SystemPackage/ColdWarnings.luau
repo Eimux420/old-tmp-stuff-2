@@ -18,7 +18,7 @@ const RANKS: { [Needs.WarmthStage]: number } = {
 }
 
 const WORDS: { [Needs.WarmthStage]: string } = {
-	Shivering = "You are freezing. Warm up at a stove or in a running van",
+	Shivering = "You are freezing. Go to a stove or a running van",
 	Frostnip = "Your fingers are stiff. You can't run until you are warm",
 }
 

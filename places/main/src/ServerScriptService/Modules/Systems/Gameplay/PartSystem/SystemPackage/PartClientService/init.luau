@@ -479,6 +479,9 @@ local function buildScreen(playerGui: Instance)
 			TightenAll:Press(input)
 		end,
 		SwitchView = switchView,
+		ShowCard = function(card: GuiObject)
+			UseClientService:KeepOffCard(card)
+		end,
 	})
 	WorkMode:SetUp(playerGui)
 end

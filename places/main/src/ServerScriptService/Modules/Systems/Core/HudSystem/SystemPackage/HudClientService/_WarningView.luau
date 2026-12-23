@@ -15,14 +15,20 @@ const create = Vide.create
 --[[
 	The one warning, on a strip of red tape, or of cream tape for news. On foot it stands a little below the middle, because the
 	button of UseSystem floats above the thing that the player looks at. In a car
-	it stands higher, between the row of buttons and the dashboard. It takes no
-	taps.
+	it stands higher, between the row of buttons and the dashboard, and in Work mode
+	at the bottom, off the bolts. It takes no taps.
 ]]
 local Module = {}
 
 const ON_TOP = 40
-const ON_FOOT = UDim2.fromScale(0.5, 0.55)
-const IN_CAR = UDim2.fromScale(0.5, 0.33)
+export type Place = "OnFoot" | "InCar" | "AtWork"
+
+-- Its upper edge, and at work its lower one
+const PLACES: { [Place]: UDim } = {
+	OnFoot = UDim.new(0.55, 0),
+	InCar = UDim.new(0.33, 0),
+	AtWork = UDim.new(1, -4),
+}
 const TURN = -1
 const MARK = 30
 const WIDEST = 420
@@ -46,12 +52,17 @@ const LOOKS: { [WarningRules.Kind]: Look } = {
 	Refusal = { Tape = "Red", Icon = "Cross" },
 }
 
+-- What the sign and the torn ends take of the width
+const BESIDE = 2 * SIDE + MARK + Theme.Edge
+
 type LineSpec = {
 	Name: string,
 	Order: number,
 	Font: Enum.Font | () -> Enum.Font,
 	Size: number,
 	Colour: () -> Color3,
+	-- How wide it can be
+	Room: () -> number,
 	Text: () -> string?,
 }
 
@@ -72,18 +83,18 @@ local function line(spec: LineSpec): Instance
 		Visible = function()
 			return spec.Text() ~= nil
 		end,
-		create("UISizeConstraint")({ MaxSize = Vector2.new(WIDEST, math.huge) }),
+		create("UISizeConstraint")({
+			MaxSize = function()
+				return Vector2.new(spec.Room(), math.huge)
+			end,
+		}),
 	} :: any)
 end
 
 --[[
 	Puts it on the screen, once. warning is the one to show, or nil for none.
 ]]
-function Module:Mount(
-	playerGui: Instance,
-	warning: () -> WarningRules.Warning?,
-	isInCar: () -> boolean
-)
+function Module:Mount(playerGui: Instance, warning: () -> WarningRules.Warning?, place: () -> Place)
 	local function look(): Look
 		local now = warning()
 		return if now then LOOKS[now.Kind] else WATCH_OUT
@@ -94,6 +105,10 @@ function Module:Mount(
 	end
 	local function colour(): Color3
 		return Tape.wordsOn(look().Tape)
+	end
+	local width = Vide.source(WIDEST + BESIDE)
+	local function room(): number
+		return math.clamp(width() - BESIDE, 0, WIDEST)
 	end
 	Vide.mount(function()
 		const scale = Instance.new("UIScale")
@@ -143,6 +158,7 @@ function Module:Mount(
 					Font = Theme.Marker,
 					Size = MARK,
 					Colour = colour,
+					Room = room,
 					Text = function()
 						return if look().Icon then nil else "!"
 					end,
@@ -161,6 +177,7 @@ function Module:Mount(
 						end,
 						Size = MAIN_SIZE,
 						Colour = colour,
+						Room = room,
 						Text = function()
 							return words().Main
 						end,
@@ -171,6 +188,7 @@ function Module:Mount(
 						Font = Theme.Hand,
 						Size = REST_SIZE,
 						Colour = colour,
+						Room = room,
 						Text = function()
 							return words().Rest
 						end,
@@ -196,13 +214,29 @@ function Module:Mount(
 			create("UIScale")({ Scale = Screen.scale }),
 			create("Frame")({
 				Name = "Warning",
-				AnchorPoint = Vector2.new(0.5, 0),
-				Position = function()
-					return if isInCar() then IN_CAR else ON_FOOT
+				AnchorPoint = function()
+					return Vector2.new(0, if place() == "AtWork" then 1 else 0)
 				end,
-				AutomaticSize = Enum.AutomaticSize.XY,
+				Position = function()
+					return UDim2.new(UDim.new(0, 0), PLACES[place()])
+				end,
+				-- As wide as the screen, or Roblox would wrap the words at half of it.
+				Size = UDim2.fromScale(1, 0),
+				AutomaticSize = Enum.AutomaticSize.Y,
 				BackgroundTransparency = 1,
-				strip :: Instance,
+				Vide.changed("AbsoluteSize", function(size: Vector2)
+					width(size.X / Vide.untrack(Screen.scale))
+				end),
+				create("UIListLayout")({
+					HorizontalAlignment = Enum.HorizontalAlignment.Center,
+				}),
+				-- Roblox draws nothing turned that lies in a list itself.
+				create("Frame")({
+					Name = "Middle",
+					AutomaticSize = Enum.AutomaticSize.XY,
+					BackgroundTransparency = 1,
+					strip :: Instance,
+				} :: any),
 			} :: any),
 		} :: any)
 	end, playerGui)

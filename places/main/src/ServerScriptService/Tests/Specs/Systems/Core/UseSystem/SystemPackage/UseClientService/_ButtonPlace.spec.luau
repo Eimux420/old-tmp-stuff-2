@@ -73,6 +73,25 @@ describe("ButtonPlace.find", function()
 		expect(find(600, 0, free)).toEqual(Vector2.new(605 - 10 - 177, 58 + 180 + 35))
 	end)
 
+	it("goes to the right of a card that it would lie on", function()
+		local free = table.clone(PHONE)
+		free.Card = Rect.new(120, 68, 290, 177)
+		local small = Vector2.new(170, 70)
+		local at = ButtonPlace.find(Vector2.new(312, 180), small, free)
+		expect(at.X - small.X / 2).toBeGreaterThan(290)
+		-- Beside it already, and under it, it stays on its thing.
+		expect(ButtonPlace.find(Vector2.new(400, 180), small, free)).toEqual(Vector2.new(400, 180))
+		local under = table.clone(LAPTOP)
+		under.Card = free.Card
+		expect(ButtonPlace.find(Vector2.new(312, 400), small, under)).toEqual(Vector2.new(312, 400))
+	end)
+
+	it("stays on its thing when there is no room beside the card", function()
+		local free = table.clone(PHONE)
+		free.Card = Rect.new(120, 68, 600, 177)
+		expect(find(312, 150, free)).toEqual(find(312, 150))
+	end)
+
 	it("takes the middle where there is no room at all", function()
 		local small = table.clone(PHONE)
 		small.View = Vector2.new(150, 200)

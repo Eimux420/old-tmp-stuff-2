@@ -63,8 +63,9 @@ local function goalNow(): string?
 	return if state() == "Bolting" then nil else goal()
 end
 
-local function isInCar(): boolean
-	return state() == "Sitting"
+local function warningPlace(): WarningView.Place
+	local now = state()
+	return if now == "Sitting" then "InCar" elseif now == "Bolting" then "AtWork" else "OnFoot"
 end
 
 --[[
@@ -149,7 +150,7 @@ function Module:Start()
 	Sounds:SetUp()
 	local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
 	Top:Mount(playerGui, goalNow, reading)
-	WarningView:Mount(playerGui, shown, isInCar)
+	WarningView:Mount(playerGui, shown, warningPlace)
 end
 
 return Module

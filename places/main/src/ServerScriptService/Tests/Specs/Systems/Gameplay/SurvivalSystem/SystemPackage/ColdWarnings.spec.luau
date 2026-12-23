@@ -9,7 +9,7 @@ const ColdWarnings = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/SurvivalSystem/SystemPackage/ColdWarnings"
 )
 
-const FREEZING = "You are freezing. Warm up at a stove or in a running van"
+const FREEZING = "You are freezing. Go to a stove or a running van"
 const STIFF = "Your fingers are stiff. You can't run until you are warm"
 
 describe("ColdWarnings", function()
