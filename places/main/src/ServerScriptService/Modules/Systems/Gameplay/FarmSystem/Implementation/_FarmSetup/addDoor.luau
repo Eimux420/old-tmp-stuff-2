@@ -6,7 +6,7 @@ const DoorServerService = require(
 const Shapes =
 	require("@game/ServerScriptService/Modules/Systems/Gameplay/MapSystem/SystemPackage/Shapes")
 const buildHouse = require("../buildHouse")
-const dress = require("@game/ServerScriptService/Modules/Shared/dress")
+const Finished = require("@game/ServerScriptService/Modules/Shared/Finished")
 
 type Leaf = buildHouse.Leaf
 
@@ -32,7 +32,7 @@ local function build(parent: Instance, place: CFrame, door: Door, leaf: Leaf): P
 	hinge.Name = "Hinge"
 	hinge.Position = Vector3.new(-toMiddle * half, 0, 0)
 	hinge.Parent = part
-	dress({
+	Finished.put({
 		Name = leaf.Finished,
 		At = place * CFrame.new(leaf.Foot),
 		Parent = part,

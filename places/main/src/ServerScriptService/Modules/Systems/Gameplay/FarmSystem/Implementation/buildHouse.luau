@@ -5,7 +5,7 @@ const Models = require("@game/ServerScriptService/Modules/Shared/Models")
 const Shapes =
 	require("@game/ServerScriptService/Modules/Systems/Gameplay/MapSystem/SystemPackage/Shapes")
 const buildHall = require("./buildHall")
-const dress = require("@game/ServerScriptService/Modules/Shared/dress")
+const Finished = require("@game/ServerScriptService/Modules/Shared/Finished")
 
 const Material = Enum.Material
 const rgb = Color3.fromRGB
@@ -54,7 +54,7 @@ local function put(parent: Instance, name: string, model: Model, place: CFrame):
 end
 
 local function buildLamp(model: Model, place: CFrame)
-	Shapes.post(model, "Cord", 2, 0.1, place * CFrame.new(0, HEIGHT - 2, 0), IRON)
+	local cord = Shapes.post(model, "Cord", 2, 0.1, place * CFrame.new(0, HEIGHT - 2, 0), IRON)
 	local bulb =
 		Shapes.ball(model, "Lamp", Vector3.one * 0.9, place * CFrame.new(0, HEIGHT - 2.3, 0), BULB)
 	bulb.Material = Material.Neon
@@ -66,6 +66,13 @@ local function buildLamp(model: Model, place: CFrame)
 	-- Without shadows it would shine through the walls.
 	light.Shadows = true
 	light.Parent = bulb
+	local finished = Finished.put({
+		Name = "house_lamp",
+		At = place * CFrame.new(0, HEIGHT, 0),
+		Parent = model,
+		Blocks = { cord, bulb } :: { Instance },
+	})
+	Finished.paint(finished, "GlowHouse", BULB)
 end
 
 local function buildWoodbox(parent: Instance, place: CFrame)
@@ -86,12 +93,14 @@ local function buildWoodbox(parent: Instance, place: CFrame)
 		local short = foot * CFrame.new(side * 2.4, 1, 0)
 		Shapes.box(box, "Side", Vector3.new(0.2, 2, 2.2), short, WOOD, Material.Wood)
 	end
+	Finished.put({ Name = "woodbox", At = foot, Parent = box, Blocks = { box } :: { Instance } })
 	for index = 0, LOGS - 1 do
 		local column, row = index % 5, index // 5
 		local at = foot
 			* CFrame.new(-1.8 + column * 0.9, 0.7 + row * LOG_SIZE.Y, 0)
 			* CFrame.Angles(0, math.pi / 2, 0)
-		Shapes.bar(box, "Log", LOG_SIZE.X, 0.75, at, BARK, Material.Wood)
+		local log = Shapes.bar(box, "Log", LOG_SIZE.X, 0.75, at, BARK, Material.Wood)
+		Finished.put({ Name = "log", At = at, Parent = log, Blocks = { log } :: { Instance } })
 	end
 	box.Parent = parent
 end
@@ -140,6 +149,9 @@ local function buildBed(parent: Instance, place: CFrame, blanket: Color3)
 		LINEN,
 		Material.Fabric
 	)
+	local finished =
+		Finished.put({ Name = "bed", At = foot, Parent = bed, Blocks = { bed } :: { Instance } })
+	Finished.paint(finished, "Blanket", blanket)
 	bed.Parent = parent
 end
 
@@ -184,7 +196,7 @@ function Module.build(parent: Instance, place: CFrame): Model
 	put(model, "Stove", stove, place * FarmLayout.Stove)
 	local above = place * FarmLayout.Stove * CFrame.new(0, 4, 0.8)
 	local pipe = Shapes.post(model, "Pipe", HEIGHT - 4, 0.7, above, IRON, Material.Metal)
-	dress({
+	Finished.put({
 		Name = "stove",
 		At = stove:GetPivot(),
 		Parent = stove,
@@ -203,7 +215,7 @@ function Module.build(parent: Instance, place: CFrame): Model
 		-- The finished house has one of its own, and it is higher.
 		chimney:Destroy()
 	end
-	dress({ Name = "home", At = place, Parent = model })
+	Finished.put({ Name = "home", At = place, Parent = model })
 	buildWoodbox(model, place * FarmLayout.Woodbox)
 	for index, bed in FarmLayout.Beds do
 		buildBed(model, place * bed, BLANKETS[index])

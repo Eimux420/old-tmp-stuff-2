@@ -63,6 +63,23 @@ describe("StoveView", function()
 		expect(view.Fire.Enabled).toBe(false)
 	end)
 
+	it("takes the finished logs out of the box one by one, the upper ones first", function()
+		local models = FarmModels.build({ "log", "woodbox" })
+		models.Parent = ReplicatedStorage
+		table.insert(made, models)
+		local view = newView()
+
+		StoveView.show(view, false, 6)
+
+		expect(#view.Logs).toBe(10)
+		local lowest = view.Logs[1].Position.Y
+		for index, log in view.Logs do
+			expect(log:IsDescendantOf(log:FindFirstAncestor("log") :: Instance)).toBe(true)
+			expect(log.Transparency).toBe(if index <= 6 then 0 else 1)
+		end
+		expect(view.Logs[10].Position.Y).toBeGreaterThan(lowest)
+	end)
+
 	it("shows flames at the grey stove", function()
 		local view = newView()
 		StoveView.show(view, true, 9)

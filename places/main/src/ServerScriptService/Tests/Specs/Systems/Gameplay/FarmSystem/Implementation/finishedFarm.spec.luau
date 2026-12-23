@@ -85,6 +85,44 @@ describe("the finished farm", function()
 		end
 	)
 
+	it("shines on the Kettu with the finished work lamp, and stands upright", function()
+		local models = FarmModels.build({ "work_lamp" })
+		models.Parent = ReplicatedStorage
+		table.insert(made, models)
+
+		local parent = buildWith(buildBarn.build)
+
+		local lamp = parent:FindFirstChild("WorkLamp", true) :: Model
+		local plain = lamp.PrimaryPart :: BasePart
+		local finished = lamp:FindFirstChild("work_lamp") :: Model
+		local stand = finished:FindFirstChild("Stand") :: BasePart
+		local glow = finished:FindFirstChild("GlowHead") :: BasePart
+		expect(stand.CFrame.UpVector.Y).toBeCloseTo(1, 4)
+		-- The glow is 0.254 studs before the middle of the plain head.
+		local wanted = plain.CFrame * Vector3.new(0, 0, -0.254)
+		expect((glow.Position - wanted).Magnitude).toBeLessThan(0.01)
+	end)
+
+	it("gives every bed a blanket of its own colour", function()
+		local models = FarmModels.build({ "bed" })
+		models.Parent = ReplicatedStorage
+		table.insert(made, models)
+
+		local parent = buildWith(buildHouse.build)
+
+		local colours: { [string]: boolean } = {}
+		local count = 0
+		for _, part in parent:GetDescendants() do
+			if part.Name == "Blanket" and part:FindFirstAncestor("bed") then
+				colours[(part :: BasePart).Color:ToHex()] = true
+			end
+		end
+		for _ in colours do
+			count += 1
+		end
+		expect(count).toBe(4)
+	end)
+
 	it("shows the finished house with its snow beside it, and no grey wall", function()
 		local models = FarmModels.build({ "house", "house_snow" })
 		models.Parent = ReplicatedStorage
