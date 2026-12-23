@@ -53,6 +53,35 @@ describe("VehicleServerService", function()
 		folder:Destroy()
 	end)
 
+	it("sets a car down at another place, with what is fixed to it", function()
+		service:SetModel("Kettu", buildStandInKettu)
+		service:Put("Kettu", "home1", CFrame.new(PLACE))
+		local car: Model? = nil
+		for _, one in service:GetCars() do
+			car = if one:GetAttribute("Uid") == "home1" then one else car
+		end
+		assert(car and car.PrimaryPart, "Put brings a car with this id")
+		local load = Instance.new("Part")
+		load.Parent = folder
+		load.CFrame = car.PrimaryPart.CFrame * CFrame.new(0, 3, 0)
+		local weld = Instance.new("WeldConstraint")
+		weld.Part0, weld.Part1 = car.PrimaryPart, load
+		weld.Parent = load
+
+		local home = CFrame.new(PLACE + Vector3.new(0, 0, 200)) * CFrame.Angles(0, 1, 0)
+		expect(service:Move("home1", home)).toBe(true)
+
+		local missed = (car:GetPivot().Position - home.Position).Magnitude
+		expect(missed).toBeLessThan(0.1)
+		local wanted = car.PrimaryPart.CFrame * CFrame.new(0, 3, 0)
+		expect((load.Position - wanted.Position).Magnitude).toBeLessThan(0.1)
+		service:TakeAway("home1")
+	end)
+
+	it("moves no car that it did not put down", function()
+		expect(service:Move("nobody", CFrame.new(PLACE))).toBe(false)
+	end)
+
 	it("lets a towed car go when its tow car is gone", function()
 		local front, towed = addCar(1), addCar(2)
 		service:Tow(front, towed)

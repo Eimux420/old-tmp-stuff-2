@@ -48,6 +48,14 @@ describe("The speeds of the game", function()
 		})
 		expect(SpeedRules.slowDownOf(speeds, 1)).toBeNil()
 	end)
+
+	it("are lower still with something for two people", function()
+		local speeds = service:GetSpeeds()
+		for _, row in { { 4.9, 1 }, { 5, 0.8 }, { 24.9, 0.8 }, { 25, 0.7 }, { 200, 0.7 } } do
+			local slowDown = SpeedRules.slowDownOf(speeds, row[1])
+			expect(if slowDown then slowDown.Factor else 1).toBe(row[2])
+		end
+	end)
 end)
 
 describe("What is ice", function()
