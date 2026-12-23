@@ -84,6 +84,26 @@ local function setFree(item: Item, velocity: Vector3)
 	item.Root.AssemblyAngularVelocity = Vector3.zero
 end
 
+-- Nothing in a thing reports touches. What collides in its model does so while
+-- it lies around.
+local function takeSolids(model: Model): { BasePart }
+	local solids: { BasePart } = {}
+	for _, piece in model:GetDescendants() do
+		if piece:IsA("BasePart") then
+			piece.CanTouch = false
+			if piece.CanCollide then
+				table.insert(solids, piece)
+			end
+		end
+	end
+	return solids
+end
+
+local function holdOf(model: Model): CFrame
+	local hold = model:GetAttribute("Hold")
+	return if typeof(hold) == "CFrame" then hold else HOLD
+end
+
 -- Whether a thing can be put down here: nothing solid is there, or between
 -- there and the body that puts it down.
 local function hasRoom(item: Item, from: Vector3, place: CFrame): boolean
@@ -113,23 +133,13 @@ function Module.new(record: Types.PartRecord, model: Model, parent: Instance): I
 	local root = model.PrimaryPart
 	assert(root, "a thing needs a PrimaryPart")
 	local spare = model:Clone()
-
-	local solids: { BasePart } = {}
-	for _, piece in model:GetDescendants() do
-		if piece:IsA("BasePart") then
-			piece.CanTouch = false
-			if piece.CanCollide then
-				table.insert(solids, piece)
-			end
-		end
-	end
-	local hold = model:GetAttribute("Hold")
+	local solids = takeSolids(model)
 	local new: Item = setmetatable({
 		Record = record,
 		Model = model,
 		Root = root,
 		Spare = spare,
-		Hold = if typeof(hold) == "CFrame" then hold else HOLD,
+		Hold = holdOf(model),
 		Rest = model:GetPivot(),
 		Home = model:GetPivot(),
 		Solids = solids,
@@ -145,12 +155,27 @@ function Module.new(record: Types.PartRecord, model: Model, parent: Instance): I
 	return new
 end
 
+-- A picture hides the colour under it, so a broken piece goes without.
+local function setPicture(piece: MeshPart, isWorn: boolean)
+	local own = piece:GetAttribute("OwnPicture")
+	if isWorn and own == nil and piece.TextureID ~= "" then
+		piece:SetAttribute("OwnPicture", piece.TextureID)
+		piece.TextureID = ""
+	elseif not isWorn and typeof(own) == "string" then
+		piece:SetAttribute("OwnPicture", nil)
+		piece.TextureID = own
+	end
+end
+
 -- Gives a broken thing the colour of rust and dirt, and a whole one its own, so
 -- two of the same type can be told apart.
 local function setWorn(model: Model, isWorn: boolean)
 	for _, piece in model:GetDescendants() do
 		if not piece:IsA("BasePart") then
 			continue
+		end
+		if piece:IsA("MeshPart") then
+			setPicture(piece, isWorn)
 		end
 		local own = piece:GetAttribute("OwnColour")
 		if isWorn and own == nil then
@@ -172,6 +197,37 @@ function Module.Show(self: Item)
 	setWorn(self.Model, isBroken)
 	self.Model:SetAttribute("At", self.Record.at)
 	self.Model:SetAttribute("Bolts", self.Record.b)
+end
+
+--[[
+	Makes the thing look like this model from now on, which it takes over. Its own
+	Model stays, because the devices know the thing by that one. Nothing holds it
+	afterwards.
+]]
+function Module.Become(self: Item, look: Model)
+	breakJoint(self)
+	self.Spare:Destroy()
+	self.Spare = look:Clone()
+	self.Hold = holdOf(look)
+	self.Solids = takeSolids(look)
+	look:PivotTo(self.Model:GetPivot())
+	local root = look.PrimaryPart :: BasePart
+	local before = self.Model:GetChildren()
+	-- The new pieces first, so the model is never empty
+	for _, piece in look:GetChildren() do
+		piece.Parent = self.Model
+	end
+	self.Model.PrimaryPart = root
+	self.Root = root
+	self.Model.Name = look.Name
+	for _, name in { "Hold", "Lies" } do
+		self.Model:SetAttribute(name, look:GetAttribute(name))
+	end
+	for _, piece in before do
+		piece:Destroy()
+	end
+	look:Destroy()
+	self:Show()
 end
 
 -- It weighs nothing then. A Weld says where the thing goes, wherever the part is

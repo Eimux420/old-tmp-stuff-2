@@ -275,6 +275,7 @@ local function fitAt(item: ItemServerService.Item, at: string): CarPart.CarPart
 	local car = if carUid then cars[carUid] else nil
 	local slot = if car and slotId then car.Slots[slotId] else nil
 	assert(car and slot and slot.CarPart == nil, `there is no free slot {at}`)
+	ItemServerService:ShapeFor(item, slot.Point.Name)
 	local carPart = CarPart.new(item, at, slot.Point)
 	slot.CarPart = carPart
 	carParts[item.Record.u] = carPart

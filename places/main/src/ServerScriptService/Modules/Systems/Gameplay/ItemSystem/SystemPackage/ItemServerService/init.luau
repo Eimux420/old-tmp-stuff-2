@@ -28,6 +28,7 @@ const Boxes = require("@self/_Boxes")
 const Cargo = require("@self/_Cargo")
 const Item = require("@self/_Item")
 const ItemSharedService = require("./ItemSharedService")
+const PartShapes = require("./PartShapes")
 const PlayerBody = require("./PlayerBody")
 
 type Record = Types.PartRecord
@@ -119,7 +120,7 @@ const UPDATE_HZ = 5
 const STATES: { ItemSharedService.State } = { "good", "worn", "broken" }
 
 -- The game supplies it, so this package knows no part's looks.
-local buildModel: ((partType: string) -> Model)? = nil
+local buildModel: ((partType: string, slotId: string?) -> Model)? = nil
 local fitter: Fitter? = nil
 
 const items: { [string]: Item.Item? } = {}
@@ -178,9 +179,9 @@ local function findTurned(farm: Farm, partType: string, position: Vector3): CFra
 	return nil
 end
 
-local function newModel(partType: string): Model
+local function newModel(partType: string, slotId: string?): Model
 	assert(buildModel, "ItemServerService:SetModels comes before the first thing")
-	return buildModel(partType)
+	return buildModel(partType, slotId)
 end
 
 local function itemFolder(): Folder
@@ -438,12 +439,23 @@ local function writeDrawer(farmId: string)
 end
 
 --[[
-	Sets who makes the model of a part type. It has the points that
-	PartServerService:AddPart asks for. Its attribute Hold may say how it sits in
-	the hands, and Lies how it is turned when it lies on the ground.
+	Sets who makes the model of a part type, for a slot or to lie around. It has
+	the points that PartServerService:AddPart asks for. Its attribute Hold may say
+	how it sits in the hands, and Lies how it is turned when it lies on the ground.
 ]]
-function Module:SetModels(build: (partType: string) -> Model)
+function Module:SetModels(build: (partType: string, slotId: string?) -> Model)
 	buildModel = build
+end
+
+--[[
+	Gives a thing the look that belongs in this slot, if it has another one now.
+	A door for the left side is no door for the right.
+]]
+function Module:ShapeFor(item: Item.Item, slotId: string)
+	local name = PartShapes.nameOf(item.Record.t, slotId)
+	if item.Model.Name ~= name and PartShapes.has(name) then
+		item:Become(newModel(item.Record.t, slotId))
+	end
 end
 
 function Module:SetFitter(newFitter: Fitter)

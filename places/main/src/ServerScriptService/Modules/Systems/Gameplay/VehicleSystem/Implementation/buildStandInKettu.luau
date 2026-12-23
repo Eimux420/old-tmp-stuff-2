@@ -1,6 +1,12 @@
 --!strict
 
 const CarBuilder = require("./CarBuilder")
+const FinishedBody = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/ItemSystem/SystemPackage/FinishedBody"
+)
+const KettuPlaces = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/ItemSystem/SystemPackage/KettuPlaces"
+)
 const VehicleCatalog = require("./VehicleCatalog")
 const VehicleSharedService = require("../SystemPackage/VehicleSharedService")
 const WheelRig = require("../SystemPackage/WheelRig")
@@ -27,9 +33,72 @@ const SHADOW_PARTS: { [string]: boolean } = {
 const MASS_BLOCK_SIZE = Vector3.new(1.6, 0.9, 3.7)
 const WHEEL_SIZE = Vector3.new(0.58, 2.07, 2.07)
 
+-- What every Kettu needs before it looks finished
+const NEEDED = { "kettu_shell", "wheel_steel", "seat_front", "seat_front_r" }
+-- The roof of the finished one is lower than a head on a seat of the plain one.
+const SEATS: { [string]: Vector3? } = {
+	DriverSeat = Vector3.new(-1.38, 0.9, 0.3),
+	PassengerSeat = Vector3.new(1.38, 0.9, 0.3),
+	RearSeatLeft = Vector3.new(-1, 0.9, 2.4),
+	RearSeatRight = Vector3.new(1, 0.9, 2.4),
+}
+const SEAT_WIDTH = 1.5
+-- What takes its colour from the paint
+const PAINTED: { [string]: boolean? } = { Bonnet = true, Door = true, Shell = true }
+
+local function isOnTyre(part: BasePart): boolean
+	local weld = part:FindFirstChildOfClass("WeldConstraint")
+	local holder = if weld then weld.Part0 else nil
+	return holder ~= nil and holder.Name == "Tyre"
+end
+
+-- Only the farm's own car has a broken windscreen.
+local function hideCracks(windscreen: Model?)
+	local cracks = if windscreen then windscreen:FindFirstChild("Cracks") else nil
+	if cracks then
+		cracks:Destroy()
+	end
+end
+
+-- Puts the finished car over the hulls, the seats and the wheels' motors.
+local function dress(car: CarBuilder.CarBuilder, paint: Color3?)
+	for _, part in car.Model:GetChildren() do
+		if part:IsA("Seat") then
+			local place = SEATS[part.Name]
+			if place then
+				part.Size = Vector3.new(SEAT_WIDTH, part.Size.Y, part.Size.Z)
+				car:MoveTo(part, CFrame.new(place))
+			end
+			part.Transparency = 1
+		elseif part:IsA("Part") and part.Name ~= "Tyre" and part ~= car.Block then
+			if not part.CanCollide and not isOnTyre(part) then
+				part:Destroy()
+			end
+		end
+	end
+	local parts = { { Name = "kettu_shell", At = CFrame.identity } }
+	for _, place in KettuPlaces.Places :: { [string]: KettuPlaces.Place } do
+		if FinishedBody.has(place.Model) then
+			table.insert(parts, { Name = place.Model, At = place.At })
+		end
+	end
+	local dressed = car:DressBody(parts)
+	for _, model in dressed do
+		for _, piece in model:GetChildren() do
+			if paint and piece:IsA("BasePart") and PAINTED[piece.Name] then
+				piece.Color = paint
+			end
+		end
+	end
+	hideCracks(dressed.windscreen)
+	car:JoinBody(dressed)
+	car:SwapWheels("wheel_steel")
+end
+
 --[[
 	Builds a stand-in Kettu out of simple parts, with its zero point on the
-	ground under its middle and its nose towards -z.
+	ground under its middle and its nose towards -z. It gets the finished models as
+	soon as their files are there.
 ]]
 local function buildStandInKettu(paint: Color3?): Model
 	local bodyColour = paint or ORANGE
@@ -164,6 +233,9 @@ local function buildStandInKettu(paint: Color3?): Model
 				tyre
 			)
 		end
+	end
+	if FinishedBody.has(table.unpack(NEEDED)) then
+		dress(car, paint)
 	end
 	return car.Model
 end
