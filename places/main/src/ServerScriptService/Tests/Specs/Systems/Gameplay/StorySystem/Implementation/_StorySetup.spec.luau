@@ -10,6 +10,8 @@ const jest = JestGlobals.jest
 const NoteRules = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/StorySystem/SystemPackage/NoteRules"
 )
+const ThankYou =
+	require("@game/ServerScriptService/Modules/Systems/Gameplay/StorySystem/SystemPackage/ThankYou")
 const ThingId = require("@game/ServerScriptService/Modules/Shared/ThingId")
 
 const OWNER, GUEST = { UserId = 1 } :: any, { UserId = 2 } :: any
@@ -41,6 +43,25 @@ local function addFarm()
 		VanId = `{FARM}.1`,
 		StandId = STAND,
 	})
+end
+
+-- A player, and what stood on each card that opened for them
+local function newReader(userId: number): (any, { string })
+	local attributes: { [string]: any } = {}
+	local cards: { string } = {}
+	local reader = {
+		UserId = userId,
+		GetAttribute = function(_, name: string): any
+			return attributes[name]
+		end,
+		SetAttribute = function(_, name: string, value: any)
+			attributes[name] = value
+			if name == "StoryReads" then
+				table.insert(cards, attributes.StoryPaper)
+			end
+		end,
+	}
+	return reader, cards
 end
 
 describe("The story's setup", function()
@@ -103,27 +124,55 @@ describe("The story's setup", function()
 		story.note = "shop"
 		StoryServerService.Changed:Fire(FARM)
 		-- The neighbour's own farm has another note.
-		local attributes: { [string]: any } = { StoryNote = "stove" }
-		local seenAtOpening: { string } = {}
-		local neighbour = {
-			UserId = NEIGHBOUR.UserId,
-			GetAttribute = function(_, name: string): any
-				return attributes[name]
-			end,
-			SetAttribute = function(_, name: string, value: any)
-				attributes[name] = value
-				if name == "StoryReads" then
-					table.insert(seenAtOpening, attributes.StoryPaper)
-				end
-			end,
-		}
+		local neighbour, cards = newReader(NEIGHBOUR.UserId)
+		neighbour:SetAttribute("StoryNote", "stove")
 
 		read(neighbour)
 		read(neighbour)
 
-		expect(seenAtOpening).toEqual({ "shop", "shop" })
-		expect(attributes.StoryReads).toBe(2)
-		expect(attributes.StoryNote).toBe("stove")
+		expect(cards).toEqual({ "shop", "shop" })
+		expect(neighbour:GetAttribute("StoryReads")).toBe(2)
+		expect(neighbour:GetAttribute("StoryNote")).toBe("stove")
+	end)
+
+	it("thanks the owner who got out of the glowing Kettu, once, and no guest", function()
+		local owner, ownersCards = newReader(OWNER.UserId)
+		local guest, guestsCards = newReader(GUEST.UserId)
+
+		FarmServerService.LeftGlowingKettu:Fire(FARM, guest)
+		expect(story.thanked).toBeNil()
+		FarmServerService.LeftGlowingKettu:Fire(FARM, owner)
+		FarmServerService.LeftGlowingKettu:Fire(FARM, owner)
+
+		expect(guestsCards).toEqual({})
+		expect(ownersCards).toEqual({ ThankYou.idFor(true, true) })
+		expect(story.thanked).toBe(true)
+	end)
+
+	it("doesn't say that the farm is saved while saving fails", function()
+		local saves: any = require(
+			"@game/ServerScriptService/Modules/Systems/Core/SaveSystem/SystemPackage/SaveServerService"
+		)
+		local owner, cards = newReader(OWNER.UserId)
+
+		saves.SavingFailed:Fire(owner, true)
+		FarmServerService.LeftGlowingKettu:Fire(FARM, owner)
+		expect(cards).toEqual({ ThankYou.idFor(false, true) })
+
+		-- The next visit comes from the last good save, so the card is new again.
+		story.thanked = nil
+		saves.FarmClosed:Fire(FARM)
+		FarmServerService.LeftGlowingKettu:Fire(FARM, owner)
+		expect(cards[2]).toBe(ThankYou.idFor(true, true))
+	end)
+
+	it("doesn't call the engine the next thing once no goal is left", function()
+		local owner, cards = newReader(OWNER.UserId)
+		story.note = "supper"
+
+		FarmServerService.LeftGlowingKettu:Fire(FARM, owner)
+
+		expect(cards).toEqual({ ThankYou.idFor(true, false) })
 	end)
 
 	it("hears of the letters, also from a guest", function()

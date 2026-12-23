@@ -2,6 +2,7 @@
 
 const Players = game:GetService("Players")
 
+const FarmServerService = require("../../SystemPackage/FarmServerService")
 const KettuSeatSharedService = require("../../SystemPackage/KettuSeatSharedService")
 const PartServerService = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/PartSystem/SystemPackage/PartServerService"
@@ -49,6 +50,8 @@ export type Cabin = {
 	-- Who the server let sit down last. A player's device can sit down by itself
 	-- in any seat of the map.
 	Guest: Humanoid?,
+	-- The player of that body
+	Rider: Player?,
 }
 
 local function doorId(cabin: Cabin): string
@@ -112,7 +115,7 @@ local function sitDown(cabin: Cabin, player: Player, seat: Seat)
 		and seat.Occupant == nil
 		and not PartServerService:IsCarrying(player)
 	then
-		cabin.Guest = humanoid
+		cabin.Guest, cabin.Rider = humanoid, player
 		seat:Sit(humanoid)
 	end
 end
@@ -149,6 +152,13 @@ local function addSeatButton(cabin: Cabin, seat: Seat, back: Attachment)
 	})
 end
 
+-- Whoever fainted in the seat, or left the game there, is down and didn't get out.
+local function sayGotOut(cabin: Cabin, rider: Player)
+	if UseServerService:GetState(rider) ~= "Down" and hasPower(cabin.CarUid) then
+		FarmServerService.LeftGlowingKettu:Fire(cabin.FarmId, rider)
+	end
+end
+
 -- The seat has no button while somebody sits in it, and keeps nobody whom the
 -- server did not let in.
 local function onOccupant(cabin: Cabin, seat: Seat, back: Attachment)
@@ -158,9 +168,13 @@ local function onOccupant(cabin: Cabin, seat: Seat, back: Attachment)
 	end
 	local occupant = seat.Occupant
 	if occupant == nil then
-		cabin.Guest = nil
+		local rider = cabin.Rider
+		cabin.Guest, cabin.Rider = nil, nil
 		if not back:HasTag(UseSharedService.Tag) then
 			addSeatButton(cabin, seat, back)
+		end
+		if rider then
+			sayGotOut(cabin, rider)
 		end
 	elseif isLetIn(cabin, occupant) then
 		UseServerService:Remove(seatId(cabin))
@@ -227,6 +241,7 @@ function Module.put(farmId: string, carUid: string, model: Model): Cabin
 		HasDoorButton = false,
 		Seat = nil,
 		Guest = nil,
+		Rider = nil,
 	}
 	setDoor(cabin, false)
 	Module.update(cabin)

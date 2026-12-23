@@ -37,6 +37,34 @@ describe("StoryDrawer", function()
 		expect(StoryDrawer.Problem(story)).toBeNil()
 	end)
 
+	it("keeps that the owner was thanked, so the card doesn't come again", function()
+		expect(StoryDrawer.Problem({ note = "engine", facts = {}, thanked = true })).toBeNil()
+
+		local story, notes = mend({ note = "engine", facts = {}, thanked = true })
+
+		expect(story).toEqual({ note = "engine", facts = {}, thanked = true })
+		expect(notes).toEqual({})
+	end)
+
+	it("opens a save from before the thank-you card as it is", function()
+		local story, notes = mend({ note = "engine", facts = { stove = true } })
+
+		expect(story).toEqual({ note = "engine", facts = { stove = true } })
+		expect(notes).toEqual({})
+		expect(StoryDrawer.Problem(story)).toBeNil()
+	end)
+
+	it("finds and leaves out thanks that are no yes", function()
+		expect(StoryDrawer.Problem({ note = "engine", facts = {}, thanked = false })).toBe(
+			"its thanked is false"
+		)
+
+		local story, notes = mend({ note = "engine", facts = {}, thanked = false })
+
+		expect(story.thanked).toBeNil()
+		expect(#notes).toBe(1)
+	end)
+
 	it("mends a save without facts", function()
 		local story = mend({ note = "wheels" })
 
