@@ -54,7 +54,7 @@ export type IsIce = (material: Enum.Material, surface: unknown) -> boolean
 
 -- Without a setup everybody walks at Roblox's own speed.
 local speeds: SpeedRules.Numbers = { Walk = 16, Run = 16, WalkOnIce = 16, Least = 1, Loads = {} }
-local isIce: IsIce = function()
+local isIce: IsIce = function(_material: Enum.Material, _surface: unknown)
 	return false
 end
 

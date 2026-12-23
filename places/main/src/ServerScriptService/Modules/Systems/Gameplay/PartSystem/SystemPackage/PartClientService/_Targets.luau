@@ -3,6 +3,8 @@
 const GuiService = game:GetService("GuiService")
 const Players = game:GetService("Players")
 
+const Screen = require("@game/ServerScriptService/Modules/Utilities/Screen")
+
 const BoltRing = require("./_BoltRing")
 const FitRules = require("../FitRules")
 const HandTool = require("./_HandTool")
@@ -12,7 +14,6 @@ const PartConfig = require("../PartConfig")
 const PartSharedService = require("../PartSharedService")
 const PartWorld = require("./_PartWorld")
 const RingLayout = require("../RingLayout")
-const Screen = require("./_Screen")
 const Turning = require("./_Turning")
 
 --[[

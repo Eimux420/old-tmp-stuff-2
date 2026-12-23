@@ -1,7 +1,6 @@
 --!strict
 
 const Players = game:GetService("Players")
-const ProximityPromptService = game:GetService("ProximityPromptService")
 
 const Bolting = require("@game/ServerScriptService/Modules/Shared/Sim/Bolting")
 const exhaustiveMatch = require("@game/ServerScriptService/Modules/Utilities/exhaustiveMatch")
@@ -11,16 +10,21 @@ const NetClientService = require(
 const SchedulerSharedService = require(
 	"@game/ServerScriptService/Modules/Systems/Core/SchedulerSystem/SystemPackage/SchedulerSharedService"
 )
+const StateRules =
+	require("@game/ServerScriptService/Modules/Systems/Core/UseSystem/SystemPackage/StateRules")
+const UseClientService = require(
+	"@game/ServerScriptService/Modules/Systems/Core/UseSystem/SystemPackage/UseClientService"
+)
+const UseLooks =
+	require("@game/ServerScriptService/Modules/Systems/Core/UseSystem/SystemPackage/UseLooks")
 
-const ClearView = require("@self/_ClearView")
 const Feedback = require("@self/_Feedback")
 const Ghost = require("@self/_Ghost")
+const HiddenBody = require("@self/_HiddenBody")
 const Hud = require("@self/_Hud")
 const HudState = require("@self/_HudState")
 const Inputs = require("@self/_Inputs")
-const Markers = require("@self/_Markers")
 const Offers = require("@self/_Offers")
-const Palette = require("@self/_Palette")
 const PartConfig = require("./PartConfig")
 const PartSharedService = require("./PartSharedService")
 const PartWorld = require("@self/_PartWorld")
@@ -30,12 +34,15 @@ const WalkView = require("@self/_WalkView")
 const WorkMode = require("@self/_WorkMode")
 
 --[[
-	The player's side of parts: it finds what is in reach, shows it, and asks
-	the server. What it shows comes from the server's attributes, so it is
-	never ahead of the server except in Work mode's turning bolts.
+	The player's side of parts: it finds what is in reach, puts it on
+	UseSystem's list, and asks the server. What it shows comes from the server's
+	attributes, so it is never ahead of the server except in Work mode's turning
+	bolts.
 ]]
 local Module = setmetatable({}, PartSharedService)
 
+-- Who puts parts on UseSystem's list, and says that the player carries or bolts.
+const WHO = "Parts"
 -- Times a second the client looks at what is in reach.
 const LOOK_HZ = 10
 -- Seconds between two asks, so a double tap is one ask.
@@ -46,10 +53,17 @@ const SWITCH_TIME = 1
 -- has just tapped "Get out", and a quick finger taps twice.
 const VIEW_PAUSE = 0.5
 
+const MODES: { [StateRules.State]: HudState.Mode } = {
+	Walking = "OnFoot",
+	Carrying = "Carrying",
+	Bolting = "Working",
+	Sitting = "Away",
+	Reading = "Away",
+	Down = "Away",
+}
+
 const localPlayer = Players.LocalPlayer
 
--- What the key does right here.
-local offer: Offers.Offer? = nil
 local carriedUid: string? = nil
 local lastAsk = 0
 local lastSwitch = 0
@@ -104,25 +118,16 @@ local function checkTool()
 	end
 end
 
-local function setMode(mode: HudState.Mode)
-	local before = HudState.Mode()
-	if before == mode then
-		return
-	elseif before == "Away" then
+local function onStateChanged(state: StateRules.State)
+	local mode = MODES[state]
+	if HudState.Mode() == "Away" and mode ~= "Away" then
 		backAt = os.clock()
 	end
 	HudState.Mode(mode)
-	Inputs:SetMode(mode)
-	-- Nobody takes a seat with full hands or in the middle of a bolt. In the
-	-- seat, the prompts are up to the car.
-	if mode ~= "Away" then
-		ProximityPromptService.Enabled = mode == "OnFoot"
-	end
 end
 
 local function stopOffering()
-	offer = nil
-	Markers:Show({})
+	UseClientService:Offer(WHO, {})
 	Ghost:Hide()
 end
 
@@ -137,14 +142,15 @@ local function openWork(carPart: PartWorld.CarPart)
 	local spot = { CarUid = carUid, SlotIds = PartSharedService:AreaOf(slotId) }
 	local isOpen = WorkMode:Open(spot, carParts, cars, function()
 		workPart = nil
-		ClearView:LetGo()
+		HiddenBody:Show()
+		UseClientService:SetState(WHO, nil)
 	end)
 	if isOpen then
 		stopOffering()
 		-- A tight part can only be loosened.
 		HudState.Way(if Bolting.score(carPart.Bolts) == 1 then "Loosen" else "Tighten")
-		ClearView:Hold()
-		setMode("Working")
+		UseClientService:SetState(WHO, "Bolting")
+		HiddenBody:Hide()
 	end
 end
 
@@ -201,42 +207,40 @@ local function act(chosen: Offers.Offer)
 	elseif kind == "Fits" then
 		fit(chosen.CarPart, chosen.SlotId)
 	elseif kind == "Blocked" or kind == "Taken" or kind == "Wrong" then
-		-- Its marker says why already.
+		-- The button says why already.
 		Feedback:Denied()
 	else
 		exhaustiveMatch(kind)
 	end
 end
 
--- Shows the offers, with words on the best one, which the key uses.
-local function showOffers(offers: { Offers.Offer }, from: Vector3)
-	local best = Offers.best(offers, from)
-	offer = best
-	local markers: { Markers.Marker } = {}
-	for _, each in offers do
-		table.insert(markers, {
-			Key = each.Key,
-			Place = each.Place,
-			Text = each.Text,
-			Look = each.Look,
-			IsNear = each == best,
-			Tap = function()
-				act(each)
+-- Puts these on the list, for empty hands or for the part in them.
+local function show(offers: { Offers.Offer }, isCarrying: boolean)
+	local uses: { UseClientService.Use } = {}
+	for _, offer in offers do
+		table.insert(uses, {
+			Key = offer.Key,
+			Place = offer.Place,
+			Text = offer.Text,
+			Look = offer.Look,
+			Weight = offer.Weight,
+			WithFullHands = isCarrying,
+			Press = function()
+				act(offer)
 			end,
 		})
 	end
-	Markers:Show(markers)
+	UseClientService:Offer(WHO, uses)
 end
 
 local function showCarrying(carPart: PartWorld.CarPart, cars: { PartWorld.Car }, from: Vector3)
-	local slotOffer = Offers.carrying(carPart, cars, from)
-	if slotOffer == nil or slotOffer.Look == "Refused" or not slotOffer.Place:IsA("Attachment") then
+	local offer = Offers.carrying(carPart, cars, from)
+	if offer == nil or offer.Look == "Refused" or not offer.Place:IsA("Attachment") then
 		Ghost:Hide()
 	else
-		local colour = Palette.Looks[slotOffer.Look]
-		Ghost:Show(slotOffer.Key, carPart.Model, slotOffer.Place, colour)
+		Ghost:Show(offer.Key, carPart.Model, offer.Place, UseLooks.Colours[offer.Look])
 	end
-	showOffers(if slotOffer then { slotOffer } else {}, from)
+	show(if offer then { offer } else {}, true)
 end
 
 -- Says what the player learned when a fit has counted (file 01, section 5.4).
@@ -314,12 +318,12 @@ local function lookFrom(from: Vector3)
 		return
 	elseif carried then
 		HudState.Title(PartSharedService:PartName(carried.Type))
-		setMode("Carrying")
+		UseClientService:SetState(WHO, "Carrying")
 		showCarrying(carried, cars, from)
 	else
-		setMode("OnFoot")
+		UseClientService:SetState(WHO, nil)
 		Ghost:Hide()
-		showOffers(Offers.onFoot(carParts, cars, from), from)
+		show(Offers.onFoot(carParts, cars, from), false)
 	end
 end
 
@@ -334,17 +338,10 @@ local function look()
 		undoPart = nil
 		WorkMode:Close()
 		stopOffering()
-		setMode("Away")
 		HudState.UndoLeft(0)
 	end
 	checkTool()
 	debug.profileend()
-end
-
-local function useOffer()
-	if offer then
-		act(offer)
-	end
 end
 
 local function undo()
@@ -404,9 +401,7 @@ end
 local function connectInputs()
 	local actions = Inputs:Actions()
 	actions.SwitchView.Pressed:Connect(switchView)
-	actions.Use.Pressed:Connect(useOffer)
 	actions.UndoOnFoot.Pressed:Connect(undo)
-	actions.Fit.Pressed:Connect(useOffer)
 	actions.Drop.Pressed:Connect(drop)
 
 	actions.Leave.Pressed:Connect(leaveWork)
@@ -448,17 +443,17 @@ local function buildScreen(playerGui: Instance)
 		end,
 		SwitchView = switchView,
 	})
-	Markers:SetUp(playerGui)
 	WorkMode:SetUp(playerGui)
 end
 
 function Module:Start()
 	Feedback:SetUp()
 	connectInputs()
+	onStateChanged(UseClientService:GetState())
+	UseClientService.StateChanged:Connect(onStateChanged)
 	task.spawn(function()
 		buildScreen(localPlayer:WaitForChild("PlayerGui"))
 		WalkView:SetBehind(false)
-		Inputs:SetMode("OnFoot")
 		SchedulerSharedService:Every("PartLook", LOOK_HZ, look)
 	end)
 end

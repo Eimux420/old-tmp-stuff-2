@@ -3,10 +3,9 @@
 const TweenService = game:GetService("TweenService")
 
 const Bolting = require("@game/ServerScriptService/Modules/Shared/Sim/Bolting")
+const Screen = require("@game/ServerScriptService/Modules/Utilities/Screen")
+const Theme = require("@game/ServerScriptService/Modules/Shared/Theme")
 const Vide = require("@game/ReplicatedStorage/Packages/vide")
-
-const Palette = require("./_Palette")
-const Screen = require("./_Screen")
 
 const create = Vide.create
 
@@ -118,7 +117,7 @@ function Module.new(rings: GuiObject, lines: GuiObject): BoltRing
 		Position = UDim2.fromScale(0.5, 0.5),
 		Size = UDim2.fromScale(0.3, 0.3),
 		BackgroundTransparency = 1,
-		Font = Palette.Bold,
+		Font = Theme.Bold,
 		Text = "",
 		TextColor3 = WORDS,
 		TextScaled = true,
@@ -130,7 +129,7 @@ function Module.new(rings: GuiObject, lines: GuiObject): BoltRing
 		Position = UDim2.fromScale(0.5, 1.02),
 		Size = UDim2.new(2, 0, 0, 18),
 		BackgroundTransparency = 1,
-		Font = Palette.Bold,
+		Font = Theme.Bold,
 		TextSize = 14,
 		TextStrokeTransparency = 0.4,
 		Text = "",
@@ -171,7 +170,7 @@ function Module.new(rings: GuiObject, lines: GuiObject): BoltRing
 		Name = "Ring",
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		AutoButtonColor = false,
-		BackgroundColor3 = Palette.Panel,
+		BackgroundColor3 = Theme.Panel,
 		BackgroundTransparency = Screen.seeThrough(0.25),
 		Text = "",
 		Parent = rings,
@@ -254,7 +253,7 @@ function Module.Show(self: BoltRing, level: number, headLevel: number)
 	self.Level = level
 	local done = math.floor(level + 1e-6)
 	local part = level - done
-	local colour = if done >= Bolting.StepsPerBolt then Palette.Green else Palette.Yellow
+	local colour = if done >= Bolting.StepsPerBolt then Theme.Green else Theme.Yellow
 	for segment, path in self.Segments do
 		path.Color3 = if segment <= done then colour else EMPTY
 	end
@@ -262,7 +261,7 @@ function Module.Show(self: BoltRing, level: number, headLevel: number)
 	self.Growing.Visible = isGrowing
 	if isGrowing then
 		local start = segmentStart(done + 1)
-		self.Growing.Color3 = Palette.Yellow
+		self.Growing.Color3 = Theme.Yellow
 		drawArc(self.Growing, start, start + (SEGMENT - GAP) * part)
 	end
 	self.Head.Rotation = headLevel * SEGMENT

@@ -2,10 +2,9 @@
 
 const UserInputService = game:GetService("UserInputService")
 
+const Screen = require("@game/ServerScriptService/Modules/Utilities/Screen")
+const Theme = require("@game/ServerScriptService/Modules/Shared/Theme")
 const Vide = require("@game/ReplicatedStorage/Packages/vide")
-
-const Palette = require("./_Palette")
-const Screen = require("./_Screen")
 
 const create = Vide.create
 
@@ -51,7 +50,7 @@ function Module.keyHint(keys: Keys, isShown: (() -> boolean)?): Instance
 		Name = "KeyHint",
 		LayoutOrder = 1,
 		Size = UDim2.fromOffset(SIZE, SIZE),
-		BackgroundColor3 = Palette.Words,
+		BackgroundColor3 = Theme.Words,
 		BackgroundTransparency = function()
 			return if Screen.isGamepad() then 1 else 0
 		end,
@@ -69,9 +68,9 @@ function Module.keyHint(keys: Keys, isShown: (() -> boolean)?): Instance
 			Name = "Key",
 			Size = UDim2.fromScale(1, 1),
 			BackgroundTransparency = 1,
-			Font = Palette.Bold,
+			Font = Theme.Bold,
 			TextSize = 14,
-			TextColor3 = Palette.Panel,
+			TextColor3 = Theme.Panel,
 			Text = function()
 				local key = keyNow()
 				return if key and not Screen.isGamepad() then nameOf(key) else ""
