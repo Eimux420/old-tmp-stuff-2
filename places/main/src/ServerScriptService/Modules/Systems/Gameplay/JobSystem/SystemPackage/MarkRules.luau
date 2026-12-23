@@ -13,6 +13,8 @@ local Module = {}
 -- Pixels from the middle of a mark's point to each edge. At the top are the
 -- bars and buttons, and the mark itself stands above its point.
 const SIDE, TOP, BOTTOM = 40, 110, 30
+-- Between the words over a mark and the edge
+const EDGE = 10
 -- How far down it waits for something you don't see, as a share of the screen. On
 -- foot that is between a phone's buttons at the top right and the one to jump. In a
 -- seat those at the top are gone, and the pedals reach higher.
@@ -37,6 +39,15 @@ function Module.place(
 		math.clamp(point.X, SIDE, math.max(view.X - SIDE, SIDE)),
 		math.clamp(point.Y, TOP, math.max(view.Y - BOTTOM, TOP))
 	)
+end
+
+--[[
+	How far the words over a mark have to move aside, so that all of them are on the
+	screen. x is where the mark stands, and width is that of the words.
+]]
+function Module.aside(x: number, width: number, view: Vector2): number
+	local least = width / 2 + EDGE
+	return math.clamp(x, least, math.max(view.X - least, least)) - x
 end
 
 --[[

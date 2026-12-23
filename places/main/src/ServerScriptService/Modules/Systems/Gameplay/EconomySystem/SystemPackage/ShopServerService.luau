@@ -25,8 +25,7 @@ export type Goods = {
 	-- The sample on the counter, where the button is
 	At: BasePart,
 	-- For what goes straight to the buyer, such as food into their backpack. It
-	-- answers why not, or nil when they have it. It takes no spot, so they can buy
-	-- it with something in their hands.
+	-- answers why not, or nil when they have it. It takes no spot.
 	Give: ((buyer: Player) -> string?)?,
 }
 
@@ -43,9 +42,10 @@ export type Shop = {
 
 --[[
 	The counters where players buy things. Each sample on a counter is a use of
-	UseSystem, which checks that the buyer stands there, with empty hands for all
-	that comes on the counter. This service checks the rest, takes the money and
-	puts the thing on the counter or gives it to the buyer.
+	UseSystem, which checks that the buyer stands there with empty hands. That goes
+	for food too, or the button would jump to it from the battery somebody just
+	bought, and the same key would buy both. This service checks the rest, takes the
+	money and puts the thing on the counter or gives it to the buyer.
 ]]
 local Module = {}
 
@@ -182,7 +182,6 @@ function Module:AddShop(shop: Shop)
 			At = goods.At,
 			Text = `Buy {goods.Name}`,
 			Note = MoneyRules.words(goods.Price),
-			WithFullHands = goods.Give ~= nil,
 			OnUse = function(player: Player)
 				local answer = sell(player, shop, goods)
 				if answer.No then

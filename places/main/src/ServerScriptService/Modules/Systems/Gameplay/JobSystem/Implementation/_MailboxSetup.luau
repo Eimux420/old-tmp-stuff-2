@@ -36,6 +36,7 @@ const NAME = "LetterMarks"
 -- a mailbox
 const MARK, POINT = 40, 8
 const ABOVE = 1.6
+const WORDS_WIDTH = 150
 -- Under what stands at the top of the screen
 const PAY_DOWN = 64
 -- Below the button that floats over things
@@ -116,8 +117,13 @@ local function mark(house: number, mailbox: Mailbox): Instance
 		create("TextLabel")({
 			Name = "GetOut",
 			AnchorPoint = Vector2.new(0.5, 1),
-			Position = UDim2.new(0.5, 0, 0, -Theme.Gap),
-			Size = UDim2.fromOffset(150, 28),
+			Position = function()
+				local scale = Screen.scale()
+				local x = mailbox.Place().X
+				local aside = MarkRules.aside(x, WORDS_WIDTH * scale, Screen.view())
+				return UDim2.new(0.5, aside / scale, 0, -Theme.Gap)
+			end,
+			Size = UDim2.fromOffset(WORDS_WIDTH, 28),
 			BackgroundColor3 = Theme.Panel,
 			BackgroundTransparency = function()
 				return Screen.seeThrough(Theme.PanelTransparency)

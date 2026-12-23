@@ -208,7 +208,8 @@ describe("ShopServerService", function()
 			Spots = {},
 			PutOut = putOut,
 		})
-		expect(pie:GetAttribute("UseWithFullHands")).toBe(true)
+		-- Or the key that bought a battery would buy the pie beside it as well.
+		expect(pie:GetAttribute("UseWithFullHands")).never.toBe(true)
 
 		no = "Your backpack is full."
 		expect(shops:Buy(anna, "food", "pie").No).toBe("Your backpack is full.")

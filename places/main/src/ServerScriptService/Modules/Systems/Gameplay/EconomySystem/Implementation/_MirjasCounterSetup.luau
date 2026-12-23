@@ -34,9 +34,9 @@ const SHELF_BACK = 0.85
 const SAMPLE_GAP = 5
 -- The board with the food, and how high above the counter its upper side is
 const BOARD = Vector3.new(SHELF.X, 0.2, 1.2)
-const BOARD_UP = 3
+const BOARD_UP = 2.4
 const FOOD_GAP = 3.7
-const FOOD_CARD = Vector2.new(3.4, 0.6)
+const FOOD_CARD = Vector2.new(3.4, 0.5)
 const POST = 0.3
 const CARD = Vector2.new(3.6, 0.76)
 const CARD_BACK = 0.1
@@ -85,8 +85,13 @@ local function addFood(parent: Instance, top: CFrame, goods: { Goods })
 		Shapes.board(
 			parent,
 			`{FoodCatalog.titleOf(food)}  {MoneyRules.words(food.Price)}`,
-			-- It hangs from the board's front edge.
-			top * CFrame.new(across, BOARD_UP - FOOD_CARD.Y / 2, SHELF_BACK - BOARD.Z / 2 - 0.2),
+			-- It hangs a little under the board's upper side, or it would hide a pie.
+			top
+				* CFrame.new(
+					across,
+					BOARD_UP - BOARD.Y / 2 - FOOD_CARD.Y / 2,
+					SHELF_BACK - BOARD.Z / 2 - 0.2
+				),
 			FOOD_CARD
 		)
 		table.insert(goods, {

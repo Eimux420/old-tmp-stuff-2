@@ -23,8 +23,8 @@ Branch `hunger-food`, on top of `warmth-fixes`. Order 6 of Phase 1 (`docs/game-d
   and its seconds. The same buff again doesn't add up: the longer one counts.
 - `BackpackServerService` keeps the food in the drawer `backpack` of the player's record. The remote `Use` carries the
   food's id. A portion leaves the backpack at the end of the two seconds, so nobody loses a pie by fainting or leaving.
-- `ShopServerService` sells goods with `Give` straight to the buyer. They take no spot on the counter, and somebody with
-  full hands can buy them. When the backpack is full, no money goes.
+- `ShopServerService` sells goods with `Give` straight to the buyer. They take no spot on the counter. When the backpack
+  is full, no money goes.
 - The food stands on a board above the shelf on Mirja's counter, out of plain shapes.
 - On the screen: the bowl beside the snowflake, and the button **Food** (B, or left on the gamepad's cross) beside View
   with the list. The button of `UseSystem` keeps clear of it.
@@ -36,6 +36,8 @@ Branch `hunger-food`, on top of `warmth-fixes`. Order 6 of Phase 1 (`docs/game-d
   comes later.
 - **Mirja asks before a second one.** The button stays on the pie after you bought one, so within 20 seconds the next
   press only says "You have the meat pie. Press again for another one."
+- **Food needs empty hands too.** With a battery just bought in the hands, the button jumped to the bread above it, and
+  the third press on E bought that. Found while playing.
 - **The button says Food.** "Backpack" and its key don't fit on a button of this width.
 - **The list closes in a seat and in Work mode.** On foot it stands at the side, and you can walk and eat.
 - **Below 20% a warning says why you are slow.** The bowl pulses from 40% on, or stands still for somebody who asked their
