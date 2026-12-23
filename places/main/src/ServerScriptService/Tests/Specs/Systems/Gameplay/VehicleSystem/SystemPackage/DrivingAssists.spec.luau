@@ -101,6 +101,22 @@ describe("DrivingAssists", function()
 		end
 	)
 
+	it("keeps a car where it stands on a slope while no pedal is pressed", function()
+		local car = TestCar.new({
+			Surface = "PackedSnow",
+			Tyre = "Winter",
+			Slope = 0.1,
+			Settings = withAssists({ HasAutomaticGearbox = true }),
+		})
+
+		car:Drive(10, 60)
+		expect(math.abs(car:GetSpeed())).toBeLessThan(0.1)
+
+		car.Controls.Throttle = 1
+		car:Drive(5, 60)
+		expect(car:GetSpeed()).toBeGreaterThan(3)
+	end)
+
 	it("brakes a car that rolls back down a slope before it backs up", function()
 		local car = TestCar.new({
 			Surface = "PackedSnow",
