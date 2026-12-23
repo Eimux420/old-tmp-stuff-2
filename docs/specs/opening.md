@@ -68,7 +68,5 @@ big words show, and that was not looked at in Play.
 
 ## Open
 
-- If building a farm fails, its players stay on the dark screen until the owner leaves. The mend belongs in Coder B's
-  `_FarmSetup`. No saved farm is known that does it.
 - The dark screen stays until the map is built, which took 11 seconds in Studio. The main plan wants the van after 5. Players
   waited for the map before too, only without a screen.
