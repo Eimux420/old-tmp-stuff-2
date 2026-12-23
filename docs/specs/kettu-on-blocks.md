@@ -63,6 +63,18 @@ go. Everything is in plain blocks: the finished models come later, and `Shared/M
   have real ones.
 - **No way back up.** Phase 1 has no jack. So a wheel stays on once the car is down.
 
+- **"Lower the car" is one press for now.** The plan has it held for three seconds. `UseSystem` can't hold a use
+  yet: coder-d adds `Hold` there. Then it is one line in `FarmKettu.luau`, `Hold = 3`.
+
+## Tried in Studio
+
+- With keys and mouse, and with touch on a simulated iPhone 13: all four wheels from the wall, 16 nuts, "Tighten
+  all" on the fourth, and "Lower the car". Two of the wheels at night, by the work lamp.
+- "Leave and come back" with keys: the car stood on its four wheels, with no blocks, and the Know-how was still 4.
+- A battery bought at Mirja's shop with keys (300 D became 180 D), carried out and loaded into the farm's van.
+- A script moved the player between the wall, the car and the shop. So nobody has walked the whole way yet, and
+  the two to three minutes of the plan are not measured. Two players at one car are not tried either.
+
 ## Not in here
 
 - Finished models, the left door as a real part, and the other parts.
