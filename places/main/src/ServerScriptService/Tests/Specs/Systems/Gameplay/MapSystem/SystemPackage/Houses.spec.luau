@@ -12,6 +12,9 @@ const Houses =
 const SeasonSharedService = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/SeasonSystem/SystemPackage/SeasonSharedService"
 )
+const UseServerService = require(
+	"@game/ServerScriptService/Modules/Systems/Core/UseSystem/SystemPackage/UseServerService"
+)
 
 const WINTER = SeasonSharedService.Tags.Winter
 -- Up in the air, away from everything the open place holds.
@@ -42,6 +45,21 @@ local function build(doorId: string?): Model
 	}, PLACE)
 end
 
+-- Uses the button on the door, as a player in the street would.
+local function openDoor()
+	local character = Instance.new("Model")
+	local root = Instance.new("Part")
+	root.Name = "HumanoidRootPart"
+	root.Anchored = true
+	root.CFrame = PLACE * CFrame.new(0, HEIGHT, -SIZE.Z / 2 - 5)
+	root.Parent = character
+	character.PrimaryPart = root
+	Instance.new("Humanoid").Parent = character
+	character.Parent = workspace
+	UseServerService:Interact({ Character = character } :: any, "shop-door")
+	character:Destroy()
+end
+
 -- What a body bumps into on the way from the street to the middle of a house.
 local function inTheWay(): { string }
 	local names: { string } = {}
@@ -57,8 +75,10 @@ local function inTheWay(): { string }
 end
 
 describe("Houses.build with a door", function()
-	it("lets a player with a wheel walk in from the street", function()
+	it("lets a player with a wheel walk in from the street once it is open", function()
 		build("shop-door")
+		expect(inTheWay()).toEqual({ "DoorLeaf" })
+		openDoor()
 		expect(inTheWay()).toEqual({})
 	end)
 
