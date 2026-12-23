@@ -22,21 +22,63 @@ const watchSeat = require(
 const create, source = Vide.create, Vide.source
 
 --[[
-	Sitting in the Kettu while it can't drive yet: the button to get out, and the
-	place beside the car where the player stands then.
+	Sitting in the Kettu while it can't drive yet: the view behind the wheel, the
+	button to get out, and the place beside the car where the player stands then.
 ]]
 local Module = {}
 
 -- The same as in the van
 const LEAVE, LEAVE_ON_PAD = Enum.KeyCode.X, Enum.KeyCode.ButtonY
 const BUTTON = Vector2.new(136, 52)
+-- The middle of a sitting body over its seat, in studs
+const USUAL_HEIGHT, MOST_HEIGHT = 1.6, 3
 
 const isSitting = source(false)
 local sitter: Humanoid? = nil
+-- Gives the player the view back that they walk with
+local endView: (() -> ())? = nil
 
 local function getOut()
 	if sitter then
 		sitter.Sit = false
+	end
+end
+
+-- Roblox's own camera sits this high over the middle of a body.
+local function headOver(root: BasePart): number
+	return 1.5 + (root.Size.Y - 2) / 2
+end
+
+-- Looks through the player's own eyes, at the same height for a tall and a small
+-- one.
+local function beginView(humanoid: Humanoid, seat: BasePart)
+	local player = Players.LocalPlayer
+	local mode, nearest = player.CameraMode, player.CameraMinZoomDistance
+	player.CameraMinZoomDistance = 0.5
+	player.CameraMode = Enum.CameraMode.LockFirstPerson
+	local root = humanoid.RootPart
+	if root then
+		local eyes = seat.CFrame * KettuSeatSharedService.Eyes
+		-- A body that just sat down can still be on its way.
+		local height = seat.CFrame:PointToObjectSpace(root.Position).Y
+		if height < 0 or height > MOST_HEIGHT then
+			height = USUAL_HEIGHT
+		end
+		local middle = seat.CFrame * Vector3.new(0, height + headOver(root), 0)
+		humanoid.CameraOffset = seat.CFrame:VectorToObjectSpace(eyes - middle)
+	end
+	endView = function()
+		humanoid.CameraOffset = Vector3.zero
+		player.CameraMode = mode
+		player.CameraMinZoomDistance = nearest
+	end
+end
+
+local function stopView()
+	local stop = endView
+	if stop then
+		endView = nil
+		stop()
 	end
 end
 
@@ -55,11 +97,16 @@ local function watch(character: Model)
 		left = if isMine then seat else nil
 		sitter = if isMine then humanoid else nil
 		isSitting(isMine)
+		stopView()
+		if isMine and seat then
+			beginView(humanoid, seat)
+		end
 	end)
 	humanoid.Died:Connect(function()
 		left = nil
 		sitter = nil
 		isSitting(false)
+		stopView()
 	end)
 end
 

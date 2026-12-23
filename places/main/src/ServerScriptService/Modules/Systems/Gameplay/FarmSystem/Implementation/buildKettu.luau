@@ -57,8 +57,9 @@ const SWING = TweenInfo.new(0.6, Enum.EasingStyle.Quad, Enum.EasingDirection.Out
 -- The weld in the door that holds it to the car
 const HINGE_NAME = "Hinge"
 
--- Where somebody in the driver's seat sits, on its cushion
-const SITTING = CFrame.new(-1.38, 1.7, 0.2)
+-- Where somebody in the driver's seat sits. It is a little in the cushion, or a
+-- head would go through the roof.
+const SITTING = CFrame.new(-1.38, 1.15, 0.2)
 
 -- What glows on the dashboard, and the colour of its light. DIM is a lamp that is
 -- off.

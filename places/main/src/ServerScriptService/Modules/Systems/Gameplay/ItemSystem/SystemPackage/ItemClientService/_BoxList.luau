@@ -47,7 +47,9 @@ end
 -- How many buttons stand side by side on this screen.
 local function columns(): number
 	local free = Screen.view().X / Screen.scale() - 4 * EDGE
-	return math.clamp(math.floor((free + GAP) / (CELL.X + GAP)), 1, MOST_COLUMNS)
+	local fit = math.clamp(math.floor((free + GAP) / (CELL.X + GAP)), 1, MOST_COLUMNS)
+	-- Two leave room for the title and the button beside it.
+	return math.min(fit, math.max(#inside(), 2))
 end
 
 -- The height of the whole list, or of what the screen has room for.

@@ -24,6 +24,7 @@ const YELLOW = rgb(214, 160, 40)
 const PAPER = rgb(232, 222, 196)
 const LAMPLIGHT = rgb(255, 226, 178)
 
+const PIXELS = 40
 const BOX_SIZE = Vector3.new(5, 2.6, 3.2)
 
 local Module = {}
@@ -42,10 +43,17 @@ local function write(part: Part, face: Enum.NormalId, text: string)
 	local screen = Instance.new("SurfaceGui")
 	screen.Face = face
 	screen.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
-	screen.PixelsPerStud = 40
+	screen.PixelsPerStud = PIXELS
 	screen.LightInfluence = 0.6
 	local label = Instance.new("TextLabel")
 	label.Size = UDim2.fromScale(1, 1)
+	if face == Enum.NormalId.Top then
+		-- The top's own words run from the back to the front.
+		label.AnchorPoint = Vector2.new(0.5, 0.5)
+		label.Position = UDim2.fromScale(0.5, 0.5)
+		label.Size = UDim2.fromOffset(part.Size.X * PIXELS, part.Size.Z * PIXELS)
+		label.Rotation = -90
+	end
 	label.BackgroundTransparency = 1
 	label.FontFace = Font.fromEnum(Enum.Font.SpecialElite)
 	label.Text = text

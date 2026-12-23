@@ -54,7 +54,8 @@ function Module:NameOf(partType: string): string
 	if part == nil then
 		return partType
 	end
-	local short = string.match(part.Name, "^(.-)%s*%(")
+	-- What comes after a bracket or a comma says what belongs to it.
+	local short = string.match(part.Name, "^(.-)%s*[%(,]")
 	return short or part.Name
 end
 
