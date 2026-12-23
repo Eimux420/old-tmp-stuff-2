@@ -18,7 +18,8 @@ into the cab, or stays behind the van.
 - **A soft cone** before each lamp, 26 studs long.
 - **The light of the lamps themselves** only helps at a stop and at walking pace. It fades between 15 and 30 km/h, and
   then it is off. So nothing can light the cab at speed.
-- The patch ends at a wall and behind a hill. It goes past trunks, poles and other cars.
+- The patch ends at a wall and behind a hill. It goes past trunks, poles, people and cars that drive.
+  At a parked car it ends.
 - Each player's device shows it for every van within 500 studs, so a friend by the road sees the same.
 - By day only a tenth of the patch is left. It comes with the dusk, from 15:30 to 17:00, and goes from 07:00 to 08:30.
 

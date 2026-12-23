@@ -31,7 +31,7 @@ const LAMP = 2
 const CLIMB = 30
 -- A hill hides the road behind it when it is this much higher than that road.
 const HILL = 9
--- Trunks and cars that one look goes past
+-- Trunks, people and cars that one look goes past
 const MOST_PASSED = 4
 -- Turns an attachment so that a strip from it lies flat on the road
 const FLAT = CFrame.Angles(0, math.rad(90), 0) * CFrame.Angles(math.rad(90), 0, 0)
@@ -134,7 +134,7 @@ function Module.new(engine: Engine): Follower
 				return nil
 			end
 			local part = hit.Instance :: BasePart
-			local stops = part.Anchored and (part:IsA("Terrain") or BeamRules.isWide(part.Size))
+			local stops = part:IsA("Terrain") or (part.Anchored and BeamRules.isWide(part.Size))
 			local distance = (hit.Position - from).Magnitude
 			if stops and (not isForWalls or BeamRules.isSteep(hit.Normal)) then
 				return distance
@@ -225,12 +225,11 @@ function Module.new(engine: Engine): Follower
 			local places: { Vector3 } = {}
 			for number, stop in Stops do
 				local flat = middle + math.min(stop.Ahead, reach) * way
-				local ground = workspace:Raycast(
-					flat + CLIMB * Vector3.yAxis,
-					-2 * CLIMB * Vector3.yAxis,
-					params
-				)
-				local place = if ground then ground.Position else places[number - 1] or flat
+				local top = flat + CLIMB * Vector3.yAxis
+				local down = look(top, -Vector3.yAxis, 2 * CLIMB, false)
+				local place = if down
+					then top - down * Vector3.yAxis
+					else places[number - 1] or flat
 				-- Before the lamps, so nobody who sits in the van is in the way
 				local from = middle + way + Vector3.yAxis
 				local over = place + HILL * Vector3.yAxis - from
