@@ -1,5 +1,6 @@
 --!strict
 
+const MapSharedService = require("./MapSharedService")
 const Rooms = require("./Rooms")
 const SeasonSharedService = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/SeasonSystem/SystemPackage/SeasonSharedService"
@@ -13,7 +14,8 @@ const WHITE = rgb(238, 236, 228)
 const SNOW = rgb(240, 245, 251)
 const STONE = rgb(122, 120, 116)
 const ROOF = rgb(70, 66, 68)
-const GLASS = rgb(255, 226, 150)
+const WINDOW_LIGHT = rgb(255, 206, 130)
+const WINDOW_RANGE = 24
 
 const ROOF_THICKNESS = 0.6
 const SNOW_THICKNESS = 1.1
@@ -67,6 +69,26 @@ local function coverRoof(
 	end
 end
 
+-- The clock lights it at dusk (_WindowsViewSetup). One with a light shines on the
+-- snow before it then.
+local function buildWindow(model: Model, at: CFrame, hasLight: boolean)
+	Shapes.box(model, "Frame", Vector3.new(4.4, 4.4, 0.2), at, WHITE)
+	local size, place = Vector3.new(3.6, 3.6, 0.2), at * CFrame.new(0, 0, -0.1)
+	local pane = Shapes.box(model, "Window", size, place, MapSharedService.DarkGlass)
+	pane.CastShadow = false
+	if hasLight then
+		local light = Instance.new("SpotLight")
+		light.Enabled = false
+		light.Face = Enum.NormalId.Front
+		light.Angle = 120
+		light.Range = WINDOW_RANGE
+		light.Brightness = 2
+		light.Color = WINDOW_LIGHT
+		light.Parent = pane
+	end
+	pane:AddTag(MapSharedService.WindowTag)
+end
+
 local function buildFront(model: Model, house: House, place: CFrame)
 	local size = house.Size
 	local front = -size.Z / 2 - 0.15
@@ -93,16 +115,21 @@ local function buildFront(model: Model, house: House, place: CFrame)
 			local at = place
 				* CFrame.Angles(0, face, 0)
 				* CFrame.new(side * size.X * 0.31, size.Y * 0.52, front)
-			Shapes.box(model, "Frame", Vector3.new(4.4, 4.4, 0.2), at, WHITE)
-			local pane = Shapes.box(
-				model,
-				"Window",
-				Vector3.new(3.6, 3.6, 0.2),
-				at * CFrame.new(0, 0, -0.1),
-				GLASS,
-				Material.Neon
-			)
-			pane.CastShadow = false
+			buildWindow(model, at, face == 0)
+		end
+	end
+end
+
+-- The ends of a house look along the street, so whoever drives into the village sees
+-- these from far away.
+local function buildEnds(model: Model, house: House, place: CFrame)
+	local size = house.Size
+	for _, turn in { -math.pi / 2, math.pi / 2 } do
+		for _, side in { -1, 1 } do
+			local at = place
+				* CFrame.Angles(0, turn, 0)
+				* CFrame.new(side * size.Z * 0.24, size.Y * 0.52, -size.X / 2 - 0.15)
+			buildWindow(model, at, false)
 		end
 	end
 end
@@ -161,6 +188,9 @@ function Module.build(parent: Instance, name: string, house: House, place: CFram
 	end
 	coverRoof(model, "Roof", house, place, 0, ROOF_THICKNESS, ROOF, Material.Slate)
 	buildFront(model, house, place)
+	if not house.HasGate then
+		buildEnds(model, house, place)
+	end
 
 	local chimney = place * CFrame.new(size.X * 0.22, size.Y + house.Rise + 0.6, size.Z * 0.08)
 	Shapes.box(
