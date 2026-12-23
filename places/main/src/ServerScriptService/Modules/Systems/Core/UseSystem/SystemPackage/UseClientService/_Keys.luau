@@ -78,6 +78,18 @@ function Module:SetState(newState: StateRules.State)
 end
 
 --[[
+	Lets go of every key and button. Off and on does that.
+]]
+function Module:LetGo()
+	for _, entry in entries do
+		if entry.Context.Enabled then
+			entry.Context.Enabled = false
+			entry.Context.Enabled = true
+		end
+	end
+end
+
+--[[
 	The actions, made when they are first asked for.
 ]]
 function Module:Actions(): Actions
