@@ -28,8 +28,8 @@ const MOST_HOLD = 30
 const GROUND_BELOW = 40
 
 --[[
-	The player's side of the season test: it shows the season while they are on
-	the season map, the buttons that turn it, and the pass list. What the device
+	The player's side of the season test: while they are on the season map it
+	shows the buttons that turn the year, and the pass list. What the device
 	measures goes to the server (DeviceReports).
 ]]
 local Module = {}
@@ -69,7 +69,6 @@ end
 local function onThereChanged()
 	local isNowThere = Players.LocalPlayer:GetAttribute(SeasonTest.IsThere) == true
 	isThere(isNowThere)
-	SeasonClientService:SetOn(isNowThere)
 	if isNowThere then
 		task.spawn(function()
 			holdUntilGroundAsync()

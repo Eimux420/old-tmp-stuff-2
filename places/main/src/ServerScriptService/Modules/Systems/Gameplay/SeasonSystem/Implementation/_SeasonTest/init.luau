@@ -2,11 +2,14 @@
 
 const Players = game:GetService("Players")
 
-const NetServerService = require(
-	"@game/ServerScriptService/Modules/Systems/Core/NetSystem/SystemPackage/NetServerService"
+const DevToolsServerService = require(
+	"@game/ServerScriptService/Modules/Systems/Tooling/DevToolsSystem/SystemPackage/DevToolsServerService"
 )
 const Robots = require("@self/_Robots")
 const Rowboat = require("@self/_Rowboat")
+const SchedulerSharedService = require(
+	"@game/ServerScriptService/Modules/Systems/Core/SchedulerSystem/SystemPackage/SchedulerSharedService"
+)
 const SeasonMap = require("@self/_SeasonMap")
 const SeasonReport = require("./SeasonReport")
 const SeasonRun = require("@self/_SeasonRun")
@@ -17,6 +20,7 @@ const Shapes =
 	require("@game/ServerScriptService/Modules/Systems/Gameplay/MapSystem/SystemPackage/Shapes")
 const Walkers = require("@self/_Walkers")
 const movePlayerAsync = require("@self/_movePlayerAsync")
+const watchVisit = require("@self/_watchVisit")
 
 const BOARD = CFrame.lookAt(Vector3.new(-47.5, 0, -55.5), Vector3.zero)
 const START = CFrame.new(0, 4, 0)
@@ -111,9 +115,47 @@ local function onButton(command: string, args: string?)
 	elseif command == SeasonTest.Commands.Turn then
 		SeasonServerService:TurnYear(BUTTON_LEAD)
 	elseif command == SeasonTest.Commands.Hour then
-		SeasonServerService:SetHour(math.clamp(tonumber(args) or SeasonTest.Day, 0, 24))
+		local hour = tonumber(args)
+		-- Not a number fails both comparisons.
+		if hour and hour >= 0 and hour <= 24 then
+			SeasonServerService:SetHour(hour)
+		end
 	elseif command == SeasonTest.Commands.Weather then
 		SeasonServerService:SetWeather(if args == "Wet" then "Wet" else "Clear")
+	end
+end
+
+local function isAnybodyThere(): boolean
+	for _, player in Players:GetPlayers() do
+		if player:GetAttribute(SeasonTest.IsThere) then
+			return true
+		end
+	end
+	return false
+end
+
+-- Outside the test the sky follows the clock, and in winter it always snows.
+local function giveBackTheSky()
+	SeasonServerService:SetHour(nil)
+	if SeasonServerService:GetSeason() == "Winter" then
+		SeasonServerService:SetWeather("Wet")
+	else
+		SeasonServerService:TurnYear(0)
+	end
+end
+
+-- Players also leave the map without the button: they come back to life at the
+-- start, or the test panel takes them somewhere else.
+local function noteWhoLeft()
+	for _, player in Players:GetPlayers() do
+		local root = player.Character and player.Character.PrimaryPart
+		if
+			root
+			and player:GetAttribute(SeasonTest.IsThere)
+			and not SeasonTestMap.isOnMap(root.Position)
+		then
+			player:SetAttribute(SeasonTest.IsThere, nil)
+		end
 	end
 end
 
@@ -129,7 +171,7 @@ local function onCommand(player: Player, command: string, args: string?)
 		if not SeasonRun.isRunning() then
 			movePlayerAsync(player, START, false)
 		end
-	elseif SeasonTest.isTester(player) then
+	elseif DevToolsServerService:IsDeveloper(player) then
 		onButton(command, args)
 	end
 end
@@ -137,7 +179,7 @@ end
 local function clearUpLater()
 	local turn = SeasonServerService:GetTurn()
 	task.delay(FIRST_WEATHER, function()
-		if SeasonServerService:GetTurn() == turn then
+		if SeasonServerService:GetTurn() == turn and isAnybodyThere() then
 			SeasonServerService:SetWeather("Clear")
 		end
 	end)
@@ -158,9 +200,11 @@ end
 
 function Module:Init()
 	SeasonServerService:SetSeason("Winter")
-	NetServerService:On("Dev", function(player: Player, ...: any)
-		onCommand(player, ...)
-	end)
+	for _, command in SeasonTest.Commands :: { [string]: string } do
+		DevToolsServerService:OnFromAnybody(command, function(player: Player, args: string?)
+			onCommand(player, command, args)
+		end)
+	end
 end
 
 function Module:Start()
@@ -168,6 +212,19 @@ function Module:Start()
 	Robots.start()
 	Walkers.start()
 	SeasonServerService:OnTurned(clearUpLater)
+	local look = watchVisit({
+		IsBusy = function(): boolean
+			return SeasonRun.isRunning() or SeasonServerService:IsTurning()
+		end,
+		IsAnybodyThere = isAnybodyThere,
+		GiveBack = giveBackTheSky,
+	})
+	SchedulerSharedService:Every("SeasonTestVisit", 1, function()
+		if not SeasonRun.isRunning() then
+			noteWhoLeft()
+		end
+		look()
+	end)
 	Players.PlayerAdded:Connect(watch)
 	for _, player in Players:GetPlayers() do
 		watch(player)

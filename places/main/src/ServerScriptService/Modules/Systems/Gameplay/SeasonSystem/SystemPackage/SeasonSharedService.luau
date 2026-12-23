@@ -23,6 +23,8 @@ const NOON = 12
 local Module = {}
 Module.__index = Module
 
+local getClockHour: (() -> number)? = nil
+
 -- The seconds of the fade that hides the turn: the screens go dark, the land
 -- changes, and the screens come back.
 Module.FadeOut = 1
@@ -72,9 +74,22 @@ function Module:GetWeather(): Weather
 	return if workspace:GetAttribute(WEATHER) == "Wet" then "Wet" else "Clear"
 end
 
--- The hour of the in-game day, from 0 to 24.
+--[[
+	Lets the sky take its hour from a clock on this side, as long as no test
+	holds the hour (SeasonServerService:SetHour).
+]]
+function Module:FollowClock(getHour: () -> number)
+	getClockHour = getHour
+end
+
+-- The hour that the sky shows, from 0 to 24. Ask on a player's device: the
+-- server draws no sky, so it knows only an hour that a test holds.
 function Module:GetHour(): number
-	return (workspace:GetAttribute(HOUR) :: number?) or NOON
+	local held = workspace:GetAttribute(HOUR) :: number?
+	if held then
+		return held
+	end
+	return if getClockHour then getClockHour() else NOON
 end
 
 -- How many things with this season's Things tag the server has in the world.
