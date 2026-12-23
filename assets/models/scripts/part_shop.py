@@ -89,7 +89,7 @@ def attic():
         for y in (y0 - 0.15, y1 + 0.15):
             shapes += bar((x + end * 0.09, y, z0 - 0.4), (x + end * 0.09, y, z1 + 0.4), 0.36, 0.22, WHITE, (end, 0, 0), hide=("back",))
         shapes += bar((x + end * 0.07, y0, 0), (x + end * 0.07, y1, 0), 0.18, 0.14, WHITE, (end, 0, 0), hide=("back", "start", "end"))
-        shapes += bar((x + end * 0.07, 19.2, z0), (x + end * 0.07, 19.2, z1), 0.14, 0.12, WHITE, (end, 0, 0), hide=("back", "start", "end"))
+        shapes += bar((x + end * 0.05, 19.2, z0), (x + end * 0.05, 19.2, z1), 0.14, 0.10, WHITE, (end, 0, 0), hide=("back", "start", "end"))
     return shapes, glow
 
 

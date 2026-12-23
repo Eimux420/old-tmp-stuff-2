@@ -24,7 +24,7 @@ JACKETS = ("#8E342C", "#34547C", "#566E46", "#B0843E")
 def chair():
     legs = [box("leg", (x - 0.06, 0, z - 0.06), (x + 0.06, 1.5, z + 0.06), "wood") for x in (-0.58, 0.58) for z in (-0.58, 0.58)]
     back = [box("stay", (x - 0.06, 1.64, 0.52), (x + 0.06, 3.3, 0.64), "wood") for x in (-0.58, 0.58)]
-    return [*legs, *back, box("seat", (-0.72, 1.5, -0.72), (0.72, 1.64, 0.72), "seat"), box("rail", (-0.64, 2.75, 0.50), (0.64, 3.2, 0.62), "wood")]
+    return [*legs, *back, box("seat", (-0.72, 1.5, -0.72), (0.72, 1.64, 0.72), "seat"), box("rail", (-0.67, 2.75, 0.46), (0.67, 3.2, 0.60), "wood")]
 
 
 def table():
@@ -84,7 +84,7 @@ def build():
     return {
         "meshes": {"Shade": shade, "GlowBulb": bulb, "CafeTable": table(), "Jackets": rail(),
                    "WindowThings": window() + lantern(-3.0, 2.76, 0.0) + lantern(-1.9, 2.76, 0.25) + sledge(1.6, 2.76, 0.0),
-                   "WindowPlain": window() + lantern(3.4, 2.76, 0.1), "Mat": [box("mat", (-3.0, 0, -1.6), (3.0, 0.05, 1.6), "mat")]},
+                   "WindowPlain": window() + lantern(3.95, 2.76, 0.1), "Mat": [box("mat", (-3.0, 0, -1.6), (3.0, 0.05, 1.6), "mat")]},
         "models": {"shop_lamp": ("Shade", "GlowBulb"), "cafe_table": ("CafeTable",), "jackets": ("Jackets",), "window_sledge": ("WindowThings",), "window_weather": ("WindowPlain",), "shop_mat": ("Mat",)},
         "points": {"shop_lamp": {"Light": ((0.0, -2.0, 0.0), (0.0, -1.0, 0.0))}},
         "sizes": {"show.back": 0.35, "show.front": 0.1, "show": 0.06, "sill.bottom": 0.02, "sill": 0.35, "mat.top": 0.5, "mat": 0.02, "table.under": 0.05, "table.cloth": 0.8, "seat": 0.5, "leg": 0.4, "stay": 0.4, "rail": 0.5,

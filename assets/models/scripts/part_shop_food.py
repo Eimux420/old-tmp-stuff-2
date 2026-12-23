@@ -39,7 +39,7 @@ def cinnamon_bun():
 def pack():
     ring = lambda y, w, d: [(-w, y, -d), (w, y, -d), (w, y, d), (-w, y, d)]
     return [loft("pack", [ring(0.0, 0.375, 0.25), ring(0.96, 0.375, 0.25), ring(1.06, 0.36, 0.09), ring(1.10, 0.36, 0.05)], "pack", split=True),
-            box("clip", (-0.38, 1.045, -0.072), (0.38, 1.10, 0.072), "cream")]
+            box("clip", (-0.38, 1.045, -0.085), (0.38, 1.12, 0.085), "cream")]
 
 
 def mug():

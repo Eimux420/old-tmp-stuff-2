@@ -28,8 +28,8 @@ def rim(name, x0, x1, y0, y1, z0, z1, wide):
 def build():
     prices = [box("prices", (-X + 0.2, -Y + 0.2, -0.12), (X - 0.2, Y - 0.2, 0.0), "prices"), *rim("rim", -X, X, -Y, Y, -0.22, 0.0, 0.22)]
     weather = [box("weather", (-1.6, 0.35, -0.06), (1.6, 2.75, 0.06), "weather"), *rim("edge", -1.75, 1.75, 0.2, 2.9, -0.1, 0.1, 0.16),
-               *(prism("leg", [(x, 0, -0.5), (x, 0, -0.3), (x, 0.36, 0.06), (x, 0.36, -0.06)], (0.14, 0, 0), "wood") for x in (-1.3, 1.16)),
-               *(prism("leg", [(x, 0, 0.5), (x, 0, 0.3), (x, 0.36, -0.02), (x, 0.36, 0.08)], (0.14, 0, 0), "wood") for x in (-1.1, 0.96))]
+               *(prism("leg", [(x, 0, -0.5), (x, 0, -0.3), (x, 0.33, 0.06), (x, 0.33, -0.06)], (0.14, 0, 0), "wood") for x in (-1.3, 1.16)),
+               *(prism("leg", [(x, 0, 0.5), (x, 0, 0.3), (x, 0.33, -0.02), (x, 0.33, 0.08)], (0.14, 0, 0), "wood") for x in (-1.1, 0.96))]
     return {"meshes": {"PriceBoard": prices, "WeatherBoard": weather}, "models": {"price_board": ("PriceBoard",), "weather_board": ("WeatherBoard",)},
             "points": {"weather_board": {"Weather": ((0.0, 1.25, -0.07), (0.0, 0.0, -1.0))}},
             "sizes": {"prices.front": 1.0, "prices": 0.05, "weather.front": 1.0, "weather.back": 0.2, "weather": 0.1, "rim": 0.3, "edge": 0.4, "leg": 0.4}}

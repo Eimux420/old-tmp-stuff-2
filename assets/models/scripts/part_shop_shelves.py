@@ -94,7 +94,7 @@ def low_shelf():
     for side in (-1, 1):
         for y in (0.3, 2.0):
             shapes.append(box("ledge", (-4.3, y, min(side * 0.06, side * 1.25)), (4.3, y + 0.14, max(side * 0.06, side * 1.25)), "wood"))
-            shapes += [moved(s, Matrix.Translation((0, y + 0.15, side * 0.72))) for s in stock(FOOD if y > 1 else ("grit", "sugar", "oats", "crisp"), 8.3, 1.5, dice, side)]
+            shapes += [moved(s, Matrix.Translation((0, y + 0.15, side * 0.66))) for s in stock(FOOD if y > 1 else ("grit", "sugar", "oats", "crisp"), 8.3, 1.5, dice, side)]
     return shapes
 
 

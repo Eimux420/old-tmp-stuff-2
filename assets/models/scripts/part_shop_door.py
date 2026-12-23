@@ -26,7 +26,7 @@ def build():
         *(box("plate", (0.35, 0.10, z0), (4.45, 0.75, z1), "brass") for z0, z1 in ((-0.175, -0.15), (0.15, 0.175))),
         # A long handle to pull and to push, on both sides
         *(post("handle", (4.42, 3.3, z), (0, 1, 0), 0.06, 1.3, 6, "brass") for z in (-0.32, 0.32)),
-        *(box("foot", (4.37, y, z0), (4.47, y + 0.1, z1), "brass") for y in (3.4, 4.4) for z0, z1 in ((-0.32, -0.15), (0.15, 0.32))),
+        *(box("foot", (4.33, y, z0 * 1.12), (4.51, y + 0.1, z1 * 1.12), "brass") for y in (3.4, 4.4) for z0, z1 in ((-0.32, -0.15), (0.15, 0.32))),
         *(post("hinge", (0.03, y, -0.17), (0, 1, 0), 0.05, 0.5, 6, "brass") for y in (0.7, 6.0)),
     ]
     glass = [box("glass", (0.75, low, -0.01), (4.05, top, 0.01), "glass")]

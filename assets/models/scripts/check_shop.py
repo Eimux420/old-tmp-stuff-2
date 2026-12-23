@@ -52,7 +52,7 @@ def main():
         say(sheets <= {*wanted["sheets"], "glass"} and not model.words.get("images"), f"{name}: sheets {sorted(sheets)}")
         flat = ways([t for mesh, some in model.meshes.items() if not mesh.startswith("Glass") for t in some])
         spots = [s for k, one in enumerate(flat) for s in flicker([one], flat[k + 1 :])]
-        say(not spots, f"{name}: no flickering faces {len(spots) or ''} {spots[:3] if spots else ''}")
+        say(not spots, f"{name}: no flickering faces {len(spots) or ''} {sorted({tuple(round(v, 1) for v in s) for s in spots})[:9] if spots else ''}")
         wrong = [m for m, size in points[name]["meshes"].items() if any(abs(p - q) > 0.01 for p, q in zip(size["size"], spread(model.meshes[m])))]
         say(not wrong, f"{name}: the sizes in shop_points.json are right {wrong or ''}")
         missing = [p for p in wanted["points"].get(name, []) if p not in points[name]["points"]]
@@ -75,7 +75,7 @@ def main():
         if name in ("shop_sign", "shop_door", "price_board", "shop_mat"):
             continue
         for x, y, z, turn in spots:
-            put.append((name, tree(models[name].all, Matrix.Translation((0, 0.03, 0)) @ place(x, y, z, turn))))
+            put.append((name, tree(models[name].all, Matrix.Translation((0, 0.06 if name in ("counter_shelf", "weather_board") else 0.03, 0)) @ place(x, y, z, turn))))
     for number, (name, one) in enumerate(put):
         others = [other for other, two in put[number + 1 :] if one.overlap(two)]
         say(not others and not one.overlap(walls), f"{name} stands free {others or ''}{' of the walls: no' if one.overlap(walls) else ''}")
