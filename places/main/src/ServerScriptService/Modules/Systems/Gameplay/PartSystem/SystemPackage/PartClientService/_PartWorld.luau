@@ -3,6 +3,9 @@
 const CollectionService = game:GetService("CollectionService")
 const Players = game:GetService("Players")
 
+const ItemWorld =
+	require("@game/ServerScriptService/Modules/Systems/Gameplay/ItemSystem/SystemPackage/ItemWorld")
+
 const FitRules = require("../FitRules")
 const PartSharedService = require("../PartSharedService")
 
@@ -11,10 +14,6 @@ const PartSharedService = require("../PartSharedService")
 	Nothing here changes anything.
 ]]
 local Module = {}
-
--- How far around the player parts are read, in studs. It is more than a car's
--- length and a reach, so every part of a car in reach is among them.
-const NEAR = 25
 
 export type CarPart = {
 	Uid: string,
@@ -30,52 +29,47 @@ export type CarPart = {
 
 export type Car = {
 	Uid: string,
-	Root: BasePart,
+	-- The places on it where parts go
+	Slots: { Attachment },
 	IsFilled: FitRules.IsFilled,
+	-- Whether the part in this slot carries the car, so it stays on
+	IsHeld: (slotId: string) -> boolean,
 }
-
--- The root of a part or car near here. A model can stream in before its
--- pieces, so what has no root yet is left out until the next look.
-local function rootNear(model: Instance, from: Vector3): BasePart?
-	if not model:IsA("Model") or not model:IsDescendantOf(workspace) then
-		return nil
-	end
-	local root = model.PrimaryPart
-	return if root and (root.Position - from).Magnitude <= NEAR then root else nil
-end
-
-local function readCarPart(model: Model, root: BasePart): CarPart?
-	local uid, partType = model:GetAttribute("Uid"), model:GetAttribute("PartType")
-	local at, bolts = model:GetAttribute("At"), model:GetAttribute("Bolts")
-	if typeof(uid) ~= "string" or typeof(partType) ~= "string" or typeof(at) ~= "string" then
-		return nil
-	end
-	local carUid, slotId = PartSharedService:ReadSlot(at)
-	return {
-		Uid = uid,
-		Type = partType,
-		Model = model,
-		Root = root,
-		At = at,
-		CarUid = carUid,
-		SlotId = slotId,
-		Bolts = if typeof(bolts) == "string" then bolts else "",
-	}
-end
 
 --[[
 	The parts near this place.
 ]]
 function Module.carParts(from: Vector3): { CarPart }
-	local list = {}
-	for _, model in CollectionService:GetTagged(PartSharedService.CarPartTag) do
-		local root = rootNear(model, from)
-		local carPart = if root then readCarPart(model :: Model, root) else nil
-		if carPart then
-			table.insert(list, carPart)
-		end
+	local list: { CarPart } = {}
+	for _, thing in ItemWorld.things(from) do
+		local carUid, slotId = PartSharedService:ReadSlot(thing.At)
+		local bolts = thing.Model:GetAttribute("Bolts")
+		table.insert(list, {
+			Uid = thing.Uid,
+			Type = thing.Type,
+			Model = thing.Model,
+			Root = thing.Root,
+			At = thing.At,
+			CarUid = carUid,
+			SlotId = slotId,
+			Bolts = if typeof(bolts) == "string" then bolts else "",
+		})
 	end
 	return list
+end
+
+-- The slots of every car on this device, by the car's id
+local function slotsByCar(): { [string]: { Attachment }? }
+	local byCar: { [string]: { Attachment }? } = {}
+	for _, point in CollectionService:GetTagged(PartSharedService.SlotTag) do
+		local uid = point:GetAttribute("Car")
+		if point:IsA("Attachment") and typeof(uid) == "string" then
+			local list = byCar[uid] or {}
+			table.insert(list, point)
+			byCar[uid] = list
+		end
+	end
+	return byCar
 end
 
 --[[
@@ -83,8 +77,9 @@ end
 ]]
 function Module.cars(carParts: { CarPart }, from: Vector3): { Car }
 	local list = {}
+	local slots = slotsByCar()
 	for _, model in CollectionService:GetTagged(PartSharedService.CarTag) do
-		local root = rootNear(model, from)
+		local root = ItemWorld.rootNear(model, from)
 		local uid, builtIn = model:GetAttribute("Uid"), model:GetAttribute("BuiltIn")
 		if root and typeof(uid) == "string" and typeof(builtIn) == "string" then
 			local filled: { [string]: boolean? } = {}
@@ -96,11 +91,16 @@ function Module.cars(carParts: { CarPart }, from: Vector3): { Car }
 					filled[carPart.SlotId] = true
 				end
 			end
+			local held = model:GetAttribute("Held")
 			table.insert(list, {
 				Uid = uid,
-				Root = root,
+				Slots = slots[uid] or {},
 				IsFilled = function(slotId: string): boolean
 					return filled[slotId] == true
+				end,
+				IsHeld = function(slotId: string): boolean
+					return typeof(held) == "string"
+						and table.find(string.split(held, ","), slotId) ~= nil
 				end,
 			})
 		end

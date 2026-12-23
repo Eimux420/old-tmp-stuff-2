@@ -20,6 +20,7 @@ Module.UseAttributes = {
 	Note = "UseNote",
 	Reach = "UseReach",
 	WithFullHands = "UseWithFullHands",
+	Hold = "UseHold",
 }
 
 Module.PlayerAttributes = {
@@ -28,8 +29,13 @@ Module.PlayerAttributes = {
 	NoJump = "NoJump",
 }
 
--- Studs from the player's middle to a use, unless the use says more or less.
+-- Studs from the player's middle to the nearest side of a use, unless the use
+-- says more or less.
 Module.Reach = 7
+
+-- How far over the foot of something tall, such as a barn door, its button is,
+-- in studs: where a handle would be.
+const HANDLE = 4
 
 export type Use = {
 	-- At most 32 letters, and the only one with this id.
@@ -43,6 +49,10 @@ export type Use = {
 	Reach: number?,
 	-- Whether it works with something in the hands too, as a door does.
 	WithFullHands: boolean?,
+	-- Seconds that the button has to stay down, or nil for a tap. It is there
+	-- against slips and not against cheats: the server hears only of the end, so
+	-- work that has to take its time needs a clock of its own.
+	Hold: number?,
 	-- The farm it belongs to, for Permissions.
 	FarmId: string?,
 	-- What happens on the server. The player is near enough and may do it.
@@ -75,8 +85,33 @@ function Module:IsIce(material: Enum.Material, surface: unknown): boolean
 	return isIce(material, surface)
 end
 
+--[[
+	Where in the world the button of a use is: in the middle of its part, or lower
+	when that is over a player's head.
+]]
 function Module.positionOf(place: BasePart | Attachment): Vector3
-	return if place:IsA("Attachment") then place.WorldPosition else place.Position
+	if place:IsA("Attachment") then
+		return place.WorldPosition
+	end
+	local halfHeight = place.CFrame:VectorToObjectSpace(Vector3.yAxis):Abs():Dot(place.Size / 2)
+	return place.Position - Vector3.yAxis * math.max(halfHeight - HANDLE, 0)
+end
+
+--[[
+	Whether a use is at most this many studs from a player's middle. A part
+	counts from its nearest side, so a barn door works from as far away as a
+	small one.
+]]
+function Module.isInReach(place: BasePart | Attachment, from: Vector3, reach: number): boolean
+	local nearest: Vector3
+	if place:IsA("Attachment") then
+		nearest = place.WorldPosition
+	else
+		local half = place.Size / 2
+		nearest = place.CFrame * place.CFrame:PointToObjectSpace(from):Max(-half):Min(half)
+	end
+	-- False as well for a player at no real place, who is not even far away.
+	return (nearest - from).Magnitude <= reach
 end
 
 return Module
