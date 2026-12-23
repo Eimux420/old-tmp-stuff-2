@@ -1,11 +1,11 @@
 --!strict
 
 const Screen = require("@game/ServerScriptService/Modules/Utilities/Screen")
+const ThumbTape = require("@game/ServerScriptService/Modules/Shared/Look/ThumbTape")
 const Vide = require("@game/ReplicatedStorage/Packages/vide")
 
 const JumpButton = require("./_JumpButton")
 const Pace = require("./_Pace")
-const ThumbLook = require("./_ThumbLook")
 
 const create = Vide.create
 
@@ -46,7 +46,7 @@ function Module:Mount(playerGui: Instance, press: () -> ())
 				Vide.changed("GuiState", function(state: Enum.GuiState)
 					isPressed(state == Enum.GuiState.Press)
 				end),
-				ThumbLook.thumbTape({
+				ThumbTape.thumbTape({
 					Icon = "Run",
 					Words = "Run",
 					Turn = -3,
