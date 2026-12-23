@@ -51,7 +51,14 @@ end
 local function newThing(uid: string, at: string, position: Vector3): ItemWorld.Thing
 	local model = Instance.new("Model")
 	table.insert(made, model)
-	return { Uid = uid, Type = "wheel_steel", Model = model, Root = newRoot(position), At = at }
+	return {
+		Uid = uid,
+		Type = "wheel_steel",
+		Model = model,
+		Root = newRoot(position),
+		At = at,
+		IsBroken = false,
+	}
 end
 
 -- What the buttons say, with the place that each would use.
@@ -121,5 +128,38 @@ describe("with empty hands", function()
 		expect(read(ItemOffers.onFoot({ thing }, { newVan() }, FURTHER))).toEqual({
 			"Take out wheel cargo:a.van:1",
 		})
+	end)
+end)
+
+describe("a broken thing", function()
+	it("is called broken", function()
+		local thing = newThing("w1", "world", HERE)
+		thing.IsBroken = true
+
+		local offers = ItemOffers.onFoot({ thing }, {}, HERE)
+
+		expect(offers[1].Text).toBe("Pick up broken wheel")
+	end)
+end)
+
+describe("a box", function()
+	const PISTONS = { Uid = "a.1", Type = "pistons_1300", State = "good" }
+
+	local function newBox(inside: { any }): ItemWorld.Box
+		return { Id = "a.motor", Title = "MOTOR", Root = newRoot(HERE), Inside = inside }
+	end
+
+	it("can be opened by somebody who stands at it", function()
+		local box = newBox({ PISTONS })
+
+		expect(ItemOffers.atBoxes({ box }, HERE + Vector3.xAxis * 5)[1].Kind).toBe("Open")
+		expect(ItemOffers.atBoxes({ box }, HERE + Vector3.xAxis * 9)).toEqual({})
+	end)
+
+	it("says so when nothing is left in it", function()
+		local offer = ItemOffers.atBoxes({ newBox({}) }, HERE)[1]
+
+		expect(offer.Kind).toBe("Empty")
+		expect(offer.Look).toBe("Refused")
 	end)
 end)

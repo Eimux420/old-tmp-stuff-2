@@ -44,11 +44,13 @@ export type WorkCamera = typeof(setmetatable(
 
 --[[
 	Starts from where the camera is. target is the point to look at, out the way
-	the bolts face, and distance how far away to start.
+	the bolts face, and distance how far away to start. view is the way from
+	target to where the camera goes first, for a place that has a best one.
 ]]
-function Module.new(target: Vector3, out: Vector3, distance: number): WorkCamera
+function Module.new(target: Vector3, out: Vector3, distance: number, view: Vector3?): WorkCamera
 	local camera = workspace.CurrentCamera
-	local level = Vector3.new(out.X, 0, out.Z)
+	local ahead = view or out
+	local level = Vector3.new(ahead.X, 0, ahead.Z)
 	-- Bolts that look straight up have no side of their own, so the camera
 	-- stays on the side it comes from.
 	if level.Magnitude < 0.2 then
@@ -59,14 +61,19 @@ function Module.new(target: Vector3, out: Vector3, distance: number): WorkCamera
 		level = Vector3.zAxis
 	end
 	local start = math.clamp(distance, NEAREST, FARTHEST)
+	local sideways, up = FIRST_SIDEWAYS, FIRST_UP
+	if view then
+		sideways = 0
+		up = math.clamp(math.asin(view.Unit.Y), LOWEST, HIGHEST)
+	end
 	return setmetatable({
 		Target = target,
 		Ahead = CFrame.lookAlong(target, level),
-		Sideways = FIRST_SIDEWAYS,
-		Up = FIRST_UP,
+		Sideways = sideways,
+		Up = up,
 		Distance = start,
-		WantSideways = FIRST_SIDEWAYS,
-		WantUp = FIRST_UP,
+		WantSideways = sideways,
+		WantUp = up,
 		WantDistance = start,
 		OpenedAt = os.clock(),
 		StartPlace = camera.CFrame,
