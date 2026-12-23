@@ -29,6 +29,8 @@ local Module = {
 	-- put something of their own on the farm takes that away now. SaveServerService
 	-- fired FarmSaving before it.
 	Gone = Signal.new() :: Signal.Signal<string>,
+	-- Somebody let the farm's Kettu down from its blocks, onto its own wheels.
+	KettuLowered = Signal.new() :: Signal.Signal<string>,
 }
 
 -- The game supplies what builds the farms.
