@@ -105,6 +105,7 @@ local function newSign(name: Sheet.Name, colour: Color3): ImageLabel
 		Position = UDim2.fromScale(0.5, 0.5),
 		Size = UDim2.fromScale(0.72, 0.72),
 		ImageColor3 = colour,
+		BackgroundTransparency = 1,
 		Sheet.show(name),
 	} :: any) :: ImageLabel
 end
@@ -140,6 +141,7 @@ function Module.new(rings: GuiObject, lines: GuiObject): BoltRing
 		Size = UDim2.fromScale(1, 1),
 		Visible = false,
 		ZIndex = 5,
+		BackgroundTransparency = 1,
 		Sheet.show("PaintMark"),
 	} :: any) :: ImageLabel
 	local turnSign = newSign("BigTurn", Theme.Chalk)

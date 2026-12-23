@@ -2,6 +2,7 @@
 
 const PenRing = require("@game/ServerScriptService/Modules/Shared/Look/PenRing")
 const Sheet = require("@game/ServerScriptService/Modules/Shared/Look/Sheet")
+const SheetLoad = require("@game/ServerScriptService/Modules/Shared/Look/SheetLoad")
 const Tape = require("@game/ServerScriptService/Modules/Shared/Look/Tape")
 const Theme = require("@game/ServerScriptService/Modules/Shared/Theme")
 const Vide = require("@game/ReplicatedStorage/Packages/vide")
@@ -27,6 +28,7 @@ const PICTURES: { [string]: Sheet.Name } = {
 
 const LEAST_HEIGHT, MOST_HEIGHT = 150, 224
 const BOARD = Sheet.sizeOf("Board")
+const BLUE = Color3.fromRGB(78, 117, 144)
 const PAINTED = Color3.fromRGB(28, 48, 62)
 -- In parts of the board: its frame, and how wide a tool is
 const FRAME, TOOL_WIDTH = 0.05, 0.8
@@ -92,6 +94,7 @@ local function place(tool: PartConfig.Tool, index: number): Instance
 			ImageTransparency = function()
 				return if isHeld() then 0 else 0.45
 			end,
+			BackgroundTransparency = 1,
 			Sheet.show(name),
 			create("UIAspectRatioConstraint")({
 				AspectRatio = picture.X / picture.Y,
@@ -124,6 +127,9 @@ function Module.toolBoard(order: number, free: () -> number, isShown: () -> bool
 			Name = "Board",
 			Size = UDim2.fromScale(1, 1),
 			ZIndex = 0,
+			-- Plain blue until the picture is there
+			BackgroundColor3 = BLUE,
+			BackgroundTransparency = SheetLoad.plain,
 			Sheet.show("Board"),
 		} :: any),
 		places,

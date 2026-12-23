@@ -1,6 +1,6 @@
 # Working on the car, in the new look
 
-Branch `work-on-car`, on top of `day-base-9`. It is step 9 of `docs/specs/ui-look.md`: Work mode, and the buttons
+Branch `work-on-car`, on top of `day-base-11`. It is step 9 of `docs/specs/ui-look.md`: Work mode, and the buttons
 of `PartSystem` for carrying and walking. Only the look changes. What the buttons and bolts do stays as it was.
 
 ## What the player sees
