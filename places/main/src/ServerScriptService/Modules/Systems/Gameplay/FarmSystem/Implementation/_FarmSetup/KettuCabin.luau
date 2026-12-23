@@ -23,6 +23,12 @@ const SEAT, BATTERY = "seat_d", "battery"
 const CHARGE = "chg"
 -- Seconds until a loose seat is gone, for a slow device to hear of it
 const GET_UP_TIME = 2
+-- Above the seat, at its back. The button for its bolts is on the cushion, so a
+-- player at the door can mean either.
+const SIT_DOWN = Vector3.new(0, 1.5, 0)
+-- Studs that count for it, because people get in more often than they take the
+-- seat out
+const SIT_DOWN_WEIGHT = -3
 
 export type Cabin = {
 	FarmId: string,
@@ -121,10 +127,15 @@ local function updateSeat(cabin: Cabin)
 		local seat = buildKettu.addSeat(cabin.Model)
 		seat:AddTag(KettuSeatSharedService.Tag)
 		cabin.Seat = seat
+		local back = Instance.new("Attachment")
+		back.Name = "SitDown"
+		back.Position = SIT_DOWN
+		back.Parent = seat
 		UseServerService:Add({
 			Id = seatId(cabin),
-			At = seat,
+			At = back,
 			Text = "Sit down",
+			Weight = SIT_DOWN_WEIGHT,
 			FarmId = cabin.FarmId,
 			OnUse = function(player: Player)
 				sitDown(player, seat)

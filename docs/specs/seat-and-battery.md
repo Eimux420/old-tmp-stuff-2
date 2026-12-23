@@ -46,7 +46,9 @@ bolts where the finished models have them, so those fit in later.
 - **The door opens by itself when the seat goes in**, for everybody and not only for the one who works. So all see
   the same car.
 - **The Kettu's seat is not a vehicle's seat.** The car can't drive in Phase 1. It has only "Get out".
-- **"Sit down" needs a tight seat**, and works with the door shut too, as in the van.
+- **"Sit down" needs a tight seat**, and works with the door shut too, as in the van. Its button is at the back of the
+  seat, and the one for the seat's bolts is on the cushion. So whoever looks into the car can sit down, and whoever looks
+  at the cushion can take the seat out again.
 - **Sitting is always first person**, and the view starts ahead and a little down, at the gauges. The eyes are at the
   same height for a tall and a small player, because the roof is low.
 - **A long name is cut at its comma** on buttons: "front seat" for "Front seat, with belt".
