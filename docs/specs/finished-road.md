@@ -14,7 +14,7 @@ copied. It gives nothing while the model's file isn't in the game, and then the 
 |---|---|---|---|
 | 1 | `finished-many` | `Finished.copier`, for models that stand in the world hundreds of times | done |
 | 2 | `finished-trees` | Trees near and far, with their snow | done |
-| 3 | `finished-roadside` | Snow banks, poles, signs, closed roads, fences of the yards | |
+| 3 | `finished-roadside` | Snow banks, poles, signs, closed roads, fences of the yards | done |
 | 4 | `finished-land` | Rocks, hills and the frozen stream | |
 
 ## The trees
@@ -43,13 +43,37 @@ low phone. So nothing had to become simpler.
 
 The server plants the finished forest in 0.71 seconds. The plain one took 0.64.
 
+## The roadside
+
+- **Snow banks.** `_FinishedBanks.luau` lays one every 20 studs, as before, and it leans with the ground now. Where a row ends, the bank runs out. At the
+  mouth of a lane a corner goes around on each side, and the next bank lies 20 studs from it on both arms.
+- **Poles, signposts, FROSTVIK, ROAD CLOSED.** `buildSign.luau` puts the finished sign over the plain board. What a signpost says is still written by the
+  game, in front of the finished one.
+- **Closed roads.** The heap of snow is the big wall from the end of the road, made smaller.
+- **Fences of the yards.** One finished piece for each step of 20 studs, with its snow. A clear board as long as the piece stops cars and players.
+
+Cars still drive through banks and poles, and bump into signs, walls and fences.
+
+### How heavy it is
+
+Measured as above, plain roadside against finished one, both with the finished forest, all at quality 21.
+
+| Place on the loop road | Triangles | Draw calls | Parts loaded |
+|---|---|---|---|
+| 6300, to the west | 292,000 → 284,000 | 426 → 441 | 3,637 → 3,659 |
+| 5200, to the east | 244,000 → 235,000 | 292 → 307 | 4,036 → 4,058 |
+| 1100, to the east | 155,000 → 150,000 | 321 → 324 | 2,384 → 2,387 |
+
 ## Chosen while nobody was asked
 
 | Question | Chosen | Why |
 |---|---|---|
 | What happens when one model is missing? | All trees stay plain | Half a forest of each kind looks broken |
 | A thicker forest, every 30 studs? | No, 36 as today | A real phone should say yes first. It is `SPACING` in `_Forest.luau` |
+| The banks that bend | Not used yet | The sharpest bend turns 4.6 degrees in 20 studs, and those models turn 20 |
+| The lane of Granlund leaves the road at 113 degrees, and the corner is made for 90 | Both arms share what is wrong | It shows as a small step in the snow |
+| Can somebody crawl between the rails of a fence? | No, one board stops everything | It is one part instead of three for each step |
 
 ## Not tried
 
-A real phone, and the summer trees in the game. Specs with stand-ins look at the summer trees.
+A real phone, a car against the new fence, and the summer trees in the game. Specs with stand-ins look at the summer trees.
