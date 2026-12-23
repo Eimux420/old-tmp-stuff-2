@@ -22,7 +22,7 @@ thumbstick and chat by itself. Nobody set the walking speed, so it was Roblox's 
 - **Some things have to be held**, such as lowering a car. The key or the finger stays down, and the button
   fills up from the left. A short tap says "Hold it for 3 seconds".
 - **With something in the hands** the button offers only what works with full hands: the spot where the part
-  fits, or a door. It never says Sit.
+  fits, or a door. At a seat, or anything else that needs empty hands, it says "Put the battery down first".
 - **Running:** hold Shift, press the left stick, or tap the Run button. With a big part in both hands you walk
   slower, and can't run or jump.
 - **Doors** that open away from you: Mirja's shop and two houses in the village. Behind each one is a room
@@ -47,12 +47,16 @@ a quarter turn like 15, and so on. So also in an engine bay, where parts are hal
 middle of the screen wins. The button stays where it is until something else is better by one stud, so it
 doesn't jump between two things. What is behind the camera is not on the list.
 
+Of the seats of one car only the nearest can win, whatever the player looks at, because people get in at the
+door they stand at. So at the driver's door it says Drive, also to somebody who looks at the seat in the
+middle. A tap on another seat's dot still brings the button there.
+
 A thing is in reach when its nearest side is, so a barn door can be used from as far away as a small one. The
 dot is on its middle, and on something taller than 8 studs it is 4 studs over the foot, where a handle would
 be. The button floats 1.5 studs higher than the dot.
 
-The button never lies on View in the top right corner, and on a touch screen not on Jump or Run either. A dot
-that would lie on Jump or Run is hidden.
+The button never lies on View and Note in the top right corner. It goes below them, or beside them on a small
+phone. On a touch screen it never lies on Jump or Run either, and a dot that would lie there is hidden.
 
 A button that is held stays where it is until the player lets go, walks out of reach or turns away.
 
@@ -99,6 +103,7 @@ UseServerService:Add({
 	Reach = 9, -- studs to its nearest side, 7 unless it says so
 	WithFullHands = true, -- or nil
 	Hold = 3, -- seconds that the button has to stay down, or nil for a tap
+	Weight = 2, -- studs that count against it, below 0 for it, or nil
 	FarmId = farmId, -- for Permissions, or nil
 	OnUse = function(player) end,
 })
@@ -130,6 +135,7 @@ UseClientService:Offer("Parts", {
 		Text = "Pick up wheel",
 		WithFullHands = false,
 		Hold = nil, -- seconds, as above
+		Weight = nil, -- studs, as above
 		Press = pickUp,
 		LetGo = nil, -- when the key or the finger goes up
 	},
@@ -138,6 +144,7 @@ UseClientService:SetState("WorkMode", "Bolting") -- nil when it is over
 UseClientService:GetState()
 UseClientService.StateChanged:Connect(function(state) end)
 UseClientService:AddKeys(context, { "Carrying" }) -- they work in these states and only then
+UseClientService:SetHandsReader(function() return "battery" end) -- `_HandsSetup` does this
 ```
 
 ### What to look out for
@@ -229,6 +236,12 @@ and copy of the screen facts are gone: it uses `UseSystem`, `Shared/Theme` and `
 - **Doors shut by themselves, and everybody may open the village's doors.** The plan says neither.
 - **A button that has to be held says so before the first press:** "hold 3 seconds" stands beside the words,
   unless the use has a note of its own. After a short tap it says "Hold it for 3 seconds" for two seconds.
+- **At a car the nearest seat wins, and not always the driver's.** Otherwise it would say Drive at the
+  passenger's door too.
+- **"Put the battery down first" comes to somebody who stands there.** They stand at most 5 studs away for 0.3
+  seconds, their body or the camera is turned to it, and they have carried the thing for 5 studs. So nothing
+  flashes on the way past, and nobody puts down what they have just bought. It comes at everything that needs
+  empty hands, and not only at seats.
 - **A dot leaves Jump and Run free on a touch screen.** Otherwise a tap for a jump would go to the dot. The
   player turns a little, and the dot is back.
 - **Roblox's own list of players is off.** On a computer it hung over View, Get out and the test panel. The
@@ -259,8 +272,13 @@ In Studio, alone, with keys and mouse and as a simulated Galaxy A06:
   over at another thing doesn't.
 - The same with a finger on the phone, also one that slides off the button. When the thing takes only a tap
   after that, lifting the finger doesn't press it.
-- On the computer a thing under View, on the phone one on Jump, and one at the right edge of a screen as large
-  as a tablet's.
+- On the computer a thing under View and Note, on the phone one on Jump, and one at the right edge of a screen
+  as large as a tablet's.
+- At the van's driver's door, beside the front wheel: Drive, whether the camera looks at the driver's seat, the
+  middle one or the far one. At the other door Ride along. On the phone a tap on a dot, and one back.
+- A battery and a wheel carried to the van: the words at its door, nothing on a walk past the whole van, and
+  Load at its back. At Mirja's counter the words come for the old battery, and not for the pump just bought
+  there. All around the Kettu with a wheel it says Fit wheel or Open door, and never the words.
 
 ## What was not tried
 
@@ -275,4 +293,6 @@ In Studio, alone, with keys and mouse and as a simulated Galaxy A06:
 
 ## Not in this piece
 
+- In front of the van's nose, on a strip 2 studs wide, the middle seat is the nearest one, so it says Ride
+  along there. One line in `VehicleSystem` would end that: `Weight = -0.5` for the driver's seat.
 - Seen from the street, flakes still fall in a room behind an open door.
