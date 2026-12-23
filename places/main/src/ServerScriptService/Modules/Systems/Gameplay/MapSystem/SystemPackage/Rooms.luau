@@ -1,6 +1,9 @@
 --!strict
 
 const DoorServerService = require("./DoorServerService")
+const SeasonSharedService = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/SeasonSystem/SystemPackage/SeasonSharedService"
+)
 const Shapes = require("./Shapes")
 
 const Material = Enum.Material
@@ -144,6 +147,16 @@ local function buildLamps(model: Model, size: Vector3, place: CFrame)
 	end
 end
 
+-- Nobody sees or feels it. It keeps the rain and the snow out.
+local function fillRoom(model: Model, size: Vector3, place: CFrame)
+	local room = Shapes.box(model, "Room", size, place * CFrame.new(0, size.Y / 2, 0), WHITE)
+	room.Transparency = 1
+	room.CanCollide = false
+	room.CanQuery = false
+	room.CastShadow = false
+	room:AddTag(SeasonSharedService.RoomTag)
+end
+
 --[[
 	Builds the walls of a house of this size and what is between them, with a
 	door of this id. Answers the floor. Its middle is the middle of the room, and
@@ -162,6 +175,7 @@ function Module.build(
 	buildDoor(model, doorway, doorId)
 	buildWindows(model, size, place)
 	buildLamps(model, size, place)
+	fillRoom(model, size, place)
 	Shapes.box(
 		model,
 		"Ceiling",

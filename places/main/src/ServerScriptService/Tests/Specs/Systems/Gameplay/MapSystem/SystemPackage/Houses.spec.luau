@@ -104,6 +104,14 @@ describe("Houses.build with a door", function()
 		end
 	end)
 
+	it("keeps the rain and the snow out", function()
+		build("shop-door")
+		local inside = PLACE * Vector3.new(0, HEIGHT, 0)
+		local outside = PLACE * Vector3.new(0, HEIGHT, -SIZE.Z / 2 - 3)
+		expect(SeasonSharedService:IsIndoors(inside)).toBe(true)
+		expect(SeasonSharedService:IsIndoors(outside)).toBe(false)
+	end)
+
 	it("has a light inside", function()
 		local light = build("shop-door"):FindFirstChildWhichIsA("PointLight", true)
 		assert(light, "no light")

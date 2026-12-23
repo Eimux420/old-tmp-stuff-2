@@ -13,9 +13,15 @@ const ABOVE = 34
 -- Studs a second. The box moves ahead of a camera in a fast car.
 const AHEAD_SECONDS = 0.35
 const MOST_AHEAD = 40
+-- How clear the drops and the flakes are, from 0 to 1
+const RAIN_CLEARNESS = 0.45
+const SNOW_CLEARNESS = 0.1
+-- Seconds in which they go when the camera comes into a room, or come back
+const FADE = 0.4
 
 --[[
-	Rain in summer and snowfall in winter, around this player's camera.
+	Rain in summer and snowfall in winter, around this player's camera. None of
+	it shows while the camera is in a room.
 ]]
 local Module = {}
 
@@ -24,6 +30,8 @@ type State = {
 	Rain: ParticleEmitter,
 	Snow: ParticleEmitter,
 	LastPlace: Vector3,
+	-- 0 outdoors, 1 in a room, and in between while the weather fades
+	Hidden: number,
 }
 
 local state: State? = nil
@@ -35,7 +43,7 @@ local function newRain(box: Part): ParticleEmitter
 	rain.Color = ColorSequence.new(Color3.fromRGB(196, 212, 226))
 	rain.Size = NumberSequence.new(0.5)
 	rain.Squash = NumberSequence.new(3)
-	rain.Transparency = NumberSequence.new(0.45)
+	rain.Transparency = NumberSequence.new(RAIN_CLEARNESS)
 	rain.LightInfluence = 1
 	rain.EmissionDirection = Enum.NormalId.Bottom
 	rain.Orientation = Enum.ParticleOrientation.FacingCameraWorldUp
@@ -54,7 +62,7 @@ local function newSnow(box: Part): ParticleEmitter
 	snow.Texture = DOT
 	snow.Color = ColorSequence.new(Color3.new(1, 1, 1))
 	snow.Size = NumberSequence.new(0.35, 0.5)
-	snow.Transparency = NumberSequence.new(0.1)
+	snow.Transparency = NumberSequence.new(SNOW_CLEARNESS)
 	snow.LightInfluence = 0.6
 	snow.EmissionDirection = Enum.NormalId.Bottom
 	snow.Speed = NumberRange.new(9, 14)
@@ -80,7 +88,13 @@ function Module.turnOn()
 	box.CanQuery = false
 	box.Transparency = 1
 	box.Size = BOX
-	state = { Box = box, Rain = newRain(box), Snow = newSnow(box), LastPlace = Vector3.zero }
+	state = {
+		Box = box,
+		Rain = newRain(box),
+		Snow = newSnow(box),
+		LastPlace = Vector3.zero,
+		Hidden = 0,
+	}
 	box.Parent = workspace.CurrentCamera
 end
 
@@ -89,6 +103,19 @@ function Module.turnOff()
 		state.Box:Destroy()
 		state = nil
 	end
+end
+
+-- Rain and snow go on falling while they are hidden, so they are there at once
+-- when the player walks out again.
+local function hideIndoors(current: State, place: Vector3, dt: number)
+	local way = if SeasonSharedService:IsIndoors(place) then 1 else -1
+	local hidden = math.clamp(current.Hidden + way * dt / FADE, 0, 1)
+	if hidden == current.Hidden then
+		return
+	end
+	current.Hidden = hidden
+	current.Rain.Transparency = NumberSequence.new(math.lerp(RAIN_CLEARNESS, 1, hidden))
+	current.Snow.Transparency = NumberSequence.new(math.lerp(SNOW_CLEARNESS, 1, hidden))
 end
 
 -- Keeps the weather over the camera. Call it every frame.
@@ -107,6 +134,7 @@ function Module.step(season: Season, weather: Weather, dt: number)
 	current.Box.Position = place + ahead + Vector3.new(0, ABOVE, 0)
 	current.Rain.Enabled = weather == "Wet" and season == "Summer"
 	current.Snow.Enabled = weather == "Wet" and season == "Winter"
+	hideIndoors(current, place, dt)
 end
 
 -- Takes the drops or flakes of the last season out of the air.
