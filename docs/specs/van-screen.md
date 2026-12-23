@@ -10,8 +10,8 @@ Branch `van-screen`, from `order-1`. Three things the main chat's tester saw.
    screen the buttons at the top are less high, and **Unstuck** is only there while it does something. So four are left:
    Stop, Lights, View and Get out.
 3. **In R the van stops soon** after you let go of S or BRAKE. With no pedal pressed in R the brake goes down to 60% by
-   itself. Going forward it rolls on as before. This brake
-   never locks the wheels, so the van can still be steered on ice.
+   itself. Going forward it rolls on as before, and once it stands, the same brake keeps it there. Without that it rolled
+   away down your lane. This brake never locks the wheels, so the van can still be steered on ice.
 
 ## Chosen while the developer slept
 
