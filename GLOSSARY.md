@@ -381,7 +381,7 @@ _Avoid_: bolt button, bolt icon, marker
 
 **Ghost**:
 The see-through shape of the part in a player's hands, shown at its slot: yellow when it fits, grey
-when something else has to come first.
+when something else has to come first. For the wrong part or a taken slot there is a red X instead.
 _Avoid_: outline, preview, hologram
 
 **Lift off**:
