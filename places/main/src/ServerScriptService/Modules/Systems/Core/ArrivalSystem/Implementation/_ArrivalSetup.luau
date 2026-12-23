@@ -1,0 +1,132 @@
+--!strict
+
+const FarmArrival = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/FarmSystem/Implementation/_FarmSetup/Arrival"
+)
+const ArrivalRules = require("../SystemPackage/ArrivalRules")
+const ArrivalServerService = require("../SystemPackage/ArrivalServerService")
+const FarmLayout = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/FarmSystem/Implementation/FarmLayout"
+)
+const FarmServerService = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/FarmSystem/SystemPackage/FarmServerService"
+)
+const NoteCatalog = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/StorySystem/SystemPackage/NoteCatalog"
+)
+const SaveServerService = require(
+	"@game/ServerScriptService/Modules/Systems/Core/SaveSystem/SystemPackage/SaveServerService"
+)
+const StoryServerService = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/StorySystem/SystemPackage/StoryServerService"
+)
+const VehicleServerService = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/VehicleSystem/SystemPackage/VehicleServerService"
+)
+
+type Farm = FarmServerService.Farm
+type Spot = ArrivalServerService.Spot
+
+-- Studs from its place that the van still counts as waiting at the gate
+const AT_GATE = 10
+-- From the floor to the middle of a standing body
+const STANDING = 3
+-- From the middle of a bed to somebody who stands at its foot
+const FOOT_OF_BED = CFrame.new(0, 0, -5.2)
+
+--[[
+	Tells ArrivalServerService about the farm, its van and its beds.
+]]
+local Module = {}
+
+const owners: { [string]: Player? } = {}
+
+-- There is one farm until two-farms, and everybody is at home there.
+local function homeOf(_player: Player): Farm?
+	return FarmServerService:GetFarms()[1]
+end
+
+local function findSeat(farm: Farm, isDriver: boolean): Seat?
+	local van = VehicleServerService:Find(farm.VanId)
+	if van == nil then
+		return nil
+	end
+	for _, seat in van:GetChildren() do
+		local isWanted = (seat.Name == VehicleServerService.DriverSeat) == isDriver
+		if seat:IsA("Seat") and isWanted and seat.Occupant == nil then
+			return seat
+		end
+	end
+	return nil
+end
+
+local function isVanAtGate(farm: Farm): boolean
+	local van = VehicleServerService:Find(farm.VanId)
+	if van == nil then
+		return false
+	end
+	local place = (farm.Frame * FarmLayout.Van).Position
+	return ((van:GetPivot().Position - place) * Vector3.new(1, 0, 1)).Magnitude < AT_GATE
+end
+
+local function readFacts(player: Player, hadBody: boolean): ArrivalRules.Facts
+	local farm = homeOf(player)
+	local story = if farm then StoryServerService:GetStory(farm.Id) else nil
+	return {
+		IsFarmReady = farm ~= nil,
+		HadBody = hadBody,
+		WasStoveLit = story ~= nil and story.facts[NoteCatalog.Stove] == true,
+		IsOwner = farm ~= nil and owners[farm.Id] == player,
+		IsVanAtGate = farm ~= nil and isVanAtGate(farm),
+		IsDriverSeatFree = farm ~= nil and findSeat(farm, true) ~= nil,
+		IsPassengerSeatFree = farm ~= nil and findSeat(farm, false) ~= nil,
+	}
+end
+
+local function findBed(farm: Farm, bed: number): Spot?
+	local house = FarmServerService:Find(farm.Id, "House")
+	local floor = if house then house.PrimaryPart else nil
+	if floor == nil then
+		return nil
+	end
+	local foot = farm.Frame * FarmLayout.House * FarmLayout.Beds[bed] * FOOT_OF_BED
+	local height = floor.Position.Y + floor.Size.Y / 2 + STANDING
+	return { At = foot + (height - foot.Y) * Vector3.yAxis }
+end
+
+local function findSpot(player: Player, place: ArrivalRules.Place, bed: number): Spot?
+	local farm = homeOf(player)
+	if farm == nil then
+		return nil
+	elseif place == "Bed" then
+		return findBed(farm, bed)
+	elseif place == "Gate" then
+		local gate = FarmArrival.standOnGround(farm.Frame, FarmLayout.Spawn)
+		return { At = gate + STANDING * Vector3.yAxis }
+	end
+	local seat = findSeat(farm, place == "Driver")
+	return if seat then { At = seat.CFrame + STANDING * Vector3.yAxis, Seat = seat } else nil
+end
+
+function Module:Init()
+	ArrivalServerService:Use({
+		ReadFacts = readFacts,
+		FindSpot = findSpot,
+		SitDown = function(seat: Seat, humanoid: Humanoid)
+			VehicleServerService:LetIn(seat, humanoid)
+			seat:Sit(humanoid)
+		end,
+		Beds = #FarmLayout.Beds,
+	})
+	SaveServerService.FarmOpened:Connect(function(farmId: string, owner: Player)
+		owners[farmId] = owner
+	end)
+	SaveServerService.FarmClosed:Connect(function(farmId: string)
+		owners[farmId] = nil
+	end)
+	FarmServerService.Gone:Connect(function()
+		ArrivalServerService:StartAgain()
+	end)
+end
+
+return Module
