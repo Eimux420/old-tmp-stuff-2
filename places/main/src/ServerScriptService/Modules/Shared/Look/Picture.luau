@@ -28,10 +28,9 @@ const PLAIN: { [string]: Color3? } = {
 ]]
 function Module.plain(name: Sheet.Name): () -> Instance?
 	const colour = PLAIN[name]
-	return function()
-		if colour == nil or SheetLoad.isLoaded() then
-			return nil
-		end
+	return Vide.show(function()
+		return colour ~= nil and not SheetLoad.isLoaded()
+	end, function()
 		return create("Frame")({
 			Name = "Plain",
 			AnchorPoint = Vector2.new(0.5, 0.5),
@@ -40,7 +39,7 @@ function Module.plain(name: Sheet.Name): () -> Instance?
 			BackgroundColor3 = colour,
 			BorderSizePixel = 0,
 		} :: any)
-	end
+	end) :: any
 end
 
 --[[
