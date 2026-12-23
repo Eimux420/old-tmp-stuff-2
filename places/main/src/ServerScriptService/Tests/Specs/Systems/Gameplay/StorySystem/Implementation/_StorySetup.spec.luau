@@ -13,6 +13,8 @@ const NoteRules = require(
 const ThingId = require("@game/ServerScriptService/Modules/Shared/ThingId")
 
 const OWNER, GUEST = { UserId = 1 } :: any, { UserId = 2 } :: any
+-- Whoever has the other plot, so that the guest is one
+const NEIGHBOUR = { UserId = 3 } :: any
 const FARM = ThingId.farmOfPlayer(1)
 const KETTU = `{FARM}.2`
 const STAND = `{FARM}.engine`
@@ -70,6 +72,12 @@ describe("The story's setup", function()
 		StoryServerService:SetReader(function(farmId: string): NoteRules.Story?
 			return if farmId == FARM then story else nil
 		end)
+		local plots = require(
+			"@game/ServerScriptService/Modules/Systems/Gameplay/PlotSystem/SystemPackage/PlotServerService"
+		)
+		for _, player in { OWNER, NEIGHBOUR, GUEST } do
+			plots:Come(player)
+		end
 		battery, isTight = nil, false
 		PartServerService.IsTight = function(_, _carUid: string, slot: string): boolean
 			return isTight and (slot ~= "battery" or battery ~= nil)
@@ -90,7 +98,7 @@ describe("The story's setup", function()
 		expect(story.facts.letters).toBe(true)
 	end)
 
-	it("counts what the owner and a guest buy for the farm that stands", function()
+	it("counts what the owner and a guest buy for the owner's farm", function()
 		ShopServerService.Bought:Fire(GUEST, "mirja", "oilpump")
 		ShopServerService.Bought:Fire(OWNER, "mirja", "headgasket")
 

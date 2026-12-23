@@ -186,10 +186,16 @@ describe("putOut", function()
 		expect(batteries()).toBe(2)
 	end)
 
-	it("gives what a guest buys to the farm that stands", function()
+	it("gives what a guest buys to the farm where they are one", function()
 		local ben = newPlayer(20)
 		local farmId = ThingId.farmOfPlayer(ben.UserId)
 		saves:OpenAsync(ben)
+		local plots = require(
+			"@game/ServerScriptService/Modules/Systems/Gameplay/PlotSystem/SystemPackage/PlotServerService"
+		)
+		for _, player in { ben, newPlayer(30), anna } do
+			plots:Come(player)
+		end
 		farms:Add({
 			Id = farmId,
 			PlotId = "Farm1",

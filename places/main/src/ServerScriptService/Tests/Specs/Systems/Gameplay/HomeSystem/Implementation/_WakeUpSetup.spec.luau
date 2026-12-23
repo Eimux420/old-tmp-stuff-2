@@ -66,8 +66,8 @@ describe("Waking up at home", function()
 		)
 		local farm = { Id = FARM }
 		local house, stove = newModel(Vector3.zero), newModel(Vector3.new(10, 2, 0))
-		FarmServerService.GetFarms = function(): any
-			return { farm }
+		FarmServerService.GetFarmOf = function(): any
+			return farm
 		end
 		FarmServerService.GetFarm = function(): any
 			return farm
