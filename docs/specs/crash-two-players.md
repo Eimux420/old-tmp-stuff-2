@@ -1,5 +1,8 @@
 # When two driven cars crash
 
+**The result for the crossing on this page is wrong.** The cars climbed a bank of snow at the edge of the test ground. The right
+numbers are on the branch `stay-on-the-wheels`, on the page with the same name.
+
 Measured on 23 December with two players on one PC, on the dry asphalt of the test ground. Each car did 50 km/h. The code on
 this branch is a try and not finished. **What to do about it is the developer's choice.**
 
