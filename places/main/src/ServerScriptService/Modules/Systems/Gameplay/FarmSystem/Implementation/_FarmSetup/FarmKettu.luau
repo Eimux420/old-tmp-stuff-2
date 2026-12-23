@@ -3,6 +3,9 @@
 const TweenService = game:GetService("TweenService")
 
 const FarmServerService = require("../../SystemPackage/FarmServerService")
+const HudServerService = require(
+	"@game/ServerScriptService/Modules/Systems/Core/HudSystem/SystemPackage/HudServerService"
+)
 const PartServerService = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/PartSystem/SystemPackage/PartServerService"
 )
@@ -130,8 +133,11 @@ local function update(kettu: Kettu)
 		FarmId = farmId,
 		OnUse = function(player: Player)
 			-- For the same reason it needs more than the right to use things.
-			if Permissions:May(player, "Fit", farmId) then
+			local isAllowed, why = Permissions:May(player, "Fit", farmId)
+			if isAllowed then
 				lower(kettu)
+			elseif why then
+				HudServerService:Refuse(player, why)
 			end
 		end,
 	})

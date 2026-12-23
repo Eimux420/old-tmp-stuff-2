@@ -101,8 +101,45 @@ describe("PlotBook", function()
 		expect(book:HomeOf("cem")).toBe("anna")
 		expect(book:HomeOf("dora")).toBe("ben")
 		-- Its owner is back, and it is built again.
+		book:Come("anna")
 		book:Build("anna")
 		expect(book:HomeOf("dora")).toBe("ben")
+		book:Come("emil")
+		expect(book:HomeOf("emil")).toBe("ben")
+		book:StopHosting("ben")
+		book:Come("finn")
+		expect(book:HomeOf("finn")).toBe("anna")
+	end)
+
+	it("sends somebody new to the farm that goes last when both owners have gone", function()
+		for _, farm in { "anna", "ben", "cem" } do
+			book:Come(farm)
+			book:Build(farm)
+		end
+		expect(book:HomeOf("cem")).toBe("anna")
+		book:StopHosting("anna")
+		book:StopHosting("ben")
+
+		book:Come("dora")
+		expect(book:HomeOf("dora")).toBe("ben")
+
+		-- Cem gets Anna's plot, and then Dora gets Ben's.
+		book:Leave("anna")
+		expect(book:HomeOf("cem")).toBe("cem")
+		expect(book:HomeOf("dora")).toBe("ben")
+		book:Leave("ben")
+		expect(book:HomeOf("dora")).toBe("dora")
+	end)
+
+	it("knows that an owner left while their farm was still being built", function()
+		for _, farm in { "anna", "ben", "cem" } do
+			book:Come(farm)
+		end
+		book:StopHosting("anna")
+		book:Build("anna")
+		book:Build("ben")
+
+		expect(book:HomeOf("cem")).toBe("ben")
 	end)
 
 	it("forgets a guest who leaves the line", function()

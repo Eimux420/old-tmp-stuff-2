@@ -222,6 +222,28 @@ describe("SaveServerService", function()
 			expect(service:FarmDrawer(ANNA_FARM, STOVE)).toBeNil()
 		end)
 
+		it("closes one at once that is not worth staying for", function()
+			setLogs(4)
+			service:SkipStay(ANNA_FARM)
+			expect(heard).toEqual({ "open a" })
+
+			service:Close(anna)
+
+			expect(heard).toEqual({ "open a", "closed a" })
+			local again = newPlayer(10)
+			service:OpenAsync(again)
+			expect(service:FarmDrawer(ANNA_FARM, STOVE)).toEqual({ logs = 4 })
+			-- The next time it stays again.
+			service:Close(again)
+			expect(service:HasLeft(ANNA_FARM)).toBe(true)
+
+			service:SkipStay(ANNA_FARM)
+
+			expect(service:HasLeft(ANNA_FARM)).toBe(false)
+			jest.advanceTimersByTime(300_000)
+			expect(#heard).toBe(5)
+		end)
+
 		it("saves it at once, and nothing that happens to it afterwards", function()
 			setLogs(4)
 			service:Close(anna)

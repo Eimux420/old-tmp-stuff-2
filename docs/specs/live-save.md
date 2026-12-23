@@ -151,6 +151,7 @@ Without it everything is as before, and a farm closes at once.
 - What stays is a copy. Nothing that happens to it is saved.
 - `FarmLeft` fires when the owner has gone, and `FarmClosed` when the time is over. `HasLeft` answers in between.
 - When the owner is back earlier, the copy closes first, and then the farm opens from its record. So nothing is there twice.
-- A farm that another server has taken over still closes at once.
+- A farm that another server has taken over still closes at once. So does one that is not worth staying for, such as one that
+  could not be built (`SkipStay`).
 
 Tested by specs, with a store that can fail.
