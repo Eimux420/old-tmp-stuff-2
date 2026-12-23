@@ -66,6 +66,10 @@ In Studio, alone, on 23 December 2026:
 A small test driver steered these drives through the same inputs as a thumb on the screen, and
 stayed on its side of the road. The turn in front of the snow wall was made with keys.
 
+On a simulated iPhone 13: a tap on Drive gets you in, the touch buttons come up, and the car drives through the village. The gas went through the touch input from a script, not from a finger on the button. Only the village was tried this way, not the whole road.
+
+The whole season test, with this map left out of the turn: lines 1, 2, 4 and 5 are green: 6, 72, 82 and 12 checks right. Line 3 needs two players, so it was skipped. Longest frame 0.22 s.
+
 ## Chosen while the developer slept
 
 1. **Where it lies.** The village is 2,900 studs north of the old start, so the test grounds stay
@@ -73,7 +77,7 @@ stayed on its side of the road. The turn in front of the snow wall was made with
 2. **Houses without snow, with a snow cap of their own.** File 06, section 12.4 asks for both.
 3. **It is always winter on this map.** Phase 1 has no summer. When the season test turns the year, the
    trees, the snow and the ice here stay, and only the ground changes its colours. With them in the
-   turn, the server took 300 ms instead of 100, and in one turn a player's device answered too late.
+   turn, the server took about 320 ms and not 170, and in one turn a player's device answered too late.
    `keepWinter` in `_MapSetup` takes the season tags off. It goes when this map gets its summer.
 4. **The village street is as wide as the loop road** (30 studs), because it is the loop road.
 5. **Gentle land.** The road goes up and down by a few studs only. The hills begin 80 studs beside it.

@@ -32,7 +32,7 @@ local Module = {}
 local map: Folder
 
 -- Phase 1 has no summer, so the season test's turn leaves this map alone. Its
--- thousands of trees would make every turn three times as slow.
+-- thousands of trees would make every turn twice as slow.
 local function keepWinter()
 	for _, tag in SeasonSharedService.Tags.Winter do
 		for _, thing in CollectionService:GetTagged(tag) do
