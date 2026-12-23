@@ -422,6 +422,9 @@ local function light(spec: LightSpec): Instance
 	local function textSize(): number
 		return if Screen.isPhone() then 14 else 18
 	end
+	local function signSize(): number
+		return if Screen.isPhone() then 18 else 24
+	end
 	return create("Frame")({
 		Name = spec.Name,
 		LayoutOrder = spec.LayoutOrder,
@@ -475,25 +478,28 @@ local function light(spec: LightSpec): Instance
 					return look().Word
 				end,
 			}),
-			row({
+			-- A plain frame: in a row Roblox wouldn't draw the arrows turned.
+			create("Frame")({
 				Name = "Sign",
-				Position = UDim2.fromScale(0.78, 0),
-				Size = UDim2.fromScale(0.18, 1),
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.fromScale(0.87, 0.5),
+				Size = function()
+					return UDim2.fromOffset(signSize(), signSize())
+				end,
+				BackgroundTransparency = 1,
 				Icon.icon({
 					Icon = function(): Icon.Name
 						return look().Sign or "Cross"
 					end,
 					Colour = signColour,
-					Size = function()
-						return if Screen.isPhone() then 18 else 24
-					end,
+					Size = signSize,
 					IsShown = function()
 						return look().Sign ~= nil
 					end,
 				}),
 				marked({
 					Name = "Mark",
-					Size = UDim2.new(0, 14, 1, 0),
+					Size = UDim2.fromScale(1, 1),
 					TextColor3 = signColour,
 					TextSize = 26,
 					Text = "!",
