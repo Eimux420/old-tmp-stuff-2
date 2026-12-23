@@ -24,8 +24,12 @@ The server decides, never the driver's device (01, section 9.2). One of these is
 - It has not come 6 studs further in 10 seconds of full gas. Letting go of the gas stops that clock, and doesn't set it
   back.
 
-The server puts the answer on the van as an attribute, and the button reads it. So a device asks only when it will
-work, and the limit of one message in 60 seconds is never wasted.
+The server puts the answer on the van as an attribute, and the button reads it, so a device asks only when it will
+work. A press still counts for 2 seconds after the van came free, because a van that rocks is stuck and free by turns.
+The 60 seconds count for the van and for the driver: whoever gets into a second van waits there too.
+
+For half a second after the help the server keeps the van. If late news from the driver's device takes it back to the
+ditch in that time, the server sets it on the road again.
 
 A van from the ditch comes to the nearest place on the road, along the road and at least 7 studs from its edge. If
 something stands there it goes 20 studs further on, or back. It is set upright where it is when there is no road
@@ -78,5 +82,14 @@ In Studio, on a Galaxy A06 screen, with keys:
 - The van far away, and "Bring the van home" at the gate. A van that fell out of the world stood at the gate again.
 - Specs: the three rules for a stuck van, and the place on the road with ice, with a rock and with no road near.
 
-Not tried: a real phone, a second player, a drive to the village and back by the signs, and half the choke on a half
-warm engine.
+- With a slow connection (a quarter of a second each way) and a finger on the button: the van stayed on the road.
+- The choke that the engine wants, read from its rules in the running game: 55% at -13 °C, 10% at 8 °C and none at 68 °C.
+
+Not tried: a real phone, a second player, a drive to the village and back by the signs, and a start by hand with the
+half warm engine.
+
+## For the main chat
+
+- `UseServerService:Add` connects to `Destroying` each time and `Remove` doesn't let go of it. Seats and the van post go
+  on and off the list often now, so these connections pile up slowly. It is a small fix in coder D's `UseSystem`.
+- 01, section 9.2, says that Unstuck doesn't work in races, police stops or water. None of them is there yet.
