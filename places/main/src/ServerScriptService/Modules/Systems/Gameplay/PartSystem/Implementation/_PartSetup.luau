@@ -30,8 +30,8 @@ const SIDES: { [string]: string? } = {
 const VIEWS: { [string]: Vector3? } = {
 	-- Through the left door, under the seat
 	seat_d = Vector3.new(-1, 0.21, 0.1),
-	-- Over the nose
-	battery = Vector3.new(0.15, 0.75, -1),
+	-- Over the nose, steep enough that it hides nothing of the battery
+	battery = Vector3.new(0.15, 1.9, -1),
 	-- From the front of the engine. The bolts of the first three look down, so
 	-- the camera goes as low as it can. It looks at the pistons past the cover
 	-- of the camshaft, and at the pan so that its drain plug shows.

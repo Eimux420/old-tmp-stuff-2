@@ -26,6 +26,8 @@ const LOST_DEPTH = 20
 -- The colour of a broken thing, and how much of it shows
 const DIRT = Color3.fromRGB(98, 66, 42)
 const DIRTY = 0.7
+-- What is left of the colours of a picture under rust and dirt
+const RUSTY = Color3.new(0.75, 0.5, 0.32)
 -- Slower than this, in studs a second, a loose thing lies still.
 const STILL = 0.5
 -- Faster than this up or down, whoever holds a thing is falling.
@@ -155,15 +157,45 @@ function Module.new(record: Types.PartRecord, model: Model, parent: Instance): I
 	return new
 end
 
--- A picture hides the colour under it, so a broken piece goes without.
+-- A picture hides the colour of its piece. Only the mesh of a plain part can give a
+-- picture a colour, so a rusty twin takes the place of a broken piece.
+local function addTwin(piece: MeshPart)
+	local twin = Instance.new("Part")
+	twin.Name = ItemSharedService.RustyTwin
+	twin.Size = piece.Size
+	twin.CFrame = piece.CFrame
+	twin.CanCollide = false
+	twin.CanTouch = false
+	twin.CanQuery = false
+	twin.Massless = true
+	twin.CustomPhysicalProperties = PhysicalProperties.new(0.01, 0.3, 0.5)
+	local mesh = Instance.new("SpecialMesh")
+	mesh.MeshType = Enum.MeshType.FileMesh
+	mesh.MeshId = piece.MeshId
+	mesh.TextureId = piece.TextureID
+	mesh.Scale = piece.Size / piece.MeshSize:Max(0.001 * Vector3.one)
+	mesh.VertexColor = Vector3.new(RUSTY.R, RUSTY.G, RUSTY.B)
+	mesh.Parent = twin
+	local weld = Instance.new("WeldConstraint")
+	weld.Part0 = piece
+	weld.Part1 = twin
+	weld.Parent = twin
+	twin.Parent = piece
+	piece.Transparency = 1
+end
+
 local function setPicture(piece: MeshPart, isWorn: boolean)
-	local own = piece:GetAttribute("OwnPicture")
-	if isWorn and own == nil and piece.TextureID ~= "" then
-		piece:SetAttribute("OwnPicture", piece.TextureID)
-		piece.TextureID = ""
-	elseif not isWorn and typeof(own) == "string" then
-		piece:SetAttribute("OwnPicture", nil)
-		piece.TextureID = own
+	local paint = piece:FindFirstChildWhichIsA("SurfaceAppearance")
+	if paint then
+		paint.Color = if isWorn then RUSTY else Color3.new(1, 1, 1)
+		return
+	end
+	local twin = piece:FindFirstChild(ItemSharedService.RustyTwin)
+	if isWorn and not twin and piece.TextureID ~= "" then
+		addTwin(piece)
+	elseif not isWorn and twin then
+		twin:Destroy()
+		piece.Transparency = 0
 	end
 end
 
@@ -171,7 +203,7 @@ end
 -- two of the same type can be told apart.
 local function setWorn(model: Model, isWorn: boolean)
 	for _, piece in model:GetDescendants() do
-		if not piece:IsA("BasePart") then
+		if not piece:IsA("BasePart") or piece.Name == ItemSharedService.RustyTwin then
 			continue
 		end
 		if piece:IsA("MeshPart") then

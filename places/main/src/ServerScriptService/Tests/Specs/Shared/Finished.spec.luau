@@ -69,6 +69,56 @@ describe("Finished", function()
 		expect(#parent:GetChildren()).toBe(1)
 	end)
 
+	it("has nothing to copy while the file is not there", function()
+		expect(Finished.copier("bed")).toBeNil()
+	end)
+
+	it(
+		"copies a model as often as somebody wants, each with its zero point in its place",
+		function()
+			supply({ "bed" })
+			local parent = newParent()
+			local one = Finished.put({ Name = "bed", At = PLACE, Parent = parent })
+			assert(one, "there is no bed")
+
+			local copy = Finished.copier("bed")
+			assert(copy, "there is nothing to copy")
+			local copies = newParent()
+			copy(copies, PLACE)
+			copy(copies, PLACE * CFrame.new(30, 0, 0))
+
+			local count = 0
+			for _, part in one:GetDescendants() do
+				if part:IsA("BasePart") then
+					count += 1
+					local same = copies:FindFirstChild(part.Name)
+					assert(same and same:IsA("BasePart"), `no {part.Name} was copied`)
+					expect(same.CFrame:FuzzyEq(part.CFrame, 0.001)).toBe(true)
+					expect(same.Anchored).toBe(true)
+					expect(same.CanCollide).toBe(false)
+					expect(same:FindFirstChildWhichIsA("Attachment")).toBeNil()
+				end
+			end
+			expect(#copies:GetChildren()).toBe(2 * count)
+		end
+	)
+
+	it("makes a copy bigger around its zero point, and keeps the next one as it was", function()
+		supply({ "bed" })
+		local copy = Finished.copier("bed")
+		assert(copy, "there is nothing to copy")
+		local scale = Vector3.new(2, 3, 4)
+		local small = copy(newParent(), CFrame.identity)
+		local big = copy(newParent(), CFrame.identity, scale)
+		local again = copy(newParent(), CFrame.identity)
+
+		for index, part in small do
+			expect(big[index].Position:FuzzyEq(part.Position * scale, 0.001)).toBe(true)
+			expect(big[index].ExtentsSize:FuzzyEq(part.ExtentsSize * scale, 0.001)).toBe(true)
+			expect(again[index].Size:FuzzyEq(part.Size, 0.001)).toBe(true)
+		end
+	end)
+
 	it("puts the zero point where it belongs, though Roblox turned the meshes", function()
 		supply({ "bed" })
 		local model = Finished.put({ Name = "bed", At = PLACE, Parent = newParent() })
@@ -78,6 +128,19 @@ describe("Finished", function()
 		local wanted = PLACE * Vector3.new(0, 1.37, -1.1)
 		expect((blanket.Position - wanted).Magnitude).toBeLessThan(0.001)
 		expect(blanket.Anchored).toBe(true)
+	end)
+
+	it("gives wooden rooms a rough face, so that no lamp mirrors in them", function()
+		local room, stove = Instance.new("Part"), Instance.new("Part")
+		room.Name, stove.Name = "Inside", "Stove"
+		table.insert(made, room)
+		table.insert(made, stove)
+
+		Finished.roughen(room)
+		Finished.roughen(stove)
+
+		expect(room.Material).toBe(Enum.Material.Fabric)
+		expect(stove.Material).toBe(Enum.Material.Plastic)
 	end)
 
 	it("hides the blocks, and leaves them as hard as before", function()

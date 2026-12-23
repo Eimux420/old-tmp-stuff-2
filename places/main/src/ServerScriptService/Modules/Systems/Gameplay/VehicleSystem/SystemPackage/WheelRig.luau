@@ -7,6 +7,8 @@ const VehicleSim = require("./VehicleSim")
 const FULL_TURN = 2 * math.pi
 -- Studs. A car that goes farther in one frame was put there, and did not roll.
 const FARTHEST_ROLL = 20
+-- In metres. Higher up, a tyre would come through the wing of the finished cars.
+const MOST_LIFT = 0.08
 
 --[[
 	The four wheels that a player sees. They hold nothing up: each hangs on a
@@ -43,9 +45,11 @@ function Module.new(model: Model): WheelRig
 end
 
 local function place(self: WheelRig, index: number, compression: number, steer: number)
-	self._Motors[index].Transform = CFrame.new(0, compression / Units.MetresPerStud, 0)
-		* CFrame.Angles(0, -steer, 0)
-		* CFrame.Angles(-self._Turned[index], 0, 0)
+	self._Motors[index].Transform = CFrame.new(
+		0,
+		math.min(compression, MOST_LIFT) / Units.MetresPerStud,
+		0
+	) * CFrame.Angles(0, -steer, 0) * CFrame.Angles(-self._Turned[index], 0, 0)
 end
 
 -- The wheels of the car that this device drives, as its chassis has them.
