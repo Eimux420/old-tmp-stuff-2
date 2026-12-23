@@ -28,7 +28,10 @@ const REACH = 9
 const USE = "note-"
 -- How high above the barn's floor the way to the back wall is free, over the car
 const CLEAR = 8
-const EYES = 5.4
+const EYES = 6
+-- To the right of the car, which would hide the paper from the doorway
+const BESIDE_CAR = 9
+const DOOR_FRAME = 0.9
 const LONGEST_BARN = 100
 
 const papers: { [string]: Part? } = {}
@@ -51,10 +54,10 @@ end
 local function besideHouseDoor(farmId: string): CFrame?
 	local house = FarmServerService:Find(farmId, "House")
 	local leaf = if house then findLeaves(house)[1] else nil
-	return leaf and leaf.CFrame * CFrame.new(leaf.Size.X / 2 + SIZE.X / 2 + 0.4, 0.6, -0.5)
+	return leaf and leaf.CFrame * CFrame.new(leaf.Size.X / 2 + SIZE.X / 2 + DOOR_FRAME, 0.6, -0.5)
 end
 
--- Inside on the back wall, where somebody looks who opens the doors
+-- Inside on the back wall, beside the car, where somebody looks who opens the doors
 local function onBarnWall(farmId: string): CFrame?
 	local barn = FarmServerService:Find(farmId, "Barn")
 	if barn == nil then
@@ -70,10 +73,11 @@ local function onBarnWall(farmId: string): CFrame?
 	end
 	local floor = middle - leaves[1].Size.Y / 2 * Vector3.yAxis
 	local into = -leaves[1].CFrame.LookVector
+	local start = floor + CLEAR * Vector3.yAxis + BESIDE_CAR * into:Cross(Vector3.yAxis) + into
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Include
 	params.FilterDescendantsInstances = { barn }
-	local hit = workspace:Raycast(floor + CLEAR * Vector3.yAxis + into, into * LONGEST_BARN, params)
+	local hit = workspace:Raycast(start, into * LONGEST_BARN, params)
 	if hit == nil then
 		return nil
 	end

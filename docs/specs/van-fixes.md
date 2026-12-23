@@ -18,13 +18,15 @@ Five small faults that the readers and the tester found in the joined game.
 
 ## What was tried
 
-The five checks of `CLAUDE.md` pass. **Nothing was played yet.** There was no free Studio window, and at 04:50 the tool
-refused to open one, because an empty `.crdownload` file from 00:19 lies in Studio's folder.
+The five checks of `CLAUDE.md` pass. Played in Studio, alone:
 
-No spec covers the sitter, the engine or the gamepad, because nobody can sit down while no game runs. In Play they need:
+- **Uninvited sitter:** they sat for a moment and were thrown out. From then on `GetNetworkOwnershipAuto()` of the
+  `MassBlock` was false and `GetNetworkOwner()` nil, for the two seconds that I looked.
+- **Dead battery:** 25% stayed for a developer. For somebody else it was 100%, with 50% as the least and the real air. A
+  running engine went on running. There was no second player: the server was told for a moment that I am no developer.
+- **The key right after sitting down:** a second press after 0.4 s did nothing. One after 3.5 s lifted the car 2.4 studs, as
+  it should. This was a test car. A farm's van only listens to the key while it is stuck. It was tried with E and R, because
+  Studio's simulated gamepad button did nothing.
+- **First look:** the farm was in the picture. The main chat's tester looks at the other four starts and at a reset.
 
-1. After an uninvited sitter is thrown out, `GetNetworkOwnershipAuto()` of the `MassBlock` is false and
-   `GetNetworkOwner()` is nil.
-2. Press Play five times. The farm is in the picture each time, and after a reset too.
-3. X twice, quickly, at the van's door on a gamepad. The van stays where it is.
-4. "Dead battery" on the panel, then somebody who is no developer sits down. The battery is full.
+Not tried: the test posts with somebody who is no developer, a real gamepad, and a second player.
