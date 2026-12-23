@@ -119,7 +119,12 @@ beforeEach(function()
 		Id = "test",
 		Counter = counter,
 		Goods = {
-			{ Id = "battery_std", Name = "battery", Price = 120, At = newPart(COUNTER) },
+			{
+				Id = "battery_std",
+				Name = "battery",
+				Price = 120,
+				At = newPart(COUNTER * CFrame.new(0, 0, 2)),
+			},
 		},
 		Spots = { COUNTER * CFrame.new(-1, 0, -1), COUNTER * CFrame.new(1, 0, -1) },
 		PutOut = putOut,
