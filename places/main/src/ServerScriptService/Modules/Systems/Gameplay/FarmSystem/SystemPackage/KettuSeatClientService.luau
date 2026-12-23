@@ -102,7 +102,7 @@ local function stopView()
 	end
 end
 
-local function watch(character: Model)
+local function watchAsync(character: Model)
 	local humanoid = character:WaitForChild("Humanoid", 30)
 	if humanoid == nil or not humanoid:IsA("Humanoid") then
 		return
@@ -202,9 +202,10 @@ function Module:Start()
 	local player = Players.LocalPlayer
 	connectKeys()
 	mountButton(player:WaitForChild("PlayerGui"))
-	player.CharacterAdded:Connect(watch)
+	player.CharacterAdded:Connect(watchAsync)
 	if player.Character then
-		watch(player.Character)
+		-- It can wait for the humanoid, and that must not hold up the other modules.
+		task.spawn(watchAsync, player.Character)
 	end
 end
 

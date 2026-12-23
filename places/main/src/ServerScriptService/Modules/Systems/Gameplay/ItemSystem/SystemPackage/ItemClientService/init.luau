@@ -50,10 +50,11 @@ local lastAsk = 0
 local openBox: string? = nil
 
 -- The root part of a player who is on their feet. Whoever has fainted isn't.
+-- Roblox can leave SeatPart set after somebody got up, so this goes by Sit.
 local function bodyOfPlayer(): BasePart?
 	local character = localPlayer.Character
 	local humanoid = if character then character:FindFirstChildOfClass("Humanoid") else nil
-	if humanoid == nil or humanoid.SeatPart or UseClientService:GetState() == "Down" then
+	if humanoid == nil or humanoid.Sit or UseClientService:GetState() == "Down" then
 		return nil
 	end
 	return humanoid.RootPart
