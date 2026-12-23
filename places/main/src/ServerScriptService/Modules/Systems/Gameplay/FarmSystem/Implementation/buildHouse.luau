@@ -180,16 +180,16 @@ function Module.build(parent: Instance, place: CFrame): Model
 		Finished = "house",
 	}, place)
 
-	put(
-		model,
-		"Stove",
-		Models:Get("stove", function(): Model
-			return Models.block(Vector3.new(3, 4, 3), IRON)
-		end),
-		place * FarmLayout.Stove
-	)
-	local pipe = place * FarmLayout.Stove * CFrame.new(0, 4, 0.8)
-	Shapes.post(model, "Pipe", HEIGHT - 4, 0.7, pipe, IRON, Material.Metal)
+	local stove = Models.block(Vector3.new(3, 4, 3), IRON)
+	put(model, "Stove", stove, place * FarmLayout.Stove)
+	local above = place * FarmLayout.Stove * CFrame.new(0, 4, 0.8)
+	local pipe = Shapes.post(model, "Pipe", HEIGHT - 4, 0.7, above, IRON, Material.Metal)
+	dress({
+		Name = "stove",
+		At = stove:GetPivot(),
+		Parent = stove,
+		Blocks = { stove, pipe } :: { Instance },
+	})
 	local chimney = Shapes.box(
 		model,
 		"Chimney",

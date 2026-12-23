@@ -20,8 +20,8 @@ to look out for when Rojo is connected.
 
 | Step | What | State |
 |---|---|---|
-| 1 | House, barn, their doors, the snow on both roofs, curtains and rug | done |
-| 2 | Stove, woodbox, logs, beds, lamps, the three boxes, the workbench | next |
+| 1 | House, barn, their doors, the snow on both roofs, curtains and rug, and the stove with its glow | done |
+| 2 | Woodbox, logs, beds, lamps, the three boxes, the workbench | next |
 | 3 | The gate and the two name boards | after that |
 
 ## Chosen while the developer slept
@@ -29,6 +29,7 @@ to look out for when Rojo is connected.
 | Question | Chosen | Why |
 |---|---|---|
 | How are the grey blocks hidden? | With an empty mesh, and not with transparency | The camera behind a player stops only at walls that are not transparent. It would slide out through the wall of the house |
+| Does the finished stove have flames? | No, it glows behind its door | The flames would come out through the iron |
 | What happens to the grey chimney? | It goes away when the finished house is there | The finished one is part of the house, and higher |
 
 ## How it was tested
