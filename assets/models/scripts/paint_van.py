@@ -428,7 +428,7 @@ def paint_choke_plate(some):
     coat = metal(some, "#8F9397", 178, rust=0.1, shine=0.3)
     x, y = panel_place(some, (1.36, 0.06))
     facing = some.normal[:, 2] > 0.7
-    return coat.add(rgb("#101112"), facing * word(some, x, y + 0.140, "CHOKE", 0.040, 0.20))
+    return coat.add(rgb("#101112"), facing * word(some, x, y + 0.134, "CHOKE", 0.040, 0.20))
 
 
 def paint_knob(some):

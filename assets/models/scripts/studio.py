@@ -53,7 +53,7 @@ local function addMesh(model, about, name, mesh)
 	-- rays too, and the car needs simple blocks of its own to collide.
 	part.CanCollide, part.CanQuery = about.collides, about.collides
 	part.Color = Color3.new(1, 1, 1)
-	if name == "Glass" then
+	if string.sub(name, 1, 5) == "Glass" then
 		part.Color = Color3.fromHex(about.glass.colour)
 		part.Transparency = about.glass.clear
 	elseif about.paint then
@@ -250,7 +250,7 @@ def part(*names):
             "collides": wanted.get("collides", True),
             # The bolts sit in the rim and in the door, never in the tyre or the glass. So the first other
             # mesh in the model's build() holds them, and only a model of bare glass has no other one.
-            "main": min(meshes, key=lambda mesh: mesh in ("Tyre", "Glass")),
+            "main": min(meshes, key=lambda mesh: mesh == "Tyre" or mesh.startswith("Glass")),
             "meshes": meshes,
             "points": about["points"],
             # A model of bare glass has no sheet.

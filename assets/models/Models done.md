@@ -9,8 +9,9 @@ The finished models of Cold Start, how to use them in the game, and how to build
 | 1, first Kettu parts | `kettu-models-1` | wheel, battery, door (left and right), carburettor, bonnet | finished and uploaded, saved in `rbxm`. Not in the game yet |
 | 2, the bare body | `kettu-body` | the shell with its rear and side windows | painted. The shape, the paint and the upload each wait for the developer's yes. Not in Roblox yet |
 | 3, the parts of the first day | `kettu-models-2b` | front corner (left and right), rear axle, rear brakes, steering rack, heater, dashboard, windscreen, wooden block | painted. The shapes, the paint and the upload each wait for the developer's yes. Not in Roblox yet |
+| 4, the Valko van | `van-model` | `van_body`, `van_inside`, `van_wheel` | painted. The shape, the paint and the upload each wait for the developer's yes. Not in Roblox yet |
 
-What was decided is in `docs/specs/kettu-models-1.md`, `kettu-body.md` and `kettu-models-2b.md`, and the
+What was decided is in `docs/specs/kettu-models-1.md`, `kettu-body.md`, `kettu-models-2b.md` and `van-model.md`, and the
 pictures are in `pictures`.
 
 ## The models
