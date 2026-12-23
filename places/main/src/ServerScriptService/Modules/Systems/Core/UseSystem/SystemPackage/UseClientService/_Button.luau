@@ -16,14 +16,14 @@ const create, source = Vide.create, Vide.source
 
 --[[
 	The one button. It sticks on the best use in reach and says what it does.
-	Everything else in reach has a scrap of tape without words. A place that says
+	Everything else in reach has a dot, without words. A place that says
 	no has an X on it.
 ]]
 local Module = {}
 
 export type Mark = {
 	Use: Uses.Use,
-	-- The one that has the button. The others have a scrap.
+	-- The one that has the button. The others have a dot.
 	IsBest: boolean,
 	Tap: () -> (),
 	-- A finger or the mouse went down on it.
@@ -134,7 +134,7 @@ local function placeButton(button: TextButton, point: Vector3)
 	button.Position = UDim2.fromOffset(at.X, at.Y)
 end
 
--- A scrap would take the taps that are meant for jumping and running.
+-- A dot would take the taps that are meant for jumping and running.
 local function isOnThumb(button: TextButton, point: Vector3): boolean
 	local at = Vector2.new(point.X, point.Y)
 	return Screen.isTouch()

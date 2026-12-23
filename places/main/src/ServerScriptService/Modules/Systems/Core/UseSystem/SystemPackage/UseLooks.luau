@@ -32,8 +32,8 @@ Module.Signs = {
 	Refused = "Cross",
 } :: { [Look]: Icon.Name }
 
--- The scrap of tape on a thing that is not the nearest
-Module.Scraps = {
+-- The dot, a small scrap of tape on a thing that is not the nearest
+Module.Dots = {
 	Action = Theme.Tape,
 	Fits = Theme.YellowPen,
 	Blocked = Theme.GreyTape,

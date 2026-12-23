@@ -59,10 +59,10 @@ describe("noteOf", function()
 end)
 
 describe("UseLooks", function()
-	it("should have a tape, a scrap and a sign with a picture for each look", function()
+	it("should have a tape, a dot and a sign with a picture for each look", function()
 		for look: UseLooks.Look in UseLooks.Colours do
 			expect(UseLooks.Tapes[look]).toBeDefined()
-			expect(UseLooks.Scraps[look]).toBeDefined()
+			expect(UseLooks.Dots[look]).toBeDefined()
 			expect(Icon.Icons[UseLooks.Signs[look]]).toBeDefined()
 		end
 	end)
