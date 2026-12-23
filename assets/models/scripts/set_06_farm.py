@@ -104,7 +104,7 @@ def main():
             models[name] = save(folder, name, {m: made["meshes"][m] for m in meshes}, plan, lambda *_, sheet=sheet: sheet, made.get("points", {}).get(name, {}))
     for sheet, pixels in sheets.items():
         save_png(os.path.join(folder, sheet + ".png"), pixels)
-    for sheet in sorted({strip.sheet for strip in STRIPS.values()}):
+    for sheet in ("farm_barn", "farm_house"):
         # The strips take long. "things" keeps them as they are.
         if "things" in after:
             continue
