@@ -328,6 +328,7 @@ local function lookFrom(from: Vector3)
 		end
 	end
 	carriedUid = if carried then carried.Uid else nil
+	HudState.CardOf(if carried then carried.Type else "")
 
 	if WorkMode:IsOpen() then
 		updateWork(carParts, cars, from)

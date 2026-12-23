@@ -4,8 +4,8 @@ const PartSharedService = require("../SystemPackage/PartSharedService")
 
 --[[
 	The Kettu's own places for the part system: what is worked on together, the
-	words for slots that take the same part, and from where to look at those
-	whose bolts face up.
+	words for slots that take the same part, from where to look at those whose
+	bolts face up, and what Halvor says about each kind of part.
 ]]
 local Module = {}
 
@@ -38,7 +38,33 @@ const VIEWS: { [string]: Vector3? } = {
 	head = Vector3.new(0.3, 1.2, -1),
 }
 
+const ADVICE: { [string]: PartSharedService.Advice? } = {
+	wheel_steel = {
+		Where = "On a corner of the orange car. All four are the same.",
+		First = "At the front, the front corner",
+	},
+	corner_front = { Where = "Behind a front wheel of the orange car, left or right." },
+	battery_std = { Where = "At the very front of the orange car, on the right." },
+	seat_front = { Where = "In the orange car, on the left. Open the door." },
+	pistons_1300 = { Where = "In the engine on the stand, in the four holes." },
+	cam_stock = { Where = "On the front of the engine, on the stand." },
+	oilpump = { Where = "Under the engine on the stand.", First = "The pistons" },
+	oilpan = {
+		Where = "Under the engine on the stand. It closes the bottom.",
+		First = "The oil pump",
+	},
+	headgasket = {
+		Where = "Flat on top of the engine on the stand.",
+		First = "The pistons and the camshaft",
+	},
+	head_1300 = {
+		Where = "On top of the engine, over the gasket.",
+		First = "The head gasket",
+	},
+}
+
 function Module:Init()
+	PartSharedService:SetAdvice(ADVICE)
 	PartSharedService:SetAreas(AREAS)
 	PartSharedService:SetSides(SIDES)
 	PartSharedService:SetViews(VIEWS)
