@@ -34,6 +34,10 @@ The house, barn, shed, sauna, yard and everything on them, saved with its owner 
 free plot.
 _Avoid_: base, home (for the whole farm)
 
+**Farm gate**:
+The opening where the lane comes onto a plot. Players and guests start there.
+_Avoid_: entrance, spawn
+
 **Yard**:
 The cleared ground in the middle of a plot.
 _Avoid_: farmyard, courtyard
@@ -50,6 +54,14 @@ _Avoid_: driveway (the piece of ground a player clears for a job)
 A stretch of road with an id, such as V1, W5 or F1. Each knows its name, its surface and which way
 it goes, and will have a snow level of its own.
 _Avoid_: section (of a road)
+
+**Room**:
+The inside of a building that players can walk into, such as Mirja's shop. No rain or snow falls there.
+_Avoid_: interior
+
+**Leaf**:
+The part of a door that turns. A gate has two.
+_Avoid_: door (for the part alone), panel, wing
 
 **Snow wall**:
 The high bank of snow that closes a road where the built land ends.
@@ -190,6 +202,16 @@ _Avoid_: stat, meter
 The need for body heat, the bar the cold drains.
 _Avoid_: temperature, heat (for the player)
 
+**Exposure**:
+How cold or warm the place is that a body meets, in °C: the air, made colder by the wind, or the air
+of a room or a cabin.
+_Avoid_: feels like, outside temperature
+
+**Frostnip**:
+What 10 seconds of nearly empty warmth bring: slow walking, no running and slow hands, until the
+player is warm again.
+_Avoid_: frostbite, freezing
+
 **Hot**:
 Too warm, so thirst drains faster. A player is Hot or not; it has no bar.
 _Avoid_: too hot (the sauna), overheated (for engines), heatstroke
@@ -198,12 +220,18 @@ _Avoid_: too hot (the sauna), overheated (for engines), heatstroke
 Knocked out: a bar ran out and the player is downed for 90 seconds until someone revives them.
 _Avoid_: death, dead, dying
 
+**Faint**:
+What an empty bar does in Phase 1, before there are KOs: the screen fades and the player wakes up at
+home, with no bill.
+_Avoid_: pass out, KO (until Phase 2)
+
 **Know-how**:
 What a player has learned about one part type, at level 0, 1 or 2.
 _Avoid_: skill, XP, experience
 
 **State**:
-What a player is doing: walking, carrying, bolting, reading or sitting. It decides which keys work.
+What a player is doing: walking, carrying, sitting, bolting, reading, or nothing because they are down.
+It decides which keys work.
 _Avoid_: mode (Work mode is a camera)
 
 **Slow-down**:
@@ -219,6 +247,14 @@ _Avoid_: the car (when another vehicle could be meant)
 **Valko**:
 The Valko 1800, the farm's work van.
 _Avoid_: truck, car
+
+**Unstuck**:
+The button that sets a stuck vehicle upright, or back on a road close by. The server decides when it is stuck.
+_Avoid_: reset, flip, respawn
+
+**Van post**:
+The post at a farm's gate that brings the farm's van home while it is away.
+_Avoid_: bell, recall
 
 **Cargo bay**:
 The space behind the Valko's front seats, where cargo and the box are.
@@ -247,6 +283,11 @@ _Avoid_: part id, model, item type
 **Part**:
 One real part on one farm, with its own condition and bolts.
 _Avoid_: item (for a car part), component
+
+**Thing**:
+Whatever a player can carry in their hands and load into the van: a part, and later goods from the shop. It is
+always in one place.
+_Avoid_: item (in what the player reads), object
 
 **Slot**:
 The place on a vehicle where one part fits, such as the carburettor's place.
@@ -322,6 +363,11 @@ _Avoid_: hitbox, damage area
 **Broken**:
 A part that must be replaced or rebuilt.
 _Avoid_: destroyed, dead
+
+**Start kit**:
+The list of everything that a new farm has of the Kettu and where it lies. It is made from the barn
+states, with what Phase 1 does in its own way.
+_Avoid_: starter pack, loadout
 
 **Barn state**:
 How each of the Kettu's parts is when a farm's barn first opens: good, broken or missing, and where
@@ -455,6 +501,15 @@ The measure for everything drawn on the screen: a pixel on a phone and on a 1080
 larger ones.
 _Avoid_: pixel (for a size we write)
 
+**Goal**:
+The one short line at the top that says what to do next.
+_Avoid_: quest, objective, task
+
+**Warning**:
+The one message in big words that tells a player to act, or why something they tried doesn't work. Only
+the most important one shows.
+_Avoid_: toast, notification, popup
+
 ### Driving
 
 **Chassis**:
@@ -508,6 +563,10 @@ _Avoid_: dollars, coins, credits
 **Cash**:
 The dalers a player has on hand. It never goes below zero.
 _Avoid_: balance, wallet
+
+**Counter**:
+Where a shop's samples stand with their prices, and where what you bought is put out for you.
+_Avoid_: desk, till, shop menu
 
 **Slate**:
 What a player owes for tows, lake recovery and fines when their cash runs out, at most 500 D.
