@@ -1,6 +1,7 @@
 --!strict
 
 const Directions = require("../../SystemPackage/Directions")
+const Finished = require("@game/ServerScriptService/Modules/Shared/Finished")
 const Ground = require("./_Ground")
 const MapCatalog = require("../../SystemPackage/MapCatalog")
 const Roads = require("../../SystemPackage/Roads")
@@ -135,10 +136,20 @@ local function buildNames(parent: Instance)
 		local gate, way = Yards.getGate(plot)
 		local place = CFrame.lookAlong(Ground.toWorld(gate), -Vector3.new(way.X, 0, way.Y))
 		local size = Vector2.new(18, 3)
+		local boards: { Instance } = {}
 		for _, turn in { 0, math.pi } do
 			local at = place * CFrame.Angles(0, turn, 0) * CFrame.new(0, Yards.GateHeight - 2, -0.4)
-			Shapes.board(parent, string.upper(plot.Name), at, size).Name = "GateSign"
+			local board = Shapes.board(parent, string.upper(plot.Name), at, size)
+			board.Name = "GateSign"
+			table.insert(boards, board)
 		end
+		-- One board that reads the same from both sides
+		Finished.put({
+			Name = `name_{string.lower(plot.Name)}`,
+			At = place * CFrame.new(0, Yards.GateHeight - 2, 0),
+			Parent = parent,
+			Blocks = boards,
+		})
 	end
 	for _, heading in { -1, 1 } do
 		local along = if heading == 1 then 60 else 2 * MapCatalog.VillageAlong + 30

@@ -22,7 +22,7 @@ to look out for when Rojo is connected.
 |---|---|---|
 | 1 | House, barn, their doors, the snow on both roofs, curtains and rug, and the stove with its glow | done |
 | 2 | Woodbox, logs, beds, lamps, the three boxes, the workbench | done |
-| 3 | The gate and the two name boards | next |
+| 3 | The gates of both farms with their snow, and the two name boards | done |
 
 ## Chosen while the developer slept
 
