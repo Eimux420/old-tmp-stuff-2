@@ -23,6 +23,7 @@ const StoryServerService = require(
 const VehicleServerService = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/VehicleSystem/SystemPackage/VehicleServerService"
 )
+const pickSeat = require("./pickSeat")
 
 type Farm = FarmServerService.Farm
 type Spot = ArrivalServerService.Spot
@@ -52,16 +53,7 @@ end
 
 local function findSeat(farm: Farm, isDriver: boolean): Seat?
 	local van = VehicleServerService:Find(farm.VanId)
-	if van == nil then
-		return nil
-	end
-	for _, seat in van:GetChildren() do
-		local isWanted = (seat.Name == VehicleServerService.DriverSeat) == isDriver
-		if seat:IsA("Seat") and isWanted and seat.Occupant == nil then
-			return seat
-		end
-	end
-	return nil
+	return if van then pickSeat(van, isDriver) else nil
 end
 
 local function isVanAtGate(farm: Farm): boolean

@@ -1,5 +1,7 @@
 --!strict
 
+const Players = game:GetService("Players")
+
 const FarmServerService = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/FarmSystem/SystemPackage/FarmServerService"
 )
@@ -9,6 +11,10 @@ const PartServerService = require(
 const SurvivalServerService = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/SurvivalSystem/SystemPackage/SurvivalServerService"
 )
+const VanRules = require("../SystemPackage/VanRules")
+const VehicleServerService = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/VehicleSystem/SystemPackage/VehicleServerService"
+)
 const WakeLook = require("./WakeLook")
 const bringPlayerAsync = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/MapSystem/SystemPackage/bringPlayerAsync"
@@ -16,7 +22,8 @@ const bringPlayerAsync = require(
 
 --[[
 	Whoever faints wakes up at home beside the stove. What they held lies beside
-	them, the van stands at the gate again, and nobody sends a bill.
+	them, and nobody sends a bill. The van stands at the gate again, unless a
+	friend is still out there with it.
 ]]
 local Module = {}
 
@@ -55,6 +62,22 @@ local function homeOf(_player: Player): string?
 	return if farm then farm.Id else nil
 end
 
+local function isVanNeeded(farmId: string, fainted: Player): boolean
+	local farm = FarmServerService:GetFarm(farmId)
+	local van = if farm then VehicleServerService:Find(farm.VanId) else nil
+	if farm == nil or van == nil then
+		return false
+	end
+	local others: { Vector3 } = {}
+	for _, player in Players:GetPlayers() do
+		local body = player.Character
+		if player ~= fainted and body and homeOf(player) == farmId then
+			table.insert(others, body:GetPivot().Position)
+		end
+	end
+	return VanRules.isNeeded(van:GetPivot().Position, farm.Frame.Position, others)
+end
+
 local function onFainted(player: Player)
 	local character = player.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
@@ -84,7 +107,7 @@ local function onFainted(player: Player)
 	end
 	-- Without a farm they wake up where they are, half warm again.
 	SurvivalServerService:WakeUp(player)
-	if farmId and FarmServerService:GetFarm(farmId) then
+	if farmId and FarmServerService:GetFarm(farmId) and not isVanNeeded(farmId, player) then
 		-- It stays where it is while somebody else sits in it.
 		FarmServerService:BringVanHome(farmId)
 	end

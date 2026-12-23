@@ -11,7 +11,7 @@ temperature, and two big prompts say PULL CHOKE and HOLD TO START.
 | Who comes | Where they appear |
 | --- | --- |
 | The owner, while the farm's stove was never lit | At the wheel of the van |
-| A guest, while it was never lit and the van still waits at the gate | Beside the driver |
+| A guest, while it was never lit and the van still waits at the gate | Beside the driver, at the window. The next ones get the middle seat and the box |
 | Anybody, when the seat meant for them is taken and no other is free | On their feet at the gate |
 | Anybody, once the stove was lit on any day | In their bed |
 | Anybody, before the stove was lit, when the van has left the gate | In their bed |
