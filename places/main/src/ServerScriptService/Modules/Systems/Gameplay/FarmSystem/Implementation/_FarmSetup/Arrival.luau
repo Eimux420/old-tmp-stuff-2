@@ -72,7 +72,8 @@ function Module.clearVanPlace(frame: CFrame)
 	for _, player in Players:GetPlayers() do
 		local character = player.Character
 		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-		if not (character and humanoid) or humanoid.SeatPart then
+		-- Roblox can leave SeatPart set after somebody got up, so this goes by Sit.
+		if not (character and humanoid) or humanoid.Sit then
 			continue
 		end
 		local offset = place:PointToObjectSpace(character:GetPivot().Position)
