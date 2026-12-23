@@ -71,6 +71,7 @@ beforeEach(function()
 end)
 
 afterEach(function()
+	jest.useRealTimers()
 	parent:Destroy()
 	for _, thing in CollectionService:GetTagged("CarPart") do
 		thing:Destroy()
@@ -266,6 +267,7 @@ describe("the cabin of the Kettu", function()
 	end
 
 	it("has a door that opens and shuts for everybody", function()
+		jest.useFakeTimers()
 		local player = newPlayer(PLACE.Position + Vector3.new(-4, 3, 0))
 		expect(doorText()).toBe("Open door")
 		expect(isCovered()).toBe(true)
@@ -274,9 +276,27 @@ describe("the cabin of the Kettu", function()
 		expect(doorText()).toBe("Close door")
 		expect(isCovered()).toBe(false)
 
+		jest.advanceTimersByTime(600)
 		uses:Interact(player, DOOR)
 		expect(doorText()).toBe("Open door")
 		expect(isCovered()).toBe(true)
+	end)
+
+	it("stays open when two players open it at once", function()
+		local place = PLACE.Position + Vector3.new(-4, 3, 0)
+		uses:Interact(newPlayer(place), DOOR)
+		uses:Interact(newPlayer(place), DOOR)
+		expect(doorText()).toBe("Close door")
+	end)
+
+	it("opens at once for a loose seat, also right after somebody shut it", function()
+		jest.useFakeTimers()
+		local player = newPlayer(PLACE.Position + Vector3.new(-4, 3, 0))
+		uses:Interact(player, DOOR)
+		jest.advanceTimersByTime(600)
+		uses:Interact(player, DOOR)
+		add("seat_front", "seat_d", "8880")
+		expect(isCovered()).toBe(false)
 	end)
 
 	it("keeps the door open while the seat is loose", function()
@@ -297,6 +317,24 @@ describe("the cabin of the Kettu", function()
 		local seat = kettu:FindFirstChildOfClass("Seat") :: Seat
 		expect(seat:GetAttribute("UseText")).toBe("Sit down")
 		expect(doorText()).toBe("Open door")
+	end)
+
+	it("offers its seat to nobody while somebody sits there", function()
+		add("seat_front", "seat_d", "8888")
+		local seat = kettu:FindFirstChildOfClass("Seat") :: Seat
+		local character = newPlayer(seat.Position + Vector3.new(0, 3, 0)).Character :: Model
+		local humanoid = character:FindFirstChildOfClass("Humanoid") :: Humanoid
+		const root = character.PrimaryPart :: BasePart
+		root.Anchored = false
+
+		seat:Sit(humanoid)
+		task.wait(0.2)
+		expect(seat.Occupant).toBe(humanoid)
+		expect(CollectionService:HasTag(seat, "Use"))
+			.toBe(false)(seat:FindFirstChild("SeatWeld") :: Instance)
+			:Destroy()
+		task.wait(0.2)
+		expect(CollectionService:HasTag(seat, "Use")).toBe(true)
 	end)
 
 	it("gives its place back once the seat gets loose again", function()

@@ -49,11 +49,12 @@ local lastAsk = 0
 -- The place of the box whose list is on the screen, such as box:abc.motor
 local openBox: string? = nil
 
--- The root part of a living player who sits in no seat.
+-- The root part of a living player who sits in no seat. Roblox can leave SeatPart
+-- set after somebody got up.
 local function bodyOfPlayer(): BasePart?
 	local character = localPlayer.Character
 	local humanoid = if character then character:FindFirstChildOfClass("Humanoid") else nil
-	if humanoid == nil or humanoid.Health <= 0 or humanoid.SeatPart then
+	if humanoid == nil or humanoid.Health <= 0 or humanoid.Sit then
 		return nil
 	end
 	return humanoid.RootPart
