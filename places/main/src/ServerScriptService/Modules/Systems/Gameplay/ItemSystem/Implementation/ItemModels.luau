@@ -1,14 +1,15 @@
 --!strict
 
 const Models = require("@game/ServerScriptService/Modules/Shared/Models")
+const PartShapes = require("../SystemPackage/PartShapes")
 const Parts = require("@game/ServerScriptService/Modules/Shared/Data/Parts")
 
 const PlainEngine = require("./PlainEngine")
 const PlainParts = require("./PlainParts")
 
 --[[
-	The model of a loose part, by its part type: the finished one, or a plain
-	block of about its size. Its outer side is +X, as on the finished ones
+	The model of a part, by its part type: the finished one, or a plain block of
+	about its size. Its outer side is +X, as on the finished ones
 	(assets/models/Models done.md).
 ]]
 local Module = {}
@@ -119,18 +120,42 @@ local function build(partType: Parts.PartType): Model
 	return if shape then shape() else buildPlain(partType)
 end
 
-function Module.build(id: string): Model
+local function mountIn(model: Model): CFrame
+	local root = model.PrimaryPart :: BasePart
+	return (root:FindFirstChild("Mount") :: Attachment).CFrame
+end
+
+-- Gives a finished model the pivot of the plain one, seen from the Mount. So it
+-- lies, stands and is laid down by the same numbers. Hold counts from the
+-- PrimaryPart in the file, and from the pivot in the game.
+local function takePivot(model: Model, plain: Model)
+	local root, plainRoot = model.PrimaryPart :: BasePart, plain.PrimaryPart :: BasePart
+	local fromMount = mountIn(plain):ToObjectSpace(plainRoot.PivotOffset)
+	root.PivotOffset = mountIn(model) * fromMount
+	local hold = model:GetAttribute("Hold")
+	if typeof(hold) == "CFrame" then
+		model:SetAttribute("Hold", hold * root.PivotOffset)
+	end
+end
+
+--[[
+	Builds the model of a part type, for this slot or to lie around.
+]]
+function Module.build(id: string, slotId: string?): Model
 	local partType = Parts.Types[id]
 	assert(partType, `there is no part type {id}`)
-	local model = Models:Get(id, function(): Model
-		return build(partType)
-	end)
-	if not isWhole(model, boltCount(partType)) then
-		warn(
-			`[Items] The model {id} lacks its Mount or a bolt point, so a plain block stands for it`
-		)
+	local model = build(partType)
+	model.Name = id
+	local finished = PartShapes.get(id, slotId)
+	if finished and isWhole(finished, boltCount(partType)) then
+		takePivot(finished, model)
 		model:Destroy()
-		model = build(partType)
+		model = finished
+	elseif finished then
+		warn(
+			`[Items] The model {finished.Name} lacks its Mount or a bolt point, so a plain block stands for it`
+		)
+		finished:Destroy()
 	end
 	local look = LOOKS[id]
 	local lies = if SHAPED[id] then SHAPED_LIES[id] elseif look then look.Lies else nil

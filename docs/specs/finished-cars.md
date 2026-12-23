@@ -26,3 +26,25 @@ python tools/stand-ins.py origin/all-models
 
 A spec holds each finished model against the game's part list: all have as many bolts as `Parts.luau` gives them, and
 each has a slot of the game. So nothing that is saved has to change.
+
+## Step 2: the parts
+
+A part looks finished as soon as its file is there, in the hands, on the ground, in the van and on the car. Until then
+it is the plain block of today.
+
+- **Where it sits:** a finished part gets the pivot of its plain block, counted from `Mount`. So it lies, stands and
+  hangs on the wall by the same numbers as today, and the bolts, the rings and the wrench go where the file has them.
+- **In the hands** it sits where the model maker put it (`Hold`).
+- **Left and right:** the doors, the front corners and the front seats have a model for each side. A loose one shows
+  the left one. When it goes on the right side it becomes the right one, and stays that. The see-through copy on the
+  car shows the right side already. The save knows only one part type, as before.
+- **Broken parts:** a picture hides the colour under it. So a broken part goes without its picture and shows the rusty
+  colour of today.
+- **A file with a mistake** (no `Mount`, or a bolt too few or too many) is left out, with a line in the output. The
+  plain block stands for it.
+
+## Chosen while the developer slept
+
+- A part without its picture is a plain look for a broken one. The models have no broken versions yet. A better one is a
+  second picture for each sheet, and that is the model maker's.
+- Parts that have no finished model yet, such as the sport ones, stay plain blocks.
