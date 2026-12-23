@@ -75,17 +75,30 @@ local function addBolts(root: BasePart, count: number)
 	end
 end
 
+local function boltCount(partType: Parts.PartType): number
+	local count = 0
+	for _, bolts in partType.Bolts do
+		count += bolts.Count
+	end
+	return count
+end
+
+-- Whether a finished model has the points that fitting needs.
+local function isWhole(model: Model, bolts: number): boolean
+	local root = model.PrimaryPart
+	return root ~= nil
+		and root:FindFirstChild("Mount") ~= nil
+		and (bolts == 0 or root:FindFirstChild(`Bolt{bolts}`) ~= nil)
+		and root:FindFirstChild(`Bolt{bolts + 1}`) == nil
+end
+
 local function buildPlain(partType: Parts.PartType): Model
 	local look = lookOf(partType)
 	local model = Models.block(look.Size, look.Color, Vector3.zero)
 	local root = model.PrimaryPart :: Part
 	root.Shape = look.Shape or Enum.PartType.Block
 	addPoint(root, "Mount", CFrame.identity)
-	local count = 0
-	for _, bolts in partType.Bolts do
-		count += bolts.Count
-	end
-	addBolts(root, count)
+	addBolts(root, boltCount(partType))
 	-- Low in the hands and with the outer side to the player, so it hides
 	-- little of what they look at
 	local hold = CFrame.new(0, -0.3 - look.Size.Y / 4, -1 - look.Size.X / 2 - look.Size.Z / 4)
@@ -99,6 +112,13 @@ function Module.build(id: string): Model
 	local model = Models:Get(id, function(): Model
 		return buildPlain(partType)
 	end)
+	if not isWhole(model, boltCount(partType)) then
+		warn(
+			`[Items] The model {id} lacks its Mount or a bolt point, so a plain block stands for it`
+		)
+		model:Destroy()
+		model = buildPlain(partType)
+	end
 	local look = LOOKS[id]
 	if look and look.Lies then
 		model:SetAttribute("Lies", look.Lies)

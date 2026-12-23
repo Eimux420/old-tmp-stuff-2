@@ -5,6 +5,7 @@ const DevToolsServerService = require(
 	"@game/ServerScriptService/Modules/Systems/Tooling/DevToolsSystem/SystemPackage/DevToolsServerService"
 )
 const EngineServerService = require("../../SystemPackage/EngineServerService")
+const readAir = require("./readAir")
 
 type Engine = EngineServerService.Engine
 
@@ -40,6 +41,17 @@ function Module.register()
 		local engine = findEngine(player)
 		if engine == nil or change == nil then
 			return
+		end
+		local isMorning = ColdStartTest.Mornings[change] ~= nil
+		local isRealAir = change == ColdStartTest.WarmEngine or change == ColdStartTest.ColdEngine
+		if isRealAir then
+			engine.Setup.Air = readAir()
+		end
+		if isMorning or isRealAir then
+			engine.Model:SetAttribute(
+				ColdStartTest.TestAirAttribute,
+				if isMorning then true else nil
+			)
 		end
 		local state, setup = ColdStartTest.change(change, engine.State, engine.Setup)
 		if state and setup then

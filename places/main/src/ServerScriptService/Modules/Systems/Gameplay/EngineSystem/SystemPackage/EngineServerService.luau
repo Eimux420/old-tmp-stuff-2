@@ -180,6 +180,15 @@ function Module:Renew(engine: Engine, state: ColdStart.State, setup: ColdStart.S
 	Module:WriteVersion(engine.Model, Module:ReadVersion(engine.Model) + 1)
 end
 
+-- Tells an engine how cold the air around it is, in °C.
+function Module:SetAir(engine: Engine, air: number)
+	if engine.Setup.Air ~= air then
+		advance(engine)
+		engine.Setup.Air = air
+		Module:WriteSetup(engine.Model, engine.Setup)
+	end
+end
+
 -- Every engine in the world.
 function Module:GetEngines(): { Engine }
 	local list: { Engine } = {}

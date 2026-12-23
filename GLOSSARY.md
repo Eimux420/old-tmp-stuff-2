@@ -248,6 +248,14 @@ _Avoid_: the car (when another vehicle could be meant)
 The Valko 1800, the farm's work van.
 _Avoid_: truck, car
 
+**Unstuck**:
+The button that sets a stuck vehicle upright, or back on a road close by. The server decides when it is stuck.
+_Avoid_: reset, flip, respawn
+
+**Van post**:
+The post at a farm's gate that brings the farm's van home while it is away.
+_Avoid_: bell, recall
+
 **Cargo bay**:
 The space behind the Valko's front seats, where cargo and the box are.
 _Avoid_: boot (the Kettu has one), trunk, loading area
@@ -275,6 +283,11 @@ _Avoid_: part id, model, item type
 **Part**:
 One real part on one farm, with its own condition and bolts.
 _Avoid_: item (for a car part), component
+
+**Thing**:
+Whatever a player can carry in their hands and load into the van: a part, and later goods from the shop. It is
+always in one place.
+_Avoid_: item (in what the player reads), object
 
 **Slot**:
 The place on a vehicle where one part fits, such as the carburettor's place.
