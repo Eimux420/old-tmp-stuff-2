@@ -1,0 +1,636 @@
+{
+ "sheets": {
+  "road": 1024,
+  "road_things": 512
+ },
+ "in_view": {
+  "triangles_at_most": 150000
+ },
+ "models": {
+  "spruce_a": {
+   "meshes": [
+    "Spruce"
+   ],
+   "triangles_at_most": 200,
+   "low": [
+    -7.8,
+    -0.01,
+    -7.8
+   ],
+   "high": [
+    7.8,
+    39.01,
+    7.8
+   ],
+   "sheet": "road"
+  },
+  "spruce_a_snow": {
+   "meshes": [
+    "Snow"
+   ],
+   "triangles_at_most": 220,
+   "low": [
+    -7.8,
+    3,
+    -7.8
+   ],
+   "high": [
+    7.8,
+    39.2,
+    7.8
+   ],
+   "sheet": "road"
+  },
+  "spruce_a_far_winter": {
+   "meshes": [
+    "Spruce"
+   ],
+   "triangles_at_most": 29,
+   "low": [
+    -7.8,
+    -0.01,
+    -7.8
+   ],
+   "high": [
+    7.8,
+    39.01,
+    7.8
+   ],
+   "sheet": "road"
+  },
+  "spruce_a_far_summer": {
+   "meshes": [
+    "Spruce"
+   ],
+   "triangles_at_most": 29,
+   "low": [
+    -7.8,
+    -0.01,
+    -7.8
+   ],
+   "high": [
+    7.8,
+    39.01,
+    7.8
+   ],
+   "sheet": "road"
+  },
+  "spruce_b": {
+   "meshes": [
+    "Spruce"
+   ],
+   "triangles_at_most": 200,
+   "low": [
+    -7.8,
+    -0.01,
+    -7.8
+   ],
+   "high": [
+    7.8,
+    39.01,
+    7.8
+   ],
+   "sheet": "road"
+  },
+  "spruce_b_snow": {
+   "meshes": [
+    "Snow"
+   ],
+   "triangles_at_most": 220,
+   "low": [
+    -7.8,
+    3,
+    -7.8
+   ],
+   "high": [
+    7.8,
+    39.2,
+    7.8
+   ],
+   "sheet": "road"
+  },
+  "spruce_b_far_winter": {
+   "meshes": [
+    "Spruce"
+   ],
+   "triangles_at_most": 29,
+   "low": [
+    -7.8,
+    -0.01,
+    -7.8
+   ],
+   "high": [
+    7.8,
+    39.01,
+    7.8
+   ],
+   "sheet": "road"
+  },
+  "spruce_b_far_summer": {
+   "meshes": [
+    "Spruce"
+   ],
+   "triangles_at_most": 29,
+   "low": [
+    -7.8,
+    -0.01,
+    -7.8
+   ],
+   "high": [
+    7.8,
+    39.01,
+    7.8
+   ],
+   "sheet": "road"
+  },
+  "spruce_c": {
+   "meshes": [
+    "Spruce"
+   ],
+   "triangles_at_most": 200,
+   "low": [
+    -7.8,
+    -0.01,
+    -7.8
+   ],
+   "high": [
+    7.8,
+    39.01,
+    7.8
+   ],
+   "sheet": "road"
+  },
+  "spruce_c_snow": {
+   "meshes": [
+    "Snow"
+   ],
+   "triangles_at_most": 220,
+   "low": [
+    -7.8,
+    3,
+    -7.8
+   ],
+   "high": [
+    7.8,
+    39.2,
+    7.8
+   ],
+   "sheet": "road"
+  },
+  "spruce_c_far_winter": {
+   "meshes": [
+    "Spruce"
+   ],
+   "triangles_at_most": 29,
+   "low": [
+    -7.8,
+    -0.01,
+    -7.8
+   ],
+   "high": [
+    7.8,
+    39.01,
+    7.8
+   ],
+   "sheet": "road"
+  },
+  "spruce_c_far_summer": {
+   "meshes": [
+    "Spruce"
+   ],
+   "triangles_at_most": 29,
+   "low": [
+    -7.8,
+    -0.01,
+    -7.8
+   ],
+   "high": [
+    7.8,
+    39.01,
+    7.8
+   ],
+   "sheet": "road"
+  },
+  "birch_a": {
+   "meshes": [
+    "Birch"
+   ],
+   "triangles_at_most": 380,
+   "low": [
+    -10,
+    -0.1,
+    -10
+   ],
+   "high": [
+    10,
+    28.8,
+    10
+   ],
+   "sheet": "road"
+  },
+  "birch_a_leaves": {
+   "meshes": [
+    "Leaves"
+   ],
+   "triangles_at_most": 130,
+   "low": [
+    -9,
+    10,
+    -9
+   ],
+   "high": [
+    9,
+    29.5,
+    9
+   ],
+   "sheet": "road"
+  },
+  "birch_a_far_winter": {
+   "meshes": [
+    "Birch"
+   ],
+   "triangles_at_most": 29,
+   "low": [
+    -9,
+    -0.1,
+    -9
+   ],
+   "high": [
+    9,
+    29,
+    9
+   ],
+   "sheet": "road"
+  },
+  "birch_a_far_summer": {
+   "meshes": [
+    "Birch"
+   ],
+   "triangles_at_most": 29,
+   "low": [
+    -9,
+    -0.1,
+    -9
+   ],
+   "high": [
+    9,
+    29,
+    9
+   ],
+   "sheet": "road"
+  },
+  "birch_b": {
+   "meshes": [
+    "Birch"
+   ],
+   "triangles_at_most": 380,
+   "low": [
+    -10,
+    -0.1,
+    -10
+   ],
+   "high": [
+    10,
+    28.8,
+    10
+   ],
+   "sheet": "road"
+  },
+  "birch_b_leaves": {
+   "meshes": [
+    "Leaves"
+   ],
+   "triangles_at_most": 130,
+   "low": [
+    -9,
+    10,
+    -9
+   ],
+   "high": [
+    9,
+    29.5,
+    9
+   ],
+   "sheet": "road"
+  },
+  "birch_b_far_winter": {
+   "meshes": [
+    "Birch"
+   ],
+   "triangles_at_most": 29,
+   "low": [
+    -9,
+    -0.1,
+    -9
+   ],
+   "high": [
+    9,
+    29,
+    9
+   ],
+   "sheet": "road"
+  },
+  "birch_b_far_summer": {
+   "meshes": [
+    "Birch"
+   ],
+   "triangles_at_most": 29,
+   "low": [
+    -9,
+    -0.1,
+    -9
+   ],
+   "high": [
+    9,
+    29,
+    9
+   ],
+   "sheet": "road"
+  },
+  "snow_bank_a": {
+   "meshes": [
+    "Snowbank"
+   ],
+   "triangles_at_most": 100,
+   "low": [
+    -11.51,
+    -0.26,
+    -3
+   ],
+   "high": [
+    11.51,
+    2.5,
+    3
+   ],
+   "sheet": "road"
+  },
+  "snow_bank_b": {
+   "meshes": [
+    "Snowbank"
+   ],
+   "triangles_at_most": 100,
+   "low": [
+    -11.51,
+    -0.26,
+    -3
+   ],
+   "high": [
+    11.51,
+    2.5,
+    3
+   ],
+   "sheet": "road"
+  },
+  "snow_bank_bend_out": {
+   "meshes": [
+    "Snowbank"
+   ],
+   "triangles_at_most": 100,
+   "low": [
+    -12.3,
+    -0.26,
+    -5
+   ],
+   "high": [
+    12.3,
+    2.5,
+    5
+   ],
+   "sheet": "road"
+  },
+  "snow_bank_bend_in": {
+   "meshes": [
+    "Snowbank"
+   ],
+   "triangles_at_most": 100,
+   "low": [
+    -12.3,
+    -0.26,
+    -5
+   ],
+   "high": [
+    12.3,
+    2.5,
+    5
+   ],
+   "sheet": "road"
+  },
+  "snow_bank_end_left": {
+   "meshes": [
+    "Snowbank"
+   ],
+   "triangles_at_most": 100,
+   "low": [
+    -7.6,
+    -0.26,
+    -3
+   ],
+   "high": [
+    7.6,
+    2.5,
+    3
+   ],
+   "sheet": "road"
+  },
+  "snow_bank_end_right": {
+   "meshes": [
+    "Snowbank"
+   ],
+   "triangles_at_most": 100,
+   "low": [
+    -7.6,
+    -0.26,
+    -3
+   ],
+   "high": [
+    7.6,
+    2.5,
+    3
+   ],
+   "sheet": "road"
+  },
+  "snow_bank_corner": {
+   "meshes": [
+    "Snowbank"
+   ],
+   "triangles_at_most": 100,
+   "low": [
+    -3,
+    -0.26,
+    -3
+   ],
+   "high": [
+    12,
+    2.5,
+    12
+   ],
+   "sheet": "road"
+  },
+  "snow_wall": {
+   "meshes": [
+    "SnowWall"
+   ],
+   "triangles_at_most": 200,
+   "low": [
+    -78,
+    -0.6,
+    -38
+   ],
+   "high": [
+    78,
+    23,
+    4
+   ],
+   "sheet": "road"
+  },
+  "marker_pole": {
+   "meshes": [
+    "GlowBand",
+    "Pole"
+   ],
+   "triangles_at_most": 50,
+   "low": [
+    -0.3,
+    -0.01,
+    -0.3
+   ],
+   "high": [
+    0.3,
+    6.01,
+    0.3
+   ],
+   "sheet": "road"
+  },
+  "signpost_1": {
+   "meshes": [
+    "signpost_1"
+   ],
+   "triangles_at_most": 110,
+   "low": [
+    -10.51,
+    -0.5,
+    -0.2
+   ],
+   "high": [
+    10.51,
+    7.4,
+    0.6
+   ],
+   "sheet": "road_things"
+  },
+  "signpost_2": {
+   "meshes": [
+    "signpost_2"
+   ],
+   "triangles_at_most": 110,
+   "low": [
+    -10.51,
+    -0.5,
+    -0.2
+   ],
+   "high": [
+    10.51,
+    10.0,
+    0.6
+   ],
+   "sheet": "road_things"
+  },
+  "signpost_3": {
+   "meshes": [
+    "signpost_3"
+   ],
+   "triangles_at_most": 110,
+   "low": [
+    -10.51,
+    -0.5,
+    -0.2
+   ],
+   "high": [
+    10.51,
+    12.6,
+    0.6
+   ],
+   "sheet": "road_things"
+  },
+  "sign_frostvik": {
+   "meshes": [
+    "sign_frostvik"
+   ],
+   "triangles_at_most": 110,
+   "low": [
+    -9.01,
+    -0.5,
+    -0.2
+   ],
+   "high": [
+    9.01,
+    8.2,
+    0.6
+   ],
+   "sheet": "road_things"
+  },
+  "sign_closed": {
+   "meshes": [
+    "sign_closed"
+   ],
+   "triangles_at_most": 110,
+   "low": [
+    -10.01,
+    -0.5,
+    -0.2
+   ],
+   "high": [
+    10.01,
+    10.2,
+    0.6
+   ],
+   "sheet": "road_things"
+  },
+  "sign_moose": {
+   "meshes": [
+    "sign_moose"
+   ],
+   "triangles_at_most": 60,
+   "low": [
+    -2.1,
+    -0.5,
+    -0.3
+   ],
+   "high": [
+    2.1,
+    9.2,
+    0.4
+   ],
+   "sheet": "road_things"
+  },
+  "moose": {
+   "meshes": [
+    "AntlerLeft",
+    "AntlerRight",
+    "Body",
+    "Head",
+    "LegBackLeft",
+    "LegBackRight",
+    "LegFrontLeft",
+    "LegFrontRight",
+    "Neck",
+    "ShinBackLeft",
+    "ShinBackRight",
+    "ShinFrontLeft",
+    "ShinFrontRight"
+   ],
+   "triangles_at_most": 1500,
+   "low": [
+    -4,
+    -0.01,
+    -8.5
+   ],
+   "high": [
+    4,
+    11,
+    5
+   ],
+   "sheet": "road_things"
+  }
+ }
+}

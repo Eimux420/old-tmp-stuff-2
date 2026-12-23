@@ -30,6 +30,12 @@ SHAPES = ("part_trees", "part_roadside")
 THINGS = {"signs": ("part_signs", "road_things", (0, 0, 512, 250)), "moose": ("part_moose", "road_things", (0, 250, 512, 262))}
 
 
+def keep(path, models):
+    with open(path, "w", encoding="utf-8", newline="\n") as file:
+        json.dump({"models": dict(sorted(models.items()))}, file, indent=1)
+        file.write("\n")
+
+
 def main():
     after = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else []
     folder = next((a for a in after if a not in STEPS), os.path.join(MODELS, "upload"))
@@ -43,13 +49,12 @@ def main():
         for part in SHAPES:
             for model, made in importlib.import_module(part).build().items():
                 models[model] = save(folder, model, made["meshes"], Strips(), strip_sheet, made.get("points", {}))
+        keep(path, models)
     if "paint" in steps:
         save_png(os.path.join(folder, "road.png"), sheet("road", strips_road.RULES))
     if "things" in steps:
         models.update(paint_things(THINGS, {"road_things": 512}, folder))
-    with open(path, "w", encoding="utf-8", newline="\n") as file:
-        json.dump({"models": dict(sorted(models.items()))}, file, indent=1)
-        file.write("\n")
+    keep(path, models)
     print("DONE")
 
 

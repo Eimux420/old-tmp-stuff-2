@@ -1,7 +1,7 @@
 """The moose. It stands in its zero point, looks to -z, and is 7.3 studs high at the shoulder, like a real one.
 
-Its body, its head, its antlers and the eight halves of its legs are meshes of their own. The named points say around what
-the game turns each of them. Old Gunnar's left antler is crooked. Lilla is the same model without the antlers.
+Its body, its neck, its head, its antlers and the eight halves of its legs are meshes of their own. The named points say
+around what the game turns each of them. The antlers go with the head, the head with the neck. Old Gunnar's left antler is crooked. Lilla is the same model without the antlers.
 """
 
 import sys
@@ -14,10 +14,12 @@ import numpy as np
 from mathutils import Matrix, Vector
 
 import coats
-from shared import box, loft, mirrored, moved, prism
+from shared import Face, box, loft, mirrored, moved, prism
 from textures import rgb, smooth
 
-NECK = (0.0, 7.0, -3.3)
+NECK, HEAD = (0.0, 6.45, -2.4), (0.0, 7.10, -3.65)
+# The head was drawn further out. It sits this much further back and lower, on a short neck.
+BACK = Vector((0.0, -0.38, 0.60))
 LEGS = {"Front": (0.72, 5.0, -2.0, 2.55), "Back": (0.72, 5.1, 2.9, 2.75)}
 
 
@@ -31,9 +33,27 @@ def oval(y, z, wide, high, tilt=0.0, n=8, flat=0.0):
     return ring
 
 
+def pieces(shape):
+    """The same skin, with every bent side cut into two flat ones, along the diagonal that makes it fuller."""
+    done = []
+    middle = sum((p for face in shape for p in face.points), Vector()) / sum(len(face.points) for face in shape)
+    for face in shape:
+        p, way = face.points, face.normal()
+        if max(abs(way.dot(q - p[0])) for q in p) < 0.004:
+            done.append(face)
+            continue
+        if len(p) != 4:
+            done += [Face([p[0], p[k], p[k + 1]], [face.spots[i] for i in (0, k, k + 1)], face.chart, face.surface) for k in range(1, len(p) - 1)]
+            continue
+        fuller = ((p[0] + p[2]) / 2 - middle).dot(way) > ((p[1] + p[3]) / 2 - middle).dot(way)
+        for part in (((0, 1, 2), (0, 2, 3)) if fuller else ((0, 1, 3), (1, 2, 3))):
+            done.append(Face([p[i] for i in part], [face.spots[i] for i in part], face.chart, face.surface))
+    return done
+
+
 def body():
-    trunk = loft("trunk", [oval(5.9, 4.35, 0.42, 0.55), oval(5.75, 3.9, 0.98, 1.10), oval(5.65, 2.6, 1.22, 1.42), oval(5.55, 0.6, 1.30, 1.45),
-                           oval(5.85, -1.4, 1.28, 1.62, flat=0.25), oval(6.25, -2.7, 0.98, 1.45, 10, flat=0.2), oval(6.75, -3.6, 0.66, 1.00, 25)], "coat")
+    trunk = loft("trunk", [oval(5.9, 4.35, 0.42, 0.55), oval(5.75, 3.9, 0.98, 1.10), oval(5.65, 2.6, 1.22, 1.42), oval(5.55, 0.6, 1.30, 1.62),
+                           oval(5.95, -1.2, 1.24, 1.92, flat=0.35), oval(6.10, -2.4, 1.04, 1.62, 10, flat=0.3), oval(6.20, -3.05, 0.74, 1.10, 15)], "coat")
     tail = box("tail", (-0.14, 5.5, 4.3), (0.14, 6.2, 4.65), "coat", top=(0.02, 0.1))
     # Muscles where the legs begin
     hips = []
@@ -44,13 +64,18 @@ def body():
     return [trunk, tail, *hips, *(mirrored(h) for h in hips)]
 
 
+def neck():
+    return [loft("neck", [oval(6.30, -1.8, 0.88, 1.28, 5), oval(6.60, -2.6, 0.90, 1.32, 12), oval(6.90, -3.35, 0.70, 1.02, 20), oval(7.10, -3.85, 0.46, 0.62, 25)], "coat")]
+
+
 def head():
-    skull = loft("skull", [oval(6.95, -3.15, 0.56, 0.88, 30), oval(7.55, -4.25, 0.50, 0.70, 25), oval(7.85, -5.0, 0.46, 0.58, 40, flat=0.1), oval(7.50, -5.9, 0.36, 0.44, 60),
-                           oval(7.02, -6.75, 0.34, 0.42, 60), oval(6.66, -7.35, 0.42, 0.52, 65), oval(6.42, -7.72, 0.28, 0.36, 70)], "face")
+    # A moose has a long face with a big soft nose that hangs over its mouth.
+    skull = loft("skull", [oval(7.45, -3.95, 0.42, 0.52, 20), oval(7.75, -4.40, 0.58, 0.74, 25), oval(7.75, -5.05, 0.52, 0.68, 30, flat=0.1), oval(7.38, -5.80, 0.40, 0.56, 32),
+                           oval(7.00, -6.45, 0.40, 0.58, 32), oval(6.68, -7.00, 0.52, 0.72, 34), oval(6.42, -7.42, 0.46, 0.60, 38), oval(6.24, -7.68, 0.22, 0.30, 42)], "face")
     ear = loft("ear", [[Vector(p) for p in ring] for ring in (((0.34, 8.15, -4.55), (0.52, 8.02, -4.60), (0.46, 8.05, -4.35)), ((0.72, 8.55, -4.50), (0.95, 8.35, -4.55), (0.85, 8.40, -4.25)),
                                                                ((1.12, 8.80, -4.25), (1.16, 8.77, -4.25), (1.14, 8.78, -4.20)))], "coat")
-    bell = loft("bell", [oval(6.75, -4.45, 0.10, 0.10, 90, 5), oval(6.20, -4.40, 0.14, 0.22, 90, 5), oval(5.65, -4.35, 0.03, 0.05, 90, 5)], "coat")
-    eye = box("eye", (0.37, 7.88, -5.36), (0.45, 8.06, -5.16), "eye")
+    bell = loft("bell", [oval(7.25, -4.70, 0.16, 0.30, 90, 5), oval(6.45, -4.60, 0.17, 0.30, 90, 5), oval(5.65, -4.45, 0.03, 0.05, 90, 5)], "coat")
+    eye = box("eye", (0.42, 7.78, -5.18), (0.51, 7.98, -4.98), "eye")
     return [skull, ear, mirrored(ear), bell, eye, mirrored(eye)]
 
 
@@ -78,13 +103,15 @@ def leg(kind):
     bend = 0.42 if back else 0.0
     upper = loft(f"thigh{kind}", [ring(top - 0.1, z, 0.40, 0.62), ring((top + knee) / 2, z + bend * 0.3, 0.29, 0.40), ring(knee - 0.12, z + bend, 0.20, 0.25)], "leg")
     lower = loft(f"shin{kind}", [ring(knee + 0.16, z + bend, 0.19, 0.24), ring(knee - 0.5, z + bend * 0.8, 0.15, 0.17), ring(0.75, z + bend * 0.3, 0.14, 0.15), ring(0.42, z + bend * 0.2, 0.19, 0.20)], "leg")
-    hoof = loft(f"hoof{kind}", [ring(0.46, z + bend * 0.2 - 0.02, 0.19, 0.20), ring(0.0, z + bend * 0.2 - 0.14, 0.25, 0.36)], "hoof")
+    hoof = loft(f"hoof{kind}", [ring(0.46, z + bend * 0.2 - 0.02, 0.235, 0.28), ring(0.0, z + bend * 0.2 - 0.14, 0.25, 0.36)], "hoof")
     return upper, [lower, hoof], (x, top - 0.1, z), (x, knee, z + bend)
 
 
 def build():
-    meshes = {"Body": body(), "Head": head(), "AntlerRight": antler(), "AntlerLeft": [mirrored(p) for p in antler(True)]}
-    points = {"Neck": (NECK, (0.0, 0.0, -1.0))}
+    meshes = {"Body": body(), "Neck": neck(), "Head": head(), "AntlerRight": antler(), "AntlerLeft": [mirrored(p) for p in antler(True)]}
+    for name in ("Head", "AntlerRight", "AntlerLeft"):
+        meshes[name] = [moved(shape, Matrix.Translation(BACK)) for shape in meshes[name]]
+    points = {"Neck": (NECK, (1.0, 0.0, 0.0)), "Head": (HEAD, (1.0, 0.0, 0.0))}
     for kind in LEGS:
         upper, lower, hip, knee = leg(kind)
         for side, s in (("Right", 1), ("Left", -1)):
@@ -92,8 +119,9 @@ def build():
             meshes[f"Leg{kind}{side}"], meshes[f"Shin{kind}{side}"] = [one(upper)], [one(p) for p in lower]
             points[f"Hip{kind}{side}"] = ((s * hip[0], *hip[1:]), (1.0, 0.0, 0.0))
             points[f"Knee{kind}{side}"] = ((s * knee[0], *knee[1:]), (1.0, 0.0, 0.0))
+    meshes = {name: [pieces(shape) for shape in shapes] for name, shapes in meshes.items()}
     return {"meshes": meshes, "models": {"moose": tuple(meshes)}, "points": {"moose": points},
-            "sizes": {"trunk.side": 1.0, "skull.side": 1.3, "eye": 1.5, "palm.side": 0.4, "palm": 0.9, "trunk": 0.5, "hoof": 0.7}}
+            "sizes": {"trunk.side": 1.0, "skull.side": 1.3, "neck.side": 0.8, "neck": 0.3, "eye": 1.5, "palm.side": 0.4, "palm": 0.9, "trunk": 0.5, "hoof": 0.7}}
 
 
 def fur(some, base, seed):
@@ -114,10 +142,11 @@ def coat_of(some):
 
 def face(some):
     coat, y, z = fur(some, "#4D3B2C", 630)
+    y, z = y - BACK.y, z - BACK.z
     coat.add(rgb("#8A7661"), 0.65 * smooth(-6.5, -7.3, z))
     x = np.abs(some.place[:, 0])
-    coat.add(rgb("#1E1916"), 0.95 * smooth(0.11, 0.07, np.hypot(np.hypot((z + 7.52) * 0.8, y - 6.72), 0.6 * (x - 0.26))))
-    return coat.add(rgb("#241C17"), 0.8 * smooth(0.035, 0.015, np.abs(y - 6.36 - 0.22 * (z + 7.6))) * smooth(-6.5, -6.8, z))
+    coat.add(rgb("#1E1916"), 0.95 * smooth(0.11, 0.07, np.hypot(np.hypot((z + 7.36) * 0.8, y - 6.62), 0.5 * (x - 0.40))))
+    return coat.add(rgb("#241C17"), 0.8 * smooth(0.035, 0.015, np.abs(y - 6.05 - 0.42 * (z + 7.6))) * smooth(-6.3, -6.6, z))
 
 
 def leg_of(some):
