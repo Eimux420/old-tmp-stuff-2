@@ -54,8 +54,10 @@ Module.Notes = {
 	{
 		Id = "shop",
 		Place = "BarnWall",
-		Lines = { "You need food and a battery. Mirja's shop, in the village." },
-		Goal = "Food and battery",
+		-- Nobody sells food yet. hunger-food puts back "You need food and a battery."
+		-- and "Food and battery".
+		Lines = { "You need a battery. Mirja's shop, in the village." },
+		Goal = "Battery",
 		Facts = { Module.Food, Module.bought("battery_std") },
 	},
 	{

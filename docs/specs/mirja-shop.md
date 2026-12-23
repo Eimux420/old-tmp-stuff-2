@@ -90,7 +90,8 @@ HudServerService:Refuse(player, "The door is locked.") -- four seconds
   and without it the shop would seem dead in a storm. It never covers that somebody is down.
 - **Four spots on the counter.** What nobody carries out stays there, and somebody else can take it. When
   all four are full, the shop sells nothing more until one is free.
-- **What you buy belongs to your farm** from the moment you pay, by its id.
+- **What you buy belongs to your farm** from the moment you pay, by its id. A guest buys for the farm where they are a
+  guest, and it stays there when they leave (since `notes-facts`).
 - **The remote `Buy` is not used yet.** The button in the world does it all. `Buy` stays in the list for a
   shop with a list on the screen.
 

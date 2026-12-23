@@ -2,8 +2,8 @@
 
 Branch `halvors-notes`, from `order-1`. The piece of the same name in `docs/game-design/07_phase_1.md`.
 
-The Kettu's four wheels are its only real places so far. So the notes about the battery in the car, the box MOTOR and the
-engine are passed by themselves, and so is the one about the letters.
+The notes about the box MOTOR and the engine are passed by themselves until the game can see them. Since `notes-facts` the
+letters, the battery and the seat count.
 
 ## How it works
 
@@ -29,9 +29,10 @@ You don't have to call anything. This piece listens to the signals you have alre
 | --- | --- | --- |
 | `stove` | `HomeServerService.StoveLit` | `order-1`, connected |
 | `wheel_fl`, `wheel_fr`, `wheel_rl`, `wheel_rr` | `PartServerService.SlotChanged`, then `IsTight` | `order-1`, connected |
-| `battery`, `seat_d` and the engine's six slots | the same signal. Once a slot is real, add it to a list like `WHEELS` in `_StorySetup` | not there yet |
+| `battery`, `seat_d` | the same signal, and the battery has to give power | `notes-facts`, connected |
+| the engine's six slots | the same signal, on the engine stand | not there yet |
 | `bought_battery_std`, `bought_oilpump`, `bought_headgasket` | `ShopServerService.Bought` | `order-1`, connected |
-| `letters` | needed from `starter-job`: a signal with the player once the last letter is delivered | not there yet |
+| `letters` | `JobServerService.Paid` | `notes-facts`, connected |
 | `motor` | needed from `seat-and-battery`: a signal with the farm once the box MOTOR is opened | not there yet |
 | `food` | needed from the piece that sells food: the same `Bought` signal | not there yet |
 
@@ -51,7 +52,7 @@ The test panel has **Next note** under "Notes". It goes on to the next note, wha
 - **The barn's paper hangs inside on the back wall**, because somebody looks there who opens the doors, and an open door
   would cover a paper beside it.
 - **A guest sees the goal of the farm that stands**, and what they buy counts there. Crews come later.
-- **The card stops the player**, as everything does that is read. N, a tap on the card or the button closes it.
+- **The card stops the player**, as everything does that is read. N, E, a tap on the card or the button closes it.
 - **Buying counts for good.** Whoever loses the battery on the way home doesn't go back to the note about the shop.
 
 ## What was tried

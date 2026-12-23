@@ -1,5 +1,8 @@
 --!strict
 
+const FarmServerService = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/FarmSystem/SystemPackage/FarmServerService"
+)
 const ItemModels = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/ItemSystem/Implementation/ItemModels"
 )
@@ -53,8 +56,11 @@ local function addSample(parent: Instance, id: string, place: CFrame): BasePart
 	return root
 end
 
+-- What a guest buys belongs to the farm that they play on, and stays there when
+-- they leave.
 local function putOut(buyer: Player, id: string, spot: CFrame)
-	ItemServerService:Add(ThingId.farmOfPlayer(buyer.UserId), {
+	local farm = FarmServerService:GetFarmOf(buyer)
+	ItemServerService:Add(if farm then farm.Id else ThingId.farmOfPlayer(buyer.UserId), {
 		Type = id,
 		At = spot * CFrame.new(0, DROP, 0),
 	})

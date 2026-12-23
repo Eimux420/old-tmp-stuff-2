@@ -25,6 +25,10 @@ const PAPER = Color3.fromRGB(240, 232, 208)
 const INK = Color3.fromRGB(38, 44, 72)
 const PIXELS = 60
 const REACH = 9
+-- Beside the house door and on the job board another button is what most people
+-- mean. So the paper is no farther in reach than that, and counts as this many studs
+-- farther away. Whoever looks right at it still reads it.
+const BESIDE_OTHERS = 6
 const USE = "note-"
 -- How high above the barn's floor the way to the back wall is free, over the car
 const CLEAR = 8
@@ -173,11 +177,13 @@ function Module.hang(farmId: string, note: Note, onRead: (player: Player) -> ())
 	paper.CanCollide = false
 	write(paper, note)
 	papers[farmId] = paper
+	local isAlone = note.Place == "BarnWall"
 	UseServerService:Add({
 		Id = USE .. farmId,
 		At = paper,
 		Text = "Read",
-		Reach = REACH,
+		Reach = if isAlone then REACH else nil,
+		Weight = if isAlone then nil else BESIDE_OTHERS,
 		WithFullHands = true,
 		FarmId = farmId,
 		OnUse = onRead,
