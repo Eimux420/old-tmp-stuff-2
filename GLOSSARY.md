@@ -34,6 +34,10 @@ The house, barn, shed, sauna, yard and everything on them, saved with its owner 
 free plot.
 _Avoid_: base, home (for the whole farm)
 
+**Farm gate**:
+The opening where the lane comes onto a plot. Players and guests start there.
+_Avoid_: entrance, spawn
+
 **Yard**:
 The cleared ground in the middle of a plot.
 _Avoid_: farmyard, courtyard
@@ -50,6 +54,14 @@ _Avoid_: driveway (the piece of ground a player clears for a job)
 A stretch of road with an id, such as V1, W5 or F1. Each knows its name, its surface and which way
 it goes, and will have a snow level of its own.
 _Avoid_: section (of a road)
+
+**Room**:
+The inside of a building that players can walk into, such as Mirja's shop. No rain or snow falls there.
+_Avoid_: interior
+
+**Leaf**:
+The part of a door that turns. A gate has two.
+_Avoid_: door (for the part alone), panel, wing
 
 **Snow wall**:
 The high bank of snow that closes a road where the built land ends.
@@ -132,11 +144,19 @@ _Avoid_: shift, day
 07:00 on the next in-game morning, when orders arrive at the farm's mailbox.
 _Avoid_: shipping, mail time
 
+**Woodbox**:
+The box beside the stove with the farm's logs, full again every morning.
+_Avoid_: log pile, wood storage
+
 ### People
 
 **Halvor**:
 Halvor Lind, 80, the old Ice Cup winner whose notes guide the crew.
 _Avoid_: the mentor, the old man
+
+**Halvor's note**:
+A paper with the farm's next goal, beside the house door, in the barn or on the job board.
+_Avoid_: quest, mission, task
 
 **Mirja**:
 She runs the village shop, the café and the job board.
@@ -190,6 +210,36 @@ _Avoid_: stat, meter
 The need for body heat, the bar the cold drains.
 _Avoid_: temperature, heat (for the player)
 
+**Hunger**:
+The need for food. Its bar shows how full a player is, so eating makes it go up.
+_Avoid_: food bar, satiety
+
+**Portion**:
+What a player eats in one go. A rye bread has four, and a pie is one.
+_Avoid_: bite, charge
+
+**Backpack**:
+The eight places in which a player has their food. It is a list, and nobody sees it on their back.
+_Avoid_: inventory, bag
+
+**Buff**:
+What a hot food or drink still does against the cold for some minutes.
+_Avoid_: effect, boost
+
+**Exposure**:
+How cold or warm the place is that a body meets, in °C: the air, made colder by the wind, or the air
+of a room or a cabin.
+_Avoid_: feels like, outside temperature
+
+**Shelter**:
+A place with an air of its own that a player can be in: the house, the barn or a car's cabin.
+_Avoid_: zone, warm place (the barn isn't warm)
+
+**Frostnip**:
+What 10 seconds of nearly empty warmth bring: slow walking, no running and slow hands, until the
+player is warm again.
+_Avoid_: frostbite, freezing
+
 **Hot**:
 Too warm, so thirst drains faster. A player is Hot or not; it has no bar.
 _Avoid_: too hot (the sauna), overheated (for engines), heatstroke
@@ -198,12 +248,18 @@ _Avoid_: too hot (the sauna), overheated (for engines), heatstroke
 Knocked out: a bar ran out and the player is downed for 90 seconds until someone revives them.
 _Avoid_: death, dead, dying
 
+**Faint**:
+What an empty bar does in Phase 1, before there are KOs: the screen fades and the player wakes up at
+home, with no bill.
+_Avoid_: pass out, KO (until Phase 2)
+
 **Know-how**:
 What a player has learned about one part type, at level 0, 1 or 2.
 _Avoid_: skill, XP, experience
 
 **State**:
-What a player is doing: walking, carrying, bolting, reading or sitting. It decides which keys work.
+What a player is doing: walking, carrying, sitting, bolting, reading, or nothing because they are down.
+It decides which keys work.
 _Avoid_: mode (Work mode is a camera)
 
 **Slow-down**:
@@ -220,6 +276,14 @@ _Avoid_: the car (when another vehicle could be meant)
 The Valko 1800, the farm's work van.
 _Avoid_: truck, car
 
+**Unstuck**:
+The button that sets a stuck vehicle upright, or back on a road close by. The server decides when it is stuck.
+_Avoid_: reset, flip, respawn
+
+**Van post**:
+The post at a farm's gate that brings the farm's van home while it is away.
+_Avoid_: bell, recall
+
 **Cargo bay**:
 The space behind the Valko's front seats, where cargo and the box are.
 _Avoid_: boot (the Kettu has one), trunk, loading area
@@ -227,6 +291,11 @@ _Avoid_: boot (the Kettu has one), trunk, loading area
 **Cargo place**:
 One of the 4 places in the Valko's cargo bay where a thing can lie, numbered 1 to 4.
 _Avoid_: slot (a place on the car for a part), cargo slot
+
+**Parts box**:
+One of the wooden boxes in the barn, such as MOTOR, with parts of the Kettu in it. Its **list** shows what is inside.
+A **nailed box** stays shut until the story opens it.
+_Avoid_: crate (its block in the code), chest, container
 
 **Box seat**:
 The Valko's fourth seat, a wooden box in the cargo bay.
@@ -247,6 +316,16 @@ _Avoid_: part id, model, item type
 **Part**:
 One real part on one farm, with its own condition and bolts.
 _Avoid_: item (for a car part), component
+
+**Thing**:
+Whatever a player can carry in their hands and load into the van: a part, and later goods from the shop. It is
+always in one place.
+_Avoid_: item (in what the player reads), object
+
+**On its blocks**:
+How the Kettu stands in the barn at first: on four wooden blocks and without its wheels. **Lower the car** lets it
+down on its wheels for good.
+_Avoid_: on jacks, on stands, lifted
 
 **Slot**:
 The place on a vehicle where one part fits, such as the carburettor's place.
@@ -269,8 +348,13 @@ The order in which a vehicle is rebuilt when its farm loads, level 1 first.
 _Avoid_: order (an order is buying from Oskari)
 
 **Engine stand**:
-Where the engine is built in the barn before the hoist lifts it into the Kettu.
+Where the engine is built in the barn before the hoist lifts it into the Kettu. It takes parts as a car does,
+and starts with the bare block.
 _Avoid_: workbench (the workbench rebuilds parts)
+
+**Turned place**:
+A place in a yard where a thing stands leaning, such as a wheel against the barn's wall. A thing that was in one
+stands so again when its farm comes back.
 
 **Bolt step**:
 One of the 8 steps of a bolt, from loose (0) to tight (8).
@@ -323,6 +407,11 @@ _Avoid_: hitbox, damage area
 A part that must be replaced or rebuilt.
 _Avoid_: destroyed, dead
 
+**Start kit**:
+The list of everything that a new farm has of the Kettu and where it lies. It is made from the barn
+states, with what Phase 1 does in its own way.
+_Avoid_: starter pack, loadout
+
 **Barn state**:
 How each of the Kettu's parts is when a farm's barn first opens: good, broken or missing, and where
 it lies.
@@ -361,6 +450,10 @@ _Avoid_: studs (alone, a stud is a length)
 **Work mode**:
 The close-up camera for fitting and bolting parts.
 _Avoid_: build mode, repair mode
+
+**Covered slot**:
+A slot whose bolts nobody gets at right now, such as those of the driver's seat behind a shut door.
+_Avoid_: blocked (another part goes first), held (its part carries the car)
 
 **Cold start**:
 Starting a cold engine by hand: choke, crank and catch.
@@ -455,6 +548,15 @@ The measure for everything drawn on the screen: a pixel on a phone and on a 1080
 larger ones.
 _Avoid_: pixel (for a size we write)
 
+**Goal**:
+The one short line at the top that says what to do next.
+_Avoid_: quest, objective, task
+
+**Warning**:
+The one message in big words that tells a player to act, or why something they tried doesn't work. Only
+the most important one shows.
+_Avoid_: toast, notification, popup
+
 ### Driving
 
 **Chassis**:
@@ -509,6 +611,10 @@ _Avoid_: dollars, coins, credits
 The dalers a player has on hand. It never goes below zero.
 _Avoid_: balance, wallet
 
+**Counter**:
+Where a shop's samples stand with their prices, and where what you bought is put out for you.
+_Avoid_: desk, till, shop menu
+
 **Slate**:
 What a player owes for tows, lake recovery and fines when their cash runs out, at most 500 D.
 _Avoid_: debt, loan, tab
@@ -528,6 +634,11 @@ _Avoid_: single-use
 **Job**:
 Paid work from the job board, the farm phone, the giver or the radio.
 _Avoid_: quest, mission, task
+
+**Starter job**:
+Every new player's first job: one letter for each of the village's six mailboxes. The job board has
+new ones every in-game morning.
+_Avoid_: tutorial, first quest
 
 **Crew pay**:
 The pay rule for jobs done together: each extra helper adds 50% to the total, split equally.

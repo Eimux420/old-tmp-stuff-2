@@ -114,3 +114,96 @@ describe("UseRules.choose", function()
 		expect(UseRules.weigh(BODY, BODY, fromBehind(NORTH))).toBe(0)
 	end)
 end)
+
+describe("UseRules.choose, among the seats of a car", function()
+	-- The Valko van, which points north. The driver sits on the left, in the
+	-- west, and the ground is at 0.
+	local DRIVER, MIDDLE = Vector3.new(-1.85, 2.3, -2), Vector3.new(0.1, 2.3, -2)
+	local PASSENGER = Vector3.new(1.9, 2.3, -2)
+	-- Beside the front wheel on the driver's side, and at the other door.
+	local AT_DRIVER, AT_PASSENGER = Vector3.new(-5, 3, -5), Vector3.new(5, 3, -2)
+
+	local function seat(key: string, at: Vector3, weight: number?): UseRules.Choice
+		return { Key = key, At = at, Weight = weight, Group = "van" }
+	end
+
+	local function eyesOn(from: Vector3, target: Vector3): CFrame
+		return CFrame.lookAt(from + Vector3.new(0, 2, 0), target)
+	end
+
+	local drive, middle = seat("drive", DRIVER), seat("middle", MIDDLE)
+	local ride = seat("ride", PASSENGER)
+	local van = { drive, middle, ride }
+
+	it.each({
+		{ Case = "it", At = DRIVER },
+		{ Case = "the middle one", At = MIDDLE },
+		{ Case = "the one on the other side", At = PASSENGER },
+	})("takes the driver's one at the driver's door, also when they look at $Case", function(row)
+		expect(UseRules.choose(van, AT_DRIVER, eyesOn(AT_DRIVER, row.At), nil)).toBe("drive")
+	end)
+
+	it("needs the group for that", function()
+		local loose: { UseRules.Choice } =
+			{ { Key = "drive", At = DRIVER }, { Key = "middle", At = MIDDLE } }
+		expect(UseRules.choose(loose, AT_DRIVER, eyesOn(AT_DRIVER, MIDDLE), nil)).toBe("middle")
+	end)
+
+	it("takes the passenger's one at the other door", function()
+		expect(UseRules.choose(van, AT_PASSENGER, eyesOn(AT_PASSENGER, DRIVER), nil)).toBe("ride")
+	end)
+
+	it("takes the next one once somebody sits in the nearest", function()
+		local view = eyesOn(AT_DRIVER, DRIVER)
+		expect(UseRules.choose({ middle, ride }, AT_DRIVER, view, nil)).toBe("middle")
+	end)
+
+	it("takes another one after a tap on its dot", function()
+		local tapped = seat("ride", PASSENGER, -1000)
+		local view = eyesOn(AT_DRIVER, DRIVER)
+		expect(UseRules.choose({ drive, middle, tapped }, AT_DRIVER, view, "drive")).toBe("ride")
+	end)
+
+	it("lets a head start of half a stud decide in front of the car", function()
+		local front = Vector3.new(0, 3, -10)
+		local first = seat("drive", DRIVER, -0.5)
+		local view = eyesOn(front, MIDDLE)
+
+		expect(UseRules.choose(van, front, view, nil)).toBe("middle")
+		expect(UseRules.choose({ first, middle, ride }, front, view, nil)).toBe("drive")
+	end)
+
+	it("still lets something else win that the player looks at", function()
+		local wheel: UseRules.Choice = { Key = "wheel", At = Vector3.new(-5, 0.8, -9) }
+		local choices = { drive, middle, ride, wheel }
+
+		expect(UseRules.choose(choices, AT_DRIVER, eyesOn(AT_DRIVER, wheel.At), nil)).toBe("wheel")
+		expect(UseRules.choose(choices, AT_DRIVER, eyesOn(AT_DRIVER, MIDDLE), nil)).toBe("drive")
+	end)
+
+	it("keeps two cars apart", function()
+		local other: UseRules.Choice =
+			{ Key = "kettu", At = Vector3.new(-9, 2.3, -5), Group = "kettu" }
+		local choices = { drive, middle, ride, other }
+
+		expect(UseRules.choose(choices, AT_DRIVER, eyesOn(AT_DRIVER, other.At), nil)).toBe("kettu")
+		expect(UseRules.choose(choices, AT_DRIVER, eyesOn(AT_DRIVER, DRIVER), nil)).toBe("drive")
+	end)
+end)
+
+describe("UseRules.isFaced", function()
+	it.each({
+		{ Case = "straight ahead", At = NORTH * 4, Is = true },
+		{ Case = "a little to the side", At = NORTH * 4 + EAST * 2, Is = true },
+		{ Case = "far down, but ahead", At = NORTH * 2 - Vector3.yAxis * 4, Is = true },
+		{ Case = "at the player's feet", At = Vector3.new(0, -3, 0), Is = true },
+		{ Case = "halfway to the side", At = NORTH * 4 + EAST * 4, Is = true },
+		{ Case = "far to the side", At = NORTH * 2 + EAST * 4, Is = false },
+		{ Case = "beside the player", At = EAST * 4, Is = false },
+		{ Case = "behind the player", At = -NORTH * 4, Is = false },
+	})("answers $Is for something $Case", function(row)
+		expect(UseRules.isFaced(BODY + row.At, BODY, NORTH)).toBe(row.Is)
+		-- A camera from behind looks down as well.
+		expect(UseRules.isFaced(BODY + row.At, BODY, fromBehind(NORTH).LookVector)).toBe(row.Is)
+	end)
+end)
