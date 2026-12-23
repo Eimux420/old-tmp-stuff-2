@@ -50,11 +50,6 @@ Module.UndoTime = 10
 -- The server allows this much more, for a message on its way.
 Module.UndoSlack = 1
 
--- The most speed a dropped part keeps from its player, in studs a second.
-Module.MaxDropSpeed = 24
--- And what every dropped part gets on top of that, downwards.
-Module.FallSpeed = 1
-
 --[[
 	How long a tool takes to turn a bolt from one end to the other. sign is 1
 	to tighten it and -1 to loosen it.

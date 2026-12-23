@@ -1,0 +1,107 @@
+--!strict
+
+const Parts = require("@game/ServerScriptService/Modules/Shared/Data/Parts")
+const Places = require("@game/ServerScriptService/Modules/Shared/Places")
+
+--[[
+	How things reach the players' devices: as a tag and attributes on their
+	models. The server writes them and every device reads them, so a player who
+	joins late sees the same.
+
+	A thing's model has the tag Tag and the attributes Uid, PartType, At and
+	Bolts, which are the u, t, at and b of its record. All that lies around has
+	the At "world", wherever it is. What somebody carries has "hands:<user id>".
+
+	A vehicle with cargo places has the tag CargoTag and a Uid. Its PrimaryPart
+	has an attachment for each place: cargo_1, cargo_2 and so on.
+
+	Broken is true for a thing that is good for nothing any more. What is in a box
+	has no model. The box's part has the tag BoxTag and says it in BoxAttributes.
+]]
+local Module = {}
+
+Module.Tag = "CarPart"
+Module.CargoTag = "CargoVehicle"
+Module.BoxTag = "ItemBox"
+Module.BoxAttributes = { Id = "BoxId", Title = "BoxTitle", Inside = "BoxInside" }
+Module.InWorld = "world"
+
+export type State = "good" | "worn" | "broken"
+
+-- One thing in a box
+export type Inside = {
+	Uid: string,
+	Type: string,
+	State: State,
+}
+
+-- From this condition on a thing counts as good.
+const GOOD = 50
+const STATES: { [string]: State? } = { good = "good", worn = "worn", broken = "broken" }
+
+-- How far a player reaches, as the server checks it: from the middle of the
+-- character to the thing or the cargo place.
+Module.Reach = 8
+-- How far the device offers things. It is less than Reach, so walking on
+-- while a message travels does not turn it down.
+Module.OfferReach = 7
+
+--[[
+	A thing's short name: "Wheel" for "Wheel (steel rim and tyre)".
+]]
+function Module:NameOf(partType: string): string
+	local part = Parts.Types[partType]
+	if part == nil then
+		return partType
+	end
+	-- What comes after a bracket or a comma says what belongs to it.
+	local short = string.match(part.Name, "^(.-)%s*[%(,]")
+	return short or part.Name
+end
+
+--[[
+	One word for a condition from 0 to 100.
+]]
+function Module:StateOf(condition: number): State
+	return if condition <= 0 then "broken" elseif condition < GOOD then "worn" else "good"
+end
+
+--[[
+	What is in a box, as one text for an attribute, and back again.
+]]
+function Module:WriteInside(inside: { Inside }): string
+	local words: { string } = {}
+	for _, thing in inside do
+		table.insert(words, `{thing.Uid}={thing.Type}={thing.State}`)
+	end
+	return table.concat(words, ",")
+end
+
+function Module:ReadInside(text: string): { Inside }
+	local inside: { Inside } = {}
+	for uid, partType, word in string.gmatch(text, "([^=,]+)=([^=,]+)=(%a+)") do
+		local state: State? = if word then STATES[word] else nil
+		if uid and partType and state then
+			local thing: Inside = { Uid = uid, Type = partType, State = state }
+			table.insert(inside, thing)
+		end
+	end
+	return inside
+end
+
+--[[
+	The cargo places of a vehicle, in order.
+]]
+function Module:CargoPoints(root: BasePart): { Attachment }
+	local points: { Attachment } = {}
+	for number = 1, Places.CargoPlaces do
+		local point = root:FindFirstChild(`cargo_{number}`)
+		if point == nil or not point:IsA("Attachment") then
+			break
+		end
+		table.insert(points, point)
+	end
+	return points
+end
+
+return Module
