@@ -9,7 +9,7 @@ Branch `tester-lines`, on top of `shiver-bolts`. The board of 23 December gave t
 - **"Undo: 9 s"** instead of "Undo (9)".
 - **"Pump, gasket" on the test panel** counts as bought, so the note goes on.
 - **Letter marks at the edge.** Of all mailboxes that wait at one edge of the screen, only the nearest has a mark there.
-  The number of letters left stands in the line above.
+  Taking them says how many letters you have.
 
 ## Not done
 
