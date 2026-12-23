@@ -10,7 +10,7 @@ const tapeTab = require(
 )
 const Theme = require("@game/ServerScriptService/Modules/Shared/Theme")
 const thumbTape = require(
-	"@game/ServerScriptService/Modules/Systems/Gameplay/VehicleSystem/SystemPackage/DrivingScreen/thumbTape"
+	"@game/ServerScriptService/Modules/Systems/Gameplay/VehicleSystem/SystemPackage/thumbTape"
 )
 const Vide = require("@game/ReplicatedStorage/Packages/vide")
 

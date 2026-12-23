@@ -19,7 +19,7 @@ go down as far as the thumb is up on them. Only what is drawn is new.
 | File in `VehicleSystem/SystemPackage/DrivingScreen` | What |
 |---|---|
 | `tapeTab` | a piece of tape at the top |
-| `thumbTape` | the tape under a thumb, which gives in. START will use it, too |
+| `../thumbTape` | the tape under a thumb, which gives in. START uses it, too, so it lies where other systems can reach it |
 | `touchControls` | steering, pedals, handbrake and gears |
 | `speedometer` | the display |
 

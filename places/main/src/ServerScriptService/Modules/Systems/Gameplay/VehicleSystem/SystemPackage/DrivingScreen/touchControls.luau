@@ -10,7 +10,7 @@ const DrivingControls = require("../DrivingControls")
 const Icon = require("@game/ServerScriptService/Modules/Shared/Look/Icon")
 const PedalPad = require("./PedalPad")
 const Theme = require("@game/ServerScriptService/Modules/Shared/Theme")
-const thumbTape = require("./thumbTape")
+const thumbTape = require("../thumbTape")
 const touchPad = require("./touchPad")
 
 -- Each thumb has a pad in its corner of the screen and a row of buttons above
