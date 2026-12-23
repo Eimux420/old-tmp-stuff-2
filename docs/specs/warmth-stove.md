@@ -32,6 +32,8 @@ from `needs-first`.
 - The bars are in the player's drawer `needs`, with the seconds played. A new player starts with 55%, and somebody who
   comes back has a full bar. For the first 45 minutes of play you lose 30% less warmth.
 - With frostnip you walk slower and can't run, until you are above 50% again.
+- On the way down the screen says two things in words: when you start to shiver, that a stove or a running van helps, and
+  at frostnip, why you can't run. Each comes once, until you were above 50% again.
 
 ## For the other systems
 
