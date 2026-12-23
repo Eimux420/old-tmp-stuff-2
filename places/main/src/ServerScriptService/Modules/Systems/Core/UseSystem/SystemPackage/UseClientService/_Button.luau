@@ -51,6 +51,8 @@ const BACKPACK_HEIGHT = 60
 
 -- What an open list takes of that corner, before the screen's scale
 local listSize = Vector2.zero
+-- Something to read that the button should not lie on
+local card: GuiObject? = nil
 const shown: { [string]: Shown? } = {}
 local gui: ScreenGui? = nil
 
@@ -113,6 +115,15 @@ local function cornerSize(): Vector2
 	return buttons:Max(listSize)
 end
 
+-- Where the card is, in the space of our own screen, or nil while it is hidden
+local function cardNow(): Rect?
+	if card == nil or gui == nil or not card.Visible then
+		return nil
+	end
+	local corner = card.AbsolutePosition - gui.AbsolutePosition
+	return Rect.new(corner, corner + card.AbsoluteSize)
+end
+
 local function roomBelow(): number
 	return if Screen.isTouch()
 		then JumpButton.find().Up + JumpButton.Gap
@@ -130,6 +141,7 @@ local function placeButton(button: TextButton, point: Vector3)
 		Bottom = roomBelow(),
 		Corner = cornerSize() * scale,
 		Thumbs = if Screen.isTouch() then JumpButton.corner() else Vector2.zero,
+		Card = cardNow(),
 	})
 	button.Position = UDim2.fromOffset(at.X, at.Y)
 end
@@ -188,6 +200,13 @@ end
 ]]
 function Module:KeepOff(size: Vector2)
 	listSize = size
+end
+
+--[[
+	Keeps the button off this card at the left while the card is visible.
+]]
+function Module:KeepOffCard(newCard: GuiObject)
+	card = newCard
 end
 
 --[[

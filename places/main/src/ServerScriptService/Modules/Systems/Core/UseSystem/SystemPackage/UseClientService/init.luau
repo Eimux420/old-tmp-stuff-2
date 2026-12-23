@@ -365,6 +365,13 @@ function Module:KeepOff(size: Vector2)
 end
 
 --[[
+	Keeps the button off this card at the left of the screen while it is visible.
+]]
+function Module:KeepOffCard(card: GuiObject)
+	Button:KeepOffCard(card)
+end
+
+--[[
 	Lets the keys of a context work in these states, and only then.
 ]]
 function Module:AddKeys(context: InputContext, states: { StateRules.State })

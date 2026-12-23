@@ -34,6 +34,8 @@ export type Handlers = {
 	LiftOff: () -> (),
 	PressAll: (input: InputObject) -> (),
 	SwitchView: () -> (),
+	-- Hears which one is Halvor's card
+	ShowCard: (card: GuiObject) -> (),
 }
 
 const Key = Enum.KeyCode
@@ -564,7 +566,9 @@ function Module:Mount(playerGui: Instance, handlers: Handlers)
 			}),
 		} :: any)
 	end, playerGui)
-	Vide.mount(NoteCard.view, playerGui)
+	Vide.mount(function()
+		return NoteCard.view(handlers.ShowCard)
+	end, playerGui)
 end
 
 return Module

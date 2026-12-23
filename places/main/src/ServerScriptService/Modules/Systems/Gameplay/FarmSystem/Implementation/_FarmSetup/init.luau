@@ -58,7 +58,7 @@ const NEWS_SECONDS = 10
 -- Seconds that a farm stays after its owner has left, so friends can get out of its
 -- cars, and an owner who lost the connection finds it again (file 00)
 const STAY = 120
-const OWNER_LEFT = "Its owner has left, so nobody can work on this car any more"
+const OWNER_LEFT = "Its owner has left. Nobody can work on this car now"
 
 --[[
 	Builds the farm of every player who has a plot, from its record, and takes it
@@ -147,8 +147,7 @@ local function onFarmLeft(farmId: string, leaver: Player)
 				or isOnPlot(player, site.Plot)
 			)
 		then
-			local words = `{leaver.DisplayName} has left. Their farm and van go in two minutes, `
-				.. "and nobody can work on their cars any more."
+			local words = `{leaver.DisplayName} has left. Their farm and van go in two minutes.`
 			HudServerService:Warn(player, "farm-left", "News", words, NEWS_SECONDS)
 		end
 	end
@@ -159,8 +158,7 @@ local function tellIfGoing(player: Player)
 	local home = PlotServerService:HomeOf(player)
 	local owner = owners[home]
 	if owner and SaveServerService:HasLeft(home) then
-		local words =
-			`{owner.DisplayName} has left, so this farm goes soon. Then you get another one.`
+		local words = `{owner.DisplayName} has left. This farm goes soon, and you get another one.`
 		HudServerService:Warn(player, "farm-left", "News", words, NEWS_SECONDS)
 	end
 end

@@ -10,6 +10,8 @@ const SchedulerSharedService = require(
 const Screen = require("@game/ServerScriptService/Modules/Utilities/Screen")
 const StateRules =
 	require("@game/ServerScriptService/Modules/Systems/Core/UseSystem/SystemPackage/StateRules")
+const Tape = require("@game/ServerScriptService/Modules/Shared/Look/Tape")
+const TapeNote = require("@game/ServerScriptService/Modules/Shared/Look/TapeNote")
 const Theme = require("@game/ServerScriptService/Modules/Shared/Theme")
 const UseClientService = require(
 	"@game/ServerScriptService/Modules/Systems/Core/UseSystem/SystemPackage/UseClientService"
@@ -35,9 +37,10 @@ const NAME = "LetterMarks"
 -- The mark and its point in units, and how many studs it is over the middle of
 -- a mailbox
 const MARK, POINT = 40, 8
+const SIGN_TURN = -4
 const ABOVE = 1.6
 -- Under what stands at the top of the screen
-const PAY_DOWN = 64
+const PAY_DOWN = 74
 -- Seconds that somebody reads that they have letters now
 const TAKEN_SECONDS = 6
 -- Between the gauges on both sides of a phone and the ones below
@@ -73,7 +76,7 @@ local function isWaiting(house: number): boolean
 	return left ~= nil and table.find(left, house) ~= nil
 end
 
--- An envelope: a white sheet with a flap that is folded down.
+-- An envelope: a sheet of paper with a flap that is folded down, drawn with a pen.
 local function envelope(): Instance
 	local function fold(x: number, turn: number): Instance
 		return create("Frame")({
@@ -81,7 +84,7 @@ local function envelope(): Instance
 			Position = UDim2.fromScale(x, 0.32),
 			Size = UDim2.new(0.56, 0, 0, 2),
 			Rotation = turn,
-			BackgroundColor3 = Theme.DarkWords,
+			BackgroundColor3 = Theme.Ink,
 			BorderSizePixel = 0,
 		})
 	end
@@ -90,12 +93,16 @@ local function envelope(): Instance
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
 		Size = UDim2.fromOffset(26, 18),
-		BackgroundColor3 = Theme.Words,
-		BorderSizePixel = 0,
-		ClipsDescendants = true,
+		BackgroundColor3 = Theme.Page,
+		create("UIStroke")({ Color = Theme.Ink, Thickness = 1.5 }),
 		fold(0.26, 33),
 		fold(0.74, -33),
 	} :: any)
+end
+
+-- The yellow pen all over a scrap of tape
+local function yellow(): number
+	return 1
 end
 
 local function mark(house: number, mailbox: Mailbox): Instance
@@ -118,20 +125,27 @@ local function mark(house: number, mailbox: Mailbox): Instance
 			Position = UDim2.new(0.5, 0, 0, MARK - 4),
 			Size = UDim2.fromOffset(16, 16),
 			Rotation = 45,
-			BackgroundColor3 = Theme.Amber,
+			BackgroundColor3 = Theme.YellowPen,
 			BorderSizePixel = 0,
 		}),
 		create("Frame")({
 			Name = "Sign",
 			Size = UDim2.fromOffset(MARK, MARK),
-			BackgroundColor3 = Theme.Amber,
-			create("UICorner")({ CornerRadius = Theme.Corner }),
+			BackgroundTransparency = 1,
+			Rotation = SIGN_TURN,
+			Tape.tape({
+				Kind = function()
+					return "Cream" :: Tape.Kind
+				end,
+				IsSquare = true,
+				Filled = yellow,
+			}),
 			envelope(),
 		} :: any),
 	} :: any)
 end
 
-local function screenOf(name: string, insets: Enum.ScreenInsets, content: Instance): Instance
+local function screenOf(name: string, insets: Enum.ScreenInsets, content: any): Instance
 	return create("ScreenGui")({
 		Name = name,
 		DisplayOrder = function()
@@ -146,32 +160,20 @@ end
 type NoteSpec = {
 	Name: string,
 	Down: number,
-	Width: number,
 	Text: () -> string,
 	IsShown: () -> boolean,
 }
 
 local function note(spec: NoteSpec): Instance
-	local words = create("TextLabel")({
-		Name = "Words",
-		AnchorPoint = Vector2.new(0.5, 0),
-		Position = function()
-			return UDim2.new(0.5, 0, 0, spec.Down * Screen.scale())
-		end,
-		Size = UDim2.fromOffset(spec.Width, 34),
-		BackgroundColor3 = Theme.Panel,
-		BackgroundTransparency = function()
-			return Screen.seeThrough(Theme.PanelTransparency)
-		end,
-		Font = Theme.Bold,
-		Text = spec.Text,
-		TextColor3 = Theme.Words,
-		TextSize = 16,
-		Visible = spec.IsShown,
+	return screenOf(spec.Name, Enum.ScreenInsets.CoreUISafeInsets, {
 		create("UIScale")({ Scale = Screen.scale }),
-		create("UICorner")({ CornerRadius = Theme.Corner }),
-	} :: any)
-	return screenOf(spec.Name, Enum.ScreenInsets.CoreUISafeInsets, words)
+		TapeNote.tapeNote({
+			Name = "Note",
+			Down = UDim.new(0, spec.Down),
+			Text = spec.Text,
+			IsShown = spec.IsShown,
+		}),
+	})
 end
 
 -- For who has just got letters. The board looks as it did before, and the marks
@@ -180,7 +182,6 @@ local function takenNote(): Instance
 	return note({
 		Name = "LettersTaken",
 		Down = PAY_DOWN,
-		Width = 370,
 		Text = function()
 			local count = taken()
 			return if count == 1
@@ -198,7 +199,6 @@ local function payNote(): Instance
 	return note({
 		Name = "LetterPay",
 		Down = PAY_DOWN,
-		Width = 210,
 		Text = function()
 			return `All posted. Pay in {waitSeconds()} s`
 		end,
@@ -214,7 +214,6 @@ local function getOutNote(): Instance
 	return note({
 		Name = "LetterGetOut",
 		Down = GET_OUT_DOWN,
-		Width = 170,
 		Text = function()
 			return "Get out to post it"
 		end,

@@ -122,14 +122,17 @@ local function card(): Instance
 end
 
 --[[
-	The card in a ScreenGui of its own. It takes no taps.
+	The card in a ScreenGui of its own. It takes no taps. onCard hears which one it
+	is, for what has to stay off it.
 ]]
-function Module.view(): Instance
+function Module.view(onCard: (card: GuiObject) -> ()): Instance
+	const note = card()
+	onCard(note :: GuiObject)
 	return create("ScreenGui")({
 		Name = "PartNote",
 		DisplayOrder = UNDER_BUTTON,
 		create("UIScale")({ Scale = Screen.scale }),
-		card(),
+		note,
 	} :: any)
 end
 
