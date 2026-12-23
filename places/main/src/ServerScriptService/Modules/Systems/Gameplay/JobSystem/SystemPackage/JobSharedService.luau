@@ -7,6 +7,8 @@ local Module = {}
 
 -- The ids of the jobs are in Shared/Data/Jobs.
 Module.Letters = "starter"
+-- The button on the job board
+Module.BoardUse = "job-board"
 
 -- The message about a player's letters, in the remote Delta. It has the houses
 -- that still wait, or nil without letters, and then the seconds until the pay

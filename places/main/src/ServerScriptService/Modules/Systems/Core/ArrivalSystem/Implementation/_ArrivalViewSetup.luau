@@ -7,6 +7,9 @@ const ArrivalSigns = require("../SystemPackage/ArrivalSigns")
 const ClockSharedService = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/ClockSystem/SystemPackage/ClockSharedService"
 )
+const HudClientService = require(
+	"@game/ServerScriptService/Modules/Systems/Core/HudSystem/SystemPackage/HudClientService"
+)
 const RadioLine = require("../SystemPackage/RadioLine")
 const Screen = require("@game/ServerScriptService/Modules/Utilities/Screen")
 const Theme = require("@game/ServerScriptService/Modules/Shared/Theme")
@@ -129,7 +132,8 @@ local function radioLine(): Instance
 		TextColor3 = Theme.Words,
 		TextSize = 20,
 		Visible = function()
-			return radio() ~= nil
+			-- A warning stands in the same place, and matters more.
+			return radio() ~= nil and not HudClientService:HasWarning()
 		end,
 		create("UICorner")({ CornerRadius = Theme.Corner }),
 		create("UIPadding")({

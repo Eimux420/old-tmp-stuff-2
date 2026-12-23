@@ -19,8 +19,6 @@ const COLOUR = Color3.fromRGB(255, 236, 200)
 const DIP = math.rad(-20)
 -- How far over and under the lamps the road can be
 const CLIMB = 30
--- Studs from the camera from which on nobody sees the difference
-const SEEN = 500
 
 local Module = {}
 
@@ -67,11 +65,6 @@ function Module.new(engine: Engine): Follower
 		end
 	end
 
-	local function isSeen(place: Vector3): boolean
-		local camera = workspace.CurrentCamera
-		return camera ~= nil and (camera.CFrame.Position - place).Magnitude < SEEN
-	end
-
 	return {
 		Step = function(_dt: number)
 			local left = engine.Model:FindFirstChild("headlight_l", true)
@@ -85,7 +78,7 @@ function Module.new(engine: Engine): Follower
 			end
 			local frame = engine.Model:GetPivot()
 			local ahead = frame.LookVector * Vector3.new(1, 0, 1)
-			if ahead.Magnitude < 0.1 or not isSeen(frame.Position) then
+			if ahead.Magnitude < 0.1 then
 				darken(1)
 				return
 			end

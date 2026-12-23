@@ -34,6 +34,8 @@ local Module = {
 	Gone = Signal.new() :: Signal.Signal<string>,
 	-- Somebody let the farm's Kettu down from its blocks, onto its own wheels.
 	KettuLowered = Signal.new() :: Signal.Signal<string>,
+	-- SetReadyToLower changed something on this farm.
+	ReadyToLowerChanged = Signal.new() :: Signal.Signal<string>,
 }
 
 -- The game supplies what builds the farms.
@@ -43,6 +45,8 @@ export type Keeper = {
 }
 
 local farms: { [string]: Farm? } = {}
+-- The farms whose Kettu stands on its blocks with all four wheels tight
+local readyToLower: { [string]: boolean? } = {}
 local keeper: Keeper? = nil
 
 function Module:SetKeeper(newKeeper: Keeper)
@@ -65,6 +69,21 @@ end
 function Module:BringVanHome(farmId: string): boolean
 	assert(keeper, "FarmServerService:SetKeeper comes before the first farm")
 	return keeper.BringVanHome(farmId)
+end
+
+--[[
+	Says whether a farm's Kettu can come down from its blocks now. The farm system
+	calls it.
+]]
+function Module:SetReadyToLower(farmId: string, isReady: boolean)
+	if Module:IsReadyToLower(farmId) ~= isReady then
+		readyToLower[farmId] = if isReady then true else nil
+		Module.ReadyToLowerChanged:Fire(farmId)
+	end
+end
+
+function Module:IsReadyToLower(farmId: string): boolean
+	return readyToLower[farmId] == true
 end
 
 --[[

@@ -33,7 +33,7 @@ Specs at GitHub. Nothing of it shows in the game.
 | A save from a newer version of the game | "The game was just updated. Please rejoin to get your farm." |
 | A save from an older version | The original is put away first, then it is brought up step by step. When the original can't be put away, the farm doesn't open |
 | A write fails once | Nothing. The next try comes within seconds |
-| A write fails twice in a row, or a check finds a mistake in the save | An amber line: "Your farm is not being saved right now. We keep trying." It goes away with the next good write |
+| A write fails twice in a row, or a check finds a mistake in the save | An amber line: "Your farm is not being saved. We keep trying." It goes away with the next good write |
 | The switch that stops all writing is off | The same line. What is stored stays as it is, also when the player leaves. Once it is on again, the next write stores everything since then |
 | A system failed to load on a server | No save opens there, because it would be written without that system's drawer |
 | Something lies away from the farm, or was in somebody's hands | It lies beside the barn door next time, each thing in a free place of its own |
@@ -51,7 +51,7 @@ Specs at GitHub. Nothing of it shows in the game.
 
 ### How it was tested
 
-Specs at GitHub, for every line of the table. Not played yet: the barn door is played together with step 3.
+Specs at GitHub, for every line of the table. What was played is under "What was played" below.
 
 ## Step 3: settings that change while the game runs
 
@@ -103,6 +103,21 @@ Only the server knows these values. For a new one, add a line to `LiveValues`.
 |---|---|---|
 | Does the staging place save for real too? | Yes | It is the place where the developer tries it with a phone and a second device |
 | What if the same account joins on a second device? | The first device is sent out with "Your farm is not open on this server any more. Please rejoin.", and the farm opens on the second | One farm is never on two servers. The first server writes a last time before that |
+
+### What was played
+
+In Studio, on a new Baseplate, all steps together with `order-1` of 12:05. Commands put the player and the things in place,
+and pressed the panel's buttons.
+
+- Two wheels outside the gate and one in the hands, then "Leave and come back": all three lay in a row to the right of the
+  barn door, and nobody held anything.
+- "Saving on, off": the amber line came, the radio's line hid behind it, and a second press took it away. The first words
+  took two rows and touched "PULL CHOKE", so they are shorter now.
+- The farm was closed and opened again, through the store in memory: 32 things of 32 were the same, with a wheel at bolts
+  8830, a battery on the van, and the money.
+- No red line on the server or the device.
+
+Not played: a phone, and everything in the list below.
 
 ### What only the developer can try
 

@@ -38,6 +38,12 @@ Module.Tighten = "tighten"
 Module.Loosen = "loosen"
 const STOP = "stop"
 
+-- What a player who never fitted a kind of part has to know.
+export type Advice = {
+	Where: string,
+	First: string?, -- what goes on before it
+}
+
 -- One for each player of a crew. None of them is a ring's yellow or green.
 const CREW_COLOURS = {
 	Color3.fromRGB(96, 165, 255),
@@ -46,11 +52,17 @@ const CREW_COLOURS = {
 	Color3.fromRGB(255, 160, 70),
 }
 
--- The game supplies them through SetAreas, SetSides and SetViews, so this package
--- names no slot of any car.
+-- What makes a player's hands slow: an attribute of the player, and how many times
+-- as long a bolt takes for each of its values.
+export type Slowness = { Attribute: string, Factors: { [string]: number? } }
+
+-- The game supplies them through SetAreas, SetSides, SetViews, SetAdvice and
+-- SetSlowness, so this package names no slot of any car.
 local areas: { [string]: { string }? } = {}
 local sides: { [string]: string? } = {}
 local views: { [string]: Vector3? } = {}
+local advice: { [string]: Advice? } = {}
+local slowness: Slowness? = nil
 
 --[[
 	Sets which slots of a car are worked on together, such as a wheel's and
@@ -87,6 +99,34 @@ end
 ]]
 function Module:SetViews(viewBySlot: { [string]: Vector3? })
 	views = viewBySlot
+end
+
+--[[
+	Sets what the card says about each kind of part. One without advice has no
+	card.
+]]
+function Module:SetAdvice(adviceByType: { [string]: Advice? })
+	advice = adviceByType
+end
+
+function Module:AdviceOn(partType: string): Advice?
+	return advice[partType]
+end
+
+function Module:SetSlowness(new: Slowness?)
+	slowness = new
+end
+
+--[[
+	How many times as long a bolt takes this player now, such as while they
+	shiver. Both sides read it, so the client's bolts turn like the server's.
+]]
+function Module:SlownessOf(player: Player): number
+	if slowness == nil then
+		return 1
+	end
+	local value = player:GetAttribute(slowness.Attribute)
+	return if typeof(value) == "string" then slowness.Factors[value] or 1 else 1
 end
 
 --[[

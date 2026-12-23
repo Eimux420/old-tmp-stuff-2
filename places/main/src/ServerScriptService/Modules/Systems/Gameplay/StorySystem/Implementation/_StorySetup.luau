@@ -64,6 +64,8 @@ const WHEELS = { "wheel_fl", "wheel_fr", "wheel_rl", "wheel_rr" }
 const BATTERY = "battery"
 -- The slots of the Kettu that a note asks for and a part can go into so far
 const SLOTS = { BATTERY, "seat_d", unpack(WHEELS) }
+-- The same for the engine on its stand
+const ENGINE_SLOTS = { "pistons", "cam", "oilpump", "oilpan", "gasket", "head" }
 const WHEEL_TYPE = "wheel_steel"
 
 const LOOKS_HZ = 1
@@ -103,8 +105,16 @@ end
 local function getLine(player: Player, farmId: string): string?
 	local item = ItemServerService:GetCarried(player)
 	local isHolding = item ~= nil and item.Record.t == WHEEL_TYPE
-	return StoryServerService:GetLesson(farmId, isHolding, isWheelOnCar(farmId))
-		or StoryServerService:GetLine(farmId)
+	local lesson = StoryServerService:GetLesson(farmId, isHolding, isWheelOnCar(farmId))
+	if lesson then
+		return lesson
+	end
+	local line = StoryServerService:GetLine(farmId)
+	-- No note asks for it, and nothing else on the screen says it.
+	if FarmServerService:IsReadyToLower(farmId) then
+		return if line then `Lower the car. {line}` else "Lower the car"
+	end
+	return line
 end
 
 local function tellPlayer(player: Player)
@@ -148,8 +158,16 @@ end
 -- A car from a save comes with its parts on, and nobody says so.
 local function readSlots(farmId: string)
 	local farm = FarmServerService:GetFarm(farmId)
+	if farm == nil then
+		return
+	end
 	for _, slot in SLOTS do
-		if farm and isDone(farm.KettuId, slot) then
+		if isDone(farm.KettuId, slot) then
+			StoryServerService:Tell(farmId, slot, true)
+		end
+	end
+	for _, slot in ENGINE_SLOTS do
+		if farm.StandId and isDone(farm.StandId, slot) then
 			StoryServerService:Tell(farmId, slot, true)
 		end
 	end
@@ -170,7 +188,14 @@ end
 local function onSlotChanged(carUid: string, slot: string)
 	local farmId = ThingId.farmOf(carUid)
 	local farm = if farmId then FarmServerService:GetFarm(farmId) else nil
-	if farm and farm.KettuId == carUid and table.find(SLOTS, slot) then
+	if farm == nil then
+		return
+	end
+	local slots = if carUid == farm.KettuId
+		then SLOTS
+		elseif carUid == farm.StandId then ENGINE_SLOTS
+		else {}
+	if table.find(slots, slot) then
 		StoryServerService:Tell(farm.Id, slot, isDone(carUid, slot))
 		-- A loose wheel is no news for the story, but for the lesson.
 		tellEverybody()
@@ -187,6 +212,8 @@ function Module:Init()
 	end
 	StoryServerService:AddFacts({ NoteCatalog.Stove, NoteCatalog.Food, NoteCatalog.Letters })
 	StoryServerService:AddFacts(SLOTS)
+	StoryServerService:AddFacts(ENGINE_SLOTS)
+	FarmServerService.ReadyToLowerChanged:Connect(tellEverybody)
 	PartServerService.SlotChanged:Connect(onSlotChanged)
 	ItemServerService.Moved:Connect(tellEverybody)
 	StoryServerService.Changed:Connect(show)
