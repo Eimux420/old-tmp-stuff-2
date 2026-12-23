@@ -1,6 +1,8 @@
 --!strict
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
+local ServerStorage = game:GetService("ServerStorage")
 
 local tests = ServerScriptService:WaitForChild("Tests")
 local Jest = require(tests:WaitForChild("Packages"):WaitForChild("Jest")) :: any
@@ -14,6 +16,14 @@ local function clean(message: string): string
 	-- Jest colors its output with ANSI escapes, which the logs show as noise.
 	local plain = string.gsub(message, "\27%[[%d;]*m", "")
 	return string.sub(plain, 1, MAX_MESSAGE_LENGTH)
+end
+
+-- The specs are about the game without the finished models, or with stand-ins
+-- that they put in this place themselves. RealModels.spec.luau looks for the
+-- real ones where they are now.
+local models = ReplicatedStorage:FindFirstChild("Models")
+if models then
+	models.Parent = ServerStorage
 end
 
 local status, result = Jest.runCLI(specs, { ci = true, verbose = false }, { specs }):awaitStatus()
