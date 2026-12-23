@@ -16,11 +16,18 @@ describe("MarkRules", function()
 		expect(at).toEqual(Vector2.new(300, 200))
 	end)
 
-	it("stays on the screen for a place beside it", function()
-		expect(MarkRules.place(Vector3.new(2000, -90, 50), true, VIEW).X).toBe(760)
-		expect(MarkRules.place(Vector3.new(-2000, 900, 50), false, VIEW)).toEqual(
-			Vector2.new(40, 370)
-		)
+	it("stays clear of the edges, and of the buttons at the top", function()
+		local at = MarkRules.place(Vector3.new(790, -90, 50), true, VIEW)
+		expect(at).toEqual(Vector2.new(760, 110))
+		at = MarkRules.place(Vector3.new(5, 900, 50), false, VIEW)
+		expect(at).toEqual(Vector2.new(40, 370))
+	end)
+
+	it("waits at the middle of a side for a place beside the screen", function()
+		local at = MarkRules.place(Vector3.new(2000, -90, 50), true, VIEW)
+		expect(at).toEqual(Vector2.new(760, 180))
+		at = MarkRules.place(Vector3.new(-2000, 900, 50), false, VIEW)
+		expect(at).toEqual(Vector2.new(40, 180))
 	end)
 
 	it("waits at the side to turn to for a place behind you", function()

@@ -31,6 +31,9 @@ local function warnWhenCold(player: Player)
 		if stage == nil then
 			return
 		end
+		if stage == "Warm" then
+			HudClientService:EndWarning(WARNING)
+		end
 		local words = hear(stage :: Needs.WarmthStage)
 		if words then
 			HudClientService:Warn(WARNING, "Weather", words, WARNING_SECONDS)

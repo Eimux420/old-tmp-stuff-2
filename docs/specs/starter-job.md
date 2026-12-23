@@ -48,6 +48,16 @@ feet and at most 11 studs from that mailbox. It alone counts the time and pays.
 - **A crew's shares are rounded down to whole dalers**, in `Shared/Data/Jobs`.
 - **The goal line stays free for Halvor's notes.** The marks and the button already say what is left.
 
+## How it was tested
+
+Specs for the rules, the save, the pay and the marks. Played in Studio, with keys: the whole round on foot, the first
+letter posted with E and the others by the same request from a script that walked the character. It took 90 seconds at
+walking speed without stopping, and warmth fell from 55% to 43%. From the van: starting it, driving on with letters,
+getting out and posting. On the screen of an iPhone 13: a tap on "Post letter", the refusal at the board, the first cold
+warning and the countdown.
+
+Not tried: a whole round by van, a real phone, two players, and another server.
+
 ## Not in this piece
 
 - The firewood bundle, the second kind of starter job. Phase 2 has it.
