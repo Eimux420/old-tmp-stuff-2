@@ -25,7 +25,7 @@ const WALL = 0.5
 local Module = {}
 
 --[[
-	How far the van's own lamps shine when a wall is this far ahead, or nothing is.
+	How far a light of the van shines when a wall is this far ahead, or nothing is.
 	Where a device draws no shadows, a light goes through every wall. So it ends a
 	little behind the wall.
 ]]
@@ -123,6 +123,7 @@ function Module.new(engine: Engine): Follower
 				end
 				holders[number].CFrame = CFrame.lookAlong(place, way) * CFrame.Angles(DIP, 0, 0)
 				holders[number].Parent = workspace
+				lights[number].Range = Module.reachOf(wallAhead(place, way))
 				lights[number].Enabled = true
 			end
 		end,
