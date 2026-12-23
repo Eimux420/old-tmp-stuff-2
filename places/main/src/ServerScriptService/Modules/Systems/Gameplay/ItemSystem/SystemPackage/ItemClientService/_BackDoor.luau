@@ -14,7 +14,7 @@ local current: BasePart? = nil
 
 function Module.lookInto(vehicle: ItemWorld.Vehicle?)
 	local model = if vehicle then vehicle.Root.Parent else nil
-	local found = if model then model:FindFirstChild("BackDoor") else nil
+	local found = if model then model:FindFirstChild("BackDoor", true) else nil
 	local door = if found and found:IsA("BasePart") then found else nil
 	if door ~= current then
 		if current then

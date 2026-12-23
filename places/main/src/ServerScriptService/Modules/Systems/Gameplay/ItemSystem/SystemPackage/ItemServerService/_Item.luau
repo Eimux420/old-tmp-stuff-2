@@ -150,28 +150,40 @@ function Module.Show(self: Item)
 	self.Model:SetAttribute("Bolts", self.Record.b)
 end
 
---[[
-	Holds the thing fast to a part, such as a car's, at this offset from it. It
-	weighs nothing then. A Weld says where the thing goes, wherever the part is
-	by now, which a WeldConstraint doesn't.
-]]
-function Module.HoldFast(self: Item, to: BasePart, offset: CFrame)
-	breakJoint(self)
-	setSolid(self, false)
-	self.Model:PivotTo(to.CFrame * offset)
+-- It weighs nothing then. A Weld says where the thing goes, wherever the part is
+-- by now, which a WeldConstraint doesn't.
+local function join(item: Item, to: BasePart, offset: CFrame)
+	breakJoint(item)
+	setSolid(item, false)
+	item.Model:PivotTo(to.CFrame * offset)
 	local weld = Instance.new("Weld")
 	weld.Name = "Held"
 	weld.Part0 = to
-	weld.Part1 = self.Root
-	weld.C0 = to.CFrame:ToObjectSpace(self.Root.CFrame)
-	weld.Parent = self.Root
-	self.Joint = weld
+	weld.Part1 = item.Root
+	weld.C0 = to.CFrame:ToObjectSpace(item.Root.CFrame)
+	weld.Parent = item.Root
+	item.Joint = weld
+end
+
+--[[
+	Holds the thing fast to a car or a van, at this offset from it.
+]]
+function Module.HoldFast(self: Item, to: BasePart, offset: CFrame)
+	-- A thing out of somebody's hands is still their device's, and would make the
+	-- whole vehicle theirs too. The server's springs then push a van that it no
+	-- longer moves, and it tips over.
+	const isKept = to:CanSetNetworkOwnership() and not to:GetNetworkOwnershipAuto()
+	const owner = if isKept then to:GetNetworkOwner() else nil
+	join(self, to, offset)
+	if isKept then
+		to:SetNetworkOwner(owner)
+	end
 end
 
 function Module.PutInHands(self: Item, player: Player, body: BasePart)
 	self.Record.at = Places.inHands(player.UserId)
 	self.Record.b = nil
-	self:HoldFast(body, self.Hold)
+	join(self, body, self.Hold)
 	self:Show()
 end
 
