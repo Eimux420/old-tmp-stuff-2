@@ -26,24 +26,25 @@ const wheelPanel = require("@self/wheelPanel")
 
 const VIEW_KEYS = { Key = "V", Xbox = "RS", PlayStation = "R3" }
 const LEAVE_KEYS = { Key = "X", Xbox = "Y", PlayStation = "Triangle" }
+const HELP_KEYS = { Key = "R", Xbox = "X", PlayStation = "Square" }
 const KEYS = {
 	"W gas    S brake",
 	"A D steer    Space handbrake",
 	"V view    X get out",
-	"R upright",
+	"R unstuck",
 }
 const XBOX_KEYS = {
 	"RT gas    Left stick steer",
 	"LT brake    B handbrake",
 	"RS view    Y get out",
-	"X upright",
+	"X unstuck",
 	"View button setup",
 }
 const PLAYSTATION_KEYS = {
 	"R2 gas    Left stick steer",
 	"L2 brake    Circle handbrake",
 	"R3 view    Triangle get out",
-	"Square upright",
+	"Square unstuck",
 	"Create button setup",
 }
 const HINT_TEXT_SIZE = 16
@@ -79,6 +80,10 @@ export type Starter = {
 	Build: (gas: Gas) -> any,
 }
 
+-- What the button that helps a stuck car says, and whether it works now,
+-- or later, once the pause after the last help is over
+export type Help = { Text: string, IsReady: boolean, IsWaiting: boolean }
+
 export type Props = {
 	IsDriving: () -> boolean,
 	-- Whether the player sits in a car, but not at its wheel
@@ -86,6 +91,7 @@ export type Props = {
 	Controls: DrivingControls.DrivingControls,
 	-- Whether the car leans so far that it needs help to stand
 	IsTipped: () -> boolean,
+	Help: () -> Help,
 	Readings: () -> VehicleTypes.Readings,
 	-- Metres that the last stop from 50 km/h took
 	LastStop: () -> number?,
@@ -117,14 +123,18 @@ function Module.withKey(
 	end
 end
 
-local function topButton(props: {
-	Name: string,
-	Text: string | () -> string,
-	LayoutOrder: number,
-	Visible: (() -> boolean)?,
-	Activated: (() -> ())?,
-	InputBegan: ((input: InputObject) -> ())?,
-}): TextButton
+local function topButton(
+	props: {
+		Name: string,
+		Text: string | () -> string,
+		LayoutOrder: number,
+		Visible: (() -> boolean)?,
+		-- Whether it does nothing now
+		IsDim: (() -> boolean)?,
+		Activated: (() -> ())?,
+		InputBegan: ((input: InputObject) -> ())?,
+	}
+): TextButton
 	return create("TextButton")({
 		Name = props.Name,
 		LayoutOrder = props.LayoutOrder,
@@ -135,6 +145,9 @@ local function topButton(props: {
 		Font = Theme.BoldFont,
 		Text = props.Text,
 		TextColor3 = Theme.Text,
+		TextTransparency = function()
+			return if props.IsDim and props.IsDim() then 0.6 else 0
+		end,
 		TextSize = 17,
 		Activated = props.Activated,
 		InputBegan = props.InputBegan,
@@ -170,16 +183,24 @@ local function topButtons(
 		-- Whether the driver drives, and doesn't start the engine
 		IsMoving: () -> boolean,
 		IsTipped: () -> boolean,
+		Help: () -> Help,
 		Starter: Starter?,
 	}
 ): Frame
 	local upright = topButton({
 		Name = "PutUpright",
-		Text = "Upright",
+		Text = function()
+			local help = props.Help()
+			return if help.IsReady then Module.withKey(help.Text, HELP_KEYS)() else help.Text
+		end,
+		IsDim = function()
+			return not props.Help().IsReady
+		end,
 		LayoutOrder = 1,
 		-- A van on its roof can't start its engine first.
 		Visible = function()
-			return props.IsMoving() or props.IsTipped()
+			local help = props.Help()
+			return props.IsMoving() or props.IsTipped() or help.IsWaiting or help.IsReady
 		end,
 	})
 	cleanup(props.Controls:BindButton("PutUpright", upright))
@@ -342,6 +363,7 @@ local function drivingScreen(props: Props): ScreenGui
 			end,
 			IsMoving = isMoving,
 			IsTipped = props.IsTipped,
+			Help = props.Help,
 			Starter = starter,
 			OnSetup = function()
 				isSetupOpen(not isSetupOpen())
