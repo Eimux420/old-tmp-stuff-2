@@ -38,7 +38,8 @@ const TURN = -2
 const EDGE = 12
 const HEADING_TOP, HEADING_HEIGHT, HEADING_SIZE = 14, 20, 14
 const AD_TOP, AD_SIZE = 54, Vector2.new(208, 124)
-const TITLE_HEIGHT, TITLE_SIZE = 44, 40
+const TITLE_TOP, TITLE_HEIGHT, TITLE_SIZE = 24, 36, 31
+const WORDS_TOP, WORDS_HEIGHT = 62, 42
 const TAPE_SIZE, TAPE_TURN = Vector2.new(92, 26), 5
 
 -- The ads beside it are too small to read: how long each of their lines is, and
@@ -99,16 +100,14 @@ local function ad(): Instance
 		create("UIStroke")({ Color = Theme.Ink, Thickness = 1.5 }),
 		create("TextLabel")({
 			Name = "Title",
-			Position = UDim2.fromOffset(EDGE, EDGE),
-			Size = UDim2.new(1, -2 * EDGE, 0, TITLE_HEIGHT),
-			TextScaled = true,
-			create("UITextSizeConstraint")({ MaxTextSize = TITLE_SIZE }),
+			Position = UDim2.fromOffset(0, TITLE_TOP),
+			Size = UDim2.new(1, 0, 0, TITLE_HEIGHT),
 			words(TITLE, HEAVY, TITLE_SIZE),
 		} :: any),
 		create("TextLabel")({
 			Name = "Words",
-			Position = UDim2.fromOffset(0, EDGE + TITLE_HEIGHT),
-			Size = UDim2.new(1, 0, 1, -2 * EDGE - TITLE_HEIGHT),
+			Position = UDim2.fromOffset(0, WORDS_TOP),
+			Size = UDim2.new(1, 0, 0, WORDS_HEIGHT),
 			words(WORDS, Font.fromEnum(Theme.Print), Module.WordsSize),
 		} :: any),
 		PenRing.penRing(function()
