@@ -7,7 +7,7 @@ const SeasonTestMap = require("../SeasonTestMap")
 
 type Season = SeasonSharedService.Season
 
--- The tag of the ice, as in the map's _Lake
+-- The tag of the ice, as in the map system's Ice
 const ICE = "LakeIce"
 const RINGS = { 40, 110, 200 }
 const RAYS_A_RING = 8

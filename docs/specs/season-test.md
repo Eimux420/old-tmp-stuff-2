@@ -31,8 +31,9 @@ Robots have no screen, so line 1 counts one player so far. Lines 1 to 5 run agai
 
 ## What it is
 
-- **The board** "SEASON TEST" stands near the start. Go to it and press E, or tap the button. The
-  first time it builds the map, which takes a few seconds, and then you stand on the shore.
+- **The board** "SEASON TEST" stands near the old start. The board "TEST GROUNDS" in the village takes
+  you there. Go to it and press E, or tap the button. The first time it builds the map, which takes a
+  few seconds, and then you stand on the shore.
 - **The map** lies 2,400 studs west of the start. From there you only see its edge on the horizon.
   The west half is Lake Valkea with 1,800 sheets of ice, a ramp, a jetty and a rowboat. The east
   half has 1,500 studs of loop road, 600 of farm lane, 300 of Bog Track, a village street with 12
@@ -254,8 +255,9 @@ comes off. A towed car rolled away after the hold, and a car that came during a 
 1. Open your place Cold Start Staging in Studio.
 2. Write "connect the seasons" to the main chat, and wait until it says ready.
 3. Press Play (F5).
-4. Turn a little to the left until you see the blue board "SEASON TEST". Go there and press E. After
-   a few seconds you stand at the lake.
+4. You start in the village. Turn right to the blue board "TEST GROUNDS" and press E there. Then look
+   around for the blue board "SEASON TEST". Go there and press E. After a few seconds you stand at the
+   lake.
 5. Click "Turn to summer" at the top left and watch. After 3 seconds the screen goes dark, and then
    it is summer. Hold the right mouse button to look around.
 6. Walk to the jetty and get into the rowboat with E. Then click "Turn to winter". You stand on the

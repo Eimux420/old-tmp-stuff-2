@@ -24,6 +24,9 @@ fills it, and Ice terrain is bumpy (up to 0.55 studs, 15 cm). Ice here is a flat
 
 ## What it is
 
+In Studio you start in the village now. The board "TEST GROUNDS" beside the start takes you to the
+old start, and the directions here count from there.
+
 - **The car**: the Kettu's real size and weight, with the driver on the left. Its engine always
   runs. Coder C's cold start and the real models come later.
 - **The test ground**: east of the spawn, behind the board "DRIVE THE KETTU". Five straight lanes of

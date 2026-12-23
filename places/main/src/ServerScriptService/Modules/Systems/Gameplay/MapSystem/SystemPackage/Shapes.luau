@@ -10,8 +10,8 @@ const POST = Color3.fromRGB(94, 72, 52)
 const SIGN_PIXELS = 24
 
 --[[
-	Builds the season test's stand-ins out of plain shapes. The real models
-	take their place later.
+	Builds stand-ins out of plain shapes. The real models take their place
+	later.
 ]]
 local Module = {}
 
@@ -118,6 +118,9 @@ end
 	once before cone. Without it the trees are blocks.
 ]]
 function Module.makeConeAsync()
+	if cone then
+		return
+	end
 	local corners: { Part } = {}
 	for index = 1, CONE_CORNERS do
 		local corner = shaped(Enum.PartType.CornerWedge)
@@ -139,7 +142,7 @@ function Module.makeConeAsync()
 		union.UsePartColor = true
 		cone = union
 	else
-		warn(`[Season test] no cone for the trees: {made}`)
+		warn(`No cone for the trees: {made}`)
 	end
 end
 
@@ -184,17 +187,31 @@ local function write(board: Part, face: Enum.NormalId, text: string)
 	surface.Parent = board
 end
 
--- A board on two legs that stands on place and reads the same from both sides.
-function Module.sign(parent: Instance, text: string, place: CFrame, size: Vector2): Part
-	local board = Module.box(
-		parent,
-		"Sign",
-		Vector3.new(size.X, size.Y, 0.4),
-		place * CFrame.new(0, LEG + size.Y / 2, 0),
-		BOARD
-	)
-	write(board, Enum.NormalId.Front, text)
-	write(board, Enum.NormalId.Back, text)
+-- A board with its middle at place, that reads from the front only.
+function Module.board(parent: Instance, text: string, place: CFrame, size: Vector2): Part
+	local board = Module.box(parent, "Sign", Vector3.new(size.X, size.Y, 0.4), place, BOARD)
+	if text ~= "" then
+		write(board, Enum.NormalId.Front, text)
+	end
+	return board
+end
+
+--[[
+	A board on two legs that stands on place. It reads the same from both sides,
+	or only from the front.
+]]
+function Module.sign(
+	parent: Instance,
+	text: string,
+	place: CFrame,
+	size: Vector2,
+	isOneSided: boolean?
+): Part
+	local middle = place * CFrame.new(0, LEG + size.Y / 2, 0)
+	local board = Module.board(parent, text, middle, size)
+	if not isOneSided then
+		write(board, Enum.NormalId.Back, text)
+	end
 	for _, side in { -1, 1 } do
 		Module.box(
 			parent,
