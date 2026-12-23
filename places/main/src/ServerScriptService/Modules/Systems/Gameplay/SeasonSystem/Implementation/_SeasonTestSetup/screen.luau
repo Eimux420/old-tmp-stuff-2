@@ -21,6 +21,9 @@ type Weather = SeasonSharedService.Weather
 const BUTTON_HEIGHT = 48
 const BUTTONS = 5
 const GAP = 8
+const TOP = 8
+-- Below the speed box, which has this corner while the player drives
+const TOP_IN_CAR = 96
 -- One under the other, the five buttons are higher than a phone held sideways.
 const ROOMY_GRID = { Columns = 1, ButtonWidth = 254 }
 const SMALL_GRID = { Columns = 2, ButtonWidth = 170 }
@@ -190,10 +193,10 @@ local function switch(panel: Panel, other: Panel)
 end
 
 --[[
-	The season test's screen: its buttons at the top left, and the pass list at
-	the top right once the whole test has started. On a small screen each hides
-	behind one button, and on a phone both are gone while the player sits in a
-	car, where the driving buttons need the whole screen.
+	The season test's screen: its buttons at the top left, lower in a car, and the
+	pass list at the top right once the whole test has started. On a small screen
+	each hides behind one button, and on a phone both are gone while the player
+	sits in a car, where the driving buttons need the whole screen.
 ]]
 local function mountAsync(props: Props)
 	local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
@@ -211,7 +214,9 @@ local function mountAsync(props: Props)
 			create("UIScale")({ Scale = ScreenFacts.uiScale }),
 			create("Frame")({
 				Name = "TopLeft",
-				Position = UDim2.fromOffset(16, 8),
+				Position = function()
+					return UDim2.fromOffset(16, if props.IsSeated() then TOP_IN_CAR else TOP)
+				end,
 				BackgroundTransparency = 1,
 
 				create("UIListLayout")({

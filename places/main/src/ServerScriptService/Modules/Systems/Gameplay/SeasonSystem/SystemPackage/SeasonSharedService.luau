@@ -1,5 +1,7 @@
 --!strict
 
+const CollectionService = game:GetService("CollectionService")
+
 export type Season = "Winter" | "Summer"
 -- Wet is rain in summer and snowfall in winter.
 export type Weather = "Clear" | "Wet"
@@ -52,6 +54,10 @@ Module.Tags = {
 	Summer = { Things = "SummerThings", Far = "SummerFar" },
 }
 
+-- A part with this tag fills a room from wall to wall. No rain or snow falls
+-- there.
+Module.RoomTag = "Room"
+
 function Module:GetSeason(): Season
 	return if workspace:GetAttribute(SEASON) == "Summer" then "Summer" else "Winter"
 end
@@ -100,6 +106,23 @@ end
 -- How deep the mud is on a kind of ground, from 0 to 3 (file 06, section 4.2).
 function Module:GetMud(groundId: string): number
 	return (workspace:GetAttribute(MUD .. groundId) :: number?) or 0
+end
+
+function Module:IsIndoors(position: Vector3): boolean
+	for _, room in CollectionService:GetTagged(Module.RoomTag) do
+		if room:IsA("BasePart") then
+			local offset = room.CFrame:PointToObjectSpace(position)
+			local reach = room.Size / 2
+			if
+				math.abs(offset.X) <= reach.X
+				and math.abs(offset.Y) <= reach.Y
+				and math.abs(offset.Z) <= reach.Z
+			then
+				return true
+			end
+		end
+	end
+	return false
 end
 
 function Module:OnTurned(handler: () -> ()): RBXScriptConnection
