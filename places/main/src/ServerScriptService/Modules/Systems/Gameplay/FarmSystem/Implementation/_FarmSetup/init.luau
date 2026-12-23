@@ -102,17 +102,17 @@ local function build(farmId: string)
 	addDoor(buildHouse.build(model, house), house, {
 		FarmId = farmId,
 		Name = "House",
-		Leaves = { buildHouse.Door },
+		Leaves = { buildHouse.Leaf },
 		Colour = HOUSE_DOOR,
-		Reach = 8,
 	})
 	local barnModel = buildBarn.build(model, barn)
 	addDoor(barnModel, barn, {
 		FarmId = farmId,
 		Name = "Barn",
-		Leaves = buildBarn.Doors,
+		Leaves = buildBarn.Leaves,
 		Colour = BARN_DOOR,
-		Reach = 11,
+		-- A barn door is for work and for cars, so it stays as somebody left it.
+		ShutAfter = math.huge,
 	})
 
 	-- The things come after the floor that they lie on.

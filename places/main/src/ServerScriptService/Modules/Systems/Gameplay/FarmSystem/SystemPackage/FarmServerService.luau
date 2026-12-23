@@ -27,8 +27,6 @@ local Module = {
 	Ready = Signal.new() :: Signal.Signal<string>,
 	-- A farm is no longer there.
 	Gone = Signal.new() :: Signal.Signal<string>,
-	-- The farm, the door ("House" or "Barn") and whether it is open now
-	DoorMoved = Signal.new() :: Signal.Signal<string, string, boolean>,
 }
 
 local farms: { [string]: Farm? } = {}

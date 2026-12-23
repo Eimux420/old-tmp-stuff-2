@@ -21,19 +21,18 @@ const LINEN = rgb(228, 224, 214)
 const BARK = rgb(112, 82, 58)
 const BULB = rgb(255, 214, 150)
 
-export type Door = { Hinge: CFrame, Size: Vector3, Turn: number }
+-- Foot is the lower end of its hinge, seen from the building.
+export type Leaf = { Foot: Vector3, Size: Vector3 }
 
 local Module = {}
 
 -- The doorway, for the hall and for the leaf in it
 const DOORWAY = { At = 0, Width = 4.4, Top = 7.6 }
 
--- Where the leaf hangs, seen from the house, and how far it swings
-Module.Door = {
-	Hinge = CFrame.new(-DOORWAY.Width / 2, FLOOR, -FarmLayout.HouseSize.Y / 2 + 0.4),
+Module.Leaf = {
+	Foot = Vector3.new(-DOORWAY.Width / 2, FLOOR, -FarmLayout.HouseSize.Y / 2 + 0.4),
 	Size = Vector3.new(DOORWAY.Width, DOORWAY.Top - FLOOR, 0.3),
-	Turn = math.rad(105),
-} :: Door
+} :: Leaf
 
 local function put(parent: Instance, name: string, model: Model, place: CFrame): Model
 	for _, part in model:GetDescendants() do
@@ -57,6 +56,8 @@ local function buildLamp(model: Model, place: CFrame)
 	light.Color = BULB
 	light.Range = 34
 	light.Brightness = 1.3
+	-- Without shadows it would shine through the walls.
+	light.Shadows = true
 	light.Parent = bulb
 end
 

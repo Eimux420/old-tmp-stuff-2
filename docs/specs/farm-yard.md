@@ -89,7 +89,7 @@ six mornings cover them, and the seconds were for one choice in Phase 0.
 | Which way does the barn look? | Straight at the gate | You see it from the first second and need no sign |
 | Shed, sauna, woodshed? | Not yet | Phase 1 needs none of them, and an empty hut would be a promise |
 | What lies in the box BODY? | Radiator and exhaust | No body part is in a box, and an empty box says nothing |
-| How do the doors open? | One press for the house, one for both leaves of the barn. They swing outwards | The door of `one-button` takes this over once it is there |
+| Which doors? | Those of `one-button` (`DoorServerService`), which open away from you. The house door shuts by itself. The barn door stays as you left it | You carry parts and drive cars through the barn door |
 
 ## Not in this pull request
 

@@ -6,7 +6,7 @@ const Shapes =
 const buildHall = require("./buildHall")
 const buildHouse = require("./buildHouse")
 
-type Door = buildHouse.Door
+type Leaf = buildHouse.Leaf
 
 const Material = Enum.Material
 const rgb = Color3.fromRGB
@@ -27,16 +27,15 @@ const BOX_SIZE = Vector3.new(5, 2.6, 3.2)
 
 local Module = {}
 
-local function leaf(side: number): Door
+local function leaf(side: number): Leaf
 	return {
-		Hinge = CFrame.new(side * DOORWAY.Width / 2, FLOOR, -FarmLayout.BarnSize.Y / 2 + 0.4),
+		Foot = Vector3.new(side * DOORWAY.Width / 2, FLOOR, -FarmLayout.BarnSize.Y / 2 + 0.4),
 		Size = Vector3.new(DOORWAY.Width / 2, DOORWAY.Top - FLOOR, 0.4),
-		Turn = math.rad(100),
 	}
 end
 
 -- The two leaves of the big door, seen from the barn. The first hangs at -X.
-Module.Doors = { leaf(-1), leaf(1) }
+Module.Leaves = { leaf(-1), leaf(1) }
 
 local function write(part: Part, face: Enum.NormalId, text: string)
 	local screen = Instance.new("SurfaceGui")
@@ -137,6 +136,7 @@ local function buildLamps(parent: Instance, place: CFrame)
 	beam.Color = LAMPLIGHT
 	beam.Range = 34
 	beam.Brightness = 2.4
+	beam.Shadows = true
 	beam.Parent = head
 	lamp.PrimaryPart = head
 	lamp.Parent = parent
@@ -155,6 +155,7 @@ local function buildLamps(parent: Instance, place: CFrame)
 		light.Color = LAMPLIGHT
 		light.Range = 36
 		light.Brightness = 1.1
+		light.Shadows = true
 		light.Parent = bulb
 	end
 end
