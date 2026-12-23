@@ -31,6 +31,8 @@ export type Use = {
 	Weight: number?,
 	-- Whether it works with something in the hands too.
 	WithFullHands: boolean?,
+	-- Seconds that the button has to stay down before Press, or nil for a tap.
+	Hold: number?,
 	Press: () -> (),
 	LetGo: (() -> ())?,
 }
@@ -42,6 +44,11 @@ local promptCount = 0
 local function textOf(thing: Instance, name: string): string?
 	local value = thing:GetAttribute(name)
 	return if typeof(value) == "string" and value ~= "" then value else nil
+end
+
+local function secondsOf(thing: Instance): number?
+	local value = thing:GetAttribute(USE.Hold)
+	return if typeof(value) == "number" then value else nil
 end
 
 --[[
@@ -56,7 +63,7 @@ function Module.ofServer(from: Vector3): { Use }
 		end
 		local reach = thing:GetAttribute(USE.Reach)
 		local most = if typeof(reach) == "number" then reach else UseSharedService.Reach
-		if (UseSharedService.positionOf(thing) - from).Magnitude > most then
+		if not UseSharedService.isInReach(thing, from, most) then
 			continue
 		end
 		table.insert(uses, {
@@ -65,6 +72,7 @@ function Module.ofServer(from: Vector3): { Use }
 			Text = text,
 			Note = textOf(thing, USE.Note),
 			WithFullHands = thing:GetAttribute(USE.WithFullHands) == true,
+			Hold = secondsOf(thing),
 			Press = function()
 				NetClientService:Fire("Interact", id)
 			end,
