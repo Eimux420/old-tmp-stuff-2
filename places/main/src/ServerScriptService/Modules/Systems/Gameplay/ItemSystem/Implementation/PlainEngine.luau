@@ -41,6 +41,23 @@ const DOWN, UP, AHEAD = -Vector3.yAxis, Vector3.yAxis, -Vector3.zAxis
 -- One part while it is built. Zero is its place on the engine.
 type Build = { Model: Model, Zero: Vector3, Bolts: { CFrame } }
 
+-- The pieces that a loose part lies on
+const SOLID: { [string]: boolean? } = {
+	Piston = true,
+	Cap = true,
+	Plate = true,
+	Pump = true,
+	Sieve = true,
+	Rim = true,
+	Shallow = true,
+	Deep = true,
+	Cover = true,
+	Pulley = true,
+	Shaft = true,
+	Sheet = true,
+	Head = true,
+}
+
 local function start(name: string, zero: Vector3): Build
 	local model = Instance.new("Model")
 	model.Name = name
@@ -56,7 +73,7 @@ local function box(build: Build, name: string, size: Vector3, at: Vector3, look:
 	part.Material = look.Material
 	part.TopSurface = Enum.SurfaceType.Smooth
 	part.BottomSurface = Enum.SurfaceType.Smooth
-	part.CanCollide = false
+	part.CanCollide = SOLID[name] == true
 	part.Parent = build.Model
 	return part
 end
@@ -92,7 +109,6 @@ end
 -- Makes the pieces one part that can be carried and fitted.
 local function finish(build: Build, root: Part, hold: CFrame): Model
 	local model = build.Model
-	root.CanCollide = true
 	model.PrimaryPart = root
 	local function addPoint(name: string, place: CFrame)
 		local point = Instance.new("Attachment")

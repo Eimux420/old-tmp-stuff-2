@@ -213,7 +213,9 @@ function Module.seat(): Model
 		addBoltFromAbove(model, cushion, number, at)
 	end
 	for _, part in model:GetChildren() do
-		(part :: BasePart).CanCollide = part == cushion or part.Name == "Back"
+		(part :: BasePart).CanCollide = part == cushion
+			or part.Name == "Back"
+			or part.Name == "Rail"
 	end
 	join(model, cushion)
 	model:SetAttribute("Hold", CFrame.new(0, -1.1, -2.2))

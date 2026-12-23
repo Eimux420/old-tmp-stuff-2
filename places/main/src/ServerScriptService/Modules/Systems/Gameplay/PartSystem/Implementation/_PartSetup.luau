@@ -29,10 +29,11 @@ const VIEWS: { [string]: Vector3? } = {
 	-- Over the nose
 	battery = Vector3.new(0.15, 0.75, -1),
 	-- From the front of the engine. The bolts of the first three look down, so
-	-- the camera goes as low as it can.
-	pistons = Vector3.new(0, -0.32, -1),
+	-- the camera goes as low as it can. It looks at the pistons past the cover
+	-- of the camshaft, and at the pan so that its drain plug shows.
+	pistons = Vector3.new(0.4, -0.32, -1),
 	oilpump = Vector3.new(0.2, -0.3, -1),
-	oilpan = Vector3.new(0, -0.3, -1),
+	oilpan = Vector3.new(0.12, -0.3, -1),
 	cam = Vector3.new(-0.3, 0.15, -1),
 	head = Vector3.new(0.3, 1.2, -1),
 }

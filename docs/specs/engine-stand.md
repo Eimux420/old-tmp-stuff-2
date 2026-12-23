@@ -34,6 +34,9 @@ comes too early has an orange shape, and a line says what goes on first.
 - The test panel has **Barn**, which puts a developer in front of the stand, and **Pump, gasket**, which lays both down in
   front of them.
 
+- `IsTight` knows bolts only, and nothing of a part's condition. The blown gasket from the box MOTOR fits as the frozen
+  battery does. Whoever wants to know that the engine is good reads the condition too, with `ItemServerService:Read`.
+
 ## Small things from the tester
 
 - The engine stand and the work lamp are out of the way: neither is where the big door swings or where you walk from
