@@ -1,0 +1,14 @@
+{
+"models": {
+	"boulder_1": {"meshes": ["Rock", "Snow"], "triangles_at_most": 100, "low": [-2.2, -0.95, -1.8], "high": [2.2, 2.4, 1.8], "sheets": ["land_rocks"]},
+	"boulder_2": {"meshes": ["Rock", "Snow"], "triangles_at_most": 180, "low": [-3.9, -1.6, -3.4], "high": [4.5, 4.1, 3.2], "sheets": ["land_rocks"]},
+	"boulder_3": {"meshes": ["Rock", "Snow"], "triangles_at_most": 200, "low": [-7.5, -2.3, -5.0], "high": [5.9, 6.3, 4.9], "sheets": ["land_rocks"]},
+	"boulder_4": {"meshes": ["Rock", "Snow"], "triangles_at_most": 280, "low": [-10.4, -2.9, -7.4], "high": [10.2, 8.8, 6.8], "sheets": ["land_rocks"]},
+	"rock_face_1": {"meshes": ["Rock", "Snow"], "triangles_at_most": 400, "low": [-13.0, -3.7, -1.8], "high": [13.6, 14.4, 9.8], "sheets": ["land_rocks"]},
+	"rock_face_2": {"meshes": ["Rock", "Snow"], "triangles_at_most": 540, "low": [-21.4, -4.3, -2.2], "high": [22.0, 20.4, 13.9], "sheets": ["land_rocks"]},
+	"hills_1": {"meshes": ["Hills"], "triangles_at_most": 240, "low": [-1000, -60, -90], "high": [1000, 230, 480], "sheets": ["hills_winter", "hills_summer"], "open": "back"},
+	"hills_2": {"meshes": ["Hills"], "triangles_at_most": 240, "low": [-1000, -60, -90], "high": [1000, 380, 480], "sheets": ["hills_winter", "hills_summer"], "open": "back"},
+	"hills_3": {"meshes": ["Hills"], "triangles_at_most": 240, "low": [-1000, -60, -90], "high": [1000, 300, 480], "sheets": ["hills_winter", "hills_summer"], "open": "back"}
+},
+"sheets": {"land_rocks": [1024, 1024], "hills_winter": [1024, 512], "hills_summer": [1024, 512]}
+}

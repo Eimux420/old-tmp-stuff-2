@@ -84,6 +84,18 @@ _Avoid_: shift, day
 07:00 on the next in-game morning, when orders arrive at the farm's mailbox.
 _Avoid_: shipping, mail time
 
+**Lift**:
+How much higher the new land lies at a place than the land under the roads would. It is 0 on every road, farm and in the village.
+_Avoid_: height map, terrain offset
+
+**Far hills**:
+The ridges around the whole map that nobody can reach. They have a winter picture and a summer picture.
+_Avoid_: backdrop, skybox mountains
+
+**Koivupuro**, **Myllypuro**:
+The two frozen streams. Koivupuro runs past farm 1 to the lake, Myllypuro past the village.
+_Avoid_: river, creek
+
 ### People
 
 **Halvor**:
