@@ -13,6 +13,10 @@ type Clip = SoundRules.Clip
 
 -- The higher, the more important.
 const HANDS = 3
+const STEPS = 1
+
+-- Studs from where nobody hears a step any more
+const STEP_FAR = 45
 
 local function clip(id: number, from: number, to: number, volume: number, speed: number?): Clip
 	return {
@@ -41,6 +45,40 @@ Module.Sounds = {
 	Denied = { Clips = { clip(9113767320, 0.13, 0.22, 0.6, 1.5) }, Rank = HANDS, AtOnce = 1 },
 	PickUp = { Clips = { clip(9116643017, 0.1, 0.42, 0.35, 1.1) }, Rank = HANDS, AtOnce = 1 },
 	PutDown = { Clips = { clip(9113767320, 0.13, 0.5, 0.9) }, Rank = HANDS, AtOnce = 1 },
+	StepSnow = {
+		Clips = {
+			clip(9119310905, 0, 0.35, 0.5),
+			clip(9119310356, 0, 0.35, 0.5),
+			clip(9119310917, 0, 0.35, 0.5),
+			clip(9119310649, 0, 0.35, 0.5),
+		},
+		Rank = STEPS,
+		AtOnce = 3,
+		Far = STEP_FAR,
+	},
+	StepWood = {
+		Clips = {
+			clip(9114523345, 0, 0.3, 0.5),
+			clip(9114523358, 0, 0.3, 0.5),
+			clip(9114523629, 0, 0.3, 0.5),
+			clip(9114523351, 0, 0.3, 0.5),
+		},
+		Rank = STEPS,
+		AtOnce = 3,
+		Far = STEP_FAR,
+	},
+	-- The same feet, on a road or on concrete: shorter and higher
+	StepHard = {
+		Clips = {
+			clip(9114523345, 0, 0.15, 0.3, 1.4),
+			clip(9114523358, 0, 0.15, 0.3, 1.4),
+			clip(9114523629, 0, 0.15, 0.3, 1.4),
+			clip(9114523351, 0, 0.15, 0.3, 1.4),
+		},
+		Rank = STEPS,
+		AtOnce = 3,
+		Far = STEP_FAR,
+	},
 } :: { [string]: SoundRules.Sound }
 
 return Module
