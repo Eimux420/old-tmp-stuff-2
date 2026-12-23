@@ -37,6 +37,7 @@ const EYES = 6
 const BESIDE_CAR = 9
 const DOOR_FRAME = 0.9
 const LONGEST_BARN = 100
+const BOARD_EDGE = 0.3
 
 const papers: { [string]: Part? } = {}
 -- Where the notes of a farm hang on its own walls
@@ -89,7 +90,8 @@ local function onBarnWall(farmId: string): CFrame?
 	return CFrame.lookAlong(place, -into)
 end
 
--- Every farm has its own place on the board.
+-- Every farm has its own place on the board, from one end to the other. In the middle
+-- is the button that gives out the letters.
 local function onJobBoard(farmId: string): CFrame?
 	local board = workspace:FindFirstChild("JobBoard", true)
 	local cork = if board and board:IsA("Model") then board.PrimaryPart else nil
@@ -103,7 +105,8 @@ local function onJobBoard(farmId: string): CFrame?
 			number = index
 		end
 	end
-	local across = (number - (#MapCatalog.Plots + 1) / 2) * (SIZE.X + 0.4)
+	local room = cork.Size.X - SIZE.X - 2 * BOARD_EDGE
+	local across = room * ((number - 1) / math.max(#MapCatalog.Plots - 1, 1) - 0.5)
 	return cork.CFrame * CFrame.new(across, 0.2, -0.45)
 end
 

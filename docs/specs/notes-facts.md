@@ -14,23 +14,26 @@ Branch `notes-facts`, from `order-1`. What a review and the tester found in the 
    it. E closes it too, as everybody presses the same key again.
 5. **At the house door E opens the door.** The paper could be read from 9 studs and the door only opened from 7, so between
    the two there was only "Read". Now both work from 7, and the paper counts as 6 studs farther away. Whoever looks at the
-   paper itself still gets "Read". The same holds on the job board, where "Take 6 letters" is what most people want.
+   paper itself still gets "Read". The same holds on the job board, where "Take 6 letters" is what most people
+   want. The papers hang at the ends of the board now, away from that button.
 
 ## For the other coders
 
 - `hunger-food` puts two lines back in `NoteCatalog`, at the note `shop`: `"You need food and a battery. Mirja's shop, in the
   village."` and the goal `"Food and battery"`. It also adds `NoteCatalog.Food` to `AddFacts` in `_StorySetup` and says when
   food is bought. The spec of `NoteRules` expects "Battery" until then.
+- Whoever builds charging a battery fires `PartServerService.SlotChanged` for its slot, for the notes and the dashboard.
 - A thing that a player pays for goes to `FarmServerService:GetFarmOf(player)`.
 
 ## Chosen while the developer slept
 
-- **A guest who delivers the letters** does it for the farm they play on, as with what they buy.
+- **A guest who delivers the letters** does it for the farm they play on, as with what they buy. That goes for pay from
+  an earlier visit too, which comes as they join.
 - **Letters that the owner delivered before their farm stood** count once it stands.
 
 ## What was tried
 
 Specs for the wiring (letters, purchases of a guest, the seat, a broken, an empty and a good battery), for whose farm a
-player plays on, for the order of the notes, and for the door and the paper from 2 to 9 studs. They run on GitHub.
+player plays on, for the order of the notes, and for the paper beside the door and on the job board, from 2 to 9 studs. They run on GitHub.
 
 **Not played:** no Studio window was free. So nobody has looked at the card with E, the double tap or the job board yet.

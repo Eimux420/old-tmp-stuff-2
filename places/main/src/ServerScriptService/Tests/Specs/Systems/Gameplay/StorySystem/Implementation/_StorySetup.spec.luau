@@ -28,6 +28,17 @@ local StoryServerService: any
 local battery: any
 local isTight: boolean
 
+local function addFarm()
+	FarmServerService:Add({
+		Id = FARM,
+		PlotId = "Farm1",
+		Frame = CFrame.identity,
+		Model = Instance.new("Folder"),
+		KettuId = KETTU,
+		VanId = `{FARM}.1`,
+	})
+end
+
 describe("The story's setup", function()
 	beforeEach(function()
 		jest.resetModules()
@@ -67,14 +78,7 @@ describe("The story's setup", function()
 		ItemServerService.Read = function(): any
 			return battery
 		end
-		FarmServerService:Add({
-			Id = FARM,
-			PlotId = "Farm1",
-			Frame = CFrame.identity,
-			Model = Instance.new("Folder"),
-			KettuId = KETTU,
-			VanId = `{FARM}.1`,
-		})
+		addFarm()
 	end)
 
 	it("hears of the letters, also from a guest", function()
@@ -111,6 +115,17 @@ describe("The story's setup", function()
 		battery = { t = "battery_std", c = 100 }
 		PartServerService.SlotChanged:Fire(KETTU, "battery")
 		expect(story.facts.battery).toBe(true)
+	end)
+
+	it("reads what is in the car when a farm comes from its save", function()
+		FarmServerService:Remove(FARM)
+		isTight = true
+		battery = { t = "battery_std", c = 100 }
+		addFarm()
+
+		expect(story.facts.seat_d).toBe(true)
+		expect(story.facts.battery).toBe(true)
+		expect(story.facts.wheel_fl).toBe(true)
 	end)
 
 	it("keeps the notes in their order after the battery is bought", function()
