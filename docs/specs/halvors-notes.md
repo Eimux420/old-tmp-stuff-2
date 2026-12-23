@@ -56,8 +56,6 @@ The test panel has **Next note** under "Notes". It goes on to the next note, wha
 
 ## What was tried
 
-**The wheels and the lesson are not played yet.** They came after the play below, when `kettu-on-blocks` was joined.
-
 One review, with six findings, all worked in. Played in Studio, alone, with keys on a big screen and with taps on a
 Galaxy A06 screen:
 
@@ -70,8 +68,11 @@ Galaxy A06 screen:
 - After "Leave and come back" the same goal stood there with its count, and one paper hung there, not two.
 - A reset with the card open: the card went away, and the player could walk.
 - The last note takes the goal off the screen.
+- The lesson went from step 1 to 2 with a wheel in the hands, and to 3 once it was fitted. The first tight wheel ended it,
+  and the goal said "Wheels 1 of 4". After the fourth came the note about the shop. "Leave and come back" after the third
+  wheel lost nothing. A script moved the player and turned the nuts, through the same functions as the buttons.
 
 In Studio's Edit mode all specs pass but one, "cargo places leave the van with the one who moves it" of `hands-cargo`. On
 GitHub it passes. It asks who owns the van's physics.
 
-Not tried: a real phone, a gamepad, a second player as a guest, and buying the parts at Mirja's counter.
+Not tried: the lesson with your own hands, what the goal says when somebody loosens a wheel again (only a spec), a real phone, a gamepad, a second player as a guest, and buying the parts at Mirja's counter.
