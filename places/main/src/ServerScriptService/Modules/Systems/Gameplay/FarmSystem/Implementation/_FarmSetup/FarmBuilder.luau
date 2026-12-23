@@ -32,9 +32,9 @@ const HOUSE_DOOR = Color3.fromRGB(74, 92, 84)
 const BARN_DOOR = Color3.fromRGB(104, 38, 32)
 
 --[[
-	The one place that puts a farm into the world and takes it out again. It
-	always goes in this order: the buildings, the vehicles, the things that lie
-	on them or are part of them, and then FarmServerService.Ready. Taking away
+	The one place that puts a farm into the world and takes it out again. The
+	buildings come first, then the van, the things that lie there and the Kettu,
+	which looks at the things to know what is fitted on it. Ready is last. A farm
 	goes the other way round, so everything still finds what it stands on.
 ]]
 local Module = {}
@@ -82,7 +82,14 @@ local function readVehicles(farmId: string, barn: CFrame): (string, string)
 		table.insert(vehicles, { v = new, k = "kettu", x = {} })
 		kettuId = new
 		for _, thing in things do
-			ItemServerService:Add(farmId, thing)
+			-- The kit comes only once in a farm's life, so one broken thing
+			-- must not cost the others.
+			local isAdded, problem = pcall(function()
+				ItemServerService:Add(farmId, thing)
+			end)
+			if not isAdded then
+				warn(`[Farm] A thing of the start kit is missing: {problem}`)
+			end
 		end
 	end
 	return kettuId :: string, vanId :: string
@@ -124,6 +131,7 @@ function Module.build(farmId: string, plot: MapCatalog.Plot, parent: Instance)
 
 	local kettuId, vanId = readVehicles(farmId, barn)
 	now.VanId = vanId
+	Arrival.clearVanPlace(frame)
 	VehicleServerService:Put(VAN, vanId, Arrival.standOnGround(frame, FarmLayout.Van))
 
 	ItemServerService:PutBack(farmId, FarmLayout.getYard(plot))
@@ -153,7 +161,14 @@ function Module.takeAway(farmId: string)
 	end
 	standing[farmId] = nil
 	FarmServerService:Remove(farmId)
-	ItemServerService:TakeAway(farmId)
+	-- Whatever goes wrong with the things, the van and the buildings have to go, or
+	-- the plot is never free again.
+	local isAway, problem = pcall(function()
+		ItemServerService:TakeAway(farmId)
+	end)
+	if not isAway then
+		warn(`[Farm] The things of {farmId} did not go away: {problem}`)
+	end
 	if now.VanId then
 		VehicleServerService:TakeAway(now.VanId)
 	end
@@ -166,8 +181,11 @@ end
 ]]
 function Module.bringVanHome(farmId: string): boolean
 	local farm = FarmServerService:GetFarm(farmId)
-	return farm ~= nil
-		and VehicleServerService:Move(farm.VanId, Arrival.standOnGround(farm.Frame, FarmLayout.Van))
+	if farm == nil then
+		return false
+	end
+	Arrival.clearVanPlace(farm.Frame)
+	return VehicleServerService:Move(farm.VanId, Arrival.standOnGround(farm.Frame, FarmLayout.Van))
 end
 
 return Module
