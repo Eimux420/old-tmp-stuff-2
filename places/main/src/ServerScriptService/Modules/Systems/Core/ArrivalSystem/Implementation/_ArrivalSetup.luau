@@ -25,6 +25,7 @@ const StoryServerService = require(
 const VehicleServerService = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/VehicleSystem/SystemPackage/VehicleServerService"
 )
+const ThingId = require("@game/ServerScriptService/Modules/Shared/ThingId")
 const pickSeat = require("./pickSeat")
 const ridersOf =
 	require("@game/ServerScriptService/Modules/Systems/Gameplay/FarmSystem/SystemPackage/ridersOf")
@@ -50,8 +51,14 @@ local Module = {}
 
 const owners: { [string]: Player? } = {}
 
+-- An owner who is back early waits for the farm from their record. What still
+-- stands there is only a copy, and goes in a moment.
 local function homeOf(player: Player): Farm?
-	return FarmServerService:GetFarmOf(player)
+	local farm = FarmServerService:GetFarmOf(player)
+	local isCopy = farm ~= nil
+		and farm.Id == ThingId.farmOfPlayer(player.UserId)
+		and SaveServerService:HasLeft(farm.Id)
+	return if isCopy then nil else farm
 end
 
 local function findSeat(farm: Farm, isDriver: boolean): Seat?

@@ -63,6 +63,43 @@ describe("PlotServerService", function()
 		expect(heard).toEqual({ `{ThingId.farmOfPlayer(3)} Farm1`, "free Farm2" })
 	end)
 
+	it("keeps a plot for as long as something stands there", function()
+		local freed = 0
+		service.Freed:Connect(function()
+			freed += 1
+		end)
+		local anna = newPlayer(1)
+		service:Come(anna)
+		service:Keep(ThingId.farmOfPlayer(1), true)
+
+		service:Leave(anna)
+		expect(plotOf(1)).toBe("Farm1")
+		-- Somebody new gets the other one meanwhile.
+		service:Come(newPlayer(2))
+		expect(plotOf(2)).toBe("Farm2")
+		-- Back within the two minutes, and gone again while the save still opens
+		local again = newPlayer(1)
+		service:Come(again)
+		service:Leave(again)
+		expect(plotOf(1)).toBe("Farm1")
+
+		service:Keep(ThingId.farmOfPlayer(1), false)
+		expect(plotOf(1)).toBeNil()
+		expect(freed).toBe(1)
+	end)
+
+	it("keeps the plot of somebody who is back when their old farm goes", function()
+		local anna, again = newPlayer(1), newPlayer(1)
+		service:Come(anna)
+		service:Keep(ThingId.farmOfPlayer(1), true)
+		service:Leave(anna)
+		service:Come(again)
+
+		service:Keep(ThingId.farmOfPlayer(1), false)
+
+		expect(plotOf(1)).toBe("Farm1")
+	end)
+
 	it("keeps the plot of a player who is back before they were gone", function()
 		local first, again = newPlayer(1), newPlayer(1)
 		service:Come(first)

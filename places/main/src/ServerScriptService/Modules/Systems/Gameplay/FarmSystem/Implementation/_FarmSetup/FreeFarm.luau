@@ -225,9 +225,10 @@ end
 
 --[[
 	Builds a free farm on a plot, unless one stands there. The land has to be
-	there.
+	there. It calls rest between its steps, which may wait, and gives up when
+	takeAway comes meanwhile.
 ]]
-function Module.put(plot: MapCatalog.Plot, parent: Instance)
+function Module.put(plot: MapCatalog.Plot, parent: Instance, rest: () -> ())
 	if standing[plot.Id] then
 		return
 	end
@@ -237,7 +238,13 @@ function Module.put(plot: MapCatalog.Plot, parent: Instance)
 	local frame = FarmLayout.getFrame(plot)
 	local house, barn = frame * FarmLayout.House, frame * FarmLayout.Barn
 	local houseModel = buildHouse.build(model, house)
+	rest()
 	local barnModel = buildBarn.build(model, barn)
+	rest()
+	if standing[plot.Id] ~= model then
+		model:Destroy()
+		return
+	end
 	buildLeaf(houseModel, house, buildHouse.Leaf, DoorColours.House)
 	for _, leaf in buildBarn.Leaves do
 		buildLeaf(barnModel, barn, leaf, DoorColours.Barn)

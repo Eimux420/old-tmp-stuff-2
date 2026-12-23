@@ -85,6 +85,13 @@ function Module.Build(self: PlotBook, farmId: string)
 end
 
 --[[
+	A farm takes no more guests, because its owner has gone. The ones it has stay.
+]]
+function Module.StopHosting(self: PlotBook, farmId: string)
+	removeFrom(self.Built, farmId)
+end
+
+--[[
 	A farm leaves. Gives the plot it had, and the farm that has it now: the first
 	one in the line, or nil when nobody waits.
 ]]

@@ -22,7 +22,11 @@ const ItemServerService = require(
 )
 const MapCatalog =
 	require("@game/ServerScriptService/Modules/Systems/Gameplay/MapSystem/SystemPackage/MapCatalog")
+const MapSharedService = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/MapSystem/SystemPackage/MapSharedService"
+)
 const OnceHere = require("@self/OnceHere")
+const Permissions = require("@game/ServerScriptService/Modules/Utilities/Permissions")
 const PlayerBody = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/ItemSystem/SystemPackage/PlayerBody"
 )
@@ -40,6 +44,8 @@ const bringPlayerAsync = require(
 )
 const buildOrSendOut = require("@self/buildOrSendOut")
 const farewell = require("@self/farewell")
+const newRest =
+	require("@game/ServerScriptService/Modules/Systems/Gameplay/MapSystem/SystemPackage/newRest")
 const ridersOf = require("../SystemPackage/ridersOf")
 
 -- What the engine still needs that is not in the box MOTOR
@@ -49,6 +55,9 @@ const SHOP = "mirja"
 const AWAY = 2
 -- Long enough to read it once the screen is light again
 const NEWS_SECONDS = 10
+-- Seconds that a farm stays after its owner has left, so friends can get out of its
+-- cars, and an owner who lost the connection finds it again (file 00)
+const STAY = 120
 
 --[[
 	Builds the farm of every player who has a plot, from its record, and takes it
@@ -76,11 +85,16 @@ end
 local function build(farmId: string, site: Site)
 	buildOrSendOut(farmId, owners[farmId], function()
 		FreeFarm.takeAway(site.Plot.Id)
-		FarmBuilder.build(farmId, site.Plot, folder)
+		FarmBuilder.build(farmId, site.Plot, folder, newRest())
 	end)
 	-- Who is somewhere already was a guest until now, and nobody moves them.
 	local owner = owners[farmId]
-	if owner and FarmServerService:GetFarm(farmId) and owner:GetAttribute(ArrivalSigns.Place) then
+	if
+		owner
+		and owner.Parent
+		and FarmServerService:GetFarm(farmId)
+		and owner:GetAttribute(ArrivalSigns.Place)
+	then
 		local words = `Your own farm is here now: {site.Plot.Name}.`
 		HudServerService:Warn(owner, "farm-given", "News", words, NEWS_SECONDS)
 	end
@@ -94,6 +108,7 @@ local function settle(farmId: string)
 	end
 	local site: Site = { Plot = plot, Building = nil }
 	sites[farmId] = site
+	PlotServerService:Keep(farmId, true)
 	site.Building = task.spawn(function()
 		Arrival.waitForGroundAsync(FarmLayout.getFrame(plot))
 		build(farmId, site)
@@ -104,7 +119,36 @@ end
 local function showFreeAsync(plot: MapCatalog.Plot)
 	Arrival.waitForGroundAsync(FarmLayout.getFrame(plot))
 	if table.find(PlotServerService:GetFree(), plot) then
-		FreeFarm.put(plot, folder)
+		FreeFarm.put(plot, folder, newRest())
+	end
+end
+
+local function isOnPlot(player: Player, plot: MapCatalog.Plot): boolean
+	local character = player.Character
+	return character ~= nil and MapSharedService:FindPlot(character:GetPivot().Position) == plot
+end
+
+-- The farm stays for a while without its owner. What friends do to its cars now
+-- would be lost, so they can't (Init), and they read that it will go.
+local function onFarmLeft(farmId: string, leaver: Player)
+	PlotServerService:StopHosting(farmId)
+	local site = sites[farmId]
+	if site == nil then
+		return
+	end
+	local riders = ridersOf(farmId)
+	for _, player in Players:GetPlayers() do
+		if
+			player ~= leaver
+			and (
+				PlotServerService:HomeOf(player) == farmId
+				or table.find(riders, player)
+				or isOnPlot(player, site.Plot)
+			)
+		then
+			local words = `{leaver.DisplayName} has left. Their farm and van go in two minutes.`
+			HudServerService:Warn(player, "farm-left", "News", words, NEWS_SECONDS)
+		end
 	end
 end
 
@@ -145,6 +189,13 @@ local function onFarmClosed(farmId: string)
 	if leaver then
 		sayFarewell(farmId, leaver, riders)
 	end
+	-- Later, because the other systems still take away what is theirs. By then it may
+	-- have opened again.
+	task.defer(function()
+		if sites[farmId] == nil then
+			PlotServerService:Keep(farmId, false)
+		end
+	end)
 end
 
 -- The farm leaves as if its player had left, and comes back from its record.
@@ -170,7 +221,12 @@ function Module:Init()
 		PlotServerService:Come(owner)
 		settle(farmId)
 	end)
+	SaveServerService:SetStay(STAY)
+	SaveServerService.FarmLeft:Connect(onFarmLeft)
 	SaveServerService.FarmClosed:Connect(onFarmClosed)
+	Permissions:SetRule(function(_player: Player, action: Permissions.Action, farmId: string)
+		return action == "Use" or not SaveServerService:HasLeft(farmId)
+	end)
 	Players.PlayerAdded:Connect(function(player: Player)
 		PlotServerService:Come(player)
 	end)
@@ -179,8 +235,7 @@ function Module:Init()
 	end
 	Players.PlayerRemoving:Connect(function(player: Player)
 		OnceHere.forget(player)
-		-- Later, so their farm closes first, and every system takes away what is its
-		-- own.
+		-- Later, so the save system has let go of their farm.
 		task.defer(PlotServerService.Leave, PlotServerService, player)
 	end)
 

@@ -89,6 +89,22 @@ describe("PlotBook", function()
 		expect(book:HomeOf("dora")).toBe("dora")
 	end)
 
+	it("sends no new guest to a farm whose owner has gone, and keeps the old ones", function()
+		for _, farm in { "anna", "ben", "cem", "dora" } do
+			book:Come(farm)
+			book:Build(farm)
+		end
+		expect(book:HomeOf("cem")).toBe("anna")
+
+		book:StopHosting("anna")
+
+		expect(book:HomeOf("cem")).toBe("anna")
+		expect(book:HomeOf("dora")).toBe("ben")
+		-- Its owner is back, and it is built again.
+		book:Build("anna")
+		expect(book:HomeOf("dora")).toBe("ben")
+	end)
+
 	it("forgets a guest who leaves the line", function()
 		for _, farm in { "anna", "ben", "cem" } do
 			book:Come(farm)
