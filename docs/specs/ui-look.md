@@ -30,7 +30,7 @@ changes, and in the shop.
 | `Tape.tape` | a strip as the background of what it lies in. `Tape.wordsOn` has the colour of the words on it |
 | `Icon.icon` | a sign beside the words |
 | `PenRing.penRing` | the red ring around its parent |
-| `Page.page` | a page of the notepad as the background |
+| `Page.page` | a page of the notepad as the background, and `Page.writing` for words on its lines |
 | `Picture.picture` | any other small picture as the background, such as the envelope |
 | `ModelPicture.picture` | a picture drawn from a finished model, for what is open only for a while |
 | `Motion.pressOn` | how a strip of tape comes in |

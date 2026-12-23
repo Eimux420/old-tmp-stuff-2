@@ -49,9 +49,9 @@ Module.Places = { Bars = barsPlace, Money = moneyPlace }
 
 --[[
 	Puts the row on the screen, once. goal is the line in the middle, or nil for
-	none.
+	none, and reading is the note behind it.
 ]]
-function Module:Mount(playerGui: Instance, goal: () -> string?)
+function Module:Mount(playerGui: Instance, goal: () -> string?, reading: () -> GoalNote.Reading?)
 	Vide.mount(function()
 		return create("ScreenGui")({
 			Name = "HudTop",
@@ -64,7 +64,7 @@ function Module:Mount(playerGui: Instance, goal: () -> string?)
 				Position = UDim2.fromOffset(LEFT, 0),
 				Size = UDim2.new(1, -LEFT - RIGHT, 1, 0),
 				BackgroundTransparency = 1,
-				GoalNote.goalNote(goal),
+				GoalNote.goalNote(goal, reading),
 			} :: any),
 			moneyPlace,
 		} :: any)

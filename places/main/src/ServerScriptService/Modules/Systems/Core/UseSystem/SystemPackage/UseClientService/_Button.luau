@@ -44,10 +44,10 @@ const LIFT = Vector3.new(0, 1.5, 0)
 -- Kept free at the bottom of the screen, for putting down. On a touch screen the
 -- buttons for jumping and running are there too.
 const BOTTOM = 96
--- The buttons "View" and "Note" stand below each other in the top right corner, and
--- "Food" beside View. View is as high as ours, and Note as high as a finger needs.
+-- The button "View" stands in the top right corner, as high as ours, and the
+-- backpack's beside it.
 const CORNER_WIDTH = 2 * 92 + Theme.Gap
-const NOTE_HEIGHT = Theme.Finger
+const BACKPACK_HEIGHT = 60
 
 -- What an open list takes of that corner, before the screen's scale
 local listSize = Vector2.zero
@@ -109,7 +109,7 @@ end
 local function cornerSize(): Vector2
 	local around = Theme.Edge + Theme.Gap
 	local buttons =
-		Vector2.new(CORNER_WIDTH + around, ButtonLook.height() + Theme.Gap + NOTE_HEIGHT + around)
+		Vector2.new(CORNER_WIDTH + around, math.max(ButtonLook.height(), BACKPACK_HEIGHT) + around)
 	return buttons:Max(listSize)
 end
 

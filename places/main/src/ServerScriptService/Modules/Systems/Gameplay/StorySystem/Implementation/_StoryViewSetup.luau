@@ -6,12 +6,18 @@ const ReplicatedStorage = game:GetService("ReplicatedStorage")
 const HudClientService = require(
 	"@game/ServerScriptService/Modules/Systems/Core/HudSystem/SystemPackage/HudClientService"
 )
+const Icon = require("@game/ServerScriptService/Modules/Shared/Look/Icon")
+const KeyHint =
+	require("@game/ServerScriptService/Modules/Systems/Core/UseSystem/SystemPackage/KeyHint")
+const Motion = require("@game/ServerScriptService/Modules/Shared/Look/Motion")
 const NoteCatalog = require("../SystemPackage/NoteCatalog")
 const NoteRules = require("../SystemPackage/NoteRules")
+const Page = require("@game/ServerScriptService/Modules/Shared/Look/Page")
 const Screen = require("@game/ServerScriptService/Modules/Utilities/Screen")
 const StateRules =
 	require("@game/ServerScriptService/Modules/Systems/Core/UseSystem/SystemPackage/StateRules")
 const StorySharedService = require("../SystemPackage/StorySharedService")
+const Tape = require("@game/ServerScriptService/Modules/Shared/Look/Tape")
 const Theme = require("@game/ServerScriptService/Modules/Shared/Theme")
 const UseClientService = require(
 	"@game/ServerScriptService/Modules/Systems/Core/UseSystem/SystemPackage/UseClientService"
@@ -21,21 +27,24 @@ const Vide = require("@game/ReplicatedStorage/Packages/vide")
 const create, source = Vide.create, Vide.source
 
 --[[
-	The goal in the line at the top, and Halvor's note as a card. The card opens
-	when the player reads the paper, or with the button Note, which stands under
-	View and is blue while there is a note that nobody read here.
+	The goal at the top, and Halvor's note as a card. The card opens when the player
+	reads the paper, or with a tap on the goal, which has a red ring at its corner
+	while there is a note that nobody read here.
 ]]
 local Module = {}
 
 const WHO = "Notes"
 -- The keys of UseSystem's button
 const USE_KEYS = { Enum.KeyCode.E, Enum.KeyCode.ButtonX }
-const PAPER = Color3.fromRGB(240, 232, 208)
-const INK = Color3.fromRGB(38, 44, 72)
-const CARD = Vector2.new(400, 220)
-const BUTTON = Vector2.new(92, Theme.Finger)
--- How high the button View is at most, which stands above: under a finger, and else
-const VIEW_FINGER, VIEW = 70, 48
+const READ_KEYS = { Key = Enum.KeyCode.N, PadKey = Enum.KeyCode.DPadRight }
+const CLOSE_KEYS = { Key = Enum.KeyCode.E, PadKey = Enum.KeyCode.DPadRight }
+-- How much larger the card is than a page of the notepad, and the size of the
+-- writing on the page
+const CARD_SCALE, WRITING = 1.7, 18
+const CARD_TURN, NAME_TURN, CLOSE_TURN = -2, -4, 6
+const CLOSE_HEIGHT, CLOSE_SIGN = 44, 24
+-- What stands at the top while there is a note without a goal
+const NO_GOAL = "Halvor's note"
 
 const noteId = source(nil :: string?)
 const readId = source(nil :: string?)
@@ -70,97 +79,92 @@ local function words(): string
 	return if index then table.concat(NoteCatalog.Notes[index].Lines, "\n") else ""
 end
 
-local function closeWords(): string
-	if Screen.isTouch() then
-		return "Close"
-	end
-	return if Screen.isGamepad() then "Close  ▶" else "Close  E"
-end
-
-local function card(): Instance
-	return create("TextButton")({
-		Name = "Card",
+-- The scrap of tape at the corner that closes the card. All of the card does.
+local function closeScrap(): Instance
+	return create("Frame")({
+		Name = "Close",
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromOffset(CARD.X, CARD.Y),
-		AutoButtonColor = false,
-		BackgroundColor3 = PAPER,
-		Text = "",
-		Visible = isOpen,
-		Activated = closeByPress,
-		create("UICorner")({ CornerRadius = Theme.Corner }),
-		create("TextLabel")({
-			Name = "Words",
-			Position = UDim2.fromOffset(24, 18),
-			Size = UDim2.new(1, -48, 1, -84),
-			BackgroundTransparency = 1,
-			Font = Enum.Font.IndieFlower,
-			Text = words,
-			TextColor3 = INK,
-			TextSize = 34,
-			TextWrapped = true,
-			TextXAlignment = Enum.TextXAlignment.Left,
-			TextYAlignment = Enum.TextYAlignment.Top,
+		Position = UDim2.new(1, -6, 0, 6),
+		Size = UDim2.fromOffset(0, CLOSE_HEIGHT),
+		AutomaticSize = Enum.AutomaticSize.X,
+		BackgroundTransparency = 1,
+		Rotation = CLOSE_TURN,
+		Tape.tape({
+			Kind = function()
+				return "Cream" :: Tape.Kind
+			end,
 		}),
-		create("TextLabel")({
-			Name = "Name",
-			AnchorPoint = Vector2.new(0, 1),
-			Position = UDim2.new(0, 24, 1, -18),
-			Size = UDim2.fromOffset(160, 38),
+		create("Frame")({
+			Name = "Signs",
+			Size = UDim2.fromScale(0, 1),
+			AutomaticSize = Enum.AutomaticSize.X,
 			BackgroundTransparency = 1,
-			Font = Enum.Font.IndieFlower,
-			Text = "Halvor",
-			TextColor3 = INK,
-			TextSize = 34,
-			TextXAlignment = Enum.TextXAlignment.Left,
-		}),
-		create("TextLabel")({
-			Name = "Close",
-			AnchorPoint = Vector2.new(1, 1),
-			Position = UDim2.new(1, -14, 1, -14),
-			Size = UDim2.fromOffset(112, Theme.Finger),
-			BackgroundColor3 = Theme.Raised,
-			Font = Theme.Bold,
-			Text = closeWords,
-			TextColor3 = Theme.Words,
-			TextSize = 18,
-			create("UICorner")({ CornerRadius = Theme.Corner }),
+			create("UIListLayout")({
+				FillDirection = Enum.FillDirection.Horizontal,
+				VerticalAlignment = Enum.VerticalAlignment.Center,
+				SortOrder = Enum.SortOrder.LayoutOrder,
+				Padding = UDim.new(0, 6),
+			}),
+			create("UIPadding")({
+				PaddingLeft = UDim.new(0, 14),
+				PaddingRight = UDim.new(0, 14),
+			}),
+			Icon.icon({
+				Icon = function()
+					return "Cross"
+				end,
+				Colour = function()
+					return Theme.Ink
+				end,
+				Size = CLOSE_SIGN,
+			}),
+			KeyHint.keyHint(CLOSE_KEYS, nil, true),
 		} :: any),
 	} :: any)
 end
 
-local function noteButton(): Instance
-	return create("TextButton")({
-		Name = "Note",
-		AnchorPoint = Vector2.new(1, 0),
-		Position = function()
-			local above = if Screen.isTouch() then VIEW_FINGER else VIEW
-			return UDim2.new(1, -Theme.Edge, 0, Theme.Edge + above + Theme.Gap)
-		end,
-		Size = UDim2.fromOffset(BUTTON.X, BUTTON.Y),
-		BackgroundColor3 = function()
-			return if noteId() ~= readId() then Theme.Main else Theme.Panel
-		end,
-		BackgroundTransparency = function()
-			return if noteId() ~= readId() then 0 else Screen.seeThrough(Theme.PanelTransparency)
-		end,
-		Font = Theme.Bold,
-		Text = function()
-			if Screen.isTouch() then
-				return "Note"
-			end
-			return if Screen.isGamepad() then "Note  ▶" else "Note  N"
-		end,
-		TextColor3 = Theme.Words,
-		TextSize = 18,
-		Visible = function()
-			return noteId() ~= nil and isWalking() and not isOpen()
-		end,
-		Activated = function()
-			setOpen(true)
-		end,
-		create("UICorner")({ CornerRadius = Theme.Corner }),
-	} :: any)
+local function card(): Instance
+	const scale = Instance.new("UIScale")
+	const button = create("TextButton")({
+		Name = "Card",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromOffset(CARD_SCALE * Page.Size.X, CARD_SCALE * Page.Size.Y),
+		AutoButtonColor = false,
+		BackgroundTransparency = 1,
+		Text = "",
+		Visible = isOpen,
+		Activated = closeByPress,
+		scale :: Instance,
+		create("Frame")({
+			Name = "Page",
+			Size = UDim2.fromOffset(Page.Size.X, Page.Size.Y),
+			BackgroundTransparency = 1,
+			create("UIScale")({ Scale = CARD_SCALE }),
+			Page.page(),
+			Page.writing(words, WRITING),
+			create("TextLabel")({
+				Name = "Name",
+				AnchorPoint = Vector2.new(1, 1),
+				Position = UDim2.new(1, -12, 1, -6),
+				Size = UDim2.fromOffset(80, 28),
+				BackgroundTransparency = 1,
+				Font = Theme.Hand,
+				Rotation = NAME_TURN,
+				Text = "Halvor",
+				TextColor3 = Theme.PenBlue,
+				TextSize = 24,
+				TextXAlignment = Enum.TextXAlignment.Right,
+			} :: any),
+		} :: any),
+		closeScrap(),
+	} :: any) :: TextButton
+	Vide.effect(function()
+		if isOpen() then
+			Motion.pressOn(button, scale, CARD_TURN)
+		end
+	end)
+	return button
 end
 
 local function newKeys(
@@ -187,7 +191,7 @@ local function newKeys(
 end
 
 local function addKeys()
-	newKeys("ReadNote", { Enum.KeyCode.N, Enum.KeyCode.DPadRight }, {
+	newKeys("ReadNote", { READ_KEYS.Key, READ_KEYS.PadKey }, {
 		"Walking",
 		"Carrying",
 		"Reading",
@@ -202,13 +206,15 @@ local function addKeys()
 end
 
 local function watch(player: Player)
+	local function onLine()
+		local line = player:GetAttribute(StorySharedService.LineAttribute)
+		local goal = if typeof(line) == "string" and line ~= "" then line else nil
+		HudClientService:SetGoal(goal or if noteId() then NO_GOAL else nil)
+	end
 	local function onNote()
 		local id = player:GetAttribute(StorySharedService.NoteAttribute)
 		noteId(if typeof(id) == "string" then id else nil)
-	end
-	local function onLine()
-		local line = player:GetAttribute(StorySharedService.LineAttribute)
-		HudClientService:SetGoal(if typeof(line) == "string" then line else nil)
+		onLine()
 	end
 	player:GetAttributeChangedSignal(StorySharedService.NoteAttribute):Connect(onNote)
 	player:GetAttributeChangedSignal(StorySharedService.LineAttribute):Connect(onLine)
@@ -216,7 +222,6 @@ local function watch(player: Player)
 		setOpen(true)
 	end)
 	onNote()
-	onLine()
 end
 
 function Module:Start()
@@ -232,6 +237,18 @@ function Module:Start()
 	UseClientService.StateChanged:Connect(onState)
 	onState()
 	addKeys()
+	HudClientService:SetGoalNote({
+		CanRead = function()
+			return noteId() ~= nil and isWalking() and not isOpen()
+		end,
+		IsNew = function()
+			return noteId() ~= readId()
+		end,
+		Keys = READ_KEYS,
+		Press = function()
+			setOpen(true)
+		end,
+	})
 	watch(player)
 	Vide.mount(function()
 		return create("ScreenGui")({
@@ -239,7 +256,6 @@ function Module:Start()
 			ResetOnSpawn = false,
 			DisplayOrder = 6,
 			create("UIScale")({ Scale = Screen.scale }),
-			noteButton(),
 			card(),
 		} :: any)
 	end, player:WaitForChild("PlayerGui"))
