@@ -44,19 +44,24 @@ const ALL_KEYS: KeyHint.Keys = { Key = Key.F, PadKey = Key.ButtonY }
 const VIEW_KEYS: KeyHint.Keys = { Key = Key.V, PadKey = Key.DPadUp }
 
 const WIDTH, WIDE = 124, 210
+-- The room beside the words of a strip, for its sign or key and the torn ends
+const BESIDE_WORDS = 74
 -- The strips, and the pieces of black tape under a thumb, which take what the
 -- strips leave free
 const STRIP = 48
 const LEAST_THUMB, MOST_THUMB = 60, 92
 const STRIPS_ABOVE_THUMBS, THUMBS = 2, 2
--- The buttons for somebody on foot. Under a finger they are as high as Roblox's
--- jump button on a phone (file 04, section 10.3).
+-- Under a finger a button is as high as Roblox's jump button on a phone (file
+-- 04, section 10.3), or as four of them in a column allow. The tape on it is lower.
 const FINGER_HEIGHT = 70
 const VIEW_WIDTH = 92
 const EDGE, GAP = Theme.Edge, Theme.Gap
 const TITLE_HEIGHT, WIDEST_TITLE = 50, 320
 -- The free room left and right on a strip with a sentence, and its sign
 const NOTE_SIDE, NOTE_SIGN, NOTE_GAP = 22, 22, 8
+-- The room over and under its words. The strip about blocked bolts has less, as the
+-- rings begin right under it (Targets).
+const NOTE_ROOM, BLOCKED_ROOM, BLOCKED_GAP = 7, 1, 4
 const NO_LIMIT = Vector2.new(4096, 4096)
 -- What the two columns take from the screen's width.
 const COLUMNS = 2 * (EDGE + WIDTH + GAP)
@@ -77,17 +82,42 @@ local function freeHeight(): number
 	return (Screen.view().Y - Screen.topBar()) / Screen.scale() - 2 * EDGE
 end
 
+--[[
+	How high a strip in a column can be hit, where this much height is free.
+]]
+function Module.stripHeight(free: number, isTouch: boolean): number
+	if not isTouch then
+		return STRIP
+	end
+	local inColumn = STRIPS_ABOVE_THUMBS + THUMBS
+	local each = math.floor((free - (inColumn - 1) * GAP) / inColumn)
+	return math.clamp(each, STRIP, FINGER_HEIGHT)
+end
+
+--[[
+	How wide a strip with these words is. It grows for long ones.
+]]
+function Module.stripWidth(text: string): number
+	local words = TextService:GetTextSize(text, TapeButton.WordSize, Theme.Marker, NO_LIMIT)
+	return math.max(WIDE, math.ceil(words.X) + BESIDE_WORDS)
+end
+
 local function stripSize(): Vector2
-	return Vector2.new(WIDTH, STRIP)
+	return Vector2.new(WIDTH, Module.stripHeight(freeHeight(), Screen.isTouch()))
 end
 
 local function thumbSize(): Vector2
-	local free = freeHeight() - STRIPS_ABOVE_THUMBS * (STRIP + GAP) - (THUMBS - 1) * GAP
+	local strips = STRIPS_ABOVE_THUMBS * (stripSize().Y + GAP)
+	local free = freeHeight() - strips - (THUMBS - 1) * GAP
 	return Vector2.new(WIDTH, math.clamp(math.floor(free / THUMBS), LEAST_THUMB, MOST_THUMB))
 end
 
 local function footHeight(): number
 	return if Screen.isTouch() then FINGER_HEIGHT else STRIP
+end
+
+local function footSize(): Vector2
+	return Vector2.new(WIDTH, footHeight())
 end
 
 -- A column of buttons that hugs a corner of the screen, or an edge.
@@ -129,11 +159,11 @@ local function backButton(handlers: Handlers): Instance
 	})
 end
 
-local function undoButton(handlers: Handlers, isHere: Ask): Instance
+local function undoButton(handlers: Handlers, size: () -> Vector2, isHere: Ask): Instance
 	return TapeButton.tapeButton({
 		Name = "Undo",
 		Order = 2,
-		Size = stripSize,
+		Size = size,
 		Turn = 1,
 		Kind = cream,
 		Icon = function()
@@ -242,7 +272,7 @@ end
 
 local function board(): Instance
 	return ToolBoard.toolBoard(1, function()
-		return freeHeight() - STRIP - GAP
+		return freeHeight() - stripSize().Y - GAP
 	end, isWorking)
 end
 
@@ -269,21 +299,23 @@ local function viewButton(handlers: Handlers): Instance
 	})
 end
 
+local function dropWords(): string
+	return `Drop {string.lower(HudState.Title())}`
+end
+
 local function dropButton(handlers: Handlers): Instance
 	return TapeButton.tapeButton({
 		Name = "Drop",
 		Order = 1,
 		Size = function()
-			return Vector2.new(WIDE, footHeight())
+			return Vector2.new(Module.stripWidth(dropWords()), footHeight())
 		end,
 		Turn = -1,
 		Kind = cream,
 		Icon = function()
 			return "Down"
 		end,
-		Text = function()
-			return `Drop {string.lower(HudState.Title())}`
-		end,
+		Text = dropWords,
 		Keys = PUT_AWAY_KEYS,
 		IsShown = function()
 			return HudState.Mode() == "Carrying"
@@ -301,6 +333,7 @@ type NoteSpec = {
 	Icon: (() -> Icon.Name)?,
 	Text: Say,
 	Size: number,
+	Room: number?, -- over and under the words
 	IsShown: Ask,
 	AnchorPoint: (() -> Vector2)?,
 	Position: (() -> UDim2)?,
@@ -309,7 +342,7 @@ type NoteSpec = {
 -- A strip with a sentence, between the two columns. It is as wide as its words, and
 -- it takes another line before it gets under a button.
 local function note(spec: NoteSpec): Instance
-	local side, top = UDim.new(0, NOTE_SIDE), UDim.new(0, 7)
+	local side, top = UDim.new(0, NOTE_SIDE), UDim.new(0, spec.Room or NOTE_ROOM)
 	-- The free width between the two columns, in pixels
 	local room = source(0)
 	-- A label that both wraps and finds its own width wraps too early.
@@ -486,8 +519,10 @@ function Module:Mount(playerGui: Instance, handlers: Handlers)
 			note({
 				Name = "Blocked",
 				At = 0,
-				Y = UDim.new(0, EDGE + TITLE_HEIGHT + GAP),
-				Turn = 1,
+				Y = UDim.new(0, EDGE + TITLE_HEIGHT + BLOCKED_GAP),
+				Room = BLOCKED_ROOM,
+				-- Turned, its lower corner would reach into the rings.
+				Turn = 0,
 				Kind = function()
 					return "Grey"
 				end,
@@ -512,7 +547,7 @@ function Module:Mount(playerGui: Instance, handlers: Handlers)
 			}),
 			column("Leave", Vector2.new(0, 0), {
 				backButton(handlers),
-				undoButton(handlers, isWorking),
+				undoButton(handlers, stripSize, isWorking),
 				liftOffButton(handlers),
 			}),
 			column("Way", Vector2.new(0, 1), {
@@ -524,7 +559,7 @@ function Module:Mount(playerGui: Instance, handlers: Handlers)
 			column("View", Vector2.new(1, 0), { viewButton(handlers) }),
 			column("Hands", Vector2.new(0.5, 1), {
 				dropButton(handlers),
-				undoButton(handlers, function()
+				undoButton(handlers, footSize, function()
 					return HudState.Mode() == "OnFoot"
 				end),
 			}),

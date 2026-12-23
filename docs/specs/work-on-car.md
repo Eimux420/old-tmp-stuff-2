@@ -34,6 +34,12 @@ Loosen. On the PC also Undo, and Tighten all with the number of fits set by hand
 
 Not tried: a real phone, a gamepad, and a second player on the same bolts.
 
+## Mended after the review, and not looked at yet
+
+- Under a finger, Back, Undo, Lift off and Tighten all can be hit on up to 70 units again. The tape stays lower.
+- The grey strip about blocked bolts is lower and straight, so that one line of it ends where the rings begin.
+- The strip of Drop grows with a long name, such as the camshaft and timing chain.
+
 ## Left for others
 
 - Halvor's card (`_NoteCard`) is step 6.
