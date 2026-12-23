@@ -61,6 +61,8 @@ Module.Choke = source(0)
 Module.IsStartHeld = source(false)
 Module.CanStop = source(false)
 Module.HasHelper = source(true)
+-- A tester's other way to start: one press turns the engine until it catches.
+Module.IsTapStart = source(false)
 Module.BatteryLight = source("Green" :: ColdStart.BatteryLight)
 Module.ChokeArrow = source("OK" :: ColdStart.ChokeArrow)
 Module.FuelLight = source("Dry" :: ColdStart.FuelLight)

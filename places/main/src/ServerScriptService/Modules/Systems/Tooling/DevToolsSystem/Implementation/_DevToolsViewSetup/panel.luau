@@ -57,9 +57,15 @@ local function tile(button: Button, order: number): TextButton
 		Text = button.Text,
 		TextColor3 = Theme.Words,
 		TextSize = TEXT_SIZE,
+		-- A long one takes two lines.
+		TextWrapped = true,
 		Activated = button.OnTap,
 
 		corner(),
+		create("UIPadding")({
+			PaddingLeft = UDim.new(0, Theme.Gap),
+			PaddingRight = UDim.new(0, Theme.Gap),
+		}),
 	})
 end
 

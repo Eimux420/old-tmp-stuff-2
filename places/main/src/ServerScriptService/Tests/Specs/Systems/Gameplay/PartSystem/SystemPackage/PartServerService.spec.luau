@@ -1,6 +1,7 @@
 --!strict
 
 const CollectionService = game:GetService("CollectionService")
+const ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 const JestGlobals = require("@game/ServerScriptService/Tests/Packages/JestGlobals")
 const afterEach = JestGlobals.afterEach
@@ -16,6 +17,9 @@ const PartSharedService = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/PartSystem/SystemPackage/PartSharedService"
 )
 
+type Items = typeof(require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/ItemSystem/SystemPackage/ItemServerService"
+))
 type Service = typeof(require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/PartSystem/SystemPackage/PartServerService"
 ))
@@ -30,6 +34,7 @@ const CAR = Vector3.new(4000, 800, 4000)
 const NEAR_CAR = CAR + Vector3.new(0, 0, 4)
 const FAR_AWAY = CAR + Vector3.new(0, 0, 40)
 
+local items: Items
 local service: Service
 local uses: Uses
 -- What a test made, to destroy after it.
@@ -40,12 +45,21 @@ beforeEach(function()
 	jest.useFakeTimers()
 	-- The service remembers its cars, parts and players.
 	jest.resetModules()
+	require("@game/ServerScriptService/Modules/Systems/Core/NetSystem/Implementation/_NetSetup"):Init()
+	require(
+		"@game/ServerScriptService/Modules/Systems/Core/NetSystem/SystemPackage/NetServerService"
+	):Init()
+	items = require(
+		"@game/ServerScriptService/Modules/Systems/Gameplay/ItemSystem/SystemPackage/ItemServerService"
+	)
 	service = require(
 		"@game/ServerScriptService/Modules/Systems/Gameplay/PartSystem/SystemPackage/PartServerService"
 	)
 	uses = require(
 		"@game/ServerScriptService/Modules/Systems/Core/UseSystem/SystemPackage/UseServerService"
 	)
+	service:Init()
+	table.insert(made, ReplicatedStorage:FindFirstChild("Remotes") :: Folder)
 	playerCount = 0
 end)
 
@@ -137,6 +151,7 @@ local function addPlayer(position: Vector3): Player
 			return attributes:GetAttribute(name)
 		end,
 	}
+	items:AddPlayer(player :: any)
 	service:AddPlayer(player :: any)
 	return player :: any
 end
@@ -177,182 +192,17 @@ local function bolts(part: Model): any
 	return part:GetAttribute("Bolts")
 end
 
-local function speed(part: Model): Vector3
-	return (part.PrimaryPart :: BasePart).AssemblyLinearVelocity
-end
-
 -- How far a part is from this place.
 local function distance(part: Model, position: Vector3): number
 	return (part:GetPivot().Position - position).Magnitude
 end
-
-describe("PartServerService carrying", function()
-	it("puts a part in the hands of a player who is near it", function()
-		local wheel = addLooseWheel("w1")
-		local alice = addPlayer(NEAR_CAR)
-
-		service:PickUp(alice, "w1")
-
-		expect(at(wheel)).toBe("hands:1")
-	end)
-
-	it("lets a player carry one part at a time", function()
-		local first, second = addLooseWheel("w1"), addLooseWheel("w2")
-		local alice = addPlayer(NEAR_CAR)
-		service:PickUp(alice, "w1")
-
-		service:PickUp(alice, "w2")
-
-		expect(at(first)).toBe("hands:1")
-		expect(at(second)).toBe("world")
-	end)
-
-	it("leaves a part with the player who carries it", function()
-		local wheel = addLooseWheel("w1")
-		local alice, bob = addPlayer(NEAR_CAR), addPlayer(NEAR_CAR)
-		service:PickUp(alice, "w1")
-
-		service:PickUp(bob, "w1")
-
-		expect(at(wheel)).toBe("hands:1")
-	end)
-
-	it("puts a dropped part in front of its player", function()
-		local wheel = addLooseWheel("w1")
-		local alice = addPlayer(NEAR_CAR)
-		service:PickUp(alice, "w1")
-		moveTo(alice, FAR_AWAY)
-
-		service:Drop(alice)
-
-		local place = wheel:GetPivot().Position - FAR_AWAY
-		expect(at(wheel)).toBe("world")
-		expect(place.Magnitude).toBeLessThan(5)
-		-- A character that is not turned looks along -Z.
-		expect(place.Z).toBeLessThan(0)
-	end)
-
-	it("puts a dropped part behind its player when a wall is in front", function()
-		local wheel = addLooseWheel("w1")
-		local alice = addPlayer(FAR_AWAY)
-		moveTo(alice, NEAR_CAR)
-		service:PickUp(alice, "w1")
-		moveTo(alice, FAR_AWAY)
-		local room, wall = newModel("Wall", FAR_AWAY - Vector3.new(0, 0, 2))
-		wall.Anchored = true
-		wall.Size = Vector3.new(8, 8, 1)
-		room.Parent = workspace
-
-		service:Drop(alice)
-
-		expect(wheel:GetPivot().Position.Z).toBeGreaterThan(FAR_AWAY.Z)
-	end)
-
-	-- A part without any speed stays asleep, and hangs in the air.
-	it("lets a part fall that is dropped by a player who stands still", function()
-		local wheel = addLooseWheel("w1")
-		local alice = addPlayer(NEAR_CAR)
-		service:PickUp(alice, "w1")
-
-		service:Drop(alice)
-
-		expect(speed(wheel).Y).toBeLessThan(0)
-	end)
-
-	it("puts down what a leaving player carries", function()
-		local wheel = addLooseWheel("w1")
-		local alice = addPlayer(NEAR_CAR)
-		service:PickUp(alice, "w1")
-
-		service:RemovePlayer(alice)
-
-		expect(at(wheel)).toBe("world")
-	end)
-
-	it("puts down what a dying player carries", function()
-		local wheel = addLooseWheel("w1")
-		local alice = addPlayer(NEAR_CAR)
-		service:PickUp(alice, "w1")
-		local character = alice.Character :: any
-		character.Humanoid.Health = 0
-
-		service:Update()
-
-		expect(at(wheel)).toBe("world")
-	end)
-
-	it("leaves a part with a player who sits down, until they drop it", function()
-		local wheel = addLooseWheel("w1")
-		local alice = addPlayer(NEAR_CAR)
-		service:PickUp(alice, "w1")
-
-		sitDown(alice)
-		service:Update()
-		local inTheSeat = at(wheel)
-		service:Drop(alice)
-
-		expect(inTheSeat).toBe("hands:1")
-		expect(at(wheel)).toBe("world")
-	end)
-
-	it("says that a player carries, and makes them slower with a wheel", function()
-		require("@game/ServerScriptService/Modules/Systems/Core/UseSystem/Implementation/_UseSetup"):Init()
-		addLooseWheel("w1")
-		local alice = addPlayer(NEAR_CAR)
-
-		service:PickUp(alice, "w1")
-		expect(uses:GetState(alice)).toBe("Carrying")
-		expect(alice:GetAttribute("SpeedFactor")).toBeCloseTo(0.8)
-		expect(alice:GetAttribute("NoRun")).toBe(true)
-
-		service:Drop(alice)
-		expect(uses:GetState(alice)).toBe("Walking")
-		expect(alice:GetAttribute("SpeedFactor")).toBe(1)
-		expect(alice:GetAttribute("NoRun")).toBe(false)
-	end)
-
-	it("makes a part again that Roblox destroyed below the world", function()
-		local wheel = addLooseWheel("w1")
-		local alice = addPlayer(NEAR_CAR)
-		service:PickUp(alice, "w1");
-		(wheel.PrimaryPart :: BasePart):Destroy()
-
-		service:BringBackLost()
-
-		local new = findPart("w1")
-		expect(at(new)).toBe("world")
-		expect(distance(new, NEAR_CAR)).toBeLessThan(0.01)
-	end)
-
-	it("brings back a part that fell off the world", function()
-		local wheel = addLooseWheel("w1")
-		wheel:PivotTo(CFrame.new(NEAR_CAR - Vector3.new(0, 50, 0)))
-
-		service:BringBackLost()
-
-		expect(distance(wheel, NEAR_CAR)).toBeLessThan(0.01)
-	end)
-
-	it("brings back a part that fell together with its player", function()
-		local wheel = addLooseWheel("w1")
-		local alice = addPlayer(NEAR_CAR)
-		service:PickUp(alice, "w1")
-		moveTo(alice, NEAR_CAR - Vector3.new(0, 50, 0))
-		wheel:PivotTo(CFrame.new(NEAR_CAR - Vector3.new(0, 50, 0)))
-
-		service:BringBackLost()
-
-		expect(at(wheel)).toBe("world")
-		expect(distance(wheel, NEAR_CAR)).toBeLessThan(0.01)
-	end)
-end)
 
 describe("PartServerService fitting", function()
 	it("puts a part on its slot, with its bolts loose", function()
 		local car = addCar("v1", CAR, { "corner_fl" })
 		local wheel = addLooseWheel("w1")
 		local alice = addPlayer(NEAR_CAR)
-		service:PickUp(alice, "w1")
+		items:PickUp(alice, "w1")
 
 		service:Fit(alice, "w1", "wheel_fl")
 
@@ -369,7 +219,7 @@ describe("PartServerService fitting", function()
 		addCar("v1", CAR, {})
 		local wheel = addLooseWheel("w1")
 		local alice = addPlayer(NEAR_CAR)
-		service:PickUp(alice, "w1")
+		items:PickUp(alice, "w1")
 
 		service:Fit(alice, "w1", "wheel_fl")
 
@@ -382,7 +232,7 @@ describe("PartServerService fitting", function()
 		addCar("v3", NEAR_CAR + Vector3.new(0, 0, 6), { "corner_fl" })
 		local wheel = addLooseWheel("w1")
 		local alice = addPlayer(NEAR_CAR)
-		service:PickUp(alice, "w1")
+		items:PickUp(alice, "w1")
 
 		service:Fit(alice, "w1", "wheel_fl")
 
@@ -417,7 +267,7 @@ describe("PartServerService bolts", function()
 	})("turns a bolt $Steps steps in 0.75 seconds with the $Tool", function(row)
 		local wheel = addFittedWheel("0000")
 		local alice = addPlayer(NEAR_CAR)
-		service:PickUp(alice, row.Tool)
+		items:PickUp(alice, row.Tool)
 
 		turn(alice, 1, TIGHTEN)
 		pass(0.75)
@@ -618,7 +468,7 @@ describe("PartServerService taking off", function()
 		addCar("v1", CAR, { "corner_fl" })
 		local wheel = addLooseWheel("w1")
 		local alice, bob = addPlayer(NEAR_CAR), addPlayer(NEAR_CAR)
-		service:PickUp(alice, "w1")
+		items:PickUp(alice, "w1")
 		service:Fit(alice, "w1", "wheel_fl")
 		turn(alice, 1, TIGHTEN)
 		pass(row.After)
@@ -680,7 +530,7 @@ describe("PartServerService Know-how", function()
 		addCar("v1", CAR, { "corner_fl" })
 		addLooseWheel("w1")
 		local alice, bob = addPlayer(NEAR_CAR), addPlayer(NEAR_CAR)
-		service:PickUp(alice, "w1")
+		items:PickUp(alice, "w1")
 		service:Fit(alice, "w1", "wheel_fl")
 		for bolt = 1, 3 do
 			turn(alice, bolt, TIGHTEN)
@@ -723,14 +573,14 @@ describe("PartServerService requests", function()
 		local loose = addLooseWheel("w1")
 		local picker = addPlayer(NEAR_CAR)
 		change(picker)
-		service:PickUp(picker, "w1")
+		items:PickUp(picker, "w1")
 		if at(loose) ~= "world" then
 			table.insert(work, "PickUp")
 		end
 
 		local held = addLooseWheel("w2")
 		local fitter = addPlayer(NEAR_CAR)
-		service:PickUp(fitter, "w2")
+		items:PickUp(fitter, "w2")
 		change(fitter)
 		service:Fit(fitter, "w2", "wheel_fl")
 		if at(held) == "car:v1:wheel_fl" then
@@ -782,17 +632,17 @@ describe("PartServerService requests", function()
 	end)
 end)
 
-describe("RemovePart", function()
+describe("taking a part out of the world", function()
 	it("takes a part out of somebody's hands", function()
 		addLooseWheel("w1")
 		local player = addPlayer(NEAR_CAR)
-		service:PickUp(player, "w1")
+		items:PickUp(player, "w1")
 
-		service:RemovePart("w1")
+		items:Remove("w1")
 
 		expect(service:IsCarrying(player)).toBe(false)
 		expect(uses:GetState(player)).toBe("Walking")
-		expect(service:FindPart("w1")).toBeNil()
+		expect(items:Find("w1")).toBeNil()
 	end)
 
 	it("empties the slot of a part on a car, also while somebody turns its bolt", function()
@@ -800,10 +650,10 @@ describe("RemovePart", function()
 		local player = addPlayer(NEAR_CAR)
 		turn(player, 1, TIGHTEN)
 
-		service:RemovePart("w1")
+		items:Remove("w1")
 		pass(0.5)
 		addLooseWheel("w2")
-		service:PickUp(player, "w2")
+		items:PickUp(player, "w2")
 		service:Fit(player, "w2", "wheel_fl")
 
 		expect(at(findPart("w2"))).toBe("car:v1:wheel_fl")

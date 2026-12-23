@@ -10,6 +10,9 @@ const DOT = "rbxasset://textures/particles/smoke_main.dds"
 -- The box above the camera that rain and snow fall out of
 const BOX = Vector3.new(110, 1, 110)
 const ABOVE = 34
+-- The box waits until its place is this far off, because the device draws the
+-- sun's shadows again after every move of a part.
+const LEAST_MOVE = 8
 -- Studs a second. The box moves ahead of a camera in a fast car.
 const AHEAD_SECONDS = 0.35
 const MOST_AHEAD = 40
@@ -86,6 +89,7 @@ function Module.turnOn()
 	box.CanCollide = false
 	box.CanTouch = false
 	box.CanQuery = false
+	box.CastShadow = false
 	box.Transparency = 1
 	box.Size = BOX
 	state = {
@@ -131,7 +135,10 @@ function Module.step(season: Season, weather: Weather, dt: number)
 		ahead = if ahead.Magnitude > 10 * MOST_AHEAD then Vector3.zero else ahead.Unit * MOST_AHEAD
 	end
 	current.LastPlace = place
-	current.Box.Position = place + ahead + Vector3.new(0, ABOVE, 0)
+	local wanted = place + ahead + Vector3.new(0, ABOVE, 0)
+	if (wanted - current.Box.Position).Magnitude > LEAST_MOVE then
+		current.Box.Position = wanted
+	end
 	current.Rain.Enabled = weather == "Wet" and season == "Summer"
 	current.Snow.Enabled = weather == "Wet" and season == "Winter"
 	hideIndoors(current, place, dt)

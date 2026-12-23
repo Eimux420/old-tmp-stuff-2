@@ -34,6 +34,10 @@ The house, barn, shed, sauna, yard and everything on them, saved with its owner 
 free plot.
 _Avoid_: base, home (for the whole farm)
 
+**Farm gate**:
+The opening where the lane comes onto a plot. Players and guests start there.
+_Avoid_: entrance, spawn
+
 **Yard**:
 The cleared ground in the middle of a plot.
 _Avoid_: farmyard, courtyard
@@ -50,6 +54,14 @@ _Avoid_: driveway (the piece of ground a player clears for a job)
 A stretch of road with an id, such as V1, W5 or F1. Each knows its name, its surface and which way
 it goes, and will have a snow level of its own.
 _Avoid_: section (of a road)
+
+**Room**:
+The inside of a building that players can walk into, such as Mirja's shop. No rain or snow falls there.
+_Avoid_: interior
+
+**Leaf**:
+The part of a door that turns. A gate has two.
+_Avoid_: door (for the part alone), panel, wing
 
 **Snow wall**:
 The high bank of snow that closes a road where the built land ends.
@@ -132,6 +144,10 @@ _Avoid_: shift, day
 07:00 on the next in-game morning, when orders arrive at the farm's mailbox.
 _Avoid_: shipping, mail time
 
+**Woodbox**:
+The box beside the stove with the farm's logs, full again every morning.
+_Avoid_: log pile, wood storage
+
 ### People
 
 **Halvor**:
@@ -195,6 +211,10 @@ How cold or warm the place is that a body meets, in °C: the air, made colder by
 of a room or a cabin.
 _Avoid_: feels like, outside temperature
 
+**Shelter**:
+A place with an air of its own that a player can be in: the house, the barn or a car's cabin.
+_Avoid_: zone, warm place (the barn isn't warm)
+
 **Frostnip**:
 What 10 seconds of nearly empty warmth bring: slow walking, no running and slow hands, until the
 player is warm again.
@@ -218,7 +238,8 @@ What a player has learned about one part type, at level 0, 1 or 2.
 _Avoid_: skill, XP, experience
 
 **State**:
-What a player is doing: walking, carrying, bolting, reading or sitting. It decides which keys work.
+What a player is doing: walking, carrying, sitting, bolting, reading, or nothing because they are down.
+It decides which keys work.
 _Avoid_: mode (Work mode is a camera)
 
 **Slow-down**:
@@ -234,6 +255,14 @@ _Avoid_: the car (when another vehicle could be meant)
 **Valko**:
 The Valko 1800, the farm's work van.
 _Avoid_: truck, car
+
+**Unstuck**:
+The button that sets a stuck vehicle upright, or back on a road close by. The server decides when it is stuck.
+_Avoid_: reset, flip, respawn
+
+**Van post**:
+The post at a farm's gate that brings the farm's van home while it is away.
+_Avoid_: bell, recall
 
 **Cargo bay**:
 The space behind the Valko's front seats, where cargo and the box are.
@@ -262,6 +291,11 @@ _Avoid_: part id, model, item type
 **Part**:
 One real part on one farm, with its own condition and bolts.
 _Avoid_: item (for a car part), component
+
+**Thing**:
+Whatever a player can carry in their hands and load into the van: a part, and later goods from the shop. It is
+always in one place.
+_Avoid_: item (in what the player reads), object
 
 **Slot**:
 The place on a vehicle where one part fits, such as the carburettor's place.
@@ -337,6 +371,11 @@ _Avoid_: hitbox, damage area
 **Broken**:
 A part that must be replaced or rebuilt.
 _Avoid_: destroyed, dead
+
+**Start kit**:
+The list of everything that a new farm has of the Kettu and where it lies. It is made from the barn
+states, with what Phase 1 does in its own way.
+_Avoid_: starter pack, loadout
 
 **Barn state**:
 How each of the Kettu's parts is when a farm's barn first opens: good, broken or missing, and where
