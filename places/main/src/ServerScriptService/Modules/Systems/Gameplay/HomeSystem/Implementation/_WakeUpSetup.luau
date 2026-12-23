@@ -64,12 +64,12 @@ local function onFainted(player: Player)
 			PartServerService:Drop(player)
 		end
 	end
-	if farmId then
+	-- Without a farm they wake up where they are, half warm again.
+	SurvivalServerService:WakeUp(player)
+	if farmId and FarmServerService:GetFarm(farmId) then
 		-- It stays where it is while somebody else sits in it.
 		FarmServerService:BringVanHome(farmId)
 	end
-	-- Without a farm they wake up where they are, half warm again.
-	SurvivalServerService:WakeUp(player)
 end
 
 function Module:Init()
