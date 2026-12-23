@@ -91,6 +91,41 @@ describe("The story's setup", function()
 		addFarm()
 	end)
 
+	it("opens the card with the note of the paper that somebody reads", function()
+		local papers: any = require(
+			"@game/ServerScriptService/Modules/Systems/Gameplay/StorySystem/Implementation/NotePapers"
+		)
+		local read: any
+		papers.hang = function(_farmId: string, _note: any, onRead: any): boolean
+			read = onRead
+			return true
+		end
+		story.note = "shop"
+		StoryServerService.Changed:Fire(FARM)
+		-- The neighbour's own farm has another note.
+		local attributes: { [string]: any } = { StoryNote = "stove" }
+		local seenAtOpening: { string } = {}
+		local neighbour = {
+			UserId = NEIGHBOUR.UserId,
+			GetAttribute = function(_, name: string): any
+				return attributes[name]
+			end,
+			SetAttribute = function(_, name: string, value: any)
+				attributes[name] = value
+				if name == "StoryReads" then
+					table.insert(seenAtOpening, attributes.StoryPaper)
+				end
+			end,
+		}
+
+		read(neighbour)
+		read(neighbour)
+
+		expect(seenAtOpening).toEqual({ "shop", "shop" })
+		expect(attributes.StoryReads).toBe(2)
+		expect(attributes.StoryNote).toBe("stove")
+	end)
+
 	it("hears of the letters, also from a guest", function()
 		JobServerService.Paid:Fire(GUEST, "another job", 80)
 		expect(story.facts.letters).toBeNil()
