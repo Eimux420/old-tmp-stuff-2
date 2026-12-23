@@ -26,8 +26,8 @@ const WRONG_REACH = 5
 const ANSWER_WEIGHTS: { [FitRules.Answer]: number } = {
 	Fits = 0,
 	Blocked = 0,
-	Taken = 3,
-	Wrong = 4,
+	Taken = 9,
+	Wrong = 10,
 }
 
 export type Kind =

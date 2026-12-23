@@ -6,9 +6,10 @@
 local Module = {}
 
 -- How much looking a quarter turn away from a thing counts against it, in
--- studs. At 10, the nearer of two parts side by side won while the player
--- looked straight at the other one.
+-- studs. It grows evenly with the angle, so also in an engine bay, where parts
+-- are half a stud apart, the one in the middle of the screen wins.
 const LOOK_WEIGHT = 30
+const QUARTER_TURN = math.pi / 2
 -- How much better another thing has to be than the one the button is on, in
 -- studs. Without it the button jumps between two that are as good.
 const STAY = 1
@@ -40,7 +41,7 @@ function Module.weigh(at: Vector3, from: Vector3, view: CFrame): number
 	if way.Magnitude < NO_WAY or look.Magnitude < NO_WAY then
 		return distance
 	end
-	return distance + (1 - way.Unit:Dot(look.Unit)) * LOOK_WEIGHT
+	return distance + way:Angle(look) / QUARTER_TURN * LOOK_WEIGHT
 end
 
 --[[

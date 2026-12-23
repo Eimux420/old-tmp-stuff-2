@@ -60,6 +60,36 @@ describe("UseRules.choose", function()
 		expect(UseRules.choose({ left, right }, BODY, atRight, nil)).toBe("right")
 	end)
 
+	it("tells two small parts close together in an engine bay apart", function()
+		local front = choice("front", Vector3.new(0, -2, -3))
+		local deeper = choice("deeper", Vector3.new(0.6, -2.3, -3.2))
+		local atFront = CFrame.lookAt(EYES, front.At)
+		local atDeeper = CFrame.lookAt(EYES, deeper.At)
+
+		expect(UseRules.choose({ front, deeper }, BODY, atFront, "deeper")).toBe("front")
+		expect(UseRules.choose({ front, deeper }, BODY, atDeeper, "front")).toBe("deeper")
+	end)
+
+	it("takes a seat straight ahead before a wheel on the ground on the way to it", function()
+		local seat = choice("seat", Vector3.new(0, -2.4, -10.4))
+		local wheel = choice("wheel", Vector3.new(0, -3.8, -5.2))
+
+		expect(UseRules.choose({ seat, wheel }, BODY, CFrame.lookAt(EYES, seat.At), nil)).toBe(
+			"seat"
+		)
+		expect(UseRules.choose({ seat, wheel }, BODY, CFrame.lookAt(EYES, wheel.At), nil)).toBe(
+			"wheel"
+		)
+	end)
+
+	it("counts a quarter turn like 30 studs, and a half one like 60", function()
+		local view = throughEyes(NORTH)
+		local ahead = UseRules.weigh(EYES + NORTH * 4, BODY, view)
+
+		expect(UseRules.weigh(EYES + EAST * 4, BODY, view) - ahead).toBeCloseTo(30)
+		expect(UseRules.weigh(EYES - NORTH * 4, BODY, view) - ahead).toBeCloseTo(60)
+	end)
+
 	it("stays on the present one until another is clearly better", function()
 		local first, second = choice("first", NORTH * 4), choice("second", NORTH * 3.5)
 		local muchNearer = choice("third", NORTH * 2)
