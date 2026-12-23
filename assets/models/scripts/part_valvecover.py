@@ -19,7 +19,7 @@ def build():
     ring = lambda y, w, l: [Vector((x * w - 0.008, y, Z + z * l)) for x, z in ((-1, -0.95), (-0.72, -1), (0.72, -1), (1, -0.95), (1, 0.95), (0.72, 1), (-0.72, 1), (-1, 0.95))]
     shapes = [loft("cover", [ring(LOW, 0.180, 0.765), ring(LOW + 0.20, 0.180, 0.765), ring(LOW + 0.275, 0.135, 0.725)], "tin"),
               post("neck", (0, LOW + 0.27, Z - 0.40), (0, 1, 0), 0.075, 0.03, 8, "chrome"), post("cap", (0, LOW + 0.295, Z - 0.40), (0, 1, 0), 0.095, 0.05, 8, "black", end=0.085)]
-    nuts = [nut((-0.008, LOW + 0.275, Z + z), (0, 1, 0), 0.034, 0.035) for z in (-0.64, -0.17, 0.24, 0.64)]
+    nuts = [nut((-0.008, LOW + 0.275, Z + z), (0, 1, 0), 0.034, 0.035) for z in (-0.64, -0.235, 0.30, 0.64)]
     return at_home("valvecover", {"Cover": shapes}, nuts, {"cover.start": 0.15, "cap.foot": 0.1, "neck.foot": 0.1})
 
 

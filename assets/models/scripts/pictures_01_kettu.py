@@ -241,13 +241,14 @@ def finished_near(folder, size=(1500, 1000)):
     """The open engine bay, the cabin through the open door and from the rear seat, and the car from below."""
     stage, parts = fresh(folder)
     parts.on_car(1.0)
-    stage.shoot("bay", size, (-2.2, 8.4, -9.6), (0.0, 1.9, -4.4))
-    stage.shoot("bay_right", size, (4.4, 6.6, -8.6), (0.1, 1.9, -4.2), sun=1)
-    stage.shoot("cabin_left", size, (-8.4, 5.2, 2.2), (0.0, 2.1, -0.1))
+    stage.shoot("bay", size, (-3.2, 11.5, -12.2), (0.0, 1.9, -4.4))
+    stage.shoot("bay_right", size, (6.4, 9.0, -10.9), (0.1, 1.9, -4.2), sun=1)
+    stage.shoot("cabin_left", size, (-11.0, 6.2, 3.2), (0.0, 2.1, 0.2))
     stage, parts = fresh(folder, ground=False)
     parts.on_car(0.0)
-    stage.shoot("cabin_rear_seat", size, (0.55, 3.95, 2.75), (-0.45, 2.45, -1.6))
-    stage.shoot("below", size, (-7.5, -9.0, -6.5), (0.0, 0.9, 0.3))
+    stage.camera.data.lens *= 0.45
+    stage.shoot("cabin_rear_seat", size, (0.35, 4.0, 2.6), (-0.15, 2.5, -1.6))
+    stage.shoot("below", size, (-9.0, -10.5, -7.0), (0.0, 0.9, 0.0))
 
 
 def main():

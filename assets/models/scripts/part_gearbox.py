@@ -34,7 +34,7 @@ def build():
     tail = post("tail", (0, 1.0, -1.70), (0, 0, 1), 0.165, 0.80, 8, "case", end=0.12)
     flange = post("flange", (0, 1.0, -0.91), (0, 0, 1), 0.14, 0.045, 10, "steel")
     foot = [box("foot", (-0.405, 0.665, -1.36), (0.405, 0.735, -1.20), "black"), box("rubber", (-0.10, 0.73, -1.33), (0.10, 0.88, -1.23), "rubber")]
-    nuts = [nut((s * x, CRANK + y, FRONT + 0.045), (0, 0, 1), 0.036, 0.05) for s in (-1, 1) for x, y in ((0.468, 0.05), (0.480, 0.27), (0.342, 0.51))]
+    nuts = [nut((s * x, CRANK + y, FRONT + 0.045), (0, 0, 1), 0.036, 0.05) for s in (-1, 1) for x, y in ((0.468, 0.05), (0.480, 0.27), (0.360, -0.22))]
     way = Vector((0, 0.956, 0.292))
     lever = [pipe("rod", (Vector((0, 1.12, -1.12)), Vector((0, 1.22, -0.72)), LEVER, LEVER + way * 0.30, LEVER + way * 0.60), 0.022, 5, "steel"),
              lathe("knob", ((0.0, 0.028), (0.03, 0.060), (0.085, 0.062), (0.12, 0.036)), 8, (("a", "disc", "knob"), ("b", "strip", "knob"), ("c", "disc", "knob")),

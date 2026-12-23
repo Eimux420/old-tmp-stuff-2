@@ -22,17 +22,17 @@ COIL = Vector((0.98, 2.24, -2.535))
 def build():
     spot = lambda d: FOOT + WAY * d
     body = [post("foot", spot(-0.03), WAY, 0.060, 0.15, 6, "alloy"), post("body", spot(0.10), WAY, 0.085, 0.17, 8, "alloy", end=0.105), post("cap", spot(0.265), WAY, 0.108, 0.10, 8, "cap", end=0.090),
-            box("ear", (0.422, 1.545, -3.36), (0.452, 1.64, -3.24), "alloy")]
+            box("ear", (0.422, 1.545, -3.615), (0.452, 1.665, -3.485), "alloy")]
     side = Vector((WAY.y, -WAY.x, 0))
     towers = [spot(0.36) + side * (a * 0.055) + Vector((0, 0, b * 0.055)) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1), (0, 0))]
     body += [post("tower", at, WAY, 0.022, 0.045, 5, "cap") for at in towers]
     body += [post("coil", COIL + Vector((0, -0.20, 0)), (0, 1, 0), 0.078, 0.32, 8, "coil"), post("top", COIL + Vector((0, 0.115, 0)), (0, 1, 0), 0.062, 0.055, 8, "cap", end=0.03),
              box("plate", (COIL.x - 0.19, COIL.y - 0.10, -2.462), (COIL.x + 0.19, COIL.y + 0.03, -2.426), "steel")]
-    nuts = [nut((0.452, 1.595, -3.30), (1, 0, 0), 0.032, 0.035), *(nut((COIL.x + s * 0.145, COIL.y - 0.035, -2.462), (0, 0, -1), 0.028, 0.03) for s in (-1, 1))]
+    nuts = [nut((0.452, 1.610, -3.566), (1, 0, 0), 0.032, 0.05), *(nut((COIL.x + s * 0.145, COIL.y - 0.035, -2.462), (0, 0, -1), 0.028, 0.03) for s in (-1, 1))]
     # The wires go up behind the head, along the valve cover and down to the plugs.
     wires = []
     for k, z in enumerate(PLACES):
-        x, back = 0.105 - 0.035 * k, -3.16 + 0.012 * k
+        x, back = 0.160 - 0.035 * k, -3.16 + 0.012 * k
         a = towers[k] + WAY * 0.04
         end = Vector((SIDE, Y, z)) + OUT * 0.118
         wires.append(pipe("wire", (a, a + WAY * 0.10 + Vector((0, 0.03, 0.05)), (0.52 - 0.03 * k, 2.36, back + 0.04), (x + 0.05, 2.690, back - 0.03), (x, 2.695, back - 0.16), (x - 0.02, 2.690, z + 0.06),
