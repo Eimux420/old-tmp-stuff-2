@@ -67,3 +67,18 @@ describe("SoundRules.loudnessAt", function()
 		end
 	end)
 end)
+
+describe("SoundRules.seamAt", function()
+	const clip: SoundRules.Clip = { Asset = "", From = 1, To = 11, Volume = 1, Speed = 1 }
+
+	it("is silent where the recording begins again, and full between", function()
+		expect(SoundRules.seamAt(clip, 2, 1)).toBe(0)
+		expect(SoundRules.seamAt(clip, 2, 2)).toBeCloseTo(0.5)
+		expect(SoundRules.seamAt(clip, 2, 6)).toBe(1)
+		expect(SoundRules.seamAt(clip, 2, 11)).toBe(0)
+	end)
+
+	it("leaves a recording alone that is made for it", function()
+		expect(SoundRules.seamAt(clip, 0, 1)).toBe(1)
+	end)
+end)
