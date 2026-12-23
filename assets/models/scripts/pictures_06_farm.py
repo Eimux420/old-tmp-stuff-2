@@ -19,7 +19,7 @@ from mathutils import Matrix, Vector
 from check_models import fitted
 from pictures import Stage, copy, dress, painted, place, plain, put
 from pictures_01_kettu import FOX, GLASS, UPLOAD, Parts
-from shared import empty_scene
+from shared import empty_scene, linear, surface_of
 
 WIDE, PHONE = (1400, 800), (1600, 740)
 # The doors of the barn turn around these places. `open` is how far, in degrees. They open away from the player.
@@ -27,11 +27,13 @@ BARN_DOORS = (("barn_door_l", (-11.0, 0.2, -19.6), -1), ("barn_door_r", (11.0, 0
 
 # View: which building, picture size, eye, target, angle, sun, what is there
 VIEWS = {
-    "barn_front": ("barn", WIDE, (-26, 7.5, -78), (0, 11.5, 0), 38, -1, "player"),
+    "barn_front": ("barn", WIDE, (-26, 7.5, -92), (0, 11.5, 0), 38, -1, "player"),
     "barn_open": ("barn", PHONE, (5, 5.2, -44), (0, 7.2, 0), 50, 1, "open,kettu,player"),
     "barn_side": ("barn", WIDE, (-66, 13, -46), (0, 11, 0), 42, 1, ""),
-    "barn_snow": ("barn", WIDE, (30, 6.0, -86), (0, 12, 0), 38, -1, "snow,player"),
-    "barn_in": ("barn", PHONE, (15, 5.4, -17.5), (-6, 4.6, 6), 70, -1, "open,kettu,lamp"),
+    "barn_snow": ("barn", WIDE, (30, 6.0, -98), (0, 12, 0), 38, -1, "snow,player"),
+    "barn_in": ("barn", PHONE, (2, 5.4, -15.5), (-9, 4.6, 6), 70, -1, "open,kettu,lamp"),
+    "barn_boxes": ("barn", WIDE, (-12, 5.2, -3), (-25, 1.6, 0.5), 62, 1, "lamp"),
+    "barn_bench": ("barn", WIDE, (6, 5.6, 6), (11, 3.8, 19), 62, 1, "lamp"),
     "barn_back": ("barn", PHONE, (-20, 5.4, 16), (8, 5.0, -12), 74, 1, "open,kettu,lamp"),
 }
 
@@ -64,11 +66,18 @@ class Files:
             twin = copy(thing)
             twin.data = thing.data.copy()
             sheet = thing.data.materials[0].name.split(".")[0]
-            dress(twin, plain("#9FB6C2", 0.1, 0.35) if thing.name.startswith(GLASS) else painted(sheet, self.sheet(sheet), "#FFFFFF"))
+            dress(twin, plain("#9FB6C2", 0.1, 0.35) if thing.name.startswith(GLASS) else shining() if thing.name.startswith("Glow") else painted(sheet, self.sheet(sheet), "#FFFFFF"))
             twin.hide_render = False
             put(twin, matrix or Matrix.Identity(4))
             made.append(twin)
         return made
+
+
+def shining(code="#FFE9C4"):
+    made = plain(code, 0.5)
+    surface = surface_of(made)
+    surface.inputs["Emission Color"].default_value, surface.inputs["Emission Strength"].default_value = linear(code), 2.5
+    return made
 
 
 def lamp(at, strength, size=0.5):
@@ -79,8 +88,25 @@ def lamp(at, strength, size=0.5):
     put(thing, place(*at))
 
 
+# Where things stand in a building, as in `FarmLayout`, on the floor or under the ceiling
+IN_BARN = (("box_motor", place(-24, 0.2, -8, -90)), ("box_body", place(-24, 0.2, 0, -90)), ("box_seats", place(-24, 0.2, 8, -90)),
+           ("workbench", place(10, 0.2, 17.6)), ("work_lamp", place(9, 0.2, -9)), ("barn_lamp", place(-15, 15, 0)), ("barn_lamp", place(15, 15, 0)))
+
+
+def turned(at, target):
+    """Turns a lamp's head so that it shines on a place."""
+    way = (Vector(target) - Vector(at)).normalized()
+    side = way.cross(Vector((0, 1, 0))).normalized()
+    turn = Matrix((side, side.cross(way), -way)).transposed().to_4x4()
+    return Matrix.Translation(at) @ turn @ Matrix.Translation((0, -6.3, 0))
+
+
 def add_barn(files, special):
     files.add("barn")
+    for name, where in IN_BARN:
+        for thing in files.add(name, where):
+            if name == "work_lamp" and "Stand" not in thing.name:
+                put(thing, turned((9, 6.5, -9), (0, 2.2, 1)))
     for name, at, way in BARN_DOORS:
         files.add(name, place(*at, turn=way * (105 if "open" in special else 0)))
     if "snow" in special:
@@ -103,7 +129,7 @@ def main():
         if "lamp" in special:
             for spot in ((-15, 13, 0), (15, 13, 0)):
                 lamp(spot, 2600)
-            lamp((8.4, 6.3, -8.2), 1500)
+            lamp((8.2, 6.3, -8.2), 1200)
         if "player" in special:
             stage.player(-6, -25, 20)
         stage.camera.data.angle = math.radians(angle)

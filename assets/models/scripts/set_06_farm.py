@@ -19,12 +19,23 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import numpy as np
 
+import coats
 from hall import SHEET, STRIPS, Strips
 from set_01_kettu import GLASS, keep_old, points_of
-from shared import MODELS, empty_scene, make_mesh, save_glb
-from textures import rgb, save_png
+from shared import MODELS, Plan, empty_scene, make_mesh, save_glb
+from textures import Texels, finish, rgb, save_png
 
 BUILDINGS = ("part_barn",)
+# What stands in the buildings has a sheet of its own. Part: its script, and its room on that sheet as x, y, width and
+# height in pixels. One part can become several models that share its paint.
+THINGS = "farm_things"
+PARTS = {
+    "crate": ("part_crate", (0, 0, 400, 400)),
+    "workbench": ("part_workbench", (400, 0, 368, 400)),
+    "lamps": ("part_lamps", (768, 0, 256, 304)),
+}
+# A mesh whose name starts like this has no picture on it. Roblox makes it clear, or lets it shine.
+PLAIN = (GLASS, "Glow")
 GREYS = {"red_foot": "#8E9299", "red": "#A3A7AE", "tar": "#6E737B", "raw": "#B5B2AC", "worn": "#9A978F", "stone": "#7C8088",
          "white": "#E6E8EA", "beam": "#85817A", "iron": "#4C5057", "snow": "#F4F7FA", "ochre": "#B4B0A2", "room_foot": "#C4C2BC",
          "room": "#D4D2CC", "floor": "#9E988C", "ceiling": "#DEDEDC", "brick": "#8A7F7A", "trim": "#EEEEEE"}
@@ -38,31 +49,57 @@ def grey_sheet(sheet):
     return pixels
 
 
+def save(folder, name, meshes, plan, sheet_of, points):
+    empty_scene()
+    path, old = os.path.join(folder, name + ".glb"), None
+    if os.path.exists(path):
+        with open(path, "rb") as file:
+            old = file.read()
+    things = []
+    for mesh, shapes in meshes.items():
+        clear = mesh.startswith(PLAIN)
+        things.append(make_mesh(mesh, shapes, None if clear else plan, "glass" if clear else sheet_of(mesh, shapes)))
+    size = save_glb(things, path)
+    keep_old(path, old)
+    count = sum(len(f.points) - 2 for shapes in meshes.values() for shape in shapes for f in shape)
+    print(f"{name}.glb: {size / 1024:.0f} kB, {count} triangles")
+    return points_of(meshes, (), points)
+
+
+def strip_sheet(mesh, shapes):
+    sheets = {STRIPS[face.chart].sheet for shape in shapes for face in shape}
+    assert len(sheets) == 1, f"{mesh}: a mesh has only one picture, not {sheets}"
+    return sheets.pop()
+
+
 def main():
     start = time.time()
     after = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else []
     grey = "grey" in after
-    folder = next((a for a in after if a != "grey"), os.path.join(MODELS, "upload"))
+    folder = next((a for a in after if a not in ("grey", "things")), os.path.join(MODELS, "upload"))
     os.makedirs(folder, exist_ok=True)
     models = {}
     for part in BUILDINGS:
         for name, made in importlib.import_module(part).build().items():
-            empty_scene()
-            path, old = os.path.join(folder, name + ".glb"), None
-            if os.path.exists(path):
-                with open(path, "rb") as file:
-                    old = file.read()
-            things = []
-            for mesh, shapes in made["meshes"].items():
-                clear = mesh.startswith(GLASS)
-                sheets = {STRIPS[face.chart].sheet for shape in shapes for face in shape} if not clear else {"glass"}
-                assert len(sheets) == 1, f"{name}, {mesh}: a mesh has only one picture, not {sheets}"
-                things.append(make_mesh(mesh, shapes, None if clear else Strips(), sheets.pop()))
-            size = save_glb(things, path)
-            keep_old(path, old)
-            models[name] = points_of(made["meshes"], (), made.get("points", {}))
-            print(f"{name}.glb: {size / 1024:.0f} kB, {sum(len(f.points) - 2 for s in made['meshes'].values() for shape in s for f in shape)} triangles")
+            models[name] = save(folder, name, made["meshes"], Strips(), strip_sheet, made.get("points", {}))
+    pixels = np.ones((SHEET, SHEET, 4))
+    for part, room in PARTS.values():
+        script = importlib.import_module(part)
+        made = script.build()
+        skins = [shape for name, shapes in made["meshes"].items() if not name.startswith(PLAIN) for shape in shapes]
+        plan = Plan(skins, room, SHEET, made["sizes"])
+        texels = Texels(skins, plan)
+        rules = {**coats.COMMON, **script.SURFACES}
+        done = [(some, (coats.grey_coat("#A9ADB3") if grey else rules[name])(some)) for name, some in ((n, texels.only(n)) for n in texels.names)]
+        x, y, wide, high = room
+        pixels[y : y + high, x : x + wide] = finish(texels, done)
+        for name, meshes in made["models"].items():
+            models[name] = save(folder, name, {m: made["meshes"][m] for m in meshes}, plan, lambda *_: THINGS, made.get("points", {}).get(name, {}))
+    save_png(os.path.join(folder, THINGS + ".png"), pixels)
     for sheet in sorted({strip.sheet for strip in STRIPS.values()}):
+        # The strips take long. "things" keeps them as they are.
+        if "things" in after:
+            continue
         if grey:
             pixels = grey_sheet(sheet)
         else:

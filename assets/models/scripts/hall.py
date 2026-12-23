@@ -234,7 +234,7 @@ class Hall:
         for side in ("Left", "Right"):
             out, _, away, _ = self.wall(side)
             points = [out * away + Vector((0, y, z)) for y, z in ((self.high, -self.deep / 2), (self.high, self.deep / 2), (self.high + self.rise, 0))]
-            shapes += cover(points, out, outside, base=self.high)
+            shapes += cover(points, out, outside, base=self.high, shift=5.0 * list(WAYS).index(side))
         return shapes
 
     def slab(self, lift, thick, top, under, edge, over=OVER):

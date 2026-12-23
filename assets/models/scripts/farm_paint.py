@@ -87,7 +87,9 @@ def upright(f, base, bare, seed, wear, wide=20 / 24, batten=0.24):
     gone = f.clouds(0.5, 1.6, seed + 3) + 0.10 * f.spots(0.05, 1.2, seed + 6)
     wood = shade(rgb(bare), grain(f, "v", seed + 9) * tone)
     paint = shade(rgb(base), (0.90 + 0.10 * f.photo("grain", 4)) * tone * (0.93 + 0.14 * f.clouds(4.0, 2.5, seed + 5)) * (0.86 + 0.14 * grain(f, "v", seed)))
-    colour = mix(paint, wood, smooth(0.64 - wear, 0.76 - wear, gone))
+    # Around a bare place the paint is thin and pale.
+    paint = mix(paint, wood, 0.30 * smooth(0.48 - wear, 0.70 - wear, gone))
+    colour = mix(paint, wood, 0.85 * smooth(0.66 - wear, 0.80 - wear, gone))
     if batten:
         near = np.minimum(left, right)
         # The narrow board lies on top: a light edge on it, and its shadow beside it.
@@ -108,7 +110,7 @@ def nails(f, colour, left, right, heights, side=0.24):
 
 
 def red(f, foot=False):
-    colour, left, right, _ = upright(f, "#8C2F25", "#8E7F72", 3, 0.10)
+    colour, left, right, _ = upright(f, "#85342A", "#80695C", 3, -0.05)
     colour = nails(f, colour, left, right, (3.4,), 0.26)
     if foot:
         # Rain throws earth against the lower boards, and there the paint goes first.
@@ -120,14 +122,13 @@ def red(f, foot=False):
 
 def raw(f):
     """Bare boards that went brown and grey, with knots."""
-    colour, left, right, number = upright(f, "#8F7252", "#7B6A58", 50, 0.16, batten=0)
+    colour, left, right, number = upright(f, "#8F7252", "#806C56", 50, 0.10, batten=0)
     colour = shade(colour, grain(f, "v", 57) * 1.0)
-    for k in range(2):
+    for k in range(1):
         high = 5.0 * chance(number, k, 61)
         side = 0.2 + 0.43 * chance(number, k, 62)
         d = np.hypot((left - side) / 0.07, (f.v - high) / 0.11)
         colour = mix(colour, rgb("#46301F"), 0.8 * smooth(1.25, 0.6, d))
-        colour = shade(colour, 1 - 0.25 * smooth(0.5, 0.0, np.abs(d - 1.7)))
     return nails(f, colour, left, right, (1.2, 3.7), 0.15)
 
 
