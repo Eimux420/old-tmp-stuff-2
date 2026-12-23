@@ -25,7 +25,11 @@ export type ServerCar = {
 	WatchSeconds: number,
 	-- How long the server still keeps a car that it had to put back
 	HeldSeconds: number,
+	-- Where the server set it down when it was stuck, while it keeps it
+	HelpedTo: CFrame?,
 	Stuck: StuckWatch.StuckWatch,
+	-- When it was last stuck, by os.clock
+	StuckAt: number,
 	-- Whether it stands still until it is let go, whoever sits in it
 	IsHeld: boolean,
 }

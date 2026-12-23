@@ -15,6 +15,7 @@ const SeatedBody = require("./SeatedBody")
 const Signal = require("@game/ServerScriptService/Modules/Utilities/Signal")
 const ServerCar = require("./ServerCar")
 const StuckWatch = require("./StuckWatch")
+const ThingId = require("@game/ServerScriptService/Modules/Shared/ThingId")
 const TowRope = require("./TowRope")
 const Upright = require("./Upright")
 const UseServerService = require(
@@ -51,6 +52,13 @@ const STUCK_LOOKS_HZ = 5
 const HELP_PAUSE = 60
 -- Who came a bit earlier than that by the server's clock
 const HELP_SLACK = 1
+-- A driver's press needs a moment to come here, and a rocking car can count as
+-- free by then. Their one message in 60 seconds must not be lost for that.
+const STUCK_SLACK = 2
+-- Studs to the side that a car can roll while the server keeps it after a help
+const HELP_ROLL = 6
+
+const FLAT = Vector3.new(1, 0, 1)
 
 type Car = ServerCar.ServerCar
 
@@ -165,6 +173,7 @@ end
 -- The button of a seat, or nil for a seat that says nothing about itself.
 local function newSeatUse(
 	id: string,
+	car: Car,
 	seat: Seat,
 	sit: (player: Player) -> ()
 ): UseSharedService.Use?
@@ -173,8 +182,10 @@ local function newSeatUse(
 	if typeof(action) ~= "string" then
 		return nil
 	end
+	local uid = car.Model:GetAttribute("Uid")
 	return {
 		Id = id,
+		FarmId = if typeof(uid) == "string" then ThingId.farmOf(uid) else nil,
 		At = seat :: BasePart,
 		Text = action,
 		Note = if typeof(thing) == "string" then thing else nil,
@@ -188,7 +199,7 @@ local function watchSeat(car: Car, seat: Seat)
 	local body: SeatedBody.SeatedBody? = nil
 
 	seatCount += 1
-	local use = newSeatUse(`seat{seatCount}`, seat, function(player: Player)
+	local use = newSeatUse(`seat{seatCount}`, car, seat, function(player: Player)
 		local character = player.Character
 		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 		if humanoid and seat.Occupant == nil then
@@ -298,7 +309,9 @@ function Module:AddCar(model: Model)
 		Guard = nil,
 		WatchSeconds = 0,
 		HeldSeconds = 0,
+		HelpedTo = nil,
 		Stuck = StuckWatch.new(),
+		StuckAt = -math.huge,
 	}
 	table.insert(cars, car)
 	for _, seat in model:GetChildren() do
@@ -482,15 +495,18 @@ function Module:Help(player: Player, uid: string): boolean
 		end
 		local from = model:GetAttribute(VehicleSharedService.HelpAttribute)
 		local isTooSoon = typeof(from) == "number" and now < from - HELP_SLACK
-		if isTooSoon or model:GetAttribute(VehicleSharedService.StuckAttribute) ~= true then
+		if isTooSoon or os.clock() - car.StuckAt > STUCK_SLACK then
 			return false
 		end
 		-- A rope would pull the car right back, or the other one with it.
 		Module:Untie(model)
 		car.HeldSeconds = HELD_SECONDS
 		local road = if findRoadPlace then findRoadPlace(model) else nil
-		putDown(car, road or model:GetPivot())
+		local place = road or model:GetPivot()
+		putDown(car, place)
+		car.HelpedTo = place
 		car.Stuck = StuckWatch.new()
+		car.StuckAt = -math.huge
 		model:SetAttribute(VehicleSharedService.StuckAttribute, nil)
 		model:SetAttribute(VehicleSharedService.HelpAttribute, now + HELP_PAUSE)
 		return true
@@ -534,8 +550,15 @@ local function guardCars(dt: number)
 	for _, car in cars do
 		checkCar(car, dt)
 		if car.HeldSeconds > 0 then
+			-- The last news from the driver's device can take it back into the ditch.
+			local place = car.HelpedTo
+			local offset = if place then car.Model:GetPivot().Position - place.Position else nil
+			if place and offset and (offset * FLAT).Magnitude > HELP_ROLL then
+				putDown(car, place)
+			end
 			car.HeldSeconds -= dt
 			if car.HeldSeconds <= 0 then
+				car.HelpedTo = nil
 				wake(car)
 			end
 		elseif not car.Owner then
@@ -558,6 +581,9 @@ local function lookForStuckCars(dt: number)
 			}, dt)
 		else
 			car.Stuck = StuckWatch.new()
+		end
+		if isStuck then
+			car.StuckAt = os.clock()
 		end
 		-- Only a change is sent to the players.
 		car.Model:SetAttribute(VehicleSharedService.StuckAttribute, if isStuck then true else nil)

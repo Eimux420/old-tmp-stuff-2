@@ -65,6 +65,8 @@ const NO_READINGS: VehicleTypes.Readings = {
 }
 
 const SCREEN_HZ = 15
+-- Seconds between two messages Unstuck, as in Shared/Remotes, and a bit more
+const ASK_PAUSE = 60.5
 const KMH_PER_STUD = Units.MetresPerStud * 3.6
 -- The server needs a moment to take the car over from its driver.
 const HAND_OVER_SECONDS = 1
@@ -117,6 +119,7 @@ const isDriving = source(false)
 const isRiding = source(false)
 const readings = source(NO_READINGS)
 const isTipped = source(false)
+local askedAt = -math.huge
 const help = source({ Text = "Unstuck", IsReady = false, IsWaiting = false } :: DrivingScreen.Help)
 -- Metres that the last stop from 50 km/h took
 const lastStop = source(nil :: number?)
@@ -340,7 +343,9 @@ local function readHelp(model: Model): DrivingScreen.Help
 		return { Text = "Upright", IsReady = true, IsWaiting = false }
 	end
 	local from = model:GetAttribute(VehicleSharedService.HelpAttribute)
-	local wait = if typeof(from) == "number" then from - workspace:GetServerTimeNow() else 0
+	local carWait = if typeof(from) == "number" then from - workspace:GetServerTimeNow() else 0
+	-- Unstuck goes to the server once in 60 seconds, whichever car it is for.
+	local wait = math.max(carWait, askedAt + ASK_PAUSE - os.clock())
 	if wait > 0 then
 		return { Text = `Unstuck {math.ceil(wait)}`, IsReady = false, IsWaiting = true }
 	end
@@ -359,6 +364,7 @@ local function onPutUpright()
 			return
 		end
 		NetClientService:Fire("Unstuck", uid)
+		askedAt = os.clock()
 	elseif not Upright.help(current.Model) then
 		return
 	end

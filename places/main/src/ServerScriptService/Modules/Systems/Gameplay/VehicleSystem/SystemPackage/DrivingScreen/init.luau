@@ -199,7 +199,8 @@ local function topButtons(
 		LayoutOrder = 1,
 		-- A van on its roof can't start its engine first.
 		Visible = function()
-			return props.IsMoving() or props.IsTipped() or props.Help().IsWaiting
+			local help = props.Help()
+			return props.IsMoving() or props.IsTipped() or help.IsWaiting or help.IsReady
 		end,
 	})
 	cleanup(props.Controls:BindButton("PutUpright", upright))

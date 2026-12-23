@@ -74,8 +74,12 @@ function Module.new(engine: Engine): Follower
 
 	return {
 		Step = function(_dt: number)
-			local lamp = engine.Model:FindFirstChild("headlight_l", true)
-			if not (lamp and lamp:IsA("Attachment")) or not Headlights.isOn(engine.Model) then
+			local left = engine.Model:FindFirstChild("headlight_l", true)
+			local right = engine.Model:FindFirstChild("headlight_r", true)
+			if
+				not (left and left:IsA("Attachment") and right and right:IsA("Attachment"))
+				or not Headlights.isOn(engine.Model)
+			then
 				darken(1)
 				return
 			end
@@ -86,7 +90,8 @@ function Module.new(engine: Engine): Follower
 				return
 			end
 			local way = ahead.Unit
-			local from = frame.Position + (lamp.WorldPosition.Y - frame.Y + 1) * Vector3.yAxis
+			-- Before the lamps, so nobody who sits in the van is in the way
+			local from = (left.WorldPosition + right.WorldPosition) / 2 + way + Vector3.yAxis
 			for number, distance in STEPS do
 				local over = from + distance * way + CLIMB * Vector3.yAxis
 				local ground = workspace:Raycast(over, -2 * CLIMB * Vector3.yAxis, params)

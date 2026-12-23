@@ -24,10 +24,22 @@ const MOST_STEP = 3
 -- Where on the road the car can stand if something is in the way, in studs
 const ALONG = { 0, 20, -20 }
 
-local function newParams(model: Model): RaycastParams
+-- The car and everybody who sits in it
+local function getOwn(model: Model): { Instance }
+	local own: { Instance } = { model }
+	for _, seat in model:GetChildren() do
+		local occupant = if seat:IsA("Seat") then seat.Occupant else nil
+		if occupant and occupant.Parent then
+			table.insert(own, occupant.Parent)
+		end
+	end
+	return own
+end
+
+local function newParams(own: { Instance }): RaycastParams
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude
-	params.FilterDescendantsInstances = { model }
+	params.FilterDescendantsInstances = own
 	params.RespectCanCollide = true
 	return params
 end
@@ -68,12 +80,17 @@ local function findRoad(place: Vector3, ahead: Vector3, params: RaycastParams): 
 	return middle.Position
 end
 
-local function isFree(frame: CFrame, model: Model): boolean
+local function isFree(frame: CFrame, own: { Instance }): boolean
 	local params = OverlapParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude
-	params.FilterDescendantsInstances = { model, workspace.Terrain }
+	params.FilterDescendantsInstances = own
 	params.RespectCanCollide = true
-	return #workspace:GetPartBoundsInBox(frame + ROOM_MIDDLE, ROOM, params) == 0
+	for _, part in workspace:GetPartBoundsInBox(frame + ROOM_MIDDLE, ROOM, params) do
+		if not part:IsA("Terrain") then
+			return false
+		end
+	end
+	return true
 end
 
 --[[
@@ -94,7 +111,8 @@ local function findRoadPlace(model: Model): CFrame?
 	local middle = spot.Place + math.max(spot.Piece.Width / 2 - FROM_EDGE, 0) * aside
 	local way = Vector3.new(spot.Way.X, 0, spot.Way.Y)
 	local ahead = if way:Dot(pivot.LookVector) < 0 then -way else way
-	local params = newParams(model)
+	local own = getOwn(model)
+	local params = newParams(own)
 	for _, along in ALONG do
 		local flatPlace = middle + along * spot.Way
 		local place = Vector3.new(flatPlace.X, from.Y, flatPlace.Y)
@@ -103,7 +121,7 @@ local function findRoadPlace(model: Model): CFrame?
 			continue
 		end
 		local frame = CFrame.lookAlong(ground, ahead)
-		if isFree(frame, model) then
+		if isFree(frame, own) then
 			return frame
 		end
 	end
