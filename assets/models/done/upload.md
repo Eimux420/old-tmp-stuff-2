@@ -1,7 +1,10 @@
 # The upload to Roblox
 
-All models of Phase 1 in few calls. **Nothing of this is in Roblox yet.** The developer said yes to the look of every model. The
-upload needs a yes of its own.
+All models of Phase 1 in few calls. **Nothing of this is in Roblox yet.** The developer said yes to the look of every model, and on
+23 December at 12:43 to the upload of exactly these files: "Yes, upload them".
+
+`upload.sha256` has the fingerprint of each file. Before the first upload, run this in the folder `to-roblox`:
+`sha256sum -c --quiet <repo>/assets/models/done/upload.sha256`. It prints nothing when every file is still the same.
 
 ## In short
 
@@ -27,10 +30,10 @@ upload needs a yes of its own.
 
 ## What the developer does
 
-1. Say yes to these 55 files.
-2. In Studio's Assistant, add the folder `C:\robloxGames\my roblox car\to-roblox` to the upload folders. Take only this one.
+1. Say yes to these 55 files. Done.
+2. Open Cold Start Staging. In Studio's Assistant, add the folder `C:\robloxGames\my roblox car\to-roblox` to the upload folders. Take only this one.
    `asset:read` and `asset:write` are allowed already, for Cold Start Staging.
-3. Leave that Studio window open.
+3. Leave that Studio window open. Only the upload calls go through it. Everything after that happens in an empty Baseplate.
 
 ## The order
 
