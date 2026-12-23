@@ -153,7 +153,7 @@ local function buildLamps(parent: Instance, place: CFrame)
 	beam.Face = Enum.NormalId.Front
 	beam.Color = LAMPLIGHT
 	beam.Range = 34
-	beam.Brightness = 2.4
+	beam.Brightness = 1.5
 	beam.Shadows = true
 	beam.Parent = head
 	lamp.PrimaryPart = head
@@ -173,7 +173,7 @@ local function buildLamps(parent: Instance, place: CFrame)
 		local light = Instance.new("PointLight")
 		light.Color = LAMPLIGHT
 		light.Range = 36
-		light.Brightness = 1.1
+		light.Brightness = 0.9
 		light.Shadows = true
 		light.Parent = bulb
 		local finished = Finished.put({

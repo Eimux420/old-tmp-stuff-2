@@ -43,8 +43,26 @@ const FOOD_CARD = Vector2.new(3.4, 0.5)
 const POST = 0.3
 const CARD = Vector2.new(3.6, 0.76)
 const CARD_BACK = 0.1
+-- Who stands at the counter looks up at the food. Flat things lean towards them on a
+-- tray, or their price card would hide them.
+const LEAN = math.rad(45)
+const FLAT = 0.5
+const TRAY_THICK = 0.1
+const FLAT_FOOD: { [string]: Vector2? } = {
+	meat_pie = Vector2.new(1.4, 1.4),
+	cinnamon_bun = Vector2.new(1.1, 1.1),
+}
 const SPOTS_ACROSS = { -6, -2, 2, 6 }
 const SPOT_BACK = -0.8
+
+-- Puts a leaning tray for a thing of this size on place, and gives the place on it.
+local function addTray(parent: Instance, place: CFrame, size: Vector2): CFrame
+	local lift = (size.Y * math.sin(LEAN) + TRAY_THICK * math.cos(LEAN)) / 2
+	local at = place * CFrame.new(0, lift, 0) * CFrame.Angles(-LEAN, 0, 0)
+	local tray = Vector3.new(size.X, TRAY_THICK, size.Y)
+	Shapes.box(parent, "Tray", tray, at, WOOD, Enum.Material.Wood)
+	return at * CFrame.new(0, TRAY_THICK / 2, 0)
+end
 
 -- Stands a sample on the shelf. Nobody can take it.
 local function addSample(parent: Instance, id: string, place: CFrame): BasePart
@@ -58,6 +76,9 @@ local function addSample(parent: Instance, id: string, place: CFrame): BasePart
 		end
 	end
 	local _, size = model:GetBoundingBox()
+	if size.Y < FLAT then
+		place = addTray(parent, place, Vector2.new(size.X, size.Z))
+	end
 	model:PivotTo(place * CFrame.new(0, size.Y / 2, 0))
 	model.Parent = parent
 	local root = model.PrimaryPart
@@ -97,11 +118,16 @@ local function addFood(parent: Instance, top: CFrame, goods: { Goods })
 				),
 			FOOD_CARD
 		)
+		local place = top * CFrame.new(across, BOARD_UP, SHELF_BACK)
+		local flat = FLAT_FOOD[food.Id]
+		if flat then
+			place = addTray(parent, place, flat)
+		end
 		table.insert(goods, {
 			Id = food.Id,
 			Name = food.Name,
 			Price = food.Price,
-			At = FoodSamples[food.Id](parent, top * CFrame.new(across, BOARD_UP, SHELF_BACK)),
+			At = FoodSamples[food.Id](parent, place),
 			Give = function(buyer: Player): string?
 				return BackpackServerService:Add(buyer, food.Id)
 			end,

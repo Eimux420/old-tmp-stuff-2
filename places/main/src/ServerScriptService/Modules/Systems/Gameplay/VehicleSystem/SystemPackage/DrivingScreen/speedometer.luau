@@ -163,6 +163,7 @@ local function speedometer(props: Props): Frame
 				Sheet.Pictures.Display.Width / Sheet.PixelsPerUnit,
 				Sheet.Pictures.Display.Height / Sheet.PixelsPerUnit
 			),
+			BackgroundTransparency = 1,
 			Sheet.show("Display"),
 		} :: any),
 		holdingTape(0),
