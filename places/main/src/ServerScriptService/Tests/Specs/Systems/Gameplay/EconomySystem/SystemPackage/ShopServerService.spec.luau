@@ -208,7 +208,7 @@ describe("ShopServerService", function()
 			Spots = {},
 			PutOut = putOut,
 		})
-		expect(pie:GetAttribute("WithFullHands")).toBe(true)
+		expect(pie:GetAttribute("UseWithFullHands")).toBe(true)
 
 		no = "Your backpack is full."
 		expect(shops:Buy(anna, "food", "pie").No).toBe("Your backpack is full.")
