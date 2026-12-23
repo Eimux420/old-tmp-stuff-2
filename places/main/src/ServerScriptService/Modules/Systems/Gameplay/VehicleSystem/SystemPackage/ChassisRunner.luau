@@ -169,6 +169,13 @@ function Module.Hold(self: ChassisRunner, dt: number)
 	self:Step(driver, "Winter", dt)
 end
 
+-- Looks what the wheels stand on, for a car that another device moves.
+function Module.Look(self: ChassisRunner)
+	for index = 1, 4 do
+		castWheel(self, index, "Winter")
+	end
+end
+
 --[[
 	Whether any wheel touches the ground now, by rays of this side's own.
 ]]

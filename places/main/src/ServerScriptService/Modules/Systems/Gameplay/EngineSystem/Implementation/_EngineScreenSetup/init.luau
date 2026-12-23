@@ -12,6 +12,7 @@ const Controls = require("@self/Controls")
 const Drag = require("@self/Drag")
 const EngineClientService = require("../SystemPackage/EngineClientService")
 const Headlights = require("./Headlights")
+const SteerControl = require("./SteerControl")
 const Inputs = require("@self/Inputs")
 const Screen = require("@game/ServerScriptService/Modules/Utilities/Screen")
 const StartingSet = require("./StartingSet")
@@ -45,6 +46,8 @@ const isStarting = Vide.source(false)
 const hasLights = Vide.source(false)
 local set = StartingSet.new(true)
 local isStartDown = false
+-- What the server heard last about the steering, and of which van
+local sentSteer: { Model: Model?, Steer: number } = { Model = nil, Steer = 0 }
 local isChokeDragged = false
 local isChokeHeld = false
 local lastMoment: Moment? = nil
@@ -154,6 +157,14 @@ local function getSpeed(model: Model): number
 	return if block then block.AssemblyLinearVelocity.Magnitude * KMH_PER_STUD else 0
 end
 
+local function sendSteer(engine: Engine)
+	local steer = SteerControl.round(VehicleClientService:GetSteer())
+	if sentSteer.Model ~= engine.Model or sentSteer.Steer ~= steer then
+		sentSteer = { Model = engine.Model, Steer = steer }
+		EngineClientService:SendControl(SteerControl.Control, steer)
+	end
+end
+
 local function show(engine: Engine, dt: number)
 	local state, readings = engine.State, engine.Readings
 	if isChokeDragged then
@@ -166,6 +177,7 @@ local function show(engine: Engine, dt: number)
 		setStart(false)
 	end
 	EngineClientService:SetThrottle(VehicleClientService:GetThrottle())
+	sendSteer(engine)
 
 	set = StartingSet.step(set, {
 		IsRunning = state.Phase == "Running",
