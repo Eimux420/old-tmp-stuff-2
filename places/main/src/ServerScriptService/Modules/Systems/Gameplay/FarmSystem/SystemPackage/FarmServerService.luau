@@ -25,11 +25,42 @@ export type Farm = {
 local Module = {
 	-- A farm stands, with its cars and all its things.
 	Ready = Signal.new() :: Signal.Signal<string>,
-	-- A farm is no longer there.
+	-- A farm goes. Its buildings, cars and things go right after this, so whoever
+	-- put something of their own on the farm takes that away now. SaveServerService
+	-- fired FarmSaving before it.
 	Gone = Signal.new() :: Signal.Signal<string>,
 }
 
+-- The game supplies what builds the farms.
+export type Keeper = {
+	ComeBack: (farmId: string) -> (),
+	BringVanHome: (farmId: string) -> boolean,
+}
+
 local farms: { [string]: Farm? } = {}
+local keeper: Keeper? = nil
+
+function Module:SetKeeper(newKeeper: Keeper)
+	keeper = newKeeper
+end
+
+--[[
+	Takes a farm that stands out of the world and builds it again from its
+	record, as if its player had left and come back.
+]]
+function Module:ComeBack(farmId: string)
+	assert(keeper, "FarmServerService:SetKeeper comes before the first farm")
+	keeper.ComeBack(farmId)
+end
+
+--[[
+	Sets the van of a farm back to the farm's gate, with its load. Answers whether
+	it could. It stays where it is while somebody sits in it.
+]]
+function Module:BringVanHome(farmId: string): boolean
+	assert(keeper, "FarmServerService:SetKeeper comes before the first farm")
+	return keeper.BringVanHome(farmId)
+end
 
 --[[
 	Says that a farm stands. The farm system calls it.
