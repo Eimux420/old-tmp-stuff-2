@@ -93,6 +93,25 @@ six mornings cover them, and the seconds were for one choice in Phase 0.
 | What lies in the box BODY? | Radiator and exhaust | No body part is in a box, and an empty box says nothing |
 | Which doors? | Those of `one-button` (`DoorServerService`), which open away from you. The house door shuts by itself. The barn door stays as you left it | You carry parts and drive cars through the barn door |
 
+## What was tried
+
+In Studio, with real keys and as a Galaxy A06 with taps:
+
+- You stand at the gate and don't fall. From the driver's seat the lane, the house and the barn door are in one view.
+  Straight on the gas brings you to the barn.
+- Both doors open, with E and with a tap. No snow falls in the house or in the barn: both are rooms now.
+- At night the work lamp shows the Kettu and the boxes.
+- The farm is whole again on a device that went to the middle of the map and came back.
+- All 30 things of a new farm are in its record.
+
+Not tried: a real phone, a second player, and a published place.
+
+Two things for the other folders:
+
+- The barn door shows its button only when you are about 4 studs from it. A door reaches 7 studs from the middle of
+  its leaf, and that middle is 6 studs up. `DoorServerService:Add` could take a reach of its own.
+- With a mouse you press V before you can press Test, because the first person view holds the mouse.
+
 ## Not in this pull request
 
 - One place on the server that builds the farm and both cars in a fixed order, takes them away and builds them again,
