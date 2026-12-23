@@ -35,4 +35,10 @@ walked into the van's side for 2 seconds, engine on:
 - Sat down with Shift held: C pulled the choke out to 25 %. Pressed in the seat, Shift + C pushed it in to 75 %.
 - On a simulated phone START stands beside the dial.
 
-Not tried: a real friend who shoves, and "Bring the van home" with a friend out there. Both need two players.
+Played with two players on one PC, 23 December:
+
+- A real friend pushed the van's side for 2 seconds, engine on and somebody at the wheel: 0.00 studs, 3 of 3.
+- The van stood in the village with a friend beside it. At the gate "Bring the van home" said "A friend needs the van out
+  there", and the van stayed.
+- One player fainted in the village. The van stayed with the friend at the wheel, and with the friend beside it. With the
+  friend at home it came home.
