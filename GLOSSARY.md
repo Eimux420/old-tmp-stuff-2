@@ -348,8 +348,13 @@ The order in which a vehicle is rebuilt when its farm loads, level 1 first.
 _Avoid_: order (an order is buying from Oskari)
 
 **Engine stand**:
-Where the engine is built in the barn before the hoist lifts it into the Kettu.
+Where the engine is built in the barn before the hoist lifts it into the Kettu. It takes parts as a car does,
+and starts with the bare block.
 _Avoid_: workbench (the workbench rebuilds parts)
+
+**Turned place**:
+A place in a yard where a thing stands leaning, such as a wheel against the barn's wall. A thing that was in one
+stands so again when its farm comes back.
 
 **Bolt step**:
 One of the 8 steps of a bolt, from loose (0) to tight (8).

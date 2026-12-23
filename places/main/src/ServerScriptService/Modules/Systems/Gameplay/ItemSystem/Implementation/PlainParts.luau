@@ -157,15 +157,14 @@ function Module.corner(): Model
 		local at = Vector3.new(-0.16, WHEEL_BOLTS * math.cos(angle), WHEEL_BOLTS * math.sin(angle))
 		disc(model, "Stud", 0.3, 0.07, CFrame.new(at), STEEL)
 	end
-	local clamp =
-		make(model, "Clamp", Vector3.new(0.14, 0.62, 0.62), CFrame.new(-0.5, 0.94, 0), DARK)
+	make(model, "Clamp", Vector3.new(0.14, 0.62, 0.62), CFrame.new(-0.5, 0.94, 0), DARK)
 	make(model, "Foot", Vector3.new(0.14, 0.34, 0.78), CFrame.new(-0.5, -0.8, 0), DARK)
 	bar(model, "Arm", Vector3.new(-0.6, -0.8, 0), Vector3.new(-1.45, -0.62, 0), 0.24, RUST)
 	local upwards = CFrame.Angles(0, 0, math.rad(97))
 	disc(model, "Strut", 1.9, 0.26, CFrame.new(-0.78, 1.1, 0) * upwards, DARK)
 	disc(model, "Spring", 0.72, 0.56, CFrame.new(-0.84, 1.5, 0) * upwards, SPRING)
 	for _, part in model:GetChildren() do
-		(part :: BasePart).CanCollide = part == upright or part == clamp or part.Name == "Disc"
+		(part :: BasePart).CanCollide = part.Name ~= "Hub" and part.Name ~= "Stud"
 	end
 
 	addPoint(upright, "Mount", upright.CFrame:Inverse())
@@ -213,7 +212,9 @@ function Module.seat(): Model
 		addBoltFromAbove(model, cushion, number, at)
 	end
 	for _, part in model:GetChildren() do
-		(part :: BasePart).CanCollide = part == cushion or part.Name == "Back"
+		(part :: BasePart).CanCollide = part == cushion
+			or part.Name == "Back"
+			or part.Name == "Rail"
 	end
 	join(model, cushion)
 	model:SetAttribute("Hold", CFrame.new(0, -1.1, -2.2))

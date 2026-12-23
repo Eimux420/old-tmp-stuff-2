@@ -14,6 +14,8 @@ const ItemModels = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/ItemSystem/Implementation/ItemModels"
 )
 const Types = require("@game/ServerScriptService/Modules/Shared/Types")
+const UseRules =
+	require("@game/ServerScriptService/Modules/Systems/Core/UseSystem/SystemPackage/UseRules")
 
 type FarmKettu =
 	typeof(require(
@@ -71,6 +73,7 @@ beforeEach(function()
 end)
 
 afterEach(function()
+	jest.useRealTimers()
 	parent:Destroy()
 	for _, thing in CollectionService:GetTagged("CarPart") do
 		thing:Destroy()
@@ -260,12 +263,18 @@ describe("the cabin of the Kettu", function()
 		return (root:FindFirstChild("seat_d") :: Attachment):GetAttribute("Covered") == true
 	end
 
+	local function sitDown(): Attachment
+		local seat = kettu:FindFirstChildOfClass("Seat") :: Seat
+		return seat:FindFirstChild("SitDown") :: Attachment
+	end
+
 	local function isGlowing(): boolean
 		return (kettu:FindFirstChild("Gauge") :: BasePart).Material == Enum.Material.Neon
 			and (kettu:FindFirstChild("DashLight", true) :: PointLight).Enabled
 	end
 
 	it("has a door that opens and shuts for everybody", function()
+		jest.useFakeTimers()
 		local player = newPlayer(PLACE.Position + Vector3.new(-4, 3, 0))
 		expect(doorText()).toBe("Open door")
 		expect(isCovered()).toBe(true)
@@ -274,9 +283,27 @@ describe("the cabin of the Kettu", function()
 		expect(doorText()).toBe("Close door")
 		expect(isCovered()).toBe(false)
 
+		jest.advanceTimersByTime(600)
 		uses:Interact(player, DOOR)
 		expect(doorText()).toBe("Open door")
 		expect(isCovered()).toBe(true)
+	end)
+
+	it("stays open when two players open it at once", function()
+		local place = PLACE.Position + Vector3.new(-4, 3, 0)
+		uses:Interact(newPlayer(place), DOOR)
+		uses:Interact(newPlayer(place), DOOR)
+		expect(doorText()).toBe("Close door")
+	end)
+
+	it("opens at once for a loose seat, also right after somebody shut it", function()
+		jest.useFakeTimers()
+		local player = newPlayer(PLACE.Position + Vector3.new(-4, 3, 0))
+		uses:Interact(player, DOOR)
+		jest.advanceTimersByTime(600)
+		uses:Interact(player, DOOR)
+		add("seat_front", "seat_d", "8880")
+		expect(isCovered()).toBe(false)
 	end)
 
 	it("keeps the door open while the seat is loose", function()
@@ -294,14 +321,58 @@ describe("the cabin of the Kettu", function()
 	it("lets a player sit down on a tight seat", function()
 		add("seat_front", "seat_d", "8888")
 
-		local seat = kettu:FindFirstChildOfClass("Seat") :: Seat
-		expect(seat:GetAttribute("UseText")).toBe("Sit down")
+		expect(sitDown():GetAttribute("UseText")).toBe("Sit down")
 		expect(doorText()).toBe("Open door")
+	end)
+
+	it("offers its seat to nobody while somebody sits there", function()
+		add("seat_front", "seat_d", "8888")
+		local seat = kettu:FindFirstChildOfClass("Seat") :: Seat
+		local character = newPlayer(seat.Position + Vector3.new(0, 3, 0)).Character :: Model
+		local humanoid = character:FindFirstChildOfClass("Humanoid") :: Humanoid
+		const root = character.PrimaryPart :: BasePart
+		root.Anchored = false
+		const back = sitDown()
+
+		seat:Sit(humanoid)
+		task.wait(0.2)
+		expect(seat.Occupant).toBe(humanoid)
+		expect(CollectionService:HasTag(back, "Use")).toBe(false)
+
+		const hold = seat:FindFirstChild("SeatWeld") :: Instance
+		hold:Destroy()
+		task.wait(0.2)
+		expect(CollectionService:HasTag(back, "Use")).toBe(true)
+	end)
+
+	it("lets a player at the door mean the seat or its bolts", function()
+		add("seat_front", "seat_d", "8888")
+		local root = kettu.PrimaryPart :: BasePart
+		local cushion = (root:FindFirstChild("seat_d") :: Attachment).WorldPosition
+		local choices = {
+			{
+				Key = "sit",
+				At = sitDown().WorldPosition,
+				Weight = sitDown():GetAttribute("UseWeight") :: number,
+			},
+			{ Key = "bolts", At = cushion, Weight = 0 },
+		}
+		local body = PLACE * Vector3.new(-5.5, 3, 0.3)
+		local eye = body + Vector3.new(0, 1.5, 0)
+
+		-- What the button is on, when it was on the bolts before
+		local function meant(target: Vector3): string?
+			return UseRules.choose(choices :: any, body, CFrame.lookAt(eye, target), "bolts")
+		end
+
+		expect(meant(Vector3.new(cushion.X, eye.Y, cushion.Z))).toBe("sit")
+		expect(meant(cushion)).toBe("bolts")
 	end)
 
 	it("gives its place back once the seat gets loose again", function()
 		local fitted = add("seat_front", "seat_d", "8888")
 		local seat = kettu:FindFirstChildOfClass("Seat") :: Seat
+		local button = sitDown()
 		local hold = Instance.new("Weld")
 		hold.Name = "SeatWeld"
 		hold.Parent = seat
@@ -310,7 +381,7 @@ describe("the cabin of the Kettu", function()
 		fitted.b = "8887"
 		parts.SlotChanged:Fire(KETTU, "seat_d")
 
-		expect(CollectionService:HasTag(seat, "Use")).toBe(false)
+		expect(CollectionService:HasTag(button, "Use")).toBe(false)
 		expect(hold.Parent).toBeNil()
 		expect(isCovered()).toBe(false)
 	end)

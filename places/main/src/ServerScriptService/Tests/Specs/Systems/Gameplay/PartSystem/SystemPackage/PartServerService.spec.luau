@@ -778,6 +778,62 @@ describe("PartServerService cars", function()
 	end)
 end)
 
+-- An engine stand with the bare block, and places for the first parts on it.
+local function addStand(uid: string)
+	local stand, root = newModel("Block", CAR)
+	root.Anchored = true
+	for number, slotId in { "pistons", "cam", "oilpump", "gasket", "head" } do
+		addPoint(root, slotId, Vector3.new(0, number * 0.2, 0))
+	end
+	stand.Parent = workspace
+	service:AddStand(uid, stand, { "block" })
+end
+
+describe("PartServerService engine stand", function()
+	it("takes a part as a car does, and writes the stand into its place", function()
+		addStand("s1")
+		local pistons = addPart("p1", "pistons_1300", "world")
+		local alice = addPlayer(NEAR_CAR)
+		items:PickUp(alice, "p1")
+
+		service:Fit(alice, "p1", "pistons")
+
+		expect(at(pistons)).toBe("stand:s1:pistons")
+		expect(bolts(pistons)).toBe("00000000")
+	end)
+
+	it("keeps a part in the hands that comes too early", function()
+		addStand("s1")
+		local head = addPart("h1", "head_1300", "world")
+		local alice = addPlayer(NEAR_CAR)
+		items:PickUp(alice, "h1")
+
+		service:Fit(alice, "h1", "head")
+
+		expect(at(head)).toBe("hands:1")
+	end)
+
+	it("counts the gasket as done once it is on, as it has no bolts", function()
+		addStand("s1")
+		addPart("p1", "pistons_1300", "stand:s1:pistons", "88888888")
+		addPart("c1", "cam_stock", "stand:s1:cam", "8888")
+		addPart("g1", "headgasket", "world")
+		local alice = addPlayer(NEAR_CAR)
+		items:PickUp(alice, "g1")
+
+		service:Fit(alice, "g1", "gasket")
+
+		expect(service:IsTight("s1", "gasket")).toBe(true)
+	end)
+
+	it("has no room for a part that belongs on a car with the same id", function()
+		addStand("s1")
+
+		expect(service:HasRoomAt("stand:s1:pistons")).toBe(true)
+		expect(service:HasRoomAt("car:s1:pistons")).toBe(false)
+	end)
+end)
+
 describe("PartServerService requests", function()
 	-- Which requests work for a player that change did something to.
 	local function whichWork(change: (player: Player) -> ()): { string }

@@ -14,6 +14,12 @@ const HomeServerService = require(
 const ItemServerService = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/ItemSystem/SystemPackage/ItemServerService"
 )
+const JobServerService = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/JobSystem/SystemPackage/JobServerService"
+)
+const JobSharedService = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/JobSystem/SystemPackage/JobSharedService"
+)
 const NoteCatalog = require("../SystemPackage/NoteCatalog")
 const NotePapers = require("./NotePapers")
 const NoteRules = require("../SystemPackage/NoteRules")
@@ -34,6 +40,8 @@ const StoryServerService = require("../SystemPackage/StoryServerService")
 const StorySharedService = require("../SystemPackage/StorySharedService")
 const StoryTest = require("./StoryTest")
 const ThingId = require("@game/ServerScriptService/Modules/Shared/ThingId")
+const hasPower =
+	require("@game/ServerScriptService/Modules/Systems/Gameplay/FarmSystem/SystemPackage/hasPower")
 
 --[[
 	Hangs Halvor's notes up on every farm, and tells the story what happens there.
@@ -49,8 +57,10 @@ const BOUGHT: { [string]: string? } = {
 	headgasket = NoteCatalog.bought("headgasket"),
 }
 
--- The slots of the Kettu that a part can go into so far
 const WHEELS = { "wheel_fl", "wheel_fr", "wheel_rl", "wheel_rr" }
+const BATTERY = "battery"
+-- The slots of the Kettu that a note asks for and a part can go into so far
+const SLOTS = { BATTERY, "seat_d", unpack(WHEELS) }
 const WHEEL_TYPE = "wheel_steel"
 
 const LOOKS_HZ = 1
@@ -66,15 +76,9 @@ local function countRead(player: Player)
 	)
 end
 
--- The farm whose goal a player sees: their own, or else the one where they are a
--- guest. Phase 1 has no crews yet, so that is the one that stands.
 local function farmFor(player: Player): string?
-	local own = ThingId.farmOfPlayer(player.UserId)
-	if FarmServerService:GetFarm(own) then
-		return own
-	end
-	local first = FarmServerService:GetFarms()[1]
-	return if first then first.Id else nil
+	local farm = FarmServerService:GetFarmOf(player)
+	return if farm then farm.Id else nil
 end
 
 local function isWheelOnCar(farmId: string): boolean
@@ -127,12 +131,29 @@ local function show(farmId: string)
 	end
 end
 
--- A car from a save comes with its wheels on, and nobody says so.
-local function readWheels(farmId: string)
+-- The battery has to give power too, as the dashboard shows it.
+local function isDone(carUid: string, slot: string): boolean
+	return if slot == BATTERY then hasPower(carUid) else PartServerService:IsTight(carUid, slot)
+end
+
+-- A car from a save comes with its parts on, and nobody says so.
+local function readSlots(farmId: string)
 	local farm = FarmServerService:GetFarm(farmId)
-	for _, slot in WHEELS do
-		if farm and PartServerService:IsTight(farm.KettuId, slot) then
+	for _, slot in SLOTS do
+		if farm and isDone(farm.KettuId, slot) then
 			StoryServerService:Tell(farmId, slot, true)
+		end
+	end
+end
+
+-- Pay that was still due comes before the farm stands.
+local function readLetters(farmId: string)
+	for _, player in Players:GetPlayers() do
+		if
+			ThingId.farmOfPlayer(player.UserId) == farmId
+			and JobServerService:HasDone(player, JobSharedService.Letters)
+		then
+			StoryServerService:Tell(farmId, NoteCatalog.Letters, true)
 		end
 	end
 end
@@ -140,8 +161,8 @@ end
 local function onSlotChanged(carUid: string, slot: string)
 	local farmId = ThingId.farmOf(carUid)
 	local farm = if farmId then FarmServerService:GetFarm(farmId) else nil
-	if farm and farm.KettuId == carUid and table.find(WHEELS, slot) then
-		StoryServerService:Tell(farm.Id, slot, PartServerService:IsTight(carUid, slot))
+	if farm and farm.KettuId == carUid and table.find(SLOTS, slot) then
+		StoryServerService:Tell(farm.Id, slot, isDone(carUid, slot))
 		-- A loose wheel is no news for the story, but for the lesson.
 		tellEverybody()
 	end
@@ -155,8 +176,8 @@ function Module:Init()
 	for _, fact in BOUGHT :: { [string]: string } do
 		StoryServerService:AddFacts({ fact })
 	end
-	StoryServerService:AddFacts({ NoteCatalog.Stove })
-	StoryServerService:AddFacts(WHEELS)
+	StoryServerService:AddFacts({ NoteCatalog.Stove, NoteCatalog.Letters })
+	StoryServerService:AddFacts(SLOTS)
 	PartServerService.SlotChanged:Connect(onSlotChanged)
 	ItemServerService.Moved:Connect(tellEverybody)
 	StoryServerService.Changed:Connect(show)
@@ -170,6 +191,12 @@ function Module:Init()
 			StoryServerService:Tell(farmId, fact, true)
 		end
 	end)
+	JobServerService.Paid:Connect(function(player: Player, jobId: string)
+		local farmId = farmFor(player)
+		if jobId == JobSharedService.Letters and farmId then
+			StoryServerService:Tell(farmId, NoteCatalog.Letters, true)
+		end
+	end)
 	DevToolsServerService:On(StoryTest.NextNote, function(player: Player)
 		local farmId = farmFor(player)
 		if farmId then
@@ -178,7 +205,8 @@ function Module:Init()
 	end)
 	FarmServerService.Ready:Connect(function(farmId: string)
 		NotePapers.measure(farmId)
-		readWheels(farmId)
+		readSlots(farmId)
+		readLetters(farmId)
 		StoryServerService:Open(farmId)
 	end)
 	FarmServerService.Gone:Connect(function(farmId: string)

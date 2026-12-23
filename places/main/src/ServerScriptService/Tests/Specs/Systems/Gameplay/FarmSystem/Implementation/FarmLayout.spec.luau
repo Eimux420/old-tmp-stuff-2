@@ -5,6 +5,9 @@ const describe = JestGlobals.describe
 const expect = JestGlobals.expect
 const it = JestGlobals.it
 
+const buildBarn = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/FarmSystem/Implementation/buildBarn"
+)
 const FarmLayout = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/FarmSystem/Implementation/FarmLayout"
 )
@@ -92,6 +95,15 @@ describe("FarmLayout", function()
 		table.insert(inHouse, FarmLayout.Woodbox)
 		for _, place in inHouse do
 			expect(isInside(place.Position, FarmLayout.HouseSize, 1.5)).toBe(true)
+		end
+	end)
+
+	it("keeps the lamp and the engine stand out of the way of the big door", function()
+		for _, leaf in buildBarn.Leaves do
+			for _, place in { FarmLayout.WorkLamp, FarmLayout.EngineStand } do
+				local way = (place.Position - leaf.Foot) * Vector3.new(1, 0, 1)
+				expect(way.Magnitude).toBeGreaterThan(leaf.Size.X + 1)
+			end
 		end
 	end)
 end)

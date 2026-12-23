@@ -9,6 +9,9 @@ const ItemServerService = require(
 )
 const MapCatalog =
 	require("@game/ServerScriptService/Modules/Systems/Gameplay/MapSystem/SystemPackage/MapCatalog")
+const PartServerService = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/PartSystem/SystemPackage/PartServerService"
+)
 const Places = require("@game/ServerScriptService/Modules/Shared/Places")
 const SaveServerService = require(
 	"@game/ServerScriptService/Modules/Systems/Core/SaveSystem/SystemPackage/SaveServerService"
@@ -23,11 +26,13 @@ const VehiclesDrawer = require(
 )
 const addDoor = require("./addDoor")
 const buildBarn = require("../buildBarn")
+const buildEngine = require("../buildEngine")
 const buildHouse = require("../buildHouse")
 
 type VehicleRecord = Types.VehicleRecord
 
 const VAN = "Valko"
+const WHEEL = "wheel_steel"
 const HOUSE_DOOR = Color3.fromRGB(74, 92, 84)
 const BARN_DOOR = Color3.fromRGB(104, 38, 32)
 
@@ -40,7 +45,7 @@ const BARN_DOOR = Color3.fromRGB(104, 38, 32)
 local Module = {}
 
 -- What of each farm is in the world so far, also when building it went wrong
-type Standing = { Model: Folder, VanId: string? }
+type Standing = { Model: Folder, VanId: string?, StandId: string? }
 
 const standing: { [string]: Standing? } = {}
 
@@ -137,6 +142,11 @@ function Module.build(farmId: string, plot: MapCatalog.Plot, parent: Instance)
 
 	local yard = FarmLayout.getYard(plot)
 	yard.Return = Arrival.standOnGround(frame, FarmLayout.Return).Position
+	local turned: { ItemServerService.TurnedPlace } = {}
+	for _, place in FarmLayout.Wheels do
+		table.insert(turned, { Type = WHEEL, At = barn * place })
+	end
+	yard.Turned = turned
 	ItemServerService:PutBack(farmId, yard)
 	for _, box in FarmLayout.Boxes do
 		if box.Nailed == nil then
@@ -148,7 +158,10 @@ function Module.build(farmId: string, plot: MapCatalog.Plot, parent: Instance)
 		end
 	end
 	if filledSlots(farmId, "stand").block then
-		buildBarn.addBlock(barnModel, barn)
+		local standId = FarmLayout.getHolderId(farmId, FarmLayout.StandId)
+		now.StandId = standId
+		local stand = buildEngine.build(model, barn * FarmLayout.EngineStand)
+		PartServerService:AddStand(standId, stand, { "block" })
 	end
 	FarmKettu.put({
 		FarmId = farmId,
@@ -165,6 +178,7 @@ function Module.build(farmId: string, plot: MapCatalog.Plot, parent: Instance)
 		Model = model,
 		KettuId = kettu.v,
 		VanId = van.v,
+		StandId = now.StandId,
 	})
 end
 
@@ -188,6 +202,9 @@ function Module.takeAway(farmId: string)
 		warn(`[Farm] The things of {farmId} did not go away: {problem}`)
 	end
 	FarmKettu.takeAway(farmId)
+	if now.StandId then
+		PartServerService:RemoveCar(now.StandId)
+	end
 	if now.VanId then
 		VehicleServerService:TakeAway(now.VanId)
 	end

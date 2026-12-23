@@ -24,8 +24,14 @@ type Economy =
 	typeof(require(
 		"@game/ServerScriptService/Modules/Systems/Gameplay/EconomySystem/SystemPackage/EconomyServerService"
 	))
+type Farms = typeof(require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/FarmSystem/SystemPackage/FarmServerService"
+))
 type Items = typeof(require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/ItemSystem/SystemPackage/ItemServerService"
+))
+type Saves = typeof(require(
+	"@game/ServerScriptService/Modules/Systems/Core/SaveSystem/SystemPackage/SaveServerService"
 ))
 type Uses = typeof(require(
 	"@game/ServerScriptService/Modules/Systems/Core/UseSystem/SystemPackage/UseServerService"
@@ -36,7 +42,9 @@ const COUNTER = CFrame.new(-4000, 900, 4000)
 const BATTERY = "shop:test:battery_std"
 
 local economy: Economy
+local farms: Farms
 local items: Items
+local saves: Saves
 local uses: Uses
 local anna: Player
 -- What a test made, to destroy after it.
@@ -54,7 +62,7 @@ end
 
 -- A table that stands in for a player at the counter, as specs cannot make a real
 -- one.
-local function newPlayer(): Player
+local function newPlayer(userId: number): Player
 	local character = Instance.new("Model")
 	local root = newPart(COUNTER * CFrame.new(0, 0, -4))
 	root.Name = "HumanoidRootPart"
@@ -64,8 +72,8 @@ local function newPlayer(): Player
 	character.Parent = workspace
 	table.insert(made, character)
 	return {
-		UserId = 10,
-		Name = "Player10",
+		UserId = userId,
+		Name = `Player{userId}`,
 		Parent = game,
 		Kick = function() end,
 		Character = character,
@@ -97,7 +105,10 @@ beforeEach(function()
 	uses = require(
 		"@game/ServerScriptService/Modules/Systems/Core/UseSystem/SystemPackage/UseServerService"
 	)
-	local saves = require(
+	farms = require(
+		"@game/ServerScriptService/Modules/Systems/Gameplay/FarmSystem/SystemPackage/FarmServerService"
+	)
+	saves = require(
 		"@game/ServerScriptService/Modules/Systems/Core/SaveSystem/SystemPackage/SaveServerService"
 	)
 	local shops = require(
@@ -109,7 +120,7 @@ beforeEach(function()
 	saves:Use(FakeCloud.new():AddServer().Store, SaveSchema)
 	economy:Use(MoneyDrawer)
 	items:SetModels(ItemModels.build)
-	anna = newPlayer()
+	anna = newPlayer(10)
 	saves:OpenAsync(anna)
 	items:AddPlayer(anna)
 
@@ -173,5 +184,26 @@ describe("putOut", function()
 
 		expect(economy:GetCash(anna)).toBe(60)
 		expect(batteries()).toBe(2)
+	end)
+
+	it("gives what a guest buys to the farm that stands", function()
+		local ben = newPlayer(20)
+		local farmId = ThingId.farmOfPlayer(ben.UserId)
+		saves:OpenAsync(ben)
+		farms:Add({
+			Id = farmId,
+			PlotId = "Farm1",
+			Frame = COUNTER,
+			Model = Instance.new("Folder"),
+			KettuId = `{farmId}.2`,
+			VanId = `{farmId}.1`,
+		})
+
+		uses:Interact(anna, BATTERY)
+
+		local item = items:GetCarried(anna)
+		expect(item and item.Record.t).toBe("battery_std")
+		expect(#items:List(farmId)).toBe(1)
+		expect(batteries()).toBe(0)
 	end)
 end)

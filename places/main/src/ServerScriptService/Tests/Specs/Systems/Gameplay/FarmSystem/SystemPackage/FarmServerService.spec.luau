@@ -7,13 +7,15 @@ const expect = JestGlobals.expect
 const it = JestGlobals.it
 const jest = JestGlobals.jest
 
-type Service = typeof(require(
+const FarmServerService = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/FarmSystem/SystemPackage/FarmServerService"
-))
+)
+
+type Service = typeof(FarmServerService)
 
 local service: Service
 
-local function newFarm(id: string)
+local function newFarm(id: string): FarmServerService.Farm
 	return {
 		Id = id,
 		PlotId = "Farm1",
@@ -22,6 +24,13 @@ local function newFarm(id: string)
 		KettuId = `{id}.2`,
 		VanId = `{id}.1`,
 	}
+end
+
+const ThingId = require("@game/ServerScriptService/Modules/Shared/ThingId")
+
+-- All the service asks of a player is their id.
+local function newPlayer(userId: number): Player
+	return { UserId = userId } :: any
 end
 
 describe("FarmServerService", function()
@@ -64,6 +73,21 @@ describe("FarmServerService", function()
 		service:Remove("a")
 		service:Add(newFarm("a"))
 		expect(service:GetFarm("a")).never.toBe(nil)
+	end)
+
+	it("puts a player on their own farm, and a guest on the one that stands", function()
+		local owner, guest = newPlayer(1), newPlayer(2)
+		expect(service:GetFarmOf(owner)).toBeNil()
+
+		local farm = newFarm(ThingId.farmOfPlayer(1))
+		service:Add(farm)
+		expect(service:GetFarmOf(owner)).toBe(farm)
+		expect(service:GetFarmOf(guest)).toBe(farm)
+
+		local own = newFarm(ThingId.farmOfPlayer(2))
+		service:Add(own)
+		expect(service:GetFarmOf(owner)).toBe(farm)
+		expect(service:GetFarmOf(guest)).toBe(own)
 	end)
 
 	it("asks its keeper to bring a farm back and a van home", function()
