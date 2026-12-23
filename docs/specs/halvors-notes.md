@@ -3,7 +3,9 @@
 Branch `halvors-notes`, from `order-1`. The piece of the same name in `docs/game-design/07_phase_1.md`.
 
 **Not played yet.** The papers, the line at the top, the card and the button are built, but nobody has seen them in Studio.
-The lesson of the first wheel and the button of the test panel are still missing.
+The tool refused to open a window (see `docs/specs/van-fixes.md`). **Still missing:** the lesson of the first wheel and the
+facts of the Kettu's slots. Both need `PartServerService.SlotChanged` from `kettu-on-blocks`. Until then the notes about
+the wheels, the box MOTOR and the engine are passed by themselves, and so is the letters' one.
 
 ## How it works
 
@@ -25,15 +27,26 @@ You don't have to call anything. This piece listens to the signals you have alre
 
 | Fact | Signal | Branch |
 | --- | --- | --- |
-| `stove` | `HomeServerService.StoveLit` | `warmth-stove` |
+| `stove` | `HomeServerService.StoveLit` | `order-1`, connected |
 | `wheel_fl` and every other slot | `PartServerService.SlotChanged`, then `IsTight` | `kettu-on-blocks` |
-| `bought_battery_std`, `bought_oilpump`, `bought_headgasket` | `ShopServerService.Bought` | `order-1` |
+| `bought_battery_std`, `bought_oilpump`, `bought_headgasket` | `ShopServerService.Bought` | `order-1`, connected |
 | `letters` | needed from `starter-job`: a signal with the player once the last letter is delivered | not there yet |
 | `motor` | needed from `seat-and-battery`: a signal with the farm once the box MOTOR is opened | not there yet |
 | `food` | needed from the piece that sells food: the same `Bought` signal | not there yet |
 
 **A goal that is not built yet never stops a player.** The game says which facts it can report, with
 `StoryServerService:AddFacts`. A note doesn't wait for the others, and a note with only such facts is passed.
+
+The test panel has **Next note** under "Notes". It goes on to the next note, whatever the goal says.
+
+## What has to be played
+
+1. The goal "Light the stove" stands at the top, and the paper hangs beside the house door. **Read** opens the card.
+2. N closes the card and opens it again. On the phone the button **Note** stands under View and covers nothing.
+3. Lighting the stove brings the next goal at once, and the paper on the barn's back wall can be read over the Kettu.
+4. **Next note** on the panel, until the last one. The papers on the job board hang straight, and in front of the board.
+5. "Leave and come back" on the panel. The same note hangs there again, and only once.
+6. A reset while the card is open. The card goes away, and the player can walk.
 
 ## Chosen while the developer slept
 
