@@ -17,6 +17,7 @@ end
 local Module: SaveTypes.Drawer<Fits> = {
 	Record = "Player",
 	Name = "knowhow",
+	IsAlwaysThere = true,
 	Blank = function(): Fits
 		return {}
 	end,

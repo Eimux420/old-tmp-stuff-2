@@ -184,6 +184,12 @@ const BREAKS: { { string | Break } } = {
 		end,
 	},
 	{
+		"position of 5 numbers",
+		function(save)
+			save.farms.main.parts[3].p = { 1, 2, 3, 90, 5 }
+		end,
+	},
+	{
 		"unknown type carb_old",
 		function(save)
 			save.farms.main.parts[1].t = "carb_old"
@@ -233,7 +239,7 @@ const BREAKS: { { string | Break } } = {
 		end,
 	},
 	{
-		"studs away",
+		"in its position",
 		function(save)
 			save.farms.main.parts[3].p[2] = -math.huge
 		end,
@@ -370,6 +376,15 @@ describe("SaveRules.pack", function()
 		expect(farm.parts[2].x).toEqual({ oil = 3.14 })
 		expect(farm.parts[3].p).toEqual({ 1.23, 0, -4 })
 		expect(farm.vehicles[1].x.te).toBe(-12.35)
+	end)
+
+	it("saves how far a loose thing is turned", function()
+		local save = smallSave()
+		save.farms.main.parts[3].p = { 1.5, 0, -3, 134.999 }
+
+		local farm = (SaveRules.pack(save, DRAWERS) :: Save).farms.main
+
+		expect(farm.parts[3].p).toEqual({ 1.5, 0, -3, 135 })
 	end)
 
 	it("leaves out what is as in a new part", function()

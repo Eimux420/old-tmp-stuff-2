@@ -4,6 +4,10 @@ const Chassis = require("@game/ServerScriptService/Modules/Shared/Sim/Chassis")
 const Units = require("./Units")
 const VehicleSim = require("./VehicleSim")
 
+const FULL_TURN = 2 * math.pi
+-- Studs. A car that goes farther in one frame was put there, and did not roll.
+const FARTHEST_ROLL = 20
+
 --[[
 	The four wheels that a player sees. They hold nothing up: each hangs on a
 	Motor6D of the MassBlock, named after its slot, and follows what the chassis
@@ -38,18 +42,49 @@ function Module.new(model: Model): WheelRig
 	}, Module)
 end
 
+local function place(self: WheelRig, index: number, compression: number, steer: number)
+	self._Motors[index].Transform = CFrame.new(0, compression / Units.MetresPerStud, 0)
+		* CFrame.Angles(0, -steer, 0)
+		* CFrame.Angles(-self._Turned[index], 0, 0)
+end
+
+-- The wheels of the car that this device drives, as its chassis has them.
 function Module.Update(
 	self: WheelRig,
 	contacts: { Chassis.Contact },
 	state: VehicleSim.State,
 	dt: number
 )
-	for index, motor in self._Motors do
-		local turned = (self._Turned[index] + state.Chassis.Spins[index] * dt) % (2 * math.pi)
-		self._Turned[index] = turned
-		motor.Transform = CFrame.new(0, contacts[index].Compression / Units.MetresPerStud, 0)
-			* CFrame.Angles(0, -state.Wheels[index].Steer, 0)
-			* CFrame.Angles(-turned, 0, 0)
+	for index in self._Motors do
+		local turned = self._Turned[index] + state.Chassis.Spins[index] * dt
+		self._Turned[index] = turned % FULL_TURN
+		place(self, index, contacts[index].Compression, state.Wheels[index].Steer)
+	end
+end
+
+--[[
+	The wheels of a car that another device moves. They roll as far as the car went
+	from one place to the next, and steer is the angle of the front ones to the
+	right, in radians.
+]]
+function Module.Roll(
+	self: WheelRig,
+	definition: Chassis.Definition,
+	contacts: { Chassis.Contact },
+	from: CFrame,
+	to: CFrame,
+	steer: number
+)
+	for index in self._Motors do
+		local angle = if index <= 2 then steer else 0
+		local wheel = Chassis.getWheelOffset(definition, index) / Units.MetresPerStud
+		local moved = to * wheel - from * wheel
+		if moved.Magnitude < FARTHEST_ROLL then
+			local ahead = moved:Dot((to * CFrame.Angles(0, -angle, 0)).LookVector)
+			local turned = ahead * Units.MetresPerStud / definition.WheelRadius
+			self._Turned[index] = (self._Turned[index] + turned) % FULL_TURN
+		end
+		place(self, index, contacts[index].Compression, angle)
 	end
 end
 
