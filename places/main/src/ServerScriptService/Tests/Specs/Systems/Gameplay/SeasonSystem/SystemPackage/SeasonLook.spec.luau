@@ -75,4 +75,13 @@ describe("SeasonLook", function()
 		expect(wet.CloudCover).toBeGreaterThan(clear.CloudCover)
 		expect(wet.Brightness).toBeLessThan(clear.Brightness)
 	end)
+
+	it("hides the sun and the moon behind the clouds of rain and snowfall", function()
+		for _, season in { "Winter", "Summer" } :: { any } do
+			for hour = 0, 23 do
+				expect(SeasonLook.showsSun(SeasonLook.getLook(season, hour, "Clear"))).toBe(true)
+				expect(SeasonLook.showsSun(SeasonLook.getLook(season, hour, "Wet"))).toBe(false)
+			end
+		end
+	end)
 end)

@@ -52,6 +52,7 @@ local function newPicture(name: Sheet.Name, size: Vector2): ImageLabel
 	picture.AnchorPoint = Vector2.new(0.5, 0.5)
 	picture.Position = UDim2.fromScale(0.5, 0.5)
 	picture.Size = UDim2.fromOffset(size.X, size.Y)
+	picture.BackgroundTransparency = 1
 	for property, value in Sheet.show(name) do
 		(picture :: any)[property] = value
 	end

@@ -8,6 +8,7 @@ const Models = require("@game/ServerScriptService/Modules/Shared/Models")
 const Roads = require("../../SystemPackage/Roads")
 const Shapes = require("../../SystemPackage/Shapes")
 const Yards = require("./_Yards")
+const buildSign = require("../../SystemPackage/buildSign")
 
 const WHITE = Color3.new(1, 1, 1)
 const SNOW = Color3.fromRGB(236, 242, 249)
@@ -88,7 +89,7 @@ local function buildSignpost(
 	end
 	local size = Vector2.new(SIGN_WIDTH, LINE_HEIGHT * #lines + 0.6)
 	local ground = CFrame.lookAlong(place, -Vector3.new(way.X, 0, way.Y))
-	local board = Shapes.sign(parent, "", ground, size, true)
+	local board = buildSign(parent, `signpost_{#lines}`, "", ground, size, true)
 	board.Name = "Signpost"
 	local surface = Instance.new("SurfaceGui")
 	surface.Face = Enum.NormalId.Front
@@ -162,7 +163,14 @@ local function buildNames(parent: Instance)
 		local spot = Roads.at("Loop", along)
 		local place = Ground.beside(spot, heading, spot.Piece.Width / 2 + FROM_EDGE)
 		local look = -heading * Vector3.new(spot.Way.X, 0, spot.Way.Y)
-		Shapes.sign(parent, "FROSTVIK", CFrame.lookAlong(place, look), Vector2.new(18, 4), true)
+		buildSign(
+			parent,
+			"sign_frostvik",
+			"FROSTVIK",
+			CFrame.lookAlong(place, look),
+			Vector2.new(18, 4),
+			true
+		)
 	end
 end
 
@@ -221,19 +229,25 @@ local function buildSnowWall(parent: Instance, along: number, heading: number)
 	local spot = Roads.at("Loop", along)
 	local way = heading * Vector3.new(spot.Way.X, 0, spot.Way.Y)
 	local ground = CFrame.lookAlong(Ground.toWorld(spot.Place), way)
+	local bars: { Instance } = {}
 	for _, bank in { { -9, 0, 22 }, { -9, 9, 20 }, { -20, 4, 30 } } do
-		Shapes.bar(
-			parent,
-			"SnowWall",
-			WALL_WIDTH,
-			bank[3],
-			ground * CFrame.new(0, bank[2], bank[1]),
-			SNOW,
-			Enum.Material.Snow
+		table.insert(
+			bars,
+			Shapes.bar(
+				parent,
+				"SnowWall",
+				WALL_WIDTH,
+				bank[3],
+				ground * CFrame.new(0, bank[2], bank[1]),
+				SNOW,
+				Enum.Material.Snow
+			)
 		)
 	end
-	Shapes.sign(
+	Finished.put({ Name = "snow_wall", At = ground, Parent = parent, Blocks = bars })
+	buildSign(
 		parent,
+		"sign_closed",
 		"ROAD CLOSED\nSNOW",
 		ground * CFrame.new(0, 0, 6) * CFrame.Angles(0, math.pi, 0),
 		Vector2.new(20, 6),

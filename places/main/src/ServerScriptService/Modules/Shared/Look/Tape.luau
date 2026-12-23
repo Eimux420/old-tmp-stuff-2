@@ -1,6 +1,7 @@
 --!strict
 
 const Sheet = require("./Sheet")
+const SheetLoad = require("./SheetLoad")
 const Theme = require("../Theme")
 const Vide = require("@game/ReplicatedStorage/Packages/vide")
 
@@ -61,7 +62,8 @@ function Module.wordsOn(kind: Kind): Color3
 end
 
 --[[
-	A component. It fills its parent, and its shadow reaches a little further.
+	A component. It fills its parent, and its shadow reaches a little further. Until
+	the picture has loaded it is a plain strip in the same colour.
 ]]
 function Module.tape(spec: Spec): Instance
 	local name = if spec.IsSquare then "TapePad" else "TapeStrip"
@@ -69,6 +71,11 @@ function Module.tape(spec: Spec): Instance
 	local edge = picture.Edge
 	local function filled(): number
 		return if spec.Filled then spec.Filled() else 0
+	end
+	local function colour(): Color3
+		-- The gradient brings its own colours.
+		local plain = if filled() > 0 then WHITE else TAPES[spec.Kind()]
+		return plain:Lerp(BLACK, if spec.Dark then spec.Dark() else 0)
 	end
 	return create("ImageLabel")({
 		Name = "Tape",
@@ -78,11 +85,11 @@ function Module.tape(spec: Spec): Instance
 		ScaleType = Enum.ScaleType.Slice,
 		SliceCenter = Rect.new(ENDS, SHADOW, picture.Width - ENDS, picture.Height - SHADOW),
 		SliceScale = 1 / Sheet.PixelsPerUnit,
-		ImageColor3 = function()
-			-- The gradient brings its own colours.
-			local colour = if filled() > 0 then WHITE else TAPES[spec.Kind()]
-			return colour:Lerp(BLACK, if spec.Dark then spec.Dark() else 0)
-		end,
+		ImageColor3 = colour,
+		-- Another thing in here would make a strip wider that fits its words.
+		BackgroundColor3 = colour,
+		BackgroundTransparency = SheetLoad.plain,
+		BorderSizePixel = 0,
 		Sheet.show(name),
 		create("UIGradient")({
 			Color = FILLING,

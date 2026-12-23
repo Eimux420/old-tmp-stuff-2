@@ -35,6 +35,8 @@ const SKY = {
 	SunTextureId = "rbxassetid://6196665106",
 	MoonTextureId = "rbxassetid://6444320592",
 	SunAngularSize = 11,
+	-- As big as the sun, it filled the gap between two trees.
+	MoonAngularSize = 6,
 }
 const STARS = 3000
 -- How quickly a new hour or weather comes, a second. A turn of the year sets
@@ -81,6 +83,7 @@ local function draw(season: Season, current: State)
 	Lighting.ExposureCompensation = look.Exposure
 	Lighting.ColorShift_Top = look.SunTint
 	current.Sky.StarCount = if SeasonLook.hasStars(season, current.Hour) then STARS else 0
+	current.Sky.CelestialBodiesShown = SeasonLook.showsSun(look)
 	current.Air.Density = look.AirDensity
 	current.Air.Color = look.AirColour
 	current.Air.Decay = look.AirDecay
