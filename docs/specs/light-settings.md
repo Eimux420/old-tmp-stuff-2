@@ -42,10 +42,10 @@ cheapest phones the low sun is there, but its long shadows can be missing.
 **What the phone test has to measure.** One builder in the
 [developer forum](https://devforum.roblox.com/t/let-there-be-unified-light-unified-lighting-is-fully-live/3401512/360)
 saw Realistic take about 200 MB more memory than the old ShadowMap, and didn't say on which device.
-So the memory test on the cheap phone runs once with each style. If Realistic is too much for it, a
-script can give such a phone Soft: Roblox's
-[reference](https://create.roblox.com/docs/reference/engine/classes/Lighting) lets scripts change
-both settings now. In 2025 it didn't.
+So the memory test on the cheap phone runs once with each style. No script can switch it: when
+`clock-and-panel` tried on 23 December 2026, Studio answered "The current thread cannot write
+'LightingStyle' (lacking capability PluginOrOpenCloud)". So the test place is published once with
+each style, and if Realistic is too much for a cheap phone, the whole game gets Soft.
 
 **The sun.** `Lighting` can't put the sun this low in the south at 12:00. The branch `season-test`
 found the way round it: an early hour on another latitude. These two numbers put the sun where that
