@@ -2,7 +2,7 @@
 
 ## Where we are
 
-Set 8, the road and the forest: 37 models, painted and checked. Nothing is uploaded. `docs/specs/road-models.md` says what each one
+Set 8, the road and the forest: 36 models, painted and checked. Nothing is uploaded. `docs/specs/road-models.md` says what each one
 replaces and how to place it.
 
 ## The texture sheets

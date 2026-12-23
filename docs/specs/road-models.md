@@ -64,8 +64,8 @@ use the same `SurfaceAppearance` settings for all trees.
 | A snow bank | 68 to 78 |
 | A marker pole | 42 |
 | A sign | 92, the moose sign 36 |
-| The snow wall | about 200 |
-| The moose | about 1,150 |
+| The snow wall | 190 |
+| The moose | 1,162 |
 
 There are two sheets for all of it: `road` with 1024 x 1024 pixels (trees, banks, poles, snow wall) and `road_things` with 512 x 512
 (signs, moose).
