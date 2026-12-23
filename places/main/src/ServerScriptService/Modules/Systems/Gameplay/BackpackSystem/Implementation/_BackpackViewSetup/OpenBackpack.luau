@@ -6,6 +6,7 @@ const BackpackLayout = require("../../SystemPackage/BackpackLayout")
 const FoodCatalog = require("../../SystemPackage/FoodCatalog")
 const FoodInBackpack = require("./FoodInBackpack")
 const Motion = require("@game/ServerScriptService/Modules/Shared/Look/Motion")
+const Picture = require("@game/ServerScriptService/Modules/Shared/Look/Picture")
 const Screen = require("@game/ServerScriptService/Modules/Utilities/Screen")
 const Sheet = require("@game/ServerScriptService/Modules/Shared/Look/Sheet")
 const Theme = require("@game/ServerScriptService/Modules/Shared/Theme")
@@ -52,7 +53,8 @@ local function canvas(): Instance
 		ScaleType = Enum.ScaleType.Slice,
 		SliceCenter = CORNERS,
 		SliceScale = LARGER / Sheet.PixelsPerUnit,
-		Sheet.show("Bag"),
+		Sheet.show("Bag") :: any,
+		Picture.plain("Bag"),
 	} :: any)
 end
 
