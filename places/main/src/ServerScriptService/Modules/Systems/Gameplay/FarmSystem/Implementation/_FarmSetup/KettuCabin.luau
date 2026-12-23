@@ -1,0 +1,160 @@
+--!strict
+
+const KettuSeatSharedService = require("../../SystemPackage/KettuSeatSharedService")
+const PartServerService = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/PartSystem/SystemPackage/PartServerService"
+)
+const UseServerService = require(
+	"@game/ServerScriptService/Modules/Systems/Core/UseSystem/SystemPackage/UseServerService"
+)
+const buildKettu = require("../buildKettu")
+const hasPower = require("../../SystemPackage/hasPower")
+
+--[[
+	The inside of a farm's Kettu: the left door, the seat to sit in, and the
+	dashboard that glows once a good battery is tight.
+]]
+local Module = {}
+
+const SEAT = "seat_d"
+-- Seconds until a loose seat is gone, for a slow device to hear of it
+const GET_UP_TIME = 2
+
+export type Cabin = {
+	FarmId: string,
+	CarUid: string,
+	Model: Model,
+	-- Nil on a car without its left door
+	Door: BasePart?,
+	IsDoorOpen: boolean,
+	-- Whether the door has a button. It has none while it must stay open.
+	HasDoorButton: boolean,
+	Seat: Seat?,
+}
+
+local function doorId(cabin: Cabin): string
+	return `door:{cabin.CarUid}`
+end
+
+local function seatId(cabin: Cabin): string
+	return `sit:{cabin.CarUid}`
+end
+
+local function setDoor(cabin: Cabin, isOpen: boolean)
+	if cabin.IsDoorOpen ~= isOpen then
+		cabin.IsDoorOpen = isOpen
+		buildKettu.turnDoor(cabin.Model, isOpen)
+	end
+	UseServerService:SetText(doorId(cabin), if isOpen then "Close door" else "Open door")
+	PartServerService:Cover(cabin.CarUid, SEAT, cabin.Door ~= nil and not isOpen)
+end
+
+local function addDoorButton(cabin: Cabin, door: BasePart)
+	cabin.HasDoorButton = true
+	UseServerService:Add({
+		Id = doorId(cabin),
+		At = door,
+		Text = if cabin.IsDoorOpen then "Close door" else "Open door",
+		WithFullHands = true,
+		FarmId = cabin.FarmId,
+		OnUse = function()
+			setDoor(cabin, not cabin.IsDoorOpen)
+		end,
+	})
+end
+
+-- The bolts of the seat are behind the door, so a loose seat keeps it open.
+local function updateDoor(cabin: Cabin)
+	local door = cabin.Door
+	if door == nil then
+		return
+	end
+	local isSeatLoose = PartServerService:PartIn(cabin.CarUid, SEAT) ~= nil
+		and not PartServerService:IsTight(cabin.CarUid, SEAT)
+	if isSeatLoose then
+		cabin.HasDoorButton = false
+		UseServerService:Remove(doorId(cabin))
+		setDoor(cabin, true)
+	elseif not cabin.HasDoorButton then
+		addDoorButton(cabin, door)
+	end
+end
+
+local function sitDown(player: Player, seat: Seat)
+	local character = player.Character
+	local humanoid = if character then character:FindFirstChildOfClass("Humanoid") else nil
+	if
+		humanoid
+		and humanoid.Health > 0
+		and not humanoid.Sit
+		and seat.Occupant == nil
+		and not PartServerService:IsCarrying(player)
+	then
+		seat:Sit(humanoid)
+	end
+end
+
+-- Takes a seat away. Whoever sits in it gets up first: their device puts them
+-- beside the car, and needs the seat to know which car.
+local function getUp(seat: Seat)
+	local hold = seat:FindFirstChild("SeatWeld")
+	if hold then
+		hold:Destroy()
+	end
+	task.delay(GET_UP_TIME, function()
+		seat:Destroy()
+	end)
+end
+
+local function updateSeat(cabin: Cabin)
+	local isTight = PartServerService:IsTight(cabin.CarUid, SEAT)
+	local old = cabin.Seat
+	if old and not isTight then
+		cabin.Seat = nil
+		UseServerService:Remove(seatId(cabin))
+		getUp(old)
+	elseif isTight and old == nil then
+		local seat = buildKettu.addSeat(cabin.Model)
+		seat:AddTag(KettuSeatSharedService.Tag)
+		cabin.Seat = seat
+		UseServerService:Add({
+			Id = seatId(cabin),
+			At = seat,
+			Text = "Sit down",
+			FarmId = cabin.FarmId,
+			OnUse = function(player: Player)
+				sitDown(player, seat)
+			end,
+		})
+	end
+end
+
+--[[
+	Brings the cabin up to date with the parts that are in the car.
+]]
+function Module.update(cabin: Cabin)
+	updateDoor(cabin)
+	updateSeat(cabin)
+	buildKettu.setGlow(cabin.Model, hasPower(cabin.CarUid))
+end
+
+--[[
+	Takes the cabin of a car into use that PartServerService knows already.
+]]
+function Module.put(farmId: string, carUid: string, model: Model): Cabin
+	local door = model:FindFirstChild(buildKettu.Door)
+	local cabin: Cabin = {
+		FarmId = farmId,
+		CarUid = carUid,
+		Model = model,
+		Door = if door and door:IsA("BasePart") then door else nil,
+		IsDoorOpen = false,
+		HasDoorButton = false,
+		Seat = nil,
+	}
+	setDoor(cabin, false)
+	Module.update(cabin)
+	return cabin
+end
+
+return Module
