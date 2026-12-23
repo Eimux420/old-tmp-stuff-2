@@ -138,7 +138,7 @@ describe("a broken thing", function()
 
 		local offers = ItemOffers.onFoot({ thing }, {}, HERE)
 
-		expect(offers[1].Text).toBe("Pick up broken steel wheel")
+		expect(offers[1].Text).toBe("Pick up broken wheel")
 	end)
 end)
 

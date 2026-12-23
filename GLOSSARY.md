@@ -256,6 +256,11 @@ _Avoid_: boot (the Kettu has one), trunk, loading area
 One of the 4 places in the Valko's cargo bay where a thing can lie, numbered 1 to 4.
 _Avoid_: slot (a place on the car for a part), cargo slot
 
+**Parts box**:
+One of the wooden boxes in the barn, such as MOTOR, with parts of the Kettu in it. Its **list** shows what is inside.
+A **nailed box** stays shut until the story opens it.
+_Avoid_: crate (its block in the code), chest, container
+
 **Box seat**:
 The Valko's fourth seat, a wooden box in the cargo bay.
 _Avoid_: back seat, cargo seat (for players)
@@ -404,6 +409,10 @@ _Avoid_: studs (alone, a stud is a length)
 **Work mode**:
 The close-up camera for fitting and bolting parts.
 _Avoid_: build mode, repair mode
+
+**Covered slot**:
+A slot whose bolts nobody gets at right now, such as those of the driver's seat behind a shut door.
+_Avoid_: blocked (another part goes first), held (its part carries the car)
 
 **Cold start**:
 Starting a cold engine by hand: choke, crank and catch.
