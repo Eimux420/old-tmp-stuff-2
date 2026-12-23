@@ -90,16 +90,18 @@ class Carved:
         """The walls of a hole get the surface of the shape that made it."""
         return self._change("DIFFERENCE", shapes)
 
-    def faces(self):
-        """The whole thing as one closed shape: the right half and its mirror image."""
+    def faces(self, mirror=True):
+        """The whole thing as one closed shape: the right half and its mirror image. Without `mirror` it is only
+        what was carved, for something that lies on one side of the car."""
         bm = bmesh.new()
         bm.from_mesh(self.body.data)
         names = [m.name.removeprefix("carve ") for m in self.body.data.materials]
         everything = [*bm.verts, *bm.edges, *bm.faces]
-        bmesh.ops.bisect_plane(bm, geom=everything, plane_co=(0, 0, 0), plane_no=(1, 0, 0), clear_inner=True)
+        if mirror:
+            bmesh.ops.bisect_plane(bm, geom=everything, plane_co=(0, 0, 0), plane_no=(1, 0, 0), clear_inner=True)
         bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=2e-4)
         for v in bm.verts:
-            if abs(v.co.x) < 2e-4:
+            if mirror and abs(v.co.x) < 2e-4:
                 v.co.x = 0.0
         bmesh.ops.dissolve_limit(bm, angle_limit=LEVEL, use_dissolve_boundaries=True, verts=bm.verts,
                                  edges=bm.edges, delimit={"MATERIAL"})
@@ -117,7 +119,8 @@ class Carved:
             axis = Vector([math.copysign(1, face.normal[k]) if k == way else 0 for k in range(3)])
             spots = flat(points, axis)
             shape.append(Face(points, spots, chart, surface))
-            shape.append(Face([(-p.x, p.y, p.z) for p in points[::-1]], spots[::-1], chart, surface))
+            if mirror:
+                shape.append(Face([(-p.x, p.y, p.z) for p in points[::-1]], spots[::-1], chart, surface))
         bm.free()
         bpy.data.objects.remove(self.body)
         return shape

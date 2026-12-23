@@ -46,7 +46,7 @@ in it, so there is nothing to set up. No place has them yet. In `places/main/def
 one more line in the block `ReplicatedStorage`, beside `Packages`, brings them in:
 
 ```json
-"KettuParts": { "$path": "../../assets/models/rbxm" }
+"Models": { "$path": "../../assets/models/rbxm" }
 ```
 
 In ServerStorage the players' devices couldn't see them. The ghost of a part is made on the player's
@@ -68,7 +68,7 @@ line and the files are there (tried with Rojo 7.7.1). So there are two rules bef
    carburettor have no texture pack. A line for each file brings in only those three:
 
 ```json
-"KettuParts": {
+"Models": {
   "$className": "Folder",
   "wheel_steel": { "$path": "../../assets/models/rbxm/wheel_steel.rbxm" },
   "battery_std": { "$path": "../../assets/models/rbxm/battery_std.rbxm" },

@@ -1,4 +1,4 @@
-"""Opens each finished .glb in an empty scene, measures it, and fits it onto the grey test Kettu.
+"""Opens each finished .glb in an empty scene, measures it, and fits it onto the grey test Kettu or the van.
 
 bash blender.sh -b --factory-startup -P check_models.py -- [another folder than ../upload]
 
@@ -53,7 +53,15 @@ FREE_VIEWS = 0.10
 BOLTS_APART = 0.10
 # A side with fewer pixels for a stud than this has no picture. Hidden sides have about 6.
 BARE = 2
+# The glass meshes start with this name.
 GLASS = "Glass"
+# A player who sits, counted from the top of the seat: half as wide, how high, how far to the front and the back.
+SITTER = (0.80, 3.5, 0.50, 0.55)
+# How high a thing in the cargo bay may be, at least. The highest one is a wheel that stands.
+CARGO_HIGH = 2.2
+# The driver sees this far down on a level look: half of the 75 degrees of DrivingCamera.luau. The road ahead
+# stays free from so far down to so far up, and from the post on the left to so far right, in degrees.
+SEES_DOWN, ROAD = 37.0, (-13, 12, -18, 30)
 # A player who holds a part, counted from the HumanoidRootPart: how far it is above the ground, how far
 # the eyes are above it, and half the width (with both arms) and half the depth of the body.
 FEET, EYES, BODY_WIDE, BODY_DEEP = 3.0, 1.5, 1.9, 0.5
@@ -250,6 +258,9 @@ def between_wheels(part, wanted, slots):
 def zero_point(kind, low, high, corners):
     """How far the zero point is off, as said in the list."""
     middle = [abs(low[k] + high[k]) / 2 for k in range(3)]
+    if kind == "the van's own":
+        # `check_van` finds out whether the seats, the box and the gauges are in their places.
+        return 0
     # The flat side with which a part is bolted on. The rest of the part may hang anywhere.
     flat = [p for p in corners if p.x < low[0] + 0.005]
     up, along = (abs(min(p[k] for p in flat) + max(p[k] for p in flat)) / 2 for k in (1, 2))
@@ -299,7 +310,7 @@ def check(name, wanted, folder, sheet_size, points, slots):
     part = Part(path)
     say("its meshes", sorted(part.meshes) == sorted(wanted["meshes"]), ", ".join(sorted(part.meshes)))
     wrong = {n: m["materials"] for n, m in part.meshes.items()
-             if m["materials"] != ["glass" if n == GLASS else wanted["sheet"]]}
+             if m["materials"] != ["glass" if n.startswith(GLASS) else wanted["sheet"]]}
     say("on the right texture sheet", not wrong, wrong or wanted.get("sheet", "only glass"))
 
     low, high = part.box()
@@ -324,7 +335,7 @@ def check(name, wanted, folder, sheet_size, points, slots):
     x, y, wide, tall = wanted.get("room", (0, 0, 0, 0))
     outside, bare, painted, studs = 0, 0, 0.0, 0.0
     for n, mesh in part.meshes.items():
-        if n == GLASS:
+        if n.startswith(GLASS):
             continue
         bare += len(mesh["triangles"]) - len(mesh["spots"])
         for spots, corners in zip(mesh["spots"], mesh["triangles"]):
@@ -500,6 +511,15 @@ def grey_kettu():
     return car, BVHTree.FromPolygons(outside, outside_faces)
 
 
+def ways_of(slot):
+    """Every way a wheel can stand: how far it steers, how far it is up, and its place."""
+    (x, y, z), front = slot["at"], slot["at"][2] < 0
+    # A turn to the right counts below zero, and the right wheel is on the inside then.
+    for steer in [math.copysign(1, x) * turn for turn in (-INNER, -INNER / 2, 0, OUTER / 2, OUTER)] if front else [0]:
+        for up in (-(HANG_FRONT if front else HANG_REAR), 0, BUMP):
+            yield steer, up, fitted({"at": (x, y + up, z), "turn": slot["turn"] + steer})
+
+
 def check_fit(slots, most, parts, points, stands, models, car, body, shell):
     """All parts in their slots, on the grey test Kettu."""
     lines = []
@@ -534,16 +554,11 @@ def check_fit(slots, most, parts, points, stands, models, car, body, shell):
     for name, slot in slots.items():
         if not going[name]:
             continue
-        (x, y, z), front = slot["at"], slot["at"][2] < 0
         # A part that has a mesh on each side of this may hold itself, like the hub and its strut.
         rest = {**car, **{n: one for n, one in staying.items() if n != name}}
-        # A turn to the right counts below zero, and the right wheel is on the inside then.
-        ways = [math.copysign(1, x) * turn for turn in (-INNER, -INNER / 2, 0, OUTER / 2, OUTER)] if front else [0]
-        for steer in ways:
-            for up in (-(HANG_FRONT if front else HANG_REAR), 0, BUMP):
-                skin = parts[slot["model"]].skin(fitted({"at": (x, y + up, z), "turn": slot["turn"] + steer}), going[name],
-                                                  models[slot["model"]].get("goes_through", ()))
-                hits += [f"{name} in {c}, {steer} degrees, {up} up" for c, two in rest.items() if skin.overlap(two)]
+        for steer, up, moved in ways_of(slot):
+            skin = parts[slot["model"]].skin(moved, going[name], models[slot["model"]].get("goes_through", ()))
+            hits += [f"{name} in {c}, {steer} degrees, {up} up" for c, two in rest.items() if skin.overlap(two)]
     moving = [n for n in slots if going[n]]
     say("everything that moves with the wheels steers and goes up and down without touching", not hits,
         hits[:4] or ", ".join(moving))
@@ -594,6 +609,111 @@ def check_fit(slots, most, parts, points, stands, models, car, body, shell):
     return lines
 
 
+def block(low, high):
+    """A box as something that others can touch."""
+    corners = [(x, y, z) for x in (low[0], high[0]) for y in (low[1], high[1]) for z in (low[2], high[2])]
+    return BVHTree.FromPolygons(corners, [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)])
+
+
+def in_block(points, low, high):
+    return any(all(low[k] < p[k] < high[k] for k in range(3)) for p in points)
+
+
+def check_van(van, points, parts):
+    """The Valko with its inside and its wheels: whether everything is where the game's code has it."""
+    lines = []
+
+    def say(question, good, seen=""):
+        lines.append((question, bool(good), str(seen)))
+
+    body, inside = parts[van["body"]], parts[van["inside"]]
+    wheels = {n: parts[s["model"]] for n, s in van["slots"].items()}
+    total = body.count() + inside.count() + sum(one.count() for one in wheels.values())
+    say("triangles of the whole van", total <= van["triangles_at_most"], f"{total} of {van['triangles_at_most']}")
+    wide, high, long = van["box"]
+    low, top = body.box()
+    broad = max(abs(p.x) for p in body.points() if not (-4.6 < p.z < -4.1 and p.y > 3.4)) * 2
+    say("as long, as wide and as high as in file 01", top[2] <= long / 2 + 0.01 and low[2] >= -long / 2 - 0.01
+        and broad <= wide + 0.005 and top[1] <= high + 0.005 and top[0] <= van["mirrors"] / 2,
+        f"{broad:.2f} wide, {top[1]:.2f} high, {top[2] - low[2]:.2f} long")
+
+    solid = {name: one.skin(None, {name}) for one in (body, inside) for name in one.meshes if not name.startswith(GLASS)}
+    everything = [p for one in (body, inside) for p in one.points()]
+    hits = []
+    for name, slot in van["slots"].items():
+        for steer, up, moved in ways_of(slot):
+            skin = wheels[name].skin(moved)
+            hits += [f"{name} in {c}, {steer} degrees, {up} up" for c, two in solid.items() if skin.overlap(two)]
+    say("the wheels steer and go up and down without touching", not hits, hits[:4] or "")
+
+    half, hits = van["cargo_wide"] / 2 - 0.005, []
+    for number, (x, y, z) in enumerate(van["cargo"], 1):
+        a, b = (x - half, y + 0.03, z - half), (x + half, y + CARGO_HIGH, z + half)
+        hits += [f"{c} in place {number}" for c, two in solid.items() if block(a, b).overlap(two)]
+        hits += [f"something in place {number}"] * in_block(everything, a, b)
+    say("the four cargo places are free", not hits, hits or "")
+    floor = [abs(solid["Body"].ray_cast(Vector((x, y + 1, z)), Vector((0, -1, 0)))[0].y - y) for x, y, z in van["cargo"]]
+    say("and they lie on the floor", max(floor) <= 0.02, f"{max(floor):.3f} off")
+
+    hits, off = [], []
+    for name, seat in van["seats"].items():
+        x, y, z = seat["at"]
+        y += seat["high"] / 2
+        side, tall, front, back = SITTER
+        a, b = (x - side, y + 0.08, z - front), (x + side, y + tall, z + back)
+        hits += [f"{c} at {name}" for c, two in solid.items() if block(a, b).overlap(two)]
+        hits += [f"something at {name}"] * in_block(everything, a, b)
+        spot = min(((y + 1 - hit.y), hit.y) for hit in (two.ray_cast(Vector((x, y + 1, z)), Vector((0, -1, 0)))[0] for two in solid.values()) if hit)
+        off.append(abs(spot[1] - y))
+    say("a player fits on every seat", not hits, hits or "")
+    say("the cushions and the box are as high as the seats", max(off) <= 0.06, f"{max(off):.3f} off")
+
+    lamps = []
+    for name, at in van["lamps"].items():
+        points_ = body.meshes[name]["points"]
+        middle = [(min(p[k] for p in points_) + max(p[k] for p in points_)) / 2 for k in range(2)]
+        front = min(p.z for p in points_)
+        lamps.append(max(abs(middle[0] - at[0]), abs(middle[1] - at[1]), 0 if 0.02 <= front - at[2] <= 0.15 else 9))
+    say("the lamps are behind their lights", max(lamps) <= SAME_PLACE, f"{max(lamps):.3f} off")
+
+    eye, seen = Vector(van["eye"]), {}
+    for name in ("Gauges", "ChokeKnob", "Key"):
+        spots = [p for p in inside.meshes[name]["points"]] if name == "Gauges" else []
+        spots.append(sum(inside.meshes[name]["points"], Vector()) / len(inside.meshes[name]["points"]))
+        for spot in spots:
+            way = (spot - eye).normalized()
+            nearest = min((hit[3], c) for c, hit in ((c, two.ray_cast(eye, way)) for c, two in solid.items()) if hit[0])
+            down = math.degrees(math.atan2(-way.y, -way.z))
+            if name == "Gauges" and nearest[1] != name and (spot - eye).length - nearest[0] < 0.08:
+                continue
+            seen[name] = max(seen.get(name, 0), down if nearest[1] == name else 90)
+    say("the driver sees all gauges, the choke and the key on a level look", len(seen) == 3 and max(seen.values()) <= SEES_DOWN,
+        ", ".join(f"{n} {d:.0f} degrees down" for n, d in seen.items()))
+    hits, (low_, up_, left, right) = set(), ROAD
+    for down in range(low_, up_ + 1):
+        for turn in range(left, right + 1, 2):
+            a, b = math.radians(down), math.radians(turn)
+            way = Vector((math.sin(b) * math.cos(a), math.sin(a), -math.cos(b) * math.cos(a)))
+            hits |= {f"{c} at {down} up, {turn} aside" for c, two in solid.items() if two.ray_cast(eye, way)[0]}
+    say("the road ahead is free", not hits, sorted(hits)[:4] or "")
+
+    hits = []
+    for name, (point, to) in van["doors"].items():
+        about = points["models"][van["body"]]["points"][point]["at"]
+        rest = {c: two for c, two in solid.items() if c != name}
+        for step in range(1, 9):
+            turn = Matrix.Translation(about) @ Matrix.Rotation(math.radians(to * step / 8), 4, "Y") @ Matrix.Translation(-Vector(about))
+            hits += [f"{name} in {c} at {abs(to) * step / 8:.0f} degrees" for c, two in rest.items() if body.skin(turn, {name}).overlap(two)]
+    say("the four doors open without touching", not hits, hits[:4] or "")
+    about = points["models"][van["inside"]]["points"]["steering_wheel"]
+    hits, at = set(), Matrix.Translation(about["at"])
+    for step in range(12):
+        turn = at @ Matrix.Rotation(math.tau * step / 12, 4, Vector(about["out"])) @ at.inverted()
+        hits |= {c for c, two in solid.items() if c != "SteeringWheel" and inside.skin(turn, {"SteeringWheel"}).overlap(two)}
+    say("the steering wheel turns without touching", not hits, hits or "")
+    return lines
+
+
 def check_list(wanted, points, folder):
     """The texture sheets, and whether the files, the list and points.json name the same things."""
     lines = []
@@ -608,9 +728,13 @@ def check_list(wanted, points, folder):
     for kind in ("slots", "stands"):
         wrong = [n for n, s in wanted[kind].items() if points[kind].get(n) != {"at": s["at"], "turn": s["turn"]}]
         say(f"points.json has the {kind} of the list", not wrong and len(points[kind]) == len(wanted[kind]), wrong or "")
+    van = wanted["van"]
+    wrong = [n for n, s in van["slots"].items() if points["van_slots"].get(n) != {"at": s["at"], "turn": s["turn"]}]
+    say("points.json has the van's wheels", not wrong and len(points["van_slots"]) == len(van["slots"]), wrong or "")
     # A worn or a better version of a part shares a slot. Its line in the list says which: "try_in".
     placed = {s["model"] for s in (*slots.values(), *wanted["stands"].values())} | {n for n, one in models.items() if "try_in" in one}
-    homeless = sorted(set(models) - placed - {wanted["car"]["body"]})
+    placed |= {s["model"] for s in van["slots"].values()} | {wanted["car"]["body"], van["body"], van["inside"]}
+    homeless = sorted(set(models) - placed)
     say("every model has a slot", not homeless, homeless or "")
 
     pictures, taken = {}, {}
@@ -620,8 +744,8 @@ def check_list(wanted, points, folder):
         say(f"{sheet}.png is see-through only if it is for car paint", clear == is_paint(sheet))
         taken[sheet] = np.zeros((size, size), bool)
     for name, one in models.items():
-        # A mirrored model shares the room of the other one, and a model of bare glass has none.
-        if "mirror_of" in one or "room" not in one:
+        # A mirrored or a larger model shares the room of the other one, and a model of bare glass has none.
+        if "mirror_of" in one or "same_room_as" in one or "room" not in one:
             continue
         x, y, wide, high = one["room"]
         room = taken[one["sheet"]][y : y + high, x : x + wide]
@@ -651,7 +775,7 @@ def check_all(folder):
     answers, parts = [("The list and the texture sheets", check_list(wanted, points, folder))], {}
     for name, one in models.items():
         lines, parts[name] = check(name, one, folder, car["sheets"].get(one.get("sheet")),
-                                   points["models"][name], slots)
+                                   points["models"][name], wanted["van"]["slots"] if one.get("car") == "van" else slots)
         answers.append((name, lines))
     kettu = wanted["stands"], models, *grey_kettu(), parts[car["body"]]
     title, most = "All parts on the grey test Kettu", car["triangles_at_most"]
@@ -660,6 +784,7 @@ def check_all(folder):
         if "try_in" in one:
             tried = {**slots, one["try_in"]: {**slots[one["try_in"]], "model": name}}
             answers.append((f"{title}, with {name}", check_fit(tried, most, parts, points, *kettu)))
+    answers.append(("The whole van", check_van(wanted["van"], points, parts)))
     return answers
 
 
