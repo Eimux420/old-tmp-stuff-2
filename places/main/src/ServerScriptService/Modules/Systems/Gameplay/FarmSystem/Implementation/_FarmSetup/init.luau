@@ -13,6 +13,7 @@ const FarmBuilder = require("@self/FarmBuilder")
 const FarmLayout = require("./FarmLayout")
 const FarmServerService = require("../SystemPackage/FarmServerService")
 const FarmTest = require("./FarmTest")
+const FreeFarm = require("@self/FreeFarm")
 const HudServerService = require(
 	"@game/ServerScriptService/Modules/Systems/Core/HudSystem/SystemPackage/HudServerService"
 )
@@ -51,7 +52,7 @@ const NEWS_SECONDS = 10
 --[[
 	Builds the farm of every player who has a plot, from its record, and takes it
 	away when it closes. Everybody else is a guest until a plot gets free
-	(PlotServerService).
+	(PlotServerService). A plot that nobody has shows a free farm.
 ]]
 local Module = {}
 
@@ -73,6 +74,7 @@ end
 
 local function build(farmId: string, site: Site)
 	buildOrSendOut(farmId, owners[farmId], function()
+		FreeFarm.takeAway(site.Plot.Id)
 		FarmBuilder.build(farmId, site.Plot, folder)
 	end)
 end
@@ -89,6 +91,14 @@ local function settle(farmId: string)
 		Arrival.waitForGroundAsync(FarmLayout.getFrame(plot))
 		build(farmId, site)
 	end)
+end
+
+-- Shows a plot as a free farm, if nobody has got it before its land is there.
+local function showFreeAsync(plot: MapCatalog.Plot)
+	Arrival.waitForGroundAsync(FarmLayout.getFrame(plot))
+	if table.find(PlotServerService:GetFree(), plot) then
+		FreeFarm.put(plot, folder)
+	end
 end
 
 -- Tells the guests of a farm why they are on another one, once they are there.
@@ -155,6 +165,7 @@ function Module:Init()
 	folder.Parent = workspace
 	FarmServerService:SetKeeper({ ComeBack = comeBack, BringVanHome = FarmBuilder.bringVanHome })
 	PlotServerService.Given:Connect(onGiven)
+	PlotServerService.Freed:Connect(showFreeAsync)
 	SaveServerService.FarmOpened:Connect(function(farmId: string, owner: Player)
 		owners[farmId] = owner
 		PlotServerService:Come(owner)
@@ -200,6 +211,12 @@ function Module:Init()
 			ShopServerService.Bought:Fire(player, SHOP, partType)
 		end
 	end)
+end
+
+function Module:Start()
+	for _, plot in PlotServerService:GetFree() do
+		task.spawn(showFreeAsync, plot)
+	end
 end
 
 return Module
