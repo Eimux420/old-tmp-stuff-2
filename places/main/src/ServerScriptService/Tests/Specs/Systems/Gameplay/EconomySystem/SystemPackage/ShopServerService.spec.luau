@@ -226,7 +226,7 @@ describe("ShopServerService", function()
 
 	it("asks before it sells another one of what went straight to the buyer", function()
 		jest.useFakeTimers()
-		local function newGoods(id: string)
+		local function newGoods(id: string): any
 			return {
 				Id = id,
 				Name = id,
