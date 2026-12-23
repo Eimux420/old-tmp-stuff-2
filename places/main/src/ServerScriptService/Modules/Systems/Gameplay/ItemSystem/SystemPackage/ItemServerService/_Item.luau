@@ -143,9 +143,11 @@ function Module.new(record: Types.PartRecord, model: Model, parent: Instance): I
 end
 
 --[[
-	Writes the record's place and bolts to the model, for the devices.
+	Writes the record's place, bolts and state to the model, for the devices.
 ]]
 function Module.Show(self: Item)
+	local isBroken = ItemSharedService:StateOf(self.Record.c) == "broken"
+	self.Model:SetAttribute("Broken", if isBroken then true else nil)
 	self.Model:SetAttribute("At", self.Record.at)
 	self.Model:SetAttribute("Bolts", self.Record.b)
 end

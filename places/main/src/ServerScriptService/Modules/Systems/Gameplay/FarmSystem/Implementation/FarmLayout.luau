@@ -19,6 +19,14 @@ local Module = {}
 
 export type Area = { Name: string, Frame: CFrame, Size: Vector2 }
 
+export type Box = {
+	Id: string,
+	Text: string,
+	Place: CFrame,
+	-- The words on the lid of one that is nailed shut
+	Nailed: string?,
+}
+
 const TO_GATE = CFrame.Angles(0, math.pi, 0)
 const TO_RIGHT = CFrame.Angles(0, -math.pi / 2, 0)
 
@@ -37,9 +45,15 @@ Module.EngineStand = CFrame.new(14, 0, 4)
 Module.WorkLamp = CFrame.new(9, 0, -9)
 Module.Boxes = {
 	{ Id = "motor", Text = "MOTOR", Place = CFrame.new(-24, 0, -8) * TO_RIGHT },
-	{ Id = "body", Text = "BODY", Place = CFrame.new(-24, 0, 0) * TO_RIGHT },
+	{
+		Id = "body",
+		Text = "BODY",
+		Place = CFrame.new(-24, 0, 0) * TO_RIGHT,
+		-- It stays shut, and says why.
+		Nailed = "Not yet. First make her run. Halvor",
+	},
 	{ Id = "seats", Text = "SEATS", Place = CFrame.new(-24, 0, 8) * TO_RIGHT },
-}
+} :: { Box }
 -- They lean on the wall with their upper edge.
 Module.Wheels = {
 	CFrame.new(28.1, 1.2, -6) * CFrame.Angles(0, 0, math.rad(-14)),

@@ -16,12 +16,13 @@ const UseClientService = require(
 )
 
 const BackDoor = require("@self/_BackDoor")
+const BoxList = require("@self/_BoxList")
 const ItemOffers = require("@self/_ItemOffers")
 const ItemWorld = require("./ItemWorld")
 
 --[[
-	The player's hands: it finds what they can pick up, load or take out right
-	here, puts it on UseSystem's list, and asks the server. What it shows comes
+	The player's hands: it finds what they can pick up, load, open or take out
+	right here, puts it on UseSystem's list, and asks the server. What it shows comes
 	from the server's attributes, so it is never ahead of the server.
 ]]
 local Module = {
@@ -34,6 +35,8 @@ local Module = {
 
 -- Who puts things on UseSystem's list, and says that the player carries.
 const WHO = "Items"
+-- Who says that the player reads the list of a box.
+const READER = "BoxList"
 -- Times a second the device looks at what is in reach.
 const LOOK_HZ = 10
 -- Seconds between two asks, so a double tap is one ask.
@@ -43,6 +46,8 @@ const localPlayer = Players.LocalPlayer
 
 local carriedUid: string? = nil
 local lastAsk = 0
+-- The place of the box whose list is on the screen, such as box:abc.motor
+local openBox: string? = nil
 
 -- The root part of a living player who sits in no seat.
 local function bodyOfPlayer(): BasePart?
@@ -65,6 +70,32 @@ local function ask(name: string, ...: any): boolean
 	return true
 end
 
+local function closeBox()
+	if openBox then
+		openBox = nil
+		BoxList:Hide()
+		UseClientService:SetState(READER, nil)
+	end
+end
+
+-- Keeps the list on the screen to what is in the box now. It goes away with the
+-- box, and once the player is too far from it, or has a thing out of it.
+local function followBox(offers: { ItemOffers.Offer }, boxes: { ItemWorld.Box })
+	for _, offer in offers do
+		-- There is one offer for each box in reach, and it says "Empty" once
+		-- nothing is left.
+		if offer.At == openBox and offer.Kind == "Open" then
+			for _, box in boxes do
+				if Places.inBox(box.Id) == openBox then
+					BoxList:Show(box.Title, box.Inside)
+					return
+				end
+			end
+		end
+	end
+	closeBox()
+end
+
 local function act(offer: ItemOffers.Offer)
 	if offer.Kind == "PickUp" then
 		ask("PickUp", offer.Uid)
@@ -74,6 +105,11 @@ local function act(offer: ItemOffers.Offer)
 		if ask("Store", offer.Uid, offer.At) then
 			Module.PutAway:Fire()
 		end
+	elseif offer.Kind == "Open" then
+		openBox = offer.At
+		-- The second tap of a double one can land on a thing in the list.
+		lastAsk = os.clock()
+		UseClientService:SetState(READER, "Reading")
 	else
 		Module.Refused:Fire()
 	end
@@ -114,9 +150,16 @@ local function lookFrom(from: Vector3)
 	carriedUid = if held then held.Uid else nil
 	UseClientService:SetState(WHO, if held then "Carrying" else nil)
 	if held then
+		closeBox()
 		show(ItemOffers.carrying(held, things, vehicles, from), true)
 	else
-		show(ItemOffers.onFoot(things, vehicles, from), false)
+		local boxes = ItemWorld.boxes(from)
+		local offers = ItemOffers.atBoxes(boxes, from)
+		if openBox then
+			followBox(offers, boxes)
+		end
+		local loose = ItemOffers.onFoot(things, vehicles, from)
+		show(table.move(loose, 1, #loose, #offers + 1, offers), false)
 	end
 	BackDoor.lookInto(ItemOffers.open(vehicles, from))
 	if isNew then
@@ -132,6 +175,7 @@ local function look()
 	else
 		-- The server puts down what a dead player carries.
 		carriedUid = nil
+		closeBox()
 		UseClientService:Offer(WHO, {})
 		BackDoor.lookInto(nil)
 	end
@@ -148,30 +192,47 @@ function Module:Drop()
 	end
 end
 
-local function connectKeys()
+-- An action on Q and the gamepad's B, which always mean "put away".
+local function newPutAway(name: string): (InputContext, InputAction)
 	local context = Instance.new("InputContext")
-	context.Name = "ItemsCarrying"
+	context.Name = name
 	context.Priority = 600
 	context.Enabled = false
-	local drop = Instance.new("InputAction")
-	drop.Name = "Drop"
-	drop.Type = Enum.InputActionType.Bool
+	local action = Instance.new("InputAction")
+	action.Name = "PutAway"
+	action.Type = Enum.InputActionType.Bool
 	for _, key in { Enum.KeyCode.Q, Enum.KeyCode.ButtonB } do
 		local binding = Instance.new("InputBinding")
 		binding.Name = key.Name
 		binding.KeyCode = key
-		binding.Parent = drop
+		binding.Parent = action
 	end
-	drop.Parent = context
+	action.Parent = context
 	context.Parent = ReplicatedStorage
-	UseClientService:AddKeys(context, { "Carrying" })
+	return context, action
+end
+
+local function connectKeys()
+	local carrying, drop = newPutAway("ItemsCarrying")
+	UseClientService:AddKeys(carrying, { "Carrying" })
 	drop.Pressed:Connect(function()
 		Module:Drop()
 	end)
+	local reading, close = newPutAway("ItemsReading")
+	UseClientService:AddKeys(reading, { "Reading" })
+	close.Pressed:Connect(closeBox)
 end
 
 function Module:Start()
 	connectKeys()
+	BoxList:Mount(localPlayer:WaitForChild("PlayerGui"), {
+		Take = function(uid: string)
+			if openBox then
+				ask("Take", uid, openBox)
+			end
+		end,
+		Close = closeBox,
+	})
 	SchedulerSharedService:Every("ItemLook", LOOK_HZ, look)
 end
 

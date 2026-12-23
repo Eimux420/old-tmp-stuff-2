@@ -6,6 +6,7 @@ const FarmServerService = require("../../SystemPackage/FarmServerService")
 const PartServerService = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/PartSystem/SystemPackage/PartServerService"
 )
+const KettuCabin = require("./KettuCabin")
 const Permissions = require("@game/ServerScriptService/Modules/Utilities/Permissions")
 const ThingId = require("@game/ServerScriptService/Modules/Shared/ThingId")
 const Types = require("@game/ServerScriptService/Modules/Shared/Types")
@@ -34,6 +35,7 @@ type Kettu = {
 	Spec: Spec,
 	Model: Model,
 	Root: BasePart,
+	Cabin: KettuCabin.Cabin,
 	-- What the button to let it down floats over, while it can come down
 	Handle: Attachment?,
 	StopListening: () -> (),
@@ -161,9 +163,11 @@ function Module.put(spec: Spec)
 		Spec = spec,
 		Model = model,
 		Root = root,
+		Cabin = KettuCabin.put(spec.FarmId, carUid, model),
 		StopListening = PartServerService.SlotChanged:Connect(function(changedUid: string)
 			if changedUid == carUid then
 				update(kettu)
+				KettuCabin.update(kettu.Cabin)
 			end
 		end),
 	}
