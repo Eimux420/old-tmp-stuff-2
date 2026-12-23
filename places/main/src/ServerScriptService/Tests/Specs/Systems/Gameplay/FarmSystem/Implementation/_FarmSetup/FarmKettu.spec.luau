@@ -330,9 +330,10 @@ describe("the cabin of the Kettu", function()
 		seat:Sit(humanoid)
 		task.wait(0.2)
 		expect(seat.Occupant).toBe(humanoid)
-		expect(CollectionService:HasTag(seat, "Use"))
-			.toBe(false)(seat:FindFirstChild("SeatWeld") :: Instance)
-			:Destroy()
+		expect(CollectionService:HasTag(seat, "Use")).toBe(false)
+
+		const hold = seat:FindFirstChild("SeatWeld") :: Instance
+		hold:Destroy()
 		task.wait(0.2)
 		expect(CollectionService:HasTag(seat, "Use")).toBe(true)
 	end)
