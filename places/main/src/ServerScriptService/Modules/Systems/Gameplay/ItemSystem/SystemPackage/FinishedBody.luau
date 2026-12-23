@@ -11,9 +11,9 @@ const Models = require("@game/ServerScriptService/Modules/Shared/Models")
 ]]
 local Module = {}
 
--- The big ones, which throw the shadow for the whole car
 const OUT_OF_SIGHT = "OutOfSight"
 
+-- The big ones, which throw the shadow for the whole car
 const THROWS_SHADOW: { [string]: boolean? } = {
 	BackDoorL = true,
 	BackDoorR = true,
