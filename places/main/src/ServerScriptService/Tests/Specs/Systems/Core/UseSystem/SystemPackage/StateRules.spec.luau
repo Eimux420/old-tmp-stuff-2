@@ -56,4 +56,14 @@ describe("StateRules", function()
 			expect(rule.CanRun).toBe(state == "Walking" or state == "Carrying")
 		end
 	end)
+
+	-- The seats take a sitting player's keys by themselves.
+	it("keeps a player still who bolts, reads or is down", function()
+		for state, rule in StateRules.Rules do
+			local isStill = state == "Bolting" or state == "Reading" or state == "Down"
+			expect(rule.StandsStill).toBe(isStill)
+			expect(table.find(rule.Borrows, "Jump") ~= nil).toBe(isStill)
+			expect(table.find(rule.Borrows, "Thumbstick") ~= nil).toBe(isStill)
+		end
+	end)
 end)

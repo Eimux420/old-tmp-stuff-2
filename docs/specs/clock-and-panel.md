@@ -7,7 +7,8 @@ Branch `clock-and-panel`, on top of `order-1`. Order 2 of Phase 1.
 - **The server has a clock.** A new server opens at 07:30 on a Monday. The sky, the light and the street lamps
   follow it on every device.
 - **It snows a little all the time**, and the season stays winter.
-- **A test panel**, behind the button "Test" at the top right. Only the owner of the game sees it, and everybody
+- **A test panel**, behind the button "Test" at the top right, or the key **T**. On foot the game holds the mouse, and
+  while the panel is open it lets go of it. Only the owner of the game sees the button, and everybody
   in Studio.
 
 | Rule | Value |
