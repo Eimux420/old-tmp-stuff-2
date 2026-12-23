@@ -291,6 +291,7 @@ local function chokeSlider(actions: Actions): Instance
 				create("ImageLabel")({
 					Name = "Picture",
 					Size = UDim2.fromScale(1, 1),
+					BackgroundTransparency = 1,
 					Sheet.show("ChokeKnob"),
 				} :: any),
 				row({
