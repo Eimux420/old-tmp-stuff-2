@@ -3,6 +3,9 @@
 const BackpackServerService = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/BackpackSystem/SystemPackage/BackpackServerService"
 )
+const FinishedBody = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/ItemSystem/SystemPackage/FinishedBody"
+)
 const FoodCatalog = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/BackpackSystem/SystemPackage/FoodCatalog"
 )
@@ -106,6 +109,21 @@ local function addFood(parent: Instance, top: CFrame, goods: { Goods })
 	end
 end
 
+-- The finished shelf and food board in one. The samples and the price cards stay.
+local function finishShelf(parent: Instance, top: CFrame)
+	if not FinishedBody.has("counter_shelf") then
+		return
+	end
+	for _, name in { "Shelf", "FoodBoard", "BoardPost" } do
+		for _, piece in parent:GetChildren() do
+			if piece.Name == name then
+				FinishedBody.cover({ piece })
+			end
+		end
+	end
+	FinishedBody.stand("counter_shelf", top, parent)
+end
+
 local function open(block: Instance, counter: Attachment)
 	local top = counter.WorldCFrame
 	local folder = Shapes.folder(block, "MirjasGoods")
@@ -135,6 +153,7 @@ local function open(block: Instance, counter: Attachment)
 		})
 	end
 	addFood(folder, top, goods)
+	finishShelf(folder, top)
 	local spots = {}
 	for _, across in SPOTS_ACROSS do
 		table.insert(spots, top * CFrame.new(across, 0, SPOT_BACK))

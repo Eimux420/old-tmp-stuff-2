@@ -3,6 +3,7 @@
 const ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 const Data = require("@self/Data")
+const World = require("@self/World")
 
 --[[
 	Stand-ins for the finished models, out of plain boxes. They have the names,
@@ -30,7 +31,10 @@ type About = {
 }
 export type Slot = { at: Numbers, turn: number, model: string? }
 
-const Models = Data.models :: { [string]: any }
+const Models: { [string]: any } = table.clone(Data.models :: any)
+for name, about in World.models :: { [string]: any } do
+	Models[name] = about
+end
 const FOLDER = "Models"
 const PICTURE = "rbxassetid://93458529212632"
 const PAINT = Color3.fromHex("D9641E")
