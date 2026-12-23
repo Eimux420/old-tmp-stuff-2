@@ -1,5 +1,7 @@
 --!strict
 
+const ContentProvider = game:GetService("ContentProvider")
+
 const Models = require("../Models")
 const Vide = require("@game/ReplicatedStorage/Packages/vide")
 
@@ -16,7 +18,7 @@ local Module = {}
 const SEEN_FROM = Vector3.new(0.35, 0.75, 1).Unit
 const FIELD_OF_VIEW = 25
 -- How much of the picture stays free around the model
-const ROOM = 1.02
+const ROOM = 1.08
 
 --[[
 	How far away the camera is, so that something of this size fits.
@@ -50,6 +52,10 @@ function Module.picture(name: string): Instance
 	camera.CFrame = CFrame.lookAt(from, box.Position)
 	model.Parent, camera.Parent = frame, frame
 	frame.CurrentCamera = camera
+	-- Without this it is grey for a second when it is first seen.
+	task.spawn(function()
+		ContentProvider:PreloadAsync({ model })
+	end)
 	return frame
 end
 

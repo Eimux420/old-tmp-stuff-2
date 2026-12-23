@@ -10,4 +10,5 @@ Step 5 of `docs/specs/ui-look.md`. What is in the backpack, and what eating does
 - On a gamepad a red ring is around the chosen food.
 - Up to four kinds lie side by side. With more the bag grows down as far as the screen has room, and then scrolls. It
   stays clear of Run and Jump on a phone.
-- The big button gives way to the open bag, as it did to the list.
+- The big button gives way to the open bag, as it did to the list. On a phone the wide bag leaves no room beside it, so
+  the button goes under it, between the thumbstick and Run.

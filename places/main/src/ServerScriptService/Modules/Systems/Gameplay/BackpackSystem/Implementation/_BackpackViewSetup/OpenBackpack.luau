@@ -83,7 +83,7 @@ function Module.openBackpack(position: UDim2, isOpen: () -> boolean): GuiObject
 	const head = words("Head", Theme.Marker, 16, function()
 		return `Bag {places()} of {BackpackRules.Places}`
 	end)
-	head.Position = UDim2.fromOffset(0, 8)
+	head.Position = UDim2.fromOffset(0, 18)
 	head.Size = UDim2.new(1, 0, 0, 22)
 	const empty = words("Empty", Theme.Hand, 22, function()
 		return "Mirja sells food at her shop"

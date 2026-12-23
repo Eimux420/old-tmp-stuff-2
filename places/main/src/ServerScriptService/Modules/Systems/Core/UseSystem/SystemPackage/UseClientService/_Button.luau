@@ -129,6 +129,7 @@ local function placeButton(button: TextButton, point: Vector3)
 		Top = Screen.topBar(),
 		Bottom = roomBelow(),
 		Corner = cornerSize() * scale,
+		Thumbs = if Screen.isTouch() then JumpButton.corner() else Vector2.zero,
 	})
 	button.Position = UDim2.fromOffset(at.X, at.Y)
 end

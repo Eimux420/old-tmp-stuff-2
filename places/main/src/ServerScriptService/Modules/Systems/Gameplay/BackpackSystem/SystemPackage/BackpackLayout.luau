@@ -8,7 +8,7 @@ local Module = {}
 -- One food with its picture and its strip of tape
 Module.Cell = Vector2.new(78, 112)
 -- From the edge of the backpack to the food: at each side, above and below
-Module.Side, Module.Top, Module.Bottom = 13, 34, 16
+Module.Side, Module.Top, Module.Bottom = 13, 42, 14
 
 const LEAST_ACROSS, MOST_ACROSS = 2, 4
 -- An empty backpack has a line of words in it.
