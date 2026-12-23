@@ -1,5 +1,6 @@
 --!strict
 
+const BarnRules = require("../SystemPackage/BarnRules")
 const DoorServerService = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/MapSystem/SystemPackage/DoorServerService"
 )
@@ -25,6 +26,12 @@ const UseServerService = require(
 	that gets emptier, and rooms with an air of their own.
 ]]
 local Module = {}
+
+-- Studs from the stove's middle. That is 6 from its front, so whoever can put a
+-- log in gets warm there too.
+const STOVE_REACH = 7.5
+-- Studs from the work lamp. That is the whole Kettu, and the wheels at the wall.
+const LAMP_REACH = 24
 
 const views: { [string]: StoveView.StoveView? } = {}
 
@@ -89,9 +96,13 @@ local function airAround(_player: Player, body: Vector3): number?
 		local house = HomeServerService:GetHouse(farm.Id)
 		if house and Rooms.isInside(FarmServerService:Find(farm.Id, "House"), body) then
 			local stove = FarmServerService:Find(farm.Id, "Stove")
-			return HouseRules.exposure(house, Rooms.isBeside(stove, body))
+			return HouseRules.exposure(house, Rooms.isNear(stove, body, STOVE_REACH))
 		elseif Rooms.isInside(FarmServerService:Find(farm.Id, "Barn"), body) then
-			return HomeServerService:GetBarn(farm.Id)
+			local air = HomeServerService:GetBarn(farm.Id)
+			local lamp = FarmServerService:Find(farm.Id, "WorkLamp")
+			return if air
+				then BarnRules.exposure(air, Rooms.isNear(lamp, body, LAMP_REACH))
+				else nil
 		end
 	end
 	return nil

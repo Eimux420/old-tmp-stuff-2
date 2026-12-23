@@ -24,6 +24,7 @@ const UseServerService = require(
 )
 const deepCopy = require("@game/ServerScriptService/Modules/Utilities/deepCopy")
 
+const Boxes = require("@self/_Boxes")
 const Cargo = require("@self/_Cargo")
 const Item = require("@self/_Item")
 const ItemSharedService = require("./ItemSharedService")
@@ -59,6 +60,7 @@ export type Yard = {
 }
 
 export type Item = Item.Item
+export type Box = Boxes.Box
 
 -- Who fits things on cars. The part system knows their slots and bolts.
 export type Fitter = {
@@ -104,6 +106,9 @@ local Module = {
 -- Times a second the server looks for a player who died with something in their
 -- hands.
 const UPDATE_HZ = 5
+
+-- In this order a box shows its things.
+const STATES: { ItemSharedService.State } = { "good", "worn", "broken" }
 
 -- The game supplies it, so this package knows no part's looks.
 local buildModel: ((partType: string) -> Model)? = nil
@@ -214,6 +219,38 @@ local function showWaiting(farm: Farm)
 		if not thing.HasBody then
 			thing.HasBody = show(farm, thing.Record)
 		end
+	end
+end
+
+-- The farm that a thing, a car or a box belongs to by its id, if it is here.
+local function farmOfId(id: string): Farm?
+	local farmId = ThingId.farmOf(id)
+	return if farmId then farms[farmId] else nil
+end
+
+-- Tells the devices what is in a box, the good things first.
+local function showBox(boxId: string)
+	local farm = farmOfId(boxId)
+	local inside: { ItemSharedService.Inside } = {}
+	if farm then
+		const at = Places.inBox(boxId)
+		for _, state in STATES do
+			for _, thing in farm.Things do
+				local record = thing.Record
+				if record.at == at and ItemSharedService:StateOf(record.c) == state then
+					table.insert(inside, { Uid = record.u, Type = record.t, State = state })
+				end
+			end
+		end
+	end
+	Boxes.show(boxId, inside)
+end
+
+-- Does the same for the box in a place, if it is one.
+local function showBoxAt(at: string)
+	local place = Places.read(at)
+	if place and place.Kind == "box" and place.Holder then
+		showBox(place.Holder)
 	end
 end
 
@@ -435,6 +472,7 @@ function Module:Add(farmId: string, thing: NewThing): string
 		)
 		record.at = at
 		table.insert(farm.Things, { Record = record, HasBody = show(farm, record) })
+		showBoxAt(at)
 	else
 		local model = newModel(thing.Type)
 		model:PivotTo(at)
@@ -476,6 +514,7 @@ function Module:PutBack(farmId: string, yard: Yard?): number
 		if not ids[saved.u] then
 			local record = deepCopy(saved)
 			table.insert(farm.Things, { Record = record, HasBody = show(farm, record) })
+			showBoxAt(record.at)
 		end
 	end
 	return #farm.Things
@@ -514,6 +553,7 @@ function Module:Remove(uid: string)
 		for index, thing in farm.Things do
 			if thing.Record.u == uid then
 				table.remove(farm.Things, index)
+				showBoxAt(thing.Record.at)
 				break
 			end
 		end
@@ -538,6 +578,36 @@ function Module:Find(uid: string): CFrame?
 		return nil
 	end
 	return if item:IsDestroyed() then item.Rest else item.Model:GetPivot()
+end
+
+--[[
+	What the save would hold about a thing, in a copy, or nil when there is none.
+]]
+function Module:Read(uid: string): Record?
+	local item = items[uid]
+	if item then
+		return deepCopy(item.Record)
+	end
+	local farm = farmOfId(uid)
+	if farm then
+		for _, thing in farm.Things do
+			if thing.Record.u == uid then
+				return deepCopy(thing.Record)
+			end
+		end
+	end
+	return nil
+end
+
+--[[
+	Makes a box of a part in the world. Players can take out what the farm has in
+	the place box:<Id>. It is over when the part goes.
+
+		ItemServerService:AddBox({ Id = `{farmId}.motor`, At = crate, Title = "MOTOR" })
+]]
+function Module:AddBox(box: Box)
+	Boxes.add(box)
+	showBox(box.Id)
 end
 
 --[[
@@ -673,12 +743,43 @@ function Module:Store(player: Player, uid: string, at: string)
 	end
 end
 
+-- Takes a thing out of a box, into the empty hands of a player. It gets its model
+-- now.
+local function takeFromBox(player: Player, uid: string, at: string, boxId: string)
+	local farm, box = farmOfId(boxId), Boxes.find(boxId)
+	if farm == nil or box == nil then
+		return
+	elseif not Permissions:May(player, "Use", ThingId.farmOf(boxId)) then
+		return
+	elseif not PlayerBody.reaches(player, box.Position, ItemSharedService.Reach) then
+		return
+	end
+	for _, thing in farm.Things do
+		local record = thing.Record
+		if record.u == uid and record.at == at and not thing.HasBody then
+			local model = newModel(record.t)
+			-- If it is ever lost, it comes back on top of its box.
+			model:PivotTo(box.CFrame * CFrame.new(0, box.Size.Y / 2 + model:GetExtentsSize().Y, 0))
+			thing.HasBody = true
+			Module:PutInHands(player, adopt(record, model))
+			showBox(boxId)
+			return
+		end
+	end
+end
+
 --[[
-	Takes a thing out of a cargo place, into the hands.
+	Takes a thing out of a cargo place or a box, into the hands.
 ]]
 function Module:Take(player: Player, uid: string, at: string)
 	local item = items[uid]
 	local place = Places.read(at)
+	if place and place.Kind == "box" and place.Holder then
+		if carried[player] == nil and PlayerBody.living(player) then
+			takeFromBox(player, uid, at, place.Holder)
+		end
+		return
+	end
 	if item == nil or item.Record.at ~= at or carried[player] then
 		return
 	end

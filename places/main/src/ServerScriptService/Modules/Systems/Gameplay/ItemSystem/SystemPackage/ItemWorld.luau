@@ -20,6 +20,8 @@ export type Thing = {
 	Model: Model,
 	Root: BasePart,
 	At: string,
+	-- Good for nothing any more
+	IsBroken: boolean,
 }
 
 export type Vehicle = {
@@ -27,6 +29,14 @@ export type Vehicle = {
 	Root: BasePart,
 	-- Its cargo places, in order
 	Points: { Attachment },
+}
+
+export type Box = {
+	Id: string,
+	Title: string,
+	Root: BasePart,
+	-- The good things first
+	Inside: { ItemSharedService.Inside },
 }
 
 --[[
@@ -57,6 +67,7 @@ function Module.things(from: Vector3): { Thing }
 				Model = model :: Model,
 				Root = root,
 				At = at,
+				IsBroken = model:GetAttribute("Broken") == true,
 			})
 		end
 	end
@@ -73,6 +84,31 @@ function Module.vehicles(from: Vector3): { Vehicle }
 				list,
 				{ Uid = uid, Root = root, Points = ItemSharedService:CargoPoints(root) }
 			)
+		end
+	end
+	return list
+end
+
+function Module.boxes(from: Vector3): { Box }
+	const names = ItemSharedService.BoxAttributes
+	local list: { Box } = {}
+	for _, root in CollectionService:GetTagged(ItemSharedService.BoxTag) do
+		if
+			not root:IsA("BasePart")
+			or not root:IsDescendantOf(workspace)
+			or (root.Position - from).Magnitude > NEAR
+		then
+			continue
+		end
+		local id, title = root:GetAttribute(names.Id), root:GetAttribute(names.Title)
+		local inside = root:GetAttribute(names.Inside)
+		if typeof(id) == "string" and typeof(title) == "string" and typeof(inside) == "string" then
+			table.insert(list, {
+				Id = id,
+				Title = title,
+				Root = root,
+				Inside = ItemSharedService:ReadInside(inside),
+			})
 		end
 	end
 	return list

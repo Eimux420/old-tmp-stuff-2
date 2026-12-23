@@ -218,6 +218,10 @@ local function startTurn(
 	-- What is done by now makes room for the next bolt.
 	local now = os.clock()
 	Bolting.run(queue, now, onMoved, onEnded)
+	if #queue == 0 then
+		-- The new turn can be refused below, and Update skips an empty queue.
+		UseServerService:SetState(player, BOLTS, nil)
+	end
 	-- One more waits here than at the client. Messages do not all take the same
 	-- time, so a turn can be over there and not here yet.
 	if #queue > Bolting.MostTurns then
@@ -387,6 +391,17 @@ function Module:HoldParts(carUid: string, slotIds: { string })
 	assert(car, `there is no car {carUid}`)
 	car.Held = table.clone(slotIds)
 	car.Model:SetAttribute("Held", table.concat(slotIds, ","))
+end
+
+--[[
+	Says whether something is in the way of a slot's bolts, such as a shut door.
+	Nobody is offered to work on them then.
+]]
+function Module:Cover(carUid: string, slotId: string, isCovered: boolean)
+	local car = cars[carUid]
+	local slot = if car then car.Slots[slotId] else nil
+	assert(slot, `there is no slot {slotId} on {carUid}`)
+	slot.Point:SetAttribute("Covered", if isCovered then true else nil)
 end
 
 --[[

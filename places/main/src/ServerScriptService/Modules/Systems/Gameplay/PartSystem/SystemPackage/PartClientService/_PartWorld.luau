@@ -34,6 +34,8 @@ export type Car = {
 	IsFilled: FitRules.IsFilled,
 	-- Whether the part in this slot carries the car, so it stays on
 	IsHeld: (slotId: string) -> boolean,
+	-- Whether something is in the way of the bolts in this slot
+	IsCovered: (slotId: string) -> boolean,
 }
 
 --[[
@@ -92,15 +94,24 @@ function Module.cars(carParts: { CarPart }, from: Vector3): { Car }
 				end
 			end
 			local held = model:GetAttribute("Held")
+			local points: { Attachment } = slots[uid] or {} :: { Attachment }
 			table.insert(list, {
 				Uid = uid,
-				Slots = slots[uid] or {},
+				Slots = points,
 				IsFilled = function(slotId: string): boolean
 					return filled[slotId] == true
 				end,
 				IsHeld = function(slotId: string): boolean
 					return typeof(held) == "string"
 						and table.find(string.split(held, ","), slotId) ~= nil
+				end,
+				IsCovered = function(slotId: string): boolean
+					for _, point in points do
+						if point.Name == slotId then
+							return point:GetAttribute("Covered") == true
+						end
+					end
+					return false
 				end,
 			})
 		end

@@ -25,6 +25,7 @@ from `needs-first`.
 | Within 6 studs of the front of a burning stove | 15 °C more than the room | At once |
 | Mirja's shop, and the two houses in the village with an open door | 18 °C | Always. That is 9% a minute, half as fast as in your own warm house |
 | Barn | 6 °C above outside | With the big door open it falls to 2 °C above |
+| Barn, within 24 studs of the work lamp | 15 °C more than the barn, but at most 10 °C | At once. The Kettu and the wheels at the wall are in it |
 | Van, engine running | 3 °C above outside, and 20 °C once the engine has 60 °C | About 20 seconds |
 | Van, engine off | Outside | From 20 °C to below 0 °C in about 80 seconds at -20 °C |
 
@@ -57,6 +58,9 @@ The group "Warmth" sets the bar to 100%, 52%, 30% or 1%.
 ## Chosen while the developer slept
 
 - **Nobody gets hungry yet.** There is nothing to eat before `hunger-food`.
+- **The work lamp warms.** Four wheels with the big door open cost a new player about 40%, so many froze over their
+  first job. The lamp isn't in file 02. With it they lose about 5% a minute at -20 °C and not 10%. It never fills the
+  bar, so the stove and the garage heater still matter.
 - **The bar has no number and no time left.** File 02 has a time below 25%. The arrows and the frost already say it, and
   the bar is as small as a finger.
 - **The frost is drawn from thin lines.** A real picture of frost would have to be uploaded, and that waits for your
@@ -74,6 +78,10 @@ the stove with a tap, warming up beside it, the barn, the van's heater, "Leave a
 iPhone 13. Fainting in the village in the driver's seat and in the passenger seat, sitting down again while the screen
 turned white: you wake up beside the stove, and the van stands at the gate. Fainting on foot with a battery in the
 hands: it lies three studs from you beside the stove, and the save has it there.
+
+In the barn with the door open for a minute, at -13 °C outside: 2% a minute at the Kettu and at the wheels, 7% beside the
+boxes, 8% in the yard. After fainting twice in the yard, looking away from the house, the camera looks at the stove.
+The ceiling around the chimney is still while the camera moves.
 
 Not tried: two players, a real phone, and a whole cold start and drive until the heater blows warm (only with "Warm
 engine").
