@@ -281,6 +281,11 @@ Whatever a player can carry in their hands and load into the van: a part, and la
 always in one place.
 _Avoid_: item (in what the player reads), object
 
+**On its blocks**:
+How the Kettu stands in the barn at first: on four wooden blocks and without its wheels. **Lower the car** lets it
+down on its wheels for good.
+_Avoid_: on jacks, on stands, lifted
+
 **Slot**:
 The place on a vehicle where one part fits, such as the carburettor's place.
 _Avoid_: socket, mount, position
