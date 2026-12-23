@@ -348,6 +348,14 @@ function Module:SetHandsReader(reader: () -> string?)
 end
 
 --[[
+	Keeps the button off this much of the top right corner of the screen, before
+	the screen's scale, for a list that is open there. Vector2.zero is no list.
+]]
+function Module:KeepOff(size: Vector2)
+	Button:KeepOff(size)
+end
+
+--[[
 	Lets the keys of a context work in these states, and only then.
 ]]
 function Module:AddKeys(context: InputContext, states: { StateRules.State })

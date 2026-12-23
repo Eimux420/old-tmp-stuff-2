@@ -28,6 +28,8 @@ local Module = {}
 const NAME = "Backpack"
 const BUTTON = Vector2.new(92, Theme.Finger)
 const LIST_WIDTH = 236
+-- On a phone the warning "Mirja sells food" would lie on the food itself.
+const OVER_WARNINGS = 41
 const HEAD = 30
 const ROW = Theme.Finger
 -- Kept free under the list, for putting down and a phone's buttons to jump and run
@@ -238,6 +240,19 @@ local function list(): GuiObject
 	} :: any) :: GuiObject
 end
 
+-- The big button gives way to the list for as long as it is open.
+local function keepButtonOff(listed: GuiObject)
+	local function tell()
+		local fromRight = Theme.Edge + 2 * (BUTTON.X + Theme.Gap) + LIST_WIDTH + Theme.Gap
+		local down = Theme.Edge + listed.AbsoluteSize.Y / Screen.scale() + Theme.Gap
+		UseClientService:KeepOff(if isOpen() then Vector2.new(fromRight, down) else Vector2.zero)
+	end
+	Vide.effect(tell)
+	Vide.cleanup(listed:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+		Vide.untrack(tell)
+	end))
+end
+
 -- A gamepad needs one that is chosen, and goes back to the game afterwards.
 local function chooseOn(listed: GuiObject)
 	Vide.effect(function()
@@ -293,10 +308,11 @@ function Module:Start()
 	Vide.mount(function()
 		local listed = list()
 		chooseOn(listed)
+		keepButtonOff(listed)
 		return create("ScreenGui")({
 			Name = NAME,
 			ResetOnSpawn = false,
-			DisplayOrder = 7,
+			DisplayOrder = OVER_WARNINGS,
 			Enabled = isOnFoot,
 			create("UIScale")({ Scale = Screen.scale }),
 			openButton(),

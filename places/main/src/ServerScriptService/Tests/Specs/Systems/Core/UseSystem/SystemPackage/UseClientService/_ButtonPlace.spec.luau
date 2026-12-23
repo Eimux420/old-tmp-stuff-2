@@ -59,6 +59,12 @@ describe("ButtonPlace.find", function()
 		expect(find(497, 190)).toEqual(Vector2.new(497, 190))
 	end)
 
+	it("goes beside a list that is open in that corner", function()
+		local free = table.clone(PHONE)
+		free.Corner = Vector2.new(448, 190)
+		expect(find(333, 0, free)).toEqual(Vector2.new(157, 58 + 10 + 35))
+	end)
+
 	it("takes the middle where there is no room at all", function()
 		local small = table.clone(PHONE)
 		small.View = Vector2.new(150, 200)

@@ -67,6 +67,8 @@ const FILLING = ColorSequence.new({
 })
 const WHITE = Color3.new(1, 1, 1)
 
+-- What an open list takes of that corner, before the screen's scale
+local listSize = Vector2.zero
 const shown: { [string]: Shown? } = {}
 local gui: ScreenGui? = nil
 
@@ -309,7 +311,8 @@ end
 -- What is not free for the button in the top right corner, with a gap around it.
 local function cornerSize(): Vector2
 	local around = Theme.Edge + Theme.Gap
-	return Vector2.new(CORNER_WIDTH + around, height() + Theme.Gap + NOTE_HEIGHT + around)
+	local buttons = Vector2.new(CORNER_WIDTH + around, height() + Theme.Gap + NOTE_HEIGHT + around)
+	return buttons:Max(listSize)
 end
 
 local function roomBelow(): number
@@ -378,6 +381,14 @@ function Module:SetUp(playerGui: Instance)
 		ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets,
 		Parent = playerGui,
 	}) :: ScreenGui
+end
+
+--[[
+	Keeps the button off this much of the top right corner, for a list that is
+	open there. Zero leaves only the buttons that always stand in it.
+]]
+function Module:KeepOff(size: Vector2)
+	listSize = size
 end
 
 --[[
