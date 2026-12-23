@@ -12,9 +12,14 @@ const SoundList =
 const LOUDEST = 3
 
 describe("SoundList", function()
-	it("has a clip that can play for every sound", function()
+	it("has a clip for every sound but Mirja's", function()
+		for id, sound in SoundList.Sounds do
+			expect(#sound.Clips > 0).toBe(id ~= "MirjaMumble")
+		end
+	end)
+
+	it("has only clips that can play", function()
 		for _, sound in SoundList.Sounds do
-			expect(#sound.Clips).toBeGreaterThan(0)
 			expect(sound.AtOnce).toBeGreaterThan(0)
 			for _, clip in sound.Clips do
 				expect(clip.From).toBeGreaterThanOrEqual(0)

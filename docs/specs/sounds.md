@@ -51,6 +51,19 @@ gets quieter for 2 seconds at its end and louder again at its start, like a gust
 
 Nothing in the folders of the other systems changed.
 
+## The tune and Mirja
+
+- When Halvor's next note comes, a goal is done, and four bell notes go up. The tune is our own. It is one recording of one
+  bell at four pitches: 0, 5, 9 and 12 half tones up.
+- **Mirja's mumble is missing.** Roblox's library has no woman who mumbles. It has a man's "Hmm" (9116453396), monsters,
+  robots and crowds. `MirjaMumble` stands in the list with no recording, and `_ShopSoundsSetup` already plays it when
+  somebody has paid. One line in the list makes her talk.
+
+## On the test panel
+
+"Sound", "Next sound" plays the sounds of the list one after another, in front of you. A line at the top of the panel says
+which one that was, and which sounds play right now.
+
 ## Where the recordings come from
 
 All are by Pro Sound Effects (the maker `ProSoundEffects`, number 7462895450). It is the library that Roblox offers to every
@@ -71,6 +84,7 @@ game in its Creator Store. Nothing was uploaded and nothing was bought.
 | `CarDoorOpen`, `CarDoorShut` | 1934 Packard Car Door Opening Closing 5 | 9112915602 | its start and its end |
 | `StoveLight` | Wood Matches 4 | 9120930385 | 0 to 2 |
 | `StoveFire` | Fireplace Constant Burning Flame 4 | 9112780462 | all of it, again and again |
+| `GoalNote` | Door Chime 1, a single xylophone tone | 9114132751 | 0 to 1.2 |
 | `StepWood`, `StepHard` | Foot Stomp 3, 4, 7 and 2 | 9114523345, 9114523358, 9114523629, 9114523351 | the hit |
 
 ## Chosen while the developer slept
@@ -80,6 +94,7 @@ game in its Creator Store. Nothing was uploaded and nothing was bought.
 
 ## Not done
 
+- Mirja's mumble needs a recording. Making or uploading one waits for the developer.
 - The van has no door that opens yet, so getting in makes no sound of a door.
 - There are no sliders for loudness yet.
 
