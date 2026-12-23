@@ -23,6 +23,7 @@ function Module.penRing(isShown: () -> boolean): Instance
 		Size = UDim2.new(1, 2 * OVER, 1, 2 * OVER),
 		ZIndex = 5,
 		Visible = isShown,
+		BackgroundTransparency = 1,
 		Sheet.show("PenRing"),
 	} :: any)
 end
