@@ -15,7 +15,7 @@ of `PartSystem` for carrying and walking. Only the look changes. What the button
 - A blue board shows the three hand tools (`_ToolBoard`). The one that the player works with hangs there with its name.
   Of the others there is only the painted shape. It takes no taps.
 - A press that does nothing gets a red strip with a cross and the reason. News gets a cream one.
-- The see-through part on its place is yellow where it fits, as the scraps of tape are, and grey where something else
+- The see-through part on its place is yellow where it fits, as the dots of tape are, and grey where something else
   comes first.
 - The small wrench over waiting work lies on a scrap of tape: cream where bolts are loose, grey where a part is missing.
 
