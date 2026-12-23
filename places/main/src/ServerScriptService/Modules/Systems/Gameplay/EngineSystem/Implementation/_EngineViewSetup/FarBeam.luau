@@ -19,8 +19,19 @@ const COLOUR = Color3.fromRGB(255, 236, 200)
 const DIP = math.rad(-20)
 -- How far over and under the lamps the road can be
 const CLIMB = 30
+-- What stands steeper than this is a wall, and what lies flatter is a hill.
+const WALL = 0.5
 
 local Module = {}
+
+--[[
+	How far the van's own lamps shine when a wall is this far ahead, or nothing is.
+	Where a device draws no shadows, a light goes through every wall. So it ends a
+	little behind the wall.
+]]
+function Module.reachOf(toWall: number?): number
+	return if toWall then math.min(1.3 * toWall + 3, RANGE) else RANGE
+end
 
 local function newLight(number: number): (Part, SpotLight)
 	local holder = Instance.new("Part")
@@ -59,6 +70,14 @@ function Module.new(engine: Engine): Follower
 	params.FilterDescendantsInstances = { engine.Model }
 	params.RespectCanCollide = true
 
+	local function wallAhead(from: Vector3, way: Vector3): number?
+		local hit = workspace:Raycast(from, RANGE * way, params)
+		if hit and hit.Instance.Anchored and math.abs(hit.Normal.Y) < WALL then
+			return hit.Distance
+		end
+		return nil
+	end
+
 	local function darken(from: number)
 		for number = from, #STEPS do
 			lights[number].Enabled = false
@@ -83,8 +102,17 @@ function Module.new(engine: Engine): Follower
 				return
 			end
 			local way = ahead.Unit
+			local middle = (left.WorldPosition + right.WorldPosition) / 2
+			-- From a little behind them, or a wall right at the bumper would be missed
+			local reach = Module.reachOf(wallAhead(middle - way, way))
+			for _, point in { left, right } do
+				local light = point:FindFirstChildOfClass("SpotLight")
+				if light then
+					light.Range = reach
+				end
+			end
 			-- Before the lamps, so nobody who sits in the van is in the way
-			local from = (left.WorldPosition + right.WorldPosition) / 2 + way + Vector3.yAxis
+			local from = middle + way + Vector3.yAxis
 			for number, distance in STEPS do
 				local over = from + distance * way + CLIMB * Vector3.yAxis
 				local ground = workspace:Raycast(over, -2 * CLIMB * Vector3.yAxis, params)
