@@ -119,7 +119,8 @@ strongest moment of a sound (its peak) goes from 0 to 1. Each was played 5 studs
 - **Steps**: 8 in 4 seconds of walking and 11 in 4 seconds of running. Roblox's own running sound was at 0.
 - **How many at once**: 60 sounds started in one moment gave 8 on a simulated iPhone 13 and 16 on a 1920 by 1080 screen.
   Walking gives 3 at most, and lighting the stove 6. A small window on a PC counts as a phone.
-- Each door, the stove and the shop's bell were used with the E key and played once each time. The tune played when the
+- With the E key: the house's door and the Kettu's door opened and shut, the shop's door opened with its bell, and the
+  stove lit. Each played its sound once. The barn's doors use the same code and were not tried. The tune played when the
   first goal was done. Paying at the counter asks for Mirja's mumble.
 
 The meter found two things that were wrong, and both are mended:
