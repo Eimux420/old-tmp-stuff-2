@@ -108,9 +108,10 @@ class Parts:
 
     def on_car(self, opened=0.0, colour=FOX):
         """The painted body with every part of the list on it."""
-        self.add(self.wanted["car"]["body"], None, colour)
+        made = self.add(self.wanted["car"]["body"], None, colour)
         for slot in self.wanted["slots"].values():
-            self.add(slot["model"], fitted(slot, opened), colour)
+            made += self.add(slot["model"], fitted(slot, opened), colour)
+        return made
 
 
 def corners(things):
@@ -226,10 +227,34 @@ def rude_views(folder, side=560):
             bpy.data.objects.remove(thing)
 
 
+def finished(folder, size=(1600, 900)):
+    """The whole Kettu with everything on it: from the front, from behind, and with the doors and the bonnet open."""
+    for opened, views in ((0.0, (("whole_front", 34, 13, -1), ("whole_rear", 214, 14, 1))), (1.0, (("whole_open", 30, 24, -1),))):
+        stage, parts = fresh(folder)
+        things = parts.on_car(opened)
+        for name, heading, above, sun in views:
+            eye, at = stage.fit(things, heading, above, size, 1.10)
+            stage.shoot(name, size, eye, at, sun=sun)
+
+
+def finished_near(folder, size=(1500, 1000)):
+    """The open engine bay, the cabin through the open door and from the rear seat, and the car from below."""
+    stage, parts = fresh(folder)
+    parts.on_car(1.0)
+    stage.shoot("bay", size, (-3.2, 11.5, -12.2), (0.0, 1.9, -4.4))
+    stage.shoot("bay_right", size, (6.4, 9.0, -10.9), (0.1, 1.9, -4.2), sun=1)
+    stage.shoot("cabin_left", size, (-11.0, 6.2, 3.2), (0.0, 2.1, 0.2))
+    stage, parts = fresh(folder, ground=False)
+    parts.on_car(0.0)
+    stage.camera.data.lens *= 0.45
+    stage.shoot("cabin_rear_seat", size, (0.35, 4.0, 2.6), (-0.15, 2.5, -1.6))
+    stage.shoot("below", size, (-9.0, -10.5, -7.0), (0.0, 0.9, 0.0))
+
+
 def main():
     folder, *which = sys.argv[sys.argv.index("--") + 1 :]
     kinds = {"parts": single_parts, "row": family_row, "car": on_the_car, "engine": engine_grows,
-             "cabin": in_the_cabin, "rude": rude_views}
+             "cabin": in_the_cabin, "whole": finished, "near": finished_near, "rude": rude_views}
     for name in which[0].split(",") if which else kinds:
         kinds[name](folder)
     print("DONE")

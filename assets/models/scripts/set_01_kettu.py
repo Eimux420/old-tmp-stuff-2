@@ -1,4 +1,5 @@
-"""The models of both cars: the Kettu's (sets 1 to 3), the Valko van (set 4), and the Kettu's engine and seats (set 5).
+"""The models of both cars: the Kettu's (sets 1 to 3), the Valko van (set 4), the Kettu's engine and seats (set 5),
+and its lamps, bumpers and all other parts that it still needs (set 7).
 
 bash blender.sh -b --factory-startup -P set_01_kettu.py -- [another folder than ../upload] [sheets]
 
@@ -37,7 +38,7 @@ from textures import Texels, finish, save_png
 # Model: its script, its sheet, and its own room on that sheet as x, y, width and height in pixels.
 # A room never moves once its model is in Roblox. New models get the free places.
 SHEETS = {"wheel": 256, "engine": 512, "body": 512, "body_2": 1024, "chassis": 512, "cabin": 512,
-          "body_van": 1024, "van_inside": 512, "engine_2": 1024}
+          "body_van": 1024, "van_inside": 512, "engine_2": 1024, "fittings": 1024, "engine_3": 1024}
 PARTS = {
     "wheel_steel": ("part_wheel", "wheel", (0, 0, 256, 256)),
     "battery_std": ("part_battery", "engine", (0, 0, 216, 232)),
@@ -64,6 +65,39 @@ PARTS = {
     "oilpump": ("part_oilpump", "engine_2", (352, 800, 192, 224)),
     "headgasket": ("part_gasket", "engine_2", (544, 800, 224, 224)),
     "engine_stand": ("part_engine_stand", "engine_2", (768, 800, 256, 224)),
+    "bumper_front": ("part_bumpers", "fittings", (0, 0, 512, 256)),
+    "bumper_rear": ("part_bumper_rear", "fittings", (512, 0, 256, 160)),
+    "rearlights": ("part_rearlights", "fittings", (512, 160, 256, 96)),
+    "headlights": ("part_headlights", "fittings", (768, 0, 256, 256)),
+    "seat_rear": ("part_seat_rear", "fittings", (0, 256, 320, 256)),
+    "wheel_steer": ("part_steering", "fittings", (320, 256, 256, 256)),
+    "radio": ("part_radio", "fittings", (576, 256, 192, 128)),
+    "handbrake": ("part_handbrake", "fittings", (576, 384, 192, 128)),
+    "arb_front": ("part_arb_front", "fittings", (832, 768, 192, 128)),
+    "skidplate": ("part_skidplate", "fittings", (640, 896, 192, 128)),
+    "lightbar": ("part_lightbar", "fittings", (640, 768, 192, 128)),
+    "rollcage": ("part_rollcage", "fittings", (384, 768, 256, 256)),
+    "brakelines": ("part_brakelines", "engine_3", (256, 512, 256, 192)),
+    "fuellines": ("part_lines", "engine_3", (0, 512, 256, 192)),
+    "fuelpump": ("part_fuelpump", "engine_3", (768, 256, 160, 192)),
+    "alternator": ("part_alternator", "engine_3", (256, 0, 256, 256)),
+    "starter": ("part_starter", "engine_3", (320, 256, 224, 192)),
+    "clutch_stock": ("part_clutch", "engine_3", (544, 256, 224, 256)),
+    "dist_stock": ("part_dist", "engine_3", (512, 0, 256, 256)),
+    "plugs": ("part_plugs", "engine_3", (928, 256, 96, 192)),
+    "exmani_stock": ("part_exmani", "engine_3", (0, 256, 320, 256)),
+    "valvecover": ("part_valvecover", "engine_3", (768, 0, 256, 256)),
+    "waterpump": ("part_waterpump", "engine_3", (0, 0, 256, 256)),
+    "thermostat": ("part_thermostat", "fittings", (832, 896, 192, 128)),
+    "loom": ("part_loom", "engine_3", (512, 512, 256, 256)),
+    "master_cyl": ("part_master_cyl", "fittings", (768, 384, 256, 128)),
+    "radiator": ("part_radiator", "fittings", (288, 512, 288, 256)),
+    "shocks_rear": ("part_shocks_rear", "fittings", (0, 896, 192, 128)),
+    "tank_40": ("part_tank", "fittings", (576, 512, 224, 256)),
+    "exhaust_stock": ("part_exhaust", "fittings", (800, 512, 224, 256)),
+    "driveshaft": ("part_driveshaft", "fittings", (0, 768, 192, 128)),
+    "gearbox_4": ("part_gearbox", "fittings", (0, 512, 288, 256)),
+    "wipers": ("part_wipers", "fittings", (768, 256, 256, 128)),
 }
 # Some models are made more than once from the same script and share one piece of the sheet. Roblox can't
 # mirror a mesh, so the door and the front corner have one for each side. The van's wheel is a larger one of the
