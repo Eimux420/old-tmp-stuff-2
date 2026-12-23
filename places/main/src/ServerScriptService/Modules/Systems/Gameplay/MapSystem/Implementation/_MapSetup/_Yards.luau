@@ -1,5 +1,6 @@
 --!strict
 
+const Finished = require("@game/ServerScriptService/Modules/Shared/Finished")
 const Ground = require("./_Ground")
 const MapCatalog = require("../../SystemPackage/MapCatalog")
 const Roads = require("../../SystemPackage/Roads")
@@ -75,13 +76,16 @@ local function buildSide(
 	buildFence(parent, from + (along + opening / 2) * way, to)
 end
 
+-- The finished gate is made for a lane of 18 studs, like both we have.
 local function buildGate(parent: Instance, place: Vector2, way: Vector2, width: number)
 	local ground = CFrame.lookAlong(Ground.toWorld(place), Vector3.new(way.X, 0, way.Y))
+	local blocks: { Instance } = {}
 	for _, side in { -1, 1 } do
 		local foot = ground * CFrame.new(side * width / 2, GATE_HEIGHT / 2, 0)
-		Shapes.box(parent, "GatePost", Vector3.new(1.2, GATE_HEIGHT, 1.2), foot, GATE, Wood)
+		local size = Vector3.new(1.2, GATE_HEIGHT, 1.2)
+		table.insert(blocks, Shapes.box(parent, "GatePost", size, foot, GATE, Wood))
 	end
-	Shapes.box(
+	local beam = Shapes.box(
 		parent,
 		"GateBeam",
 		Vector3.new(width + 4, 1, 1),
@@ -89,6 +93,10 @@ local function buildGate(parent: Instance, place: Vector2, way: Vector2, width: 
 		GATE,
 		Wood
 	)
+	table.insert(blocks, beam)
+	Finished.put({ Name = "gate", At = ground, Parent = parent, Blocks = blocks })
+	-- Beside the gate, so summer can take it away as it does on a roof
+	Finished.put({ Name = "gate_snow", At = ground, Parent = parent })
 end
 
 function Module.build(parent: Instance)
