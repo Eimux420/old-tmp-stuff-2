@@ -15,6 +15,7 @@ const ThingId = require("@game/ServerScriptService/Modules/Shared/ThingId")
 const OWNER, GUEST = { UserId = 1 } :: any, { UserId = 2 } :: any
 const FARM = ThingId.farmOfPlayer(1)
 const KETTU = `{FARM}.2`
+const STAND = `{FARM}.engine`
 
 local story: NoteRules.Story
 -- Each spec has services of its own, which start empty.
@@ -36,6 +37,7 @@ local function addFarm()
 		Model = Instance.new("Folder"),
 		KettuId = KETTU,
 		VanId = `{FARM}.1`,
+		StandId = STAND,
 	})
 end
 
@@ -124,6 +126,16 @@ describe("The story's setup", function()
 		battery = { t = "battery_std", c = 100 }
 		PartServerService.SlotChanged:Fire(KETTU, "battery")
 		expect(story.facts.battery).toBe(true)
+	end)
+
+	it("hears of the engine's parts on the stand", function()
+		isTight = true
+		PartServerService.SlotChanged:Fire(KETTU, "pistons")
+		expect(story.facts.pistons).toBeNil()
+		PartServerService.SlotChanged:Fire(STAND, "pistons")
+		expect(story.facts.pistons).toBe(true)
+		story.note = "engine"
+		expect(StoryServerService:GetLine(FARM)).toBe("Engine 1 of 6")
 	end)
 
 	it("reads what is in the car when a farm comes from its save", function()

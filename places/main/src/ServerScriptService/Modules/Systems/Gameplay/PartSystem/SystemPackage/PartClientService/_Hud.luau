@@ -229,7 +229,7 @@ local function undoButton(handlers: Handlers, isHere: () -> boolean): Instance
 		Name = "Undo",
 		Order = 2,
 		Text = function()
-			return `Undo ({HudState.UndoLeft()})`
+			return `Undo: {HudState.UndoLeft()} s`
 		end,
 		Keys = UNDO_KEYS,
 		Colour = function()

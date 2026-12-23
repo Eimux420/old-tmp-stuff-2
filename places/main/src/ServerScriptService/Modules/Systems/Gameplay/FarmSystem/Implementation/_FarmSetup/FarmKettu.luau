@@ -81,6 +81,7 @@ local function hideButton(kettu: Kettu)
 	local handle = kettu.Handle
 	if handle then
 		kettu.Handle = nil
+		FarmServerService:SetReadyToLower(kettu.Spec.FarmId, false)
 		UseServerService:Remove(useId(kettu))
 		handle:Destroy()
 	end
@@ -119,6 +120,7 @@ local function update(kettu: Kettu)
 	handle.Position = HANDLE
 	handle.Parent = kettu.Root
 	kettu.Handle = handle
+	FarmServerService:SetReadyToLower(farmId, true)
 	UseServerService:Add({
 		Id = useId(kettu),
 		At = handle,
