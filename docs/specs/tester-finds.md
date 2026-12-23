@@ -15,4 +15,7 @@ warning kind `News` says something that isn't wrong, only new. It is the least i
 
 ## How it was tested
 
-Specs for the words. The line about the friend needs two players and was not tried.
+Played in Studio: the button on the job board was there before the letters and away with six of them. "Light the stove" came
+at 5.6 studs from the stove's front and not at 6.7. The sign in the village is gone. The radio's line hid behind a warning.
+
+Specs for the words of the line about a friend. The line itself needs two players and was not tried.

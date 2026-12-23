@@ -28,7 +28,7 @@ local Module = {}
 
 const SWITCH = "SaveWritesEnabled"
 const WARNING = "saving"
-const NOT_SAVED = "Your farm is not being saved right now. We keep trying."
+const NOT_SAVED = "Your farm is not being saved. We keep trying."
 
 function Module:Init()
 	local store = pickStore(RunService:IsStudio(), function()
