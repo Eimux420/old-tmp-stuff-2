@@ -12,6 +12,7 @@ local Module = {}
 type Clip = SoundRules.Clip
 
 -- The higher, the more important.
+const TUNE = 4
 const HANDS = 3
 const AIR = 2
 const DOORS = 2
@@ -116,6 +117,10 @@ Module.Sounds = {
 		Far = 32,
 		Seam = 0,
 	},
+	-- One bell. _GoalTuneSetup makes a tune of it.
+	GoalNote = { Clips = { clip(9114132751, 0, 1.2, 0.5) }, Rank = TUNE, AtOnce = 4 },
+	-- Empty: Roblox offers no recording of a woman who mumbles.
+	MirjaMumble = { Clips = {}, Rank = DOORS, AtOnce = 1, Far = 40 },
 } :: { [string]: SoundRules.Sound }
 
 return Module

@@ -25,11 +25,11 @@ local function followStove(door: BasePart): (() -> ())?
 	local isGone = false
 
 	local function burn(fire: Fire)
-		SoundClientService:SetLoop(
-			id,
-			"StoveFire",
-			if fire.Enabled then { At = door.Position, Volume = 1 } else nil
-		)
+		if fire.Enabled then
+			SoundClientService:SetLoop(id, "StoveFire", { At = door.Position, Volume = 1 })
+		else
+			SoundClientService:StopLoop(id)
+		end
 	end
 
 	task.spawn(function()
@@ -51,7 +51,7 @@ local function followStove(door: BasePart): (() -> ())?
 		if listener then
 			listener:Disconnect()
 		end
-		SoundClientService:SetLoop(id, "StoveFire", nil)
+		SoundClientService:StopLoop(id)
 	end
 end
 

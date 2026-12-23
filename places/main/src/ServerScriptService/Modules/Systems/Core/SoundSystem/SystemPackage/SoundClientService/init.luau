@@ -154,6 +154,13 @@ local function start(id: string, at: Vector3?, volume: number, pitch: number): L
 	return live
 end
 
+local function cut(loop: Loop)
+	local index = if loop.Live then table.find(lives, loop.Live) else nil
+	if index then
+		stop(index)
+	end
+end
+
 local function stepLoop(key: string, loop: Loop, dt: number)
 	loop.Volume += math.clamp(loop.Goal - loop.Volume, -GLIDE * dt, GLIDE * dt)
 	local way = 2 ^ (OCTAVES * dt)
@@ -178,6 +185,9 @@ local function stepLoop(key: string, loop: Loop, dt: number)
 		speaker.Player.Volume = speaker.Clip.Volume * loop.Volume * seam
 		if speaker.Wall then
 			speaker.Wall.Frequency = loop.Cutoff
+		end
+		if speaker.Place and loop.At then
+			speaker.Place.WorldPosition = loop.At
 		end
 	elseif loop.Volume <= 0 and loop.Goal <= 0 then
 		loops[key] = nil
@@ -214,16 +224,17 @@ function Module:Play(id: string, how: How?)
 end
 
 --[[
-	Lets a sound of the list go on and on, or changes how it does, until it is
-	called without how. It glides there. The key tells apart two that have the
-	same sound, such as two stoves.
+	Lets a sound of the list go on and on until StopLoop, or changes how it does.
+	It glides there. The key tells apart two that have the same sound, such as two
+	stoves.
 ]]
-function Module:SetLoop(key: string, id: string, how: LoopHow?)
+function Module:SetLoop(key: string, id: string, how: LoopHow)
 	assert(get(id).Seam, `[Sound] {id} is not made to go on and on`)
 	local loop = loops[key]
-	if loop == nil then
-		if how == nil then
-			return
+	-- Another sound under the same key begins anew.
+	if loop == nil or loop.Id ~= id then
+		if loop then
+			cut(loop)
 		end
 		loop = {
 			Id = id,
@@ -236,10 +247,18 @@ function Module:SetLoop(key: string, id: string, how: LoopHow?)
 		}
 		loops[key] = loop
 	end
-	loop.Goal = if how then how.Volume else 0
-	if how then
-		loop.At = how.At
-		loop.CutoffGoal = how.Cutoff or OPEN
+	loop.At = how.At
+	loop.Goal = how.Volume
+	loop.CutoffGoal = how.Cutoff or OPEN
+end
+
+--[[
+	Lets a loop fade away.
+]]
+function Module:StopLoop(key: string)
+	local loop = loops[key]
+	if loop then
+		loop.Goal = 0
 	end
 end
 
