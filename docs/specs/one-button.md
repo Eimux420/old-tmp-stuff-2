@@ -46,8 +46,9 @@ middle of the screen wins. The button stays where it is until something else is 
 doesn't jump between two things. What is behind the camera is not on the list.
 
 A thing is in reach when its nearest side is, so a barn door can be used from as far away as a small one. On
-something taller than 8 studs the button is 4 studs over its foot, where a handle would be. On a touch screen
-it never lies on Jump or Run.
+something taller than 8 studs the button is 4 studs over its foot, where a handle would be.
+
+The button never lies on View in the top right corner, and on a touch screen not on Jump or Run either.
 
 A button that is held stays where it is until the player lets go, walks out of reach or turns away.
 
