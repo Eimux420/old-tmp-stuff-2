@@ -31,6 +31,7 @@ changes, and in the shop.
 | `SheetLoad.isLoaded` | whether that picture is on the device yet. Until then the tape is plain |
 | `Icon.icon` | a sign beside the words |
 | `PenRing.penRing` | the red ring around its parent |
+| `ThumbTape.thumbTape` | black tape under a thumb: Run, Jump, the pedals and the steering |
 | `Page.page` | a page of the notepad as the background |
 
 Each is a component of Vide without a state of its own, so a screen only says when it changes.

@@ -2,10 +2,10 @@
 
 const Sheet = require("@game/ServerScriptService/Modules/Shared/Look/Sheet")
 const SheetLoad = require("@game/ServerScriptService/Modules/Shared/Look/SheetLoad")
+const ThumbTape = require("@game/ServerScriptService/Modules/Shared/Look/ThumbTape")
 const Vide = require("@game/ReplicatedStorage/Packages/vide")
 
 const JumpButton = require("./_JumpButton")
-const ThumbLook = require("./_ThumbLook")
 
 --[[
 	Puts our tape on Roblox's own jump button and thumbstick. They stay Roblox's and
@@ -23,7 +23,7 @@ local function dressJump(button: ImageButton)
 			Vide.changed("GuiState", function(state: Enum.GuiState)
 				isPressed(state == Enum.GuiState.Press)
 			end),
-			ThumbLook.thumbTape({
+			ThumbTape.thumbTape({
 				Icon = "Jump",
 				Words = "Jump",
 				Turn = 2,
