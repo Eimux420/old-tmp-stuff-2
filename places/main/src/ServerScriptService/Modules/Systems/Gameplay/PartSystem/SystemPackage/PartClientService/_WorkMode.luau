@@ -140,8 +140,10 @@ local function findOpen(
 				continue
 			end
 			local onTop = FitRules.sitsOn(slotId, car.IsFilled)[1]
-			if onTop then
-				local name = PartSharedService:ShortSlotName(slotId)
+			local name = PartSharedService:ShortSlotName(slotId)
+			if car.IsHeld(slotId) then
+				blocked = `{name}: the car stands on it`
+			elseif onTop then
 				local first = string.lower(PartSharedService:ShortSlotName(onTop))
 				blocked = `{name}: the {first} comes off first`
 			else
@@ -150,6 +152,21 @@ local function findOpen(
 		end
 	end
 	return open, blocked
+end
+
+-- The way from this spot to the camera's first place, if the game set one.
+local function viewOf(cars: { PartWorld.Car }): Vector3?
+	for _, car in cars do
+		for _, point in car.Slots do
+			if car.Uid == spot.CarUid and table.find(spot.SlotIds, point.Name) then
+				local view = PartSharedService:ViewOf(point)
+				if view then
+					return view
+				end
+			end
+		end
+	end
+	return nil
 end
 
 local function step(dt: number)
@@ -277,7 +294,7 @@ function Module:Open(
 		return false
 	end
 	onClose = closed
-	camera = WorkCamera.new(middle, out, 2.6 + widest * 4)
+	camera = WorkCamera.new(middle, out, 2.6 + widest * 4, viewOf(cars))
 	LookAround:Use(camera)
 	RightTrigger:Take(TRIGGER_TAKER)
 	if gui then
