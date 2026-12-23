@@ -12,6 +12,7 @@ const DrivingAssists = require("./DrivingAssists")
 const DrivingCamera = require("./DrivingCamera")
 const DrivingControls = require("./DrivingControls")
 const DrivingScreen = require("./DrivingScreen")
+const FriendBodies = require("./FriendBodies")
 const FriendCars = require("./FriendCars")
 const GripCatalog = require("./GripCatalog")
 const NetClientService = require(
@@ -84,6 +85,7 @@ type Drive = {
 	-- The car on this one's rope
 	Towed: TowedCar?,
 	Rig: WheelRig.WheelRig,
+	Friends: FriendBodies.FriendBodies,
 	StopMeter: StopMeter.State,
 	UprightAt: number,
 	-- How far the driver has the gas pedal down
@@ -204,6 +206,7 @@ local function stopDriving()
 		return
 	end
 	drive = nil
+	ended.Friends:Destroy()
 	isDriving(false)
 	controls:SetDriving(false)
 	leftCar = { Drive = ended, SecondsLeft = HAND_OVER_SECONDS }
@@ -220,6 +223,7 @@ local function startDriving(model: Model, vehicle: VehicleTypes.Vehicle)
 		Runner = ChassisRunner.new(model, vehicle),
 		Towed = nil,
 		Rig = WheelRig.new(model),
+		Friends = FriendBodies.new(model),
 		StopMeter = StopMeter.newState(),
 		-- The X of a gamepad sits a player down, and a second one right after it
 		-- must not lift the car.

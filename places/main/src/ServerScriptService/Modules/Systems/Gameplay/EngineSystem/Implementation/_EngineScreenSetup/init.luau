@@ -8,6 +8,7 @@ const Vide = require("@game/ReplicatedStorage/Packages/vide")
 
 const BigPrompt = require("@self/BigPrompt")
 const Captions = require("@self/Captions")
+const ColdStart = require("@game/ServerScriptService/Modules/Shared/Sim/ColdStart")
 const Controls = require("@self/Controls")
 const Drag = require("@self/Drag")
 const EngineClientService = require("../SystemPackage/EngineClientService")
@@ -51,6 +52,11 @@ local sentSteer: { Model: Model?, Steer: number } = { Model = nil, Steer = 0 }
 local isChokeDragged = false
 local isChokeHeld = false
 local lastMoment: Moment? = nil
+-- What the choke's light said when the line of words last changed
+local saidArrow: ColdStart.ChokeArrow = "OK"
+-- Somebody who runs to the van still holds Shift when they sit down, and doesn't
+-- mean the choke with it.
+local isShiftFromRunning = false
 local buzz: HapticEffect
 
 local function setStart(isDown: boolean)
@@ -77,6 +83,7 @@ local function switchLights()
 	end
 end
 
+-- C pushes the choke in with this.
 local function isShiftDown(): boolean
 	return UserInputService:IsKeyDown(Enum.KeyCode.LeftShift)
 		or UserInputService:IsKeyDown(Enum.KeyCode.RightShift)
@@ -119,8 +126,14 @@ local function connectInputs()
 			setStart(false)
 		end
 	end)
+	UserInputService.InputEnded:Connect(function(input: InputObject)
+		if input.KeyCode == Enum.KeyCode.LeftShift or input.KeyCode == Enum.KeyCode.RightShift then
+			isShiftFromRunning = false
+		end
+	end)
 	inputs.ChokeKey.Pressed:Connect(function()
-		moveChoke(if isShiftDown() then -CHOKE_A_KEY_PRESS else CHOKE_A_KEY_PRESS)
+		local isIn = isShiftDown() and not isShiftFromRunning
+		moveChoke(if isIn then -CHOKE_A_KEY_PRESS else CHOKE_A_KEY_PRESS)
 	end)
 	inputs.ChokePad.StateChanged:Connect(function(direction: number)
 		if direction ~= 0 then
@@ -141,6 +154,8 @@ local function sitDown(engine: Engine)
 	isChokeHeld = false
 	lastMoment = nil
 	set = StartingSet.new(engine.State.Phase == "Running")
+	isShiftFromRunning = isShiftDown()
+	saidArrow = engine.Readings.ChokeArrow
 	Controls.Caption(Captions.onSitting(engine, Screen.isTouch()))
 	isSeated(true)
 	refreshKeys()
@@ -193,6 +208,13 @@ local function show(engine: Engine, dt: number)
 	Controls.IsStartHeld(isStartDown and state.Phase ~= "Running")
 	Controls.BatteryLight(readings.BatteryLight)
 	Controls.ChokeArrow(readings.ChokeArrow)
+	if readings.ChokeArrow ~= saidArrow then
+		saidArrow = readings.ChokeArrow
+		local line = Captions.onChoke(engine, Screen.isTouch())
+		if line then
+			Controls.Caption(line)
+		end
+	end
 	Controls.FuelLight(readings.FuelLight)
 	Controls.BigPrompt(BigPrompt.write(engine, {
 		Choke = Widgets.keyHint("C", "D-pad"),
@@ -227,6 +249,7 @@ local function followEngine(engine: Engine): Follower
 			end
 			local caption = Captions.of(moment, lastMoment, engine, Screen.isTouch())
 			lastMoment = moment
+			saidArrow = engine.Readings.ChokeArrow
 			if caption ~= nil then
 				Controls.Caption(caption)
 			end

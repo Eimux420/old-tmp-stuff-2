@@ -43,7 +43,7 @@ const BACKING_PART = 0.5
 const ROAD_PULL = 2
 const MOST_ROAD_PULL = 0.4
 -- Radians. A car that points further away from the road than this crosses it.
-const CROSSING_TURN = math.rad(40)
+const CROSSING_TURN = math.rad(50)
 
 -- The automatic gearbox shifts at these parts of the engine's highest rpm.
 const SHIFT_UP_PART = 0.89
