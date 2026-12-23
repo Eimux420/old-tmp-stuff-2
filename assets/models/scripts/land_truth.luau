@@ -23,7 +23,15 @@ local Reader = new
 	)()
 local Land = new and Reader.new(serde.decode("json", fs.readFile(new)))
 local loaded = {}
-local slots = { Lane = 24, Bog = 27, Field = 28, ForestFloor = 29, Shore = 30, LoopRoad = 23, VillageStreet = 32 }
+local slots = {
+	Lane = 24,
+	Bog = 27,
+	Field = 28,
+	ForestFloor = 29,
+	Shore = 30,
+	LoopRoad = 23,
+	VillageStreet = 32,
+}
 
 local function open(path: string): any
 	if loaded[path] then
@@ -56,7 +64,13 @@ local function open(path: string): any
 	loaded[path] = luau.load(luau.compile(source), {
 		debugName = path,
 		environment = setmetatable(
-			{ require = need, Land = Land, Vector2 = roblox.Vector2, Vector3 = roblox.Vector3, CFrame = roblox.CFrame },
+			{
+				require = need,
+				Land = Land,
+				Vector2 = roblox.Vector2,
+				Vector3 = roblox.Vector3,
+				CFrame = roblox.CFrame,
+			},
 			{ __index = getfenv() }
 		),
 	})()

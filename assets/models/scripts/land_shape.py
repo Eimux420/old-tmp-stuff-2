@@ -27,7 +27,9 @@ HILLS = ((at(3690, 390), 270, 62), (at(4330, 420), 210, 34), (at(2620, 380), 230
          (at(820, 4560), 230, 48), (at(1560, 4470), 210, 44), (at(3080, 1270), 200, 30))
 # Low open places between them: middle, how wide, how much of the hill goes
 HOLLOWS = ((at(2230, 560), 170, 0.8), (at(3330, 690), 130, 0.7), (at(700, 1700), 90, 0.5), (at(1010, 3660), 110, 0.8), (at(430, 3080), 100, 0.8),
-           (at(1120, 2480), 130, 0.7), (at(2450, 1130), 150, 0.7))
+           (at(1120, 2480), 130, 0.7), (at(2450, 1130), 150, 0.7),
+           # From the village street and from the first farm you see the lake.
+           (at(3860, 1330), 330, 1.0), (at(1420, 2760), 190, 1.0))
 # Frozen streams, from the hills down to the lake. No road lies in their way.
 STREAMS = {
     "Koivupuro": [at(*p) for p in ((985, 2290), (1010, 2370), (1075, 2425), (1130, 2500), (1225, 2520), (1300, 2575), (1390, 2560), (1480, 2590), (1580, 2580), (1700, 2600))],
@@ -152,7 +154,7 @@ def height(x, z):
 # How many studs of ground each picture of `ground_paint.py` covers
 STUDS = {"snow_fresh": 24, "snow_trodden": 12, "snow_packed": 20, "ice": 28, "asphalt": 14, "gravel": 10, "grass": 12, "forest_floor": 14,
          "peat": 14, "sand": 14}
-KINDS = {"F": "ForestFloor", "G": "Field", "B": "Bog", "S": "Shore", "L": "Lake"}
+KINDS = {"F": "ForestFloor", "G": "Field", "B": "Bog", "S": "Shore", "L": "Shore"}
 
 
 @functools.cache
@@ -166,7 +168,7 @@ def kinds():
         made[t.inside(x, z, area, 70) > 0] = "G"
     # Meadows in the hollows and along the streams, where no forest grows
     for (mx, mz), far, part in HOLLOWS:
-        made[np.hypot(x - mx, z - mz) + 60 * noise(x / 80, z / 80, 6.2) < 0.62 * far] = "G"
+        made[np.hypot(x - mx, z - mz) + 60 * noise(x / 80, z / 80, 6.2) < (0.62 if part < 1 else 0.95) * far] = "G"
     made[on_stream(x, z)[0] < 34] = "G"
     made[t.inside(x, z, t.BOG, 60) > 0] = "B"
     made[inland < 34] = "S"

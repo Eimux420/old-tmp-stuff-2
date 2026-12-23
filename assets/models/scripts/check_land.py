@@ -65,7 +65,7 @@ def shape(game):
     say(grey < 0.0001, "and today's hills don't reach there either, so it is the height of today")
     lake = inland < 0
     say(np.abs(new[:, 4] - old[:, 4])[lake].max() < 0.0001, f"the bottom of the lake stays, at {lake.sum()} places")
-    say(set(ground) <= {"ForestFloor", "Field", "Bog", "Shore", "Lake"}, f"every kind of ground is known: {sorted(set(ground))}")
+    say(set(ground) <= {"ForestFloor", "Field", "Bog", "Shore"}, f"every kind of ground is known: {sorted(set(ground))}")
     # Each metre of every road, lane, plot and of the village, closer than any random place gets
     lines = [step[0] + side * np.array((-step[1][1], step[1][0])) for _, steps in t.road_steps().values() for step in steps for side in (-30, -15, 0, 15, 30)]
     boxes = [(m[0] + a * s[0] / 2, m[1] + b * s[1] / 2) for m, s in (t.VILLAGE, *((p[0], p[1]) for p in t.PLOTS)) for a in np.linspace(-1, 1, 25) for b in np.linspace(-1, 1, 25)]
@@ -150,6 +150,39 @@ def read_glb(path):
     return made
 
 
+def stones(place, corners):
+    """The closed bodies of a mesh, in the order of the file, each as its triangles."""
+    _, number = np.unique(np.round(place, 3), axis=0, return_inverse=True)
+    label = np.arange(number.max() + 1)
+    faces = number.ravel()[corners]
+    while True:
+        least = label[faces].min(1)
+        new = label.copy()
+        for k in range(3):
+            np.minimum.at(new, faces[:, k], least)
+        if (new == label).all():
+            break
+        label = new
+    names = label[faces[:, 0]]
+    _, first = np.unique(names, return_index=True)
+    return [corners[names == names[k]] for k in sorted(first)]
+
+
+def covered(rock, snow):
+    """The snow on a stone is a bigger copy of it. So no corner of the stone may lie outside of a side of its own snow."""
+    one, two = stones(rock[0], rock[3]), stones(snow[0], snow[3])
+    if len(one) != len(two):
+        return False
+    for body, cap in zip(one, two):
+        corners = rock[0][np.unique(body)].astype(float)
+        a, b, c = (snow[0][cap[:, k]].astype(float) for k in range(3))
+        way = np.cross(b - a, c - a)
+        way /= np.linalg.norm(way, axis=1)[:, None]
+        if ((corners @ way.T - (a * way).sum(1)).max(0) > -0.03).any():
+            return False
+    return True
+
+
 def models():
     with open(os.path.join(HERE, "wanted_land.json"), encoding="utf-8") as file:
         wanted = json.load(file)
@@ -188,9 +221,10 @@ def models():
                 pairs, count = np.unique(edges, axis=0, return_counts=True)
                 _, first = np.unique(number.ravel(), return_index=True)
                 rim = place[first][pairs[count == 1]]
-                roof = 0.35 * high[1] if mesh == "Snow" else 0.0
-                if mesh == "Rock" and len(rim) and rim[..., 1].max() > 0.6 + roof:
+                if mesh == "Rock" and len(rim) and rim[..., 1].max() > 0.1:
                     wrong.append(f"{mesh} is open at {rim[..., 1].max():.1f} studs")
+            if mesh == "Snow" and not covered(made["Rock"], made["Snow"]):
+                wrong.append("a corner of the rock looks out of the snow")
             middle = (place.min(0) + place.max(0)) / 2
             if np.abs(middle - points[name]["meshes"][mesh]["middle"]).max() > 0.001:
                 wrong.append(f"{mesh} is not where land_points.json says")

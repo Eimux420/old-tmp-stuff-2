@@ -99,7 +99,8 @@ def snow_on(body, used, thick, share, seed, lean=0.42):
     for turn in np.arange(5) * 2 * np.pi / 5 + random.uniform(0, 1):
         normal = unit((np.cos(turn), 1.0, np.sin(turn)))
         reach = max(p @ normal for q in made for p in q)
-        new = cut(made, normal, reach - random.uniform(0.5, 0.9) * thick)
+        # Never into the stone, or its corner would look out of the snow
+        new = cut(made, normal, max(reach - random.uniform(0.5, 0.9) * thick, (corners @ normal).max() + 0.08))
         if new and shortest(new) > 0.08:
             made = new
     base = corners[:, 1].min() + share * np.ptp(corners[:, 1])
@@ -109,7 +110,7 @@ def snow_on(body, used, thick, share, seed, lean=0.42):
     return new or made
 
 
-def faces(name, polygons, surface, hidden=lambda normal: False):
+def faces(name, polygons, surface, hidden=lambda normal, top: False):
     """The body as a shape. What nobody can see is called `hide`, gets few pixels and no triangles."""
     shape = []
     for k, polygon in enumerate(polygons):
@@ -119,7 +120,7 @@ def faces(name, polygons, surface, hidden=lambda normal: False):
         if normal.dot(points[0] - Vector(middle)) < 0:
             points.reverse()
             normal = -normal
-        chart = f"{'hide.' if hidden(normal) else 'back.' if normal.z > 0.6 else ''}{name}.{k}"
+        chart = f"{'hide.' if hidden(normal, max(p.y for p in points)) else 'back.' if normal.z > 0.6 else ''}{name}.{k}"
         shape.append(Face(points, flat(points, normal), chart, surface))
     return outward(shape)
 
@@ -146,19 +147,24 @@ def build():
     models = {}
     for name, (half, deep, cuts, seed, least, more) in BOULDERS.items():
         stones = [((0, half[1] - deep, 0), half, cuts, seed, least), *((m, h, c, s, least * 0.6) for m, h, c, s in more)]
-        models[name] = made(stones, 0.10 * half[1] + 0.22, lambda n: n.y < -0.7)
+        models[name] = made(stones, 0.10 * half[1] + 0.22, under)
     for name, stones in CLIFFS.items():
-        models[name] = made([(m, h, c, s, 0.9) for m, h, c, s in stones], 0.75, lambda n: n.y < -0.7)
+        models[name] = made([(m, h, c, s, 0.9) for m, h, c, s in stones], 0.75, under, 0.80)
     return models
 
 
-def made(stones, thick, hidden):
+def under(normal, top):
+    """Looks down and lies in the ground."""
+    return normal.y < -0.7 and top < 0.05
+
+
+def made(stones, thick, hidden, share=0.66):
     rock, snow = [], []
     for k, (middle, half, cuts, seed, least) in enumerate(stones):
         body, used = stone(middle, half, cuts, seed, least)
         rock.append(faces(f"rock{k}", body, "rock", hidden))
-        cap = snow_on(body, used, thick * (1 if k == 0 or half[1] > 3 else 0.7), 0.62, seed + 1)
-        snow.append(faces(f"snow{k}", cap, "snow", lambda n: n.y < -0.7))
+        cap = snow_on(body, used, thick * (1 if k == 0 or half[1] > 3 else 0.7), share, seed + 1, 0.42 if share < 0.7 else 0.25)
+        snow.append(faces(f"snow{k}", cap, "snow", lambda normal, top: normal.y < -0.7))
     return {"meshes": {"Rock": rock, "Snow": snow}, "sizes": {"hide": 0.08, "back.snow": SNOW_SMALL, "back": 0.5 if len(stones) > 4 else 1.0, "snow": SNOW_SMALL}}
 
 

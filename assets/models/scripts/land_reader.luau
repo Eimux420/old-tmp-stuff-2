@@ -101,13 +101,19 @@ local function new(file: File)
 		local nearest, level, which = math.huge, 0, 0
 		for number, stream in file.streams do
 			local box, reach = boxes[number], stream.half + stream.bank
-			if x < box[1] - reach or z < box[2] - reach or x > box[3] + reach or z > box[4] + reach then
+			if
+				x < box[1] - reach
+				or z < box[2] - reach
+				or x > box[3] + reach
+				or z > box[4] + reach
+			then
 				continue
 			end
 			for index = 1, #stream.points - 1 do
 				local from, to = stream.points[index], stream.points[index + 1]
 				local wayX, wayZ = to[1] - from[1], to[2] - from[2]
-				local part = ((x - from[1]) * wayX + (z - from[2]) * wayZ) / (wayX * wayX + wayZ * wayZ)
+				local part = ((x - from[1]) * wayX + (z - from[2]) * wayZ)
+					/ (wayX * wayX + wayZ * wayZ)
 				part = math.clamp(part, 0, 1)
 				local offX, offZ = x - from[1] - part * wayX, z - from[2] - part * wayZ
 				local distance = math.sqrt(offX * offX + offZ * offZ)

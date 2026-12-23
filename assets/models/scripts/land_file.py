@@ -45,7 +45,7 @@ def pack():
         "grounds": land.KINDS,
         "streams": [{"name": name, "half": land.HALF, "bank": land.BANK, "points": points.tolist()} for name, points in land.streams().items()],
         "rocks": [list(row) for row in land_places.rocks()],
-        "hills": [list(row) for row in land_places.hills()] if hasattr(land_places, "hills") else [],
+        "hills": [list(row) for row in land_places.hills()],
     }
 
 

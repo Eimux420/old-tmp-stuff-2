@@ -170,8 +170,8 @@ def snow_packed():
 
 def ice():
     """Black lake ice with white cracks, bubbles, and snow that the wind left."""
-    done = base("#7FA3B8", 0.86 + 0.28 * clouds(3, 61))
-    done = over(done, "#4E7A94", 0.55 * smooth(0.50, 0.75, clouds(3, 63)))
+    done = base("#7FA3B8", 0.93 + 0.14 * clouds(5, 61))
+    done = over(done, "#5C879F", 0.40 * smooth(0.45, 0.80, clouds(5, 63)))
     bend_u, bend_v = U + 0.030 * (clouds(5, 65) - 0.5), V + 0.030 * (clouds(5, 66) - 0.5)
     for count, seed, wide, cover in ((3, 71, 0.020, 0.75), (7, 75, 0.016, 0.38)):
         first, second, *_ = stones(count, seed, 0.9, bend_u, bend_v)
@@ -180,8 +180,8 @@ def ice():
         done = over(done, "#BFD8E4", 0.30 * cover * smooth(wide * 9, 0, gap))
     first, _, number, *_ = stones(46, 81)
     done = over(done, "#D5E6EE", 0.55 * (number > 0.86) * smooth(0.34, 0.20, first) * smooth(0.45, 0.65, clouds(4, 83)))
-    drift = smooth(0.56, 0.74, clouds(3, 85) + 0.10 * (spots(9, 34, 87) - 0.5))
-    return over(done, "#E8EFF6", 0.80 * drift)
+    drift = smooth(0.50, 0.80, clouds(6, 85) + 0.16 * (spots(9, 34, 87) - 0.5))
+    return over(done, "#DDE8F1", 0.50 * drift)
 
 
 def asphalt():
@@ -228,11 +228,12 @@ def grass():
 
 def forest_floor():
     """Moss in cushions, with brown needles, a few twigs and dry leaves between them."""
-    first, second, number, east, south = stones(11, 141, 1.0, U + 0.03 * clouds(9, 142), V + 0.03 * clouds(9, 143))
-    dome = smooth(0.0, 0.45, second - first)
-    fuzz = 0.80 + 0.40 * spots(150, 150, 145)
+    first, second, number, east, south = stones(13, 141, 1.0, U + 0.10 * (clouds(9, 142) - 0.5), V + 0.10 * (clouds(9, 143) - 0.5))
+    dome = 0.55 + 0.45 * smooth(-0.1, 0.55, second - first)
+    number, east, south = 0.35 * number + 0.65 * clouds(6, 144), 0.5 * east * dome, 0.5 * south * dome
+    fuzz = 0.72 + 0.34 * spots(150, 150, 145) + 0.22 * spots(60, 60, 146)
     moss = (rgb("#465426") + (rgb("#71803A") - rgb("#465426")) * number[..., None]) * ((0.62 + 0.45 * dome + 0.22 * (east + south)) * fuzz)[..., None]
-    done = over(moss, "#4B3826", 0.92 * smooth(0.56, 0.42, clouds(5, 147) + 0.12 * dome) * (0.75 + 0.25 * fuzz))
+    done = over(moss, "#4B3826", 0.92 * smooth(0.60, 0.46, clouds(5, 147) + 0.12 * dome) * (0.75 + 0.25 * fuzz))
     done = over(done, "#8A6238", 0.75 * strokes(2600, 151, 0.020, 0.0018) * smooth(0.60, 0.42, clouds(5, 147)))
     done = over(done, "#5B4128", 0.7 * strokes(900, 153, 0.022, 0.0018))
     done = over(done, "#3A2A1C", 0.9 * strokes(26, 155, 0.13, 0.0055, bend=0.18))
@@ -252,13 +253,13 @@ def peat():
 
 
 def sand():
-    wave = V * 15 + 1.6 * clouds(3, 181) + 0.5 * spots(6, 6, 183)
-    high = 0.5 + 0.5 * np.sin(2 * np.pi * wave)
+    wave = V * 19 + 1.8 * clouds(3, 181) + 0.9 * clouds(7, 183)
+    high = 0.5 + 0.5 * np.sin(2 * np.pi * wave) * smooth(0.36, 0.66, clouds(4, 184))
     done = base("#C6B08A", 0.92 + 0.10 * high + 0.10 * (photo(GRAIN, 4) - 1))
     done = over(done, "#A48C67", 0.35 * smooth(0.35, 0.0, high))
     done = over(done, "#E0CEA9", 0.35 * smooth(0.70, 1.0, high))
-    first, _, number, *_ = stones(34, 187)
-    pebble = (number > 0.945) * smooth(0.30, 0.22, first)
+    first, _, number, *_ = stones(40, 187, 1.0, U + 0.012 * clouds(30, 185), V + 0.012 * clouds(30, 186))
+    pebble = (number > 0.93) * smooth(0.0, 0.07, (number - 0.89) * 3 - first)
     done = over(done, "#77706A", 0.85 * pebble * (0.8 + 0.4 * number))
     return over(done, "#9C8660", 0.35 * smooth(0.52, 0.76, clouds(4, 189)))
 

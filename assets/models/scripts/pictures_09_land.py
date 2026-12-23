@@ -24,7 +24,7 @@ import land_shape as land
 import land_today as t
 from check_models import fitted
 from land_shape import STUDS
-from pictures import SKY, Stage, dress, place, plain, put
+from pictures import SKY, Stage, dress, painted, place, plain, put
 from pictures_01_kettu import FOX, UPLOAD, Parts
 from pictures_06_farm import Files
 from shared import AXES, MODELS, Face, box, empty_scene, linear, make_mesh, outward, surface_of
@@ -38,17 +38,22 @@ PART = 0.5 if os.environ.get("SMALL") else 1
 VIEWS = {
     "first": (PHONE, "Loop", 2190, (-30, 6, 7.0), (22, -6, 5.5), 58, -1, 1300, "kettu,trees,boulders,rocks"),
     # Without a road: the place as in file 03, and the way there as degrees from north to east
-    "above": (WIDE, None, (2350, 2050, 235), (-1500, 0, 1900), (560, 0, 0), 50, -1, 3400, "trees,rocks,farms"),
-    "stream": (PHONE, None, (1330, 2565, 262), (-60, 14, 10), (60, -4, 6), 60, 1, 1100, "trees,rocks"),
+    "above": (WIDE, None, (1500, 2900, 262), (-1750, 0, 1500), (330, 0, 0), 56, -1, 3400, "trees,rocks,farms,clear"),
+    "stream": (PHONE, None, (1330, 2565, 262), (-60, 14, 10), (60, -4, 6), 60, 1, 1100, "trees,rocks,hills"),
+    "summer": (PHONE, "Loop", 4030, (0, 5, 8), (60, -2, 10), 62, -1, 1800, "trees,rocks,hills,summer"),
+    "row": (PHONE, None, (4000, -8000, 0), (0, 4, 9), (0, 0, 4), 46, -1, 0, "row,snow"),
+    "row_bare": (PHONE, None, (4000, -8000, 0), (0, 4, 9), (0, 0, 4), 46, -1, 0, "row"),
+    "village": (PHONE, None, (3900, 1080, 352), (0, 0, 10), (60, 0, 14), 56, 1, 1500, "trees,rocks,hills"),
+    "road": (PHONE, "Loop", 4030, (0, 5, 8), (60, -2, 10), 62, -1, 1800, "trees,rocks,hills"),
 }
 
 
 def at_road(road, along):
     """A place on a road, and the way it goes there."""
-    steps = t.road_steps()[road][1]
     if not road:
         east, north, turn = along
         return np.array(t.at(east, north)), np.array((math.sin(math.radians(turn)), -math.cos(math.radians(turn))))
+    steps = t.road_steps()[road][1]
     place_, way, _ = min(steps, key=lambda step: abs(step[2] - along))
     return place_, way
 
@@ -106,7 +111,7 @@ def ground_material(names, haze):
     return made
 
 
-def hazy(strength=1 / 3600):
+def hazy(strength=1 / 5200):
     """Far things fade into the sky, as Roblox's Atmosphere does it."""
     for made in bpy.data.materials:
         if not made.node_tree or made.node_tree.nodes.get("Haze"):
@@ -120,7 +125,7 @@ def hazy(strength=1 / 3600):
         blend.name = "Haze"
         sums.operation, sums.inputs[1].default_value = "MULTIPLY", strength
         soft = nodes.new("ShaderNodeMath")
-        soft.operation, soft.inputs[1].default_value, soft.use_clamp = "MINIMUM", 0.72, True
+        soft.operation, soft.inputs[1].default_value, soft.use_clamp = "MINIMUM", 0.62, True
         links.new(eye.outputs["View Distance"], sums.inputs[0])
         links.new(sums.outputs[0], soft.inputs[0])
         links.new(soft.outputs[0], blend.inputs["Fac"])
@@ -130,7 +135,24 @@ def hazy(strength=1 / 3600):
         links.new(blend.outputs["Shader"], out.inputs["Surface"])
 
 
-def add_land(middle, reach, names=("snow_fresh", "snow_packed", "ice", "asphalt"), only_built=True):
+# Where the rocks stand side by side: model, x, z and turn
+ROW = (("boulder_1", -23, -8, 20), ("boulder_2", -13, -6, 0), ("boulder_3", 4, -5, 10), ("boulder_4", 25, -3, 0), ("rock_face_1", -24, 19, 0), ("rock_face_2", 12, 22, 0))
+
+
+def show_row(folder, upload, name, size, special):
+    """All rocks beside each other, with a player and the van's length in mind, with and without their snow."""
+    stage, files = Stage(folder), Files(upload)
+    if "snow" not in special:
+        dress(stage.ground, plain("#7D8468", 0.95))
+    for model, x, z, turn in ROW:
+        for thing in files.add(model, place(x, 0, z, turn)):
+            thing.hide_render = thing.name.startswith("Snow") and "snow" not in special
+    stage.player(-5.5, -13, 160)
+    stage.camera.data.angle = math.radians(44)
+    stage.shoot(name, tuple(round(k * PART) for k in size), (1, 13, -92), (1, 6.0, 6), sun=-1)
+
+
+def add_land(middle, reach, names=("snow_fresh", "snow_packed", "ice", "asphalt"), only_built=True, summer=False):
     xs, zs = lines(middle[0], reach), lines(middle[1], reach)
     x, z = np.meshgrid(xs, zs, indexing="ij")
     y, edge, inland = land.height(x, z), from_edge(x, z), t.get_inland(x, z)
@@ -138,9 +160,12 @@ def add_land(middle, reach, names=("snow_fresh", "snow_packed", "ice", "asphalt"
     on_street = (from_edge(x, z, ("Loop",)) < 4) & (t.from_box(x, z, *t.VILLAGE) < 4)
     # The ploughed snow beside the road, only for the picture
     bank = 1.7 * np.exp(-(((edge - 3) / 2.4) ** 2)) * (0.75 + 0.5 * t.noise(x / 9, z / 9, 4.4)) * ~on_street
-    y = np.where(inland < 0, t.ICE, y + bank)
+    y = np.where(inland < 0, t.ICE, y + bank * (not summer))
     road = 1 - t.smooth((edge + 1) / 3)
     colours = np.stack([road, np.maximum(1 - t.smooth((brook - land.HALF + 2) / 4), (inland < 0) * np.clip(0.75 - 2.2 * t.noise(x / 210, z / 210, 4.4), 0, 1)), road * on_street, np.ones_like(x)], -1)
+    if summer:
+        i, j = np.clip(np.round((x - land.X0) / land.STEP).astype(int), 0, land.COLUMNS - 1), np.clip(np.round((z - land.Z0) / land.STEP).astype(int), 0, land.ROWS - 1)
+        colours[..., 2] = (land.kinds()[i, j] == "F") * (1 - road)
     built = np.array(sorted(t.tiles()))
     keys = set(map(tuple, built))
     many, more = x.shape
@@ -167,7 +192,7 @@ def cone(low, high, radius, top, sides, name):
     return outward([*faces_, Face(ring[::-1], [(0, 0)] * sides, name, name), Face(tip, [(0, 0)] * sides, name, name)])
 
 
-def add_trees(eye, reach, summer=False):
+def add_trees(eye, reach, summer=False, wild=False):
     """Simple spruces where `_Forest.luau` would plant them, on the new land."""
     green = make_mesh("TreeGreen", [cone(0, 0.2, 0.05, 0.04, 6, "g"), *(cone(0.12 + 0.2 * k, 0.45 + 0.19 * k, 0.5 - 0.11 * k, 0.05, 7, "g") for k in range(4))], None, "g")
     white = make_mesh("TreeSnow", [cone(0.24 + 0.2 * k, 0.47 + 0.19 * k, 0.40 - 0.10 * k, 0.05, 7, "s") for k in range(4)], None, "s")
@@ -184,7 +209,7 @@ def add_trees(eye, reach, summer=False):
     fine = (i >= 0) & (j >= 0) & (i < land.COLUMNS) & (j < land.ROWS)
     fine[fine] = letters[i[fine], j[fine]] == "F"
     fine &= (np.hypot(x - eye[0], z - eye[1]) < reach) & (np.hypot(x - eye[0], z - eye[1]) > 14) & (t.get_distance(x, z) > 40)
-    fine &= np.array([(int(a // t.TILE), int(b // t.TILE)) in keys for a, b in zip(x, z)])
+    fine &= wild | np.array([(int(a // t.TILE), int(b // t.TILE)) in keys for a, b in zip(x, z)])
     x, z = x[fine], z[fine]
     for model, a, _, b, _, size in land_places.rocks():
         far = np.hypot(x - a, z - b) > (22 if "face_2" in model else 13 if "face" in model else 7) * size
@@ -222,6 +247,11 @@ def main():
     for name in rest[0].split(",") if rest and rest[0] != "all" else VIEWS:
         size, road, along, eye, target, angle, sun, reach, special = VIEWS[name]
         empty_scene()
+        if "row" in special:
+            show_row(folder, upload, name, size, special)
+            continue
+        summer = "summer" in special
+        more = {"names": ("grass", "asphalt", "ice", "forest_floor"), "summer": True} if summer else {}
         stage, files = Stage(folder, ground=False), Files(upload)
         spot, way = at_road(road, along)
         right = np.array((-way[1], way[0]))
@@ -231,11 +261,16 @@ def main():
             return (x, float(land.height(np.array(x), np.array(z))) + up, z)
 
         eye, target = where(*eye), where(*target)
-        add_land((eye[0], eye[2]), reach)
+        add_land((eye[0], eye[2]), reach, only_built="clear" not in special, **more)
         if "trees" in special:
-            print("trees:", add_trees((eye[0], eye[2]), reach * 0.8))
+            print("trees:", add_trees((eye[0], eye[2]), reach * (1 if "clear" in special else 0.8), wild="clear" in special, summer=summer))
         if "rocks" in special:
-            add_rocks(files, (eye[0], eye[2]), reach)
+            add_rocks(files, (eye[0], eye[2]), reach, not summer)
+        if "hills" in special:
+            season = "hills_summer" if "summer" in special else "hills_winter"
+            for model, x, y, z, turn, big in land_places.hills():
+                for thing in files.add(model, place(x, y, z, turn) @ Matrix.Diagonal((1, big, 1, 1))):
+                    dress(thing, painted(season, files.sheet(season), "#FFFFFF"))
         if "boulders" in special:
             for model, ahead, side, turn in (("boulder_3", 20, -27, 40), ("boulder_1", 5, 21.5, 100), ("boulder_2", 30, 25, 200)):
                 x, y, z = where(ahead, side, 0)
@@ -251,7 +286,7 @@ def main():
                 put(dress(make_mesh(f"House {k}", [box("h", (-16, 0, -12), (16, 14, 12), "h"), box("h", (-17, 14, -13), (17, 24, 13), "h", top=(0, 12.5))], None, "h"), plain("#8C97A3")), place(x, 6, z))
         if "kettu" in special:
             add_kettu(spot + 9 * right * 0.4, way)
-        hazy()
+        hazy(1 / 30000 if "clear" in special else 1 / 5200)
         stage.camera.data.angle = math.radians(angle)
         stage.camera.data.clip_start, stage.camera.data.clip_end = 0.1, 12000
         stage.shoot(name, tuple(round(k * PART) for k in size), eye, target, sun=sun)

@@ -1,6 +1,7 @@
 """Where the rocks lie on the new land. The same places every time.
 
-A row is the model, x, y and z in studs of the world, its turn around up in degrees, and its size (1 is as built).
+A row is the model, x, y and z in studs of the world, its turn around up in degrees, and its size (1 is as built). For a far hill
+the last number is only its height.
 A rock face looks to the nearest road, with rising ground behind it.
 """
 
@@ -82,6 +83,31 @@ def rocks():
                 count -= 1
             k += 1
     return [(m, round(float(a), 1), round(float(b), 2), round(float(c), 1), round(float(turn) % 360, 1), s) for m, a, b, c, turn, s in made]
+
+
+# The far hills stand around the whole map of file 03, 8000 x 6000 studs, so they can stay when the map grows.
+HILLS = 18
+AROUND = (4900, 3950)
+
+
+def hills():
+    """The ridges in a ring, each a little in front of the next one. Over the lake the high bare ones stand."""
+    turns = np.linspace(0, 2 * np.pi, 4001)
+    ring = np.stack([4000 + AROUND[0] * np.sin(turns), 3000 + AROUND[1] * np.cos(turns)], 1)
+    along = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(ring, axis=0).T))])
+    made = []
+    for k in range(HILLS):
+        part = np.interp((k + 0.5) / HILLS * along[-1], along, turns)
+        east, north = 4000 + (AROUND[0] + 130 * (k % 2)) * np.sin(part), 3000 + (AROUND[1] + 130 * (k % 2)) * np.cos(part)
+        x, z = t.at(east, north)
+        # The way square to the ring, back to the map
+        way = np.array((-np.sin(part) / AROUND[0], np.cos(part) / AROUND[1]))
+        far_north = north > 3600
+        model = ("hills_2", "hills_3")[k % 2] if far_north else ("hills_1", "hills_3", "hills_1", "hills_2")[k % 4]
+        # Only the height grows, because a mesh in Roblox can't be longer than 2048 studs.
+        size = (1.9, 1.7)[k % 2] if far_north else (1.5, 1.35, 1.6, 1.3)[k % 4]
+        made.append((model, round(float(x), 1), 0.0, round(float(z), 1), round(float(np.degrees(np.arctan2(-way[0], -way[1]))) % 360, 1), size))
+    return made
 
 
 if __name__ == "__main__":

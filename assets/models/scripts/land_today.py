@@ -147,7 +147,8 @@ def get_distance(x, z):
     a, b = np.asarray(x) / LATTICE, np.asarray(z) / LATTICE
     i, j = np.floor(a).astype(int), np.floor(b).astype(int)
     p, q, grid = a - i, b - j, lattice()
-    i, j = i + 200, j + 260
+    # Further out than the sheet goes nothing is built.
+    i, j = np.clip(i + 200, 0, 258), np.clip(j + 260, 0, 218)
     return (grid[i, j] * (1 - p) + grid[i + 1, j] * p) * (1 - q) + (grid[i, j + 1] * (1 - p) + grid[i + 1, j + 1] * p) * q
 
 
