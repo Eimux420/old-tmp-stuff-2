@@ -3,6 +3,7 @@
 const TweenService = game:GetService("TweenService")
 
 const Icon = require("@game/ServerScriptService/Modules/Shared/Look/Icon")
+const Motion = require("@game/ServerScriptService/Modules/Shared/Look/Motion")
 const Screen = require("@game/ServerScriptService/Modules/Utilities/Screen")
 const Sheet = require("@game/ServerScriptService/Modules/Shared/Look/Sheet")
 const Tape = require("@game/ServerScriptService/Modules/Shared/Look/Tape")
@@ -50,10 +51,7 @@ const SIDE, BETWEEN = 20, 8
 -- Nobody sticks tape on straight. Each thing has one of these, in degrees.
 const TURNS = { -2, 1.5, -1.2, 2, -1.6 }
 
-const PRESS_ON = TweenInfo.new(0.18, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
 const PEEL_OFF = TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
--- How the strip comes in: smaller, and turned further
-const FROM_SCALE, FROM_TURN = 0.8, -8
 const PRESSED_SCALE, PRESSED_DARK = 0.97, 0.18
 const PEEL_WAY, PEEL_TURN = UDim2.fromOffset(26, 54), 16
 
@@ -286,12 +284,11 @@ function Module.newButton(spec: Spec): TextButton
 		press.Scale = if isPressed() then PRESSED_SCALE else 1
 	end)
 	Vide.effect(function()
-		if not isBest() or Vide.untrack(Screen.isCalm) then
-			return
+		if isBest() then
+			Vide.untrack(function()
+				Motion.pressOn(strip, press, turn)
+			end)
 		end
-		press.Scale, strip.Rotation = FROM_SCALE, turn + FROM_TURN
-		TweenService:Create(press, PRESS_ON, { Scale = 1 }):Play()
-		TweenService:Create(strip, PRESS_ON, { Rotation = turn }):Play()
 	end)
 
 	return create("TextButton")({
