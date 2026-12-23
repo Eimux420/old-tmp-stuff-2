@@ -1,5 +1,6 @@
 --!strict
 
+const FinishedTrees = require("./FinishedTrees")
 const SeasonSharedService = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/SeasonSystem/SystemPackage/SeasonSharedService"
 )
@@ -7,15 +8,7 @@ const Shapes = require("./Shapes")
 
 type Season = SeasonSharedService.Season
 
-export type Tree = {
-	-- On the ground
-	Place: CFrame,
-	Height: number,
-	Width: number,
-	IsBirch: boolean,
-	-- Whether players come so close that it needs its details
-	IsNear: boolean,
-}
+export type Tree = FinishedTrees.Tree
 
 const Material = Enum.Material
 const rgb = Color3.fromRGB
@@ -29,8 +22,8 @@ const COLOURS = {
 }
 
 --[[
-	Trees made of plain shapes, with snow and bare birches in winter and green in
-	summer.
+	Trees with snow and bare birches in winter, and green ones in summer. They are
+	made of plain shapes while the finished models are not in the game.
 ]]
 local Module = {}
 
@@ -112,8 +105,11 @@ end
 function Module.build(parent: Instance, name: string, trees: { Tree }, season: Season): Model
 	local model = Instance.new("Model")
 	model.Name = name
+	const plant = if FinishedTrees.has(season) then FinishedTrees.new(season) else nil
 	for _, tree in trees do
-		if tree.IsBirch then
+		if plant then
+			plant(model, tree)
+		elseif tree.IsBirch then
 			buildBirch(model, tree, season)
 		else
 			buildSpruce(model, tree, season)
