@@ -36,6 +36,8 @@ Module.UndoLeft = source(0)
 Module.CanLiftOff = source(false)
 -- How often the player has fitted this kind of part.
 Module.Fits = source(0)
+-- The kind of part the card is about, or nothing for no card.
+Module.CardOf = source("")
 -- How much of its second the Tighten all button has been held, from 0 to 1.
 Module.AllHeld = source(0)
 Module.IsTighteningAll = source(false)

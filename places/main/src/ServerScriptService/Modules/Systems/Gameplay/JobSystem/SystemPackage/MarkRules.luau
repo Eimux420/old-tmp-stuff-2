@@ -19,6 +19,14 @@ const SIDE, TOP, BOTTOM = 40, 110, 30
 const UNSEEN, UNSEEN_IN_SEAT = 0.65, 0.45
 
 --[[
+	Whether a place is beside the screen or behind the camera, so its mark waits at
+	an edge.
+]]
+function Module.isUnseen(point: Vector3, view: Vector2): boolean
+	return point.Z <= 0 or point.X < 0 or point.X > view.X
+end
+
+--[[
 	point is what Camera:WorldToViewportPoint gives, with the depth in Z. isRight
 	says whether the place is to the right of where the camera looks.
 ]]
@@ -29,7 +37,7 @@ function Module.place(
 	state: StateRules.State
 ): Vector2
 	-- One close beside you would jump up or down the edge as you pass it.
-	if point.Z <= 0 or point.X < 0 or point.X > view.X then
+	if Module.isUnseen(point, view) then
 		local down = if state == "Sitting" then UNSEEN_IN_SEAT else UNSEEN
 		return Vector2.new(if isRight then view.X - SIDE else SIDE, view.Y * down)
 	end

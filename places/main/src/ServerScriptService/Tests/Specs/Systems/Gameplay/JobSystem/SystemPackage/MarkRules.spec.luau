@@ -36,6 +36,12 @@ describe("MarkRules", function()
 		expect(MarkRules.place(Vector3.new(700, 200, -50), false, VIEW, "Walking").X).toBe(40)
 	end)
 
+	it("knows what is beside the screen or behind the camera", function()
+		expect(MarkRules.isUnseen(Vector3.new(300, 200, 50), VIEW)).toBe(false)
+		expect(MarkRules.isUnseen(Vector3.new(900, 200, 50), VIEW)).toBe(true)
+		expect(MarkRules.isUnseen(Vector3.new(300, 200, -50), VIEW)).toBe(true)
+	end)
+
 	it("waits higher in a seat, over the pedals", function()
 		local at = MarkRules.place(Vector3.new(2000, 0, 50), true, VIEW, "Sitting")
 		expect(at).toEqual(Vector2.new(760, 180))
