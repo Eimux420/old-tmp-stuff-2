@@ -54,6 +54,8 @@ type Mailbox = {
 	Place: Vide.Source<Vector2>,
 	-- What the player sees of it: the button, or the mark
 	Shows: Vide.Source<Shows>,
+	-- Whether a nearer one waits at the same edge of the screen
+	IsBehind: Vide.Source<boolean>,
 }
 
 -- By the number of the house
@@ -107,7 +109,7 @@ local function mark(house: number, mailbox: Mailbox): Instance
 		Size = UDim2.fromOffset(MARK, MARK + POINT),
 		BackgroundTransparency = 1,
 		Visible = function()
-			return isWaiting(house) and mailbox.Shows() ~= "Button"
+			return isWaiting(house) and mailbox.Shows() ~= "Button" and not mailbox.IsBehind()
 		end,
 		create("UIScale")({ Scale = Screen.scale }),
 		create("Frame")({
@@ -229,11 +231,28 @@ local function addMailbox(at: Instance, playerGui: Instance)
 		At = at,
 		Place = source(Vector2.zero),
 		Shows = source("Mark" :: Shows),
+		IsBehind = source(false),
 	}
 	mailboxes[house] = mailbox
 	Vide.mount(function()
 		return screenOf(`{NAME}{house}`, Enum.ScreenInsets.None, mark(house, mailbox))
 	end, playerGui)
+end
+
+-- Marks that wait at the same edge would lie on top of each other, so only the
+-- nearest mailbox has one there.
+local function hideBehind(waiting: { Mailbox }, from: Vector3)
+	local nearest: Mailbox? = nil
+	local least = math.huge
+	for _, mailbox in waiting do
+		local distance = (mailbox.At.WorldPosition - from).Magnitude
+		if distance < least then
+			nearest, least = mailbox, distance
+		end
+	end
+	for _, mailbox in waiting do
+		mailbox.IsBehind(mailbox ~= nearest)
+	end
 end
 
 -- Moves the marks with the camera.
@@ -243,14 +262,22 @@ local function follow()
 	end
 	local camera = workspace.CurrentCamera
 	local state: StateRules.State = UseClientService:GetState()
+	local left: { Mailbox }, right: { Mailbox } = {}, {}
 	for house, mailbox in mailboxes do
 		if isWaiting(house) then
 			local top = mailbox.At.WorldPosition + Vector3.yAxis * ABOVE
 			local isRight = camera.CFrame:PointToObjectSpace(top).X > 0
 			local point = camera:WorldToViewportPoint(top)
 			mailbox.Place(MarkRules.place(point, isRight, camera.ViewportSize, state))
+			if MarkRules.isUnseen(point, camera.ViewportSize) then
+				table.insert(if isRight then right else left, mailbox)
+			else
+				mailbox.IsBehind(false)
+			end
 		end
 	end
+	hideBehind(left, camera.CFrame.Position)
+	hideBehind(right, camera.CFrame.Position)
 end
 
 local function lookAtCount(count: number)

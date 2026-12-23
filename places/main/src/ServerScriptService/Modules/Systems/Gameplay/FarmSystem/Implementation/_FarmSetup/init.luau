@@ -22,6 +22,9 @@ const PlayerBody = require(
 const SaveServerService = require(
 	"@game/ServerScriptService/Modules/Systems/Core/SaveSystem/SystemPackage/SaveServerService"
 )
+const ShopServerService = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/EconomySystem/SystemPackage/ShopServerService"
+)
 const bringPlayerAsync = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/MapSystem/SystemPackage/bringPlayerAsync"
 )
@@ -30,6 +33,7 @@ const buildOrSendOut = require("@self/buildOrSendOut")
 const PLOT = "Farm1"
 -- What the engine still needs that is not in the box MOTOR
 const MIRJAS_ENGINE_PARTS = { "oilpump", "headgasket" }
+const SHOP = "mirja"
 -- Seconds that a farm is gone when it leaves and comes back
 const AWAY = 2
 
@@ -144,6 +148,8 @@ function Module:Init()
 		for number, partType in MIRJAS_ENGINE_PARTS do
 			local before = root.CFrame * CFrame.new(number * 1.6 - 2.4, -1, -3)
 			ItemServerService:Add(farm.Id, { Type = partType, At = before })
+			-- So the note that asks for them counts them too
+			ShopServerService.Bought:Fire(player, SHOP, partType)
 		end
 	end)
 end
