@@ -25,9 +25,9 @@ export type Farm = {
 local Module = {
 	-- A farm stands, with its cars and all its things.
 	Ready = Signal.new() :: Signal.Signal<string>,
-	-- A farm is about to go, or gone already. Whoever put something on it takes
-	-- that away now. When the farm only leaves and comes back, FarmSaving came
-	-- first, and Ready comes next.
+	-- A farm goes. Its buildings, cars and things go right after this, so whoever
+	-- put something of their own on the farm takes that away now. SaveServerService
+	-- fired FarmSaving before it.
 	Gone = Signal.new() :: Signal.Signal<string>,
 }
 
