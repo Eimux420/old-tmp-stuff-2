@@ -86,3 +86,41 @@ Only the server knows these values. For a new one, add a line to `LiveValues`.
 |---|---|---|
 | Which numbers are live at first? | Cold and hunger, as a percentage of the plan | They are what testers will feel first, and only the server uses them. Prices and pay are also shown on the device, so they need a message to it first |
 | What counts when a server can't read the page? | Saving is on | The page being down is much more likely than an update that harms saves at that moment |
+
+## Step 4: real saves in the published place
+
+- **In a published place every farm goes to Roblox's data stores**, through ProfileStore, into the data store `Saves`. That
+  is once a minute, when you leave, and when a server closes. Each experience (staging, later production) has saves of its own.
+- **In Studio a farm stays in memory**, whatever place is open there. ProfileStore isn't even loaded, because it writes a key
+  of its own as soon as Studio loads it. So no test can harm a real farm.
+- Each save says whose it is, so that Roblox finds it when a player asks to have their data deleted.
+
+**From the first published version with this on, players have saves.** Another shape of a save then needs a new schema.
+
+### Chosen while the developer slept
+
+| Question | Chosen | Why |
+|---|---|---|
+| Does the staging place save for real too? | Yes | It is the place where the developer tries it with a phone and a second device |
+| What if the same account joins on a second device? | The first device is sent out with "Your farm is not open on this server any more. Please rejoin.", and the farm opens on the second | One farm is never on two servers. The first server writes a last time before that |
+
+### What only the developer can try
+
+Nothing here was tried on real servers. It needs the staging place with this version in it. Play it in the Roblox app, not
+in Studio.
+
+1. **Close and join again.** Fit two wheels, leave one bolt half done, put a battery into the van, take a wheel in your
+   hands. Close the app. Wait ten seconds and join again. The bolt is still half done, the battery is in the van, and the
+   wheel lies to the right of the barn door.
+2. **Money and food.** Buy something, close the app, join again. The money and the backpack are as you left them.
+3. **Two devices.** Join on the PC. Then join with the same account on your phone. The PC is sent out, and the phone has the
+   farm. Nothing is missing.
+4. **A server that closes.** Play for two minutes, then close all servers: Creator Dashboard, the staging experience,
+   Servers, "Shut down all servers". Join again. Everything is there, also what you did in the last minute.
+5. **The switch.** Creator Dashboard, the staging experience, Experience configs. Add `SaveWritesEnabled`, a boolean, with
+   the value false, and publish it. In the game the amber line about saving comes by itself. Set it to true again
+   afterwards. The line goes away.
+6. **How long it takes.** Look at how many seconds pass from joining to standing on your farm.
+
+If a farm doesn't come back, close nothing and tell the main chat the time. Roblox keeps older versions of every save
+for 30 days.

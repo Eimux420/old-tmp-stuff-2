@@ -13,17 +13,16 @@ const LiveConfigServerService = require(
 	"@game/ServerScriptService/Modules/Systems/Core/LiveConfigSystem/SystemPackage/LiveConfigServerService"
 )
 
-const FakeCloud = require("../SystemPackage/FakeCloud")
 const FirstDrawers = require("./FirstDrawers")
 const SaveSchema = require("./SaveSchema")
 const SaveServerService = require("../SystemPackage/SaveServerService")
 const SaveTest = require("./SaveTest")
+const pickStore = require("./pickStore")
 
 --[[
-	Gives the save system the game's schema, and for now a cloud that is only
-	in this server's memory. So a farm stays while the server runs, and is gone
-	after that. Real saves come with the Phase 1 piece "live-save", which puts
-	RobloxStore here.
+	Gives the save system the game's schema, the place where the saves are kept,
+	and the switch that stops all writing. Tells a player when their farm can't be
+	saved.
 ]]
 local Module = {}
 
@@ -32,7 +31,10 @@ const WARNING = "saving"
 const NOT_SAVED = "Your farm is not being saved right now. We keep trying."
 
 function Module:Init()
-	SaveServerService:Use(FakeCloud.new():AddServer().Store, {
+	local store = pickStore(RunService:IsStudio(), function()
+		return require("../SystemPackage/RobloxStore")
+	end)
+	SaveServerService:Use(store, {
 		Current = SaveSchema.Current,
 		Steps = SaveSchema.Steps,
 		Drawers = SaveSchema.Drawers,
