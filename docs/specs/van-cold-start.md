@@ -152,10 +152,7 @@ parts. So the model maker should read this table before the van's inside is made
 `VehicleSharedService:SetRoadFinder` asks `MapSharedService:GetWay` of `grey-map`. The old test lanes
 answer where the map has no road.
 
-`_VillageVan` puts the van into the street. (Since `farm-yard` the van waits at the farm's gate, and
-`VehicleServerService:Put` brings it.) The blue test Kettu of `grey-map` is parked 45 studs
-further on in the same lane. So the van stands a little before the start place and is turned 15 degrees
-towards the road, and full gas takes it past the Kettu.
+The van waits at the farm's gate, where `VehicleServerService:Put` brings it (since `farm-yard`).
 
 ### The camera, the thumbstick and the chat
 
@@ -242,9 +239,6 @@ The first two are questions of the plan, and the recommended answer is yes for b
   drive at high revs the loop may tire the ear. Chats can't hear it, so the developer has to.
 - **Two others build at the same time.** `one-button` changes how the seats' buttons come up, and
   `clock-and-panel` brings the air's temperature.
-- **The speed covers the middle of the dials** while you drive in the view from the seat.
-- **The parked Kettu.** Once it leaves the street (`_TestCar` of `grey-map`), the van can stand
-  straight, a one-line change in `_VillageVan`.
 
 ## What was tried
 
