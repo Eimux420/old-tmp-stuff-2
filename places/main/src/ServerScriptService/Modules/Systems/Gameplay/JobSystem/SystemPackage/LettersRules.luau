@@ -1,0 +1,83 @@
+--!strict
+
+const Jobs = require("@game/ServerScriptService/Modules/Shared/Data/Jobs")
+
+--[[
+	The starter job: one letter for each mailbox in the village (file 03, section
+	6.1, and file 07). All times are in seconds.
+]]
+local Module = {}
+
+-- The letters a player has with them.
+export type Round = {
+	TakenAt: number,
+	-- The numbers of the houses that still wait for theirs, the lowest first.
+	Left: { number },
+}
+
+-- What a player's save remembers of a job.
+export type Memory = {
+	n: number, -- how often they were paid for it
+	back: number, -- when the board has it for them again, in Unix time
+}
+
+const JOB = Jobs.ById.starter
+assert(JOB and JOB.Pay and JOB.MinSeconds, "the starter job has a pay and a shortest time")
+
+Module.Pay = JOB.Pay[1]
+Module.MinSeconds = JOB.MinSeconds
+
+--[[
+	All the letters, as somebody takes them at the board.
+]]
+function Module.take(now: number): Round
+	local left = {}
+	for house = 1, Jobs.Starter.Letters do
+		table.insert(left, house)
+	end
+	return { TakenAt = now, Left = left }
+end
+
+--[[
+	Posts the letter for a house. It answers false when there is none for it.
+]]
+function Module.post(round: Round, house: number): boolean
+	local index = table.find(round.Left, house)
+	if index == nil then
+		return false
+	end
+	table.remove(round.Left, index)
+	return true
+end
+
+--[[
+	How long it takes until the round gets paid, or nil while letters are left.
+	Who runs fast can be done before the shortest time of the job is over. They
+	did it honestly, so the pay comes later and doesn't fall away.
+]]
+function Module.secondsToPay(round: Round, now: number): number?
+	if #round.Left > 0 then
+		return nil
+	end
+	return math.max(round.TakenAt + Module.MinSeconds - now, 0)
+end
+
+--[[
+	Whether the board has the letters for a player.
+]]
+function Module.areBack(memory: Memory?, now: number): boolean
+	return memory == nil or now >= memory.back
+end
+
+--[[
+	What to remember once a player was paid. untilMorning is the time to the next
+	in-game morning.
+]]
+function Module.paid(memory: Memory?, now: number, untilMorning: number): Memory
+	return {
+		n = if memory then memory.n + 1 else 1,
+		back = math.ceil(now + untilMorning),
+	}
+end
+
+return Module
