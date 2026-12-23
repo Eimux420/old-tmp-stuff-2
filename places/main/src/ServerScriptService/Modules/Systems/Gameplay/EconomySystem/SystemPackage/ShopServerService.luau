@@ -24,6 +24,10 @@ export type Goods = {
 	Price: number, -- in daler
 	-- The sample on the counter, where the button is
 	At: BasePart,
+	-- For what goes straight to the buyer, such as food into their backpack. It
+	-- answers why not, or nil when they have it. It takes no spot, so they can buy
+	-- it with something in their hands.
+	Give: ((buyer: Player) -> string?)?,
 }
 
 export type Shop = {
@@ -39,8 +43,9 @@ export type Shop = {
 
 --[[
 	The counters where players buy things. Each sample on a counter is a use of
-	UseSystem, which checks that the buyer stands there with empty hands. This
-	service checks the rest, takes the money and puts the thing on the counter.
+	UseSystem, which checks that the buyer stands there, with empty hands for all
+	that comes on the counter. This service checks the rest, takes the money and
+	puts the thing on the counter or gives it to the buyer.
 ]]
 local Module = {}
 
@@ -92,9 +97,37 @@ local function findGoods(shop: Shop, id: string): Goods?
 	return nil
 end
 
+-- The buyer has the thing now. Nothing waits between that and this, so the money
+-- can't be gone.
+local function takeMoney(player: Player, shop: Shop, goods: Goods)
+	assert(EconomyServerService:TryPay(player, goods.Price), "the money was there just now")
+	soldAt[player] = os.clock()
+	Module.Bought:Fire(player, shop.Id, goods.Id)
+end
+
+local function giveTo(
+	player: Player,
+	shop: Shop,
+	goods: Goods,
+	give: (buyer: Player) -> string?
+): ShopRules.Answer
+	local answer = ShopRules.sell(goods.Price, EconomyServerService:GetCash(player), { false })
+	if answer.No then
+		return answer
+	end
+	local no = give(player)
+	if no then
+		return { No = no }
+	end
+	takeMoney(player, shop, goods)
+	return {}
+end
+
 local function sell(player: Player, shop: Shop, goods: Goods): ShopRules.Answer
 	if os.clock() - (soldAt[player] or -math.huge) < PAUSE then
 		return {}
+	elseif goods.Give then
+		return giveTo(player, shop, goods, goods.Give)
 	end
 	local spots = spotsFor(shop, goods)
 	local taken = table.create(#spots, false)
@@ -104,18 +137,16 @@ local function sell(player: Player, shop: Shop, goods: Goods): ShopRules.Answer
 	local answer = ShopRules.sell(goods.Price, EconomyServerService:GetCash(player), taken)
 	if answer.Spot then
 		-- The thing first: when that fails, the player still has the money.
-		-- Nothing here waits, so the money can't be gone in between.
 		shop.PutOut(player, goods.Id, spots[answer.Spot])
-		assert(EconomyServerService:TryPay(player, goods.Price), "the money was there just now")
-		soldAt[player] = os.clock()
-		Module.Bought:Fire(player, shop.Id, goods.Id)
+		takeMoney(player, shop, goods)
 	end
 	return answer
 end
 
 --[[
 	Sells one thing to a player who stands at the counter, and answers with what
-	came of it. Right after a sale the answer is empty.
+	came of it. Right after a sale, and for what went straight to the buyer, the
+	answer is empty.
 ]]
 function Module:Buy(player: Player, shopId: string, goodsId: string): ShopRules.Answer
 	local shop = shops[shopId]
@@ -137,6 +168,7 @@ function Module:AddShop(shop: Shop)
 			At = goods.At,
 			Text = `Buy {goods.Name}`,
 			Note = MoneyRules.words(goods.Price),
+			WithFullHands = goods.Give ~= nil,
 			OnUse = function(player: Player)
 				local answer = sell(player, shop, goods)
 				if answer.No then

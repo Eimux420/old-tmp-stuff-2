@@ -11,6 +11,7 @@ export type Kind =
 	| "CrewDown" -- a friend can't
 	| "Refusal" -- why what you just tried doesn't work
 	| "Weather"
+	| "Hunger"
 	| "PullOver"
 	| "Frozen" -- something you have froze
 
@@ -26,10 +27,11 @@ export type Warning = {
 -- The higher, the more important. A refusal answers a press and is over in a
 -- few seconds, so it covers what may stand there for minutes.
 const RANKS: { [Kind]: number } = {
-	Down = 6,
-	CrewDown = 5,
-	Refusal = 4,
-	Weather = 3,
+	Down = 7,
+	CrewDown = 6,
+	Refusal = 5,
+	Weather = 4,
+	Hunger = 3,
 	PullOver = 2,
 	Frozen = 1,
 }

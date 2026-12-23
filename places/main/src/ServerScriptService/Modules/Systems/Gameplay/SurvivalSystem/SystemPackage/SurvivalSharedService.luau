@@ -1,16 +1,19 @@
 --!strict
 
 --[[
-	What the server and the players' devices both know about warmth.
+	What the server and the players' devices both know about warmth and hunger.
 ]]
 local Module = {}
 
--- The names of the messages with a player's own bar, in the remote Delta: its
--- height in %, and how fast it changes in % a minute.
+-- The names of the messages with a player's own bars, in the remote Delta: how
+-- high each is in %, and how fast warmth changes in % a minute.
 Module.WarmthMessage = "warmth"
 Module.ChangeMessage = "warmthChange"
--- 1 when a player faints, and 0 when they wake up at home
+Module.HungerMessage = "hunger"
+-- Why a player faints, by the bar that is empty, and 0 when they wake up at home
 Module.FaintMessage = "faint"
+Module.FaintCodes = { Warmth = 1, Hunger = 2 }
+Module.Awake = 0
 
 -- On every player, because their crew sees them shiver: a Needs.WarmthStage
 Module.StageAttribute = "WarmthStage"

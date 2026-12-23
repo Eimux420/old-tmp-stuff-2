@@ -9,7 +9,7 @@ const WarmthTest = require("./WarmthTest")
 
 --[[
 	Tells the survival service where a player's bars are kept, and does what the
-	test panel's warmth buttons ask for.
+	test panel's warmth and hunger buttons ask for.
 ]]
 local Module = {}
 
@@ -21,9 +21,18 @@ local function onWarmthTest(player: Player, args: string?)
 	end
 end
 
+local function onHungerTest(player: Player, args: string?)
+	local level = tonumber(args)
+	local bars = SurvivalServerService:GetBars(player)
+	if level and bars and table.find(WarmthTest.HungerLevels, level) then
+		SurvivalServerService:Give(player, { Hunger = level - bars.Hunger })
+	end
+end
+
 function Module:Init()
 	SurvivalServerService:Use(WarmthDrawer)
 	DevToolsServerService:On(WarmthTest.Command, onWarmthTest)
+	DevToolsServerService:On(WarmthTest.HungerCommand, onHungerTest)
 end
 
 return Module

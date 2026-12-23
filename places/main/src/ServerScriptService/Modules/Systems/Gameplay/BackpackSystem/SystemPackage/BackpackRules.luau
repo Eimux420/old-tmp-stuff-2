@@ -22,6 +22,19 @@ export type Answer = {
 Module.Places = 8
 
 --[[
+	How many portions of a food are in there, in all its places.
+]]
+function Module.count(contents: Contents, id: string): number
+	local portions = 0
+	for _, place in contents do
+		if place.id == id then
+			portions += place.left
+		end
+	end
+	return portions
+end
+
+--[[
 	Puts one whole food in, behind all the others.
 ]]
 function Module.add(contents: Contents, id: string): Answer

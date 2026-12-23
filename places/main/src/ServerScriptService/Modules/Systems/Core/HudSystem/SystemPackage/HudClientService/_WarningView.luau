@@ -29,6 +29,7 @@ const LOOKS: { [WarningRules.Kind]: Look } = {
 	Down = { Colour = Theme.Red, Mark = "!" },
 	CrewDown = { Colour = Theme.Red, Mark = "!" },
 	Weather = WATCH_OUT,
+	Hunger = WATCH_OUT,
 	PullOver = WATCH_OUT,
 	Frozen = WATCH_OUT,
 	Refusal = { Colour = Theme.Red, Mark = "X" },

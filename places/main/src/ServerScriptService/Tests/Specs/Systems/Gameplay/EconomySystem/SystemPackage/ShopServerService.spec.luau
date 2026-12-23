@@ -181,6 +181,49 @@ describe("ShopServerService", function()
 		expect(economy:GetCash(anna)).toBe(255)
 	end)
 
+	it("gives food straight to the buyer, and takes no money when it can't", function()
+		local got: { number } = {}
+		local no: string? = nil
+		local block = newPart(COUNTER * CFrame.new(0, -2, 0))
+		local counter = Instance.new("Attachment")
+		counter.Parent = block
+		local pie = newPart(LEFT)
+		shops:AddShop({
+			Id = "food",
+			Counter = counter,
+			Goods = {
+				{
+					Id = "pie",
+					Name = "pie",
+					Price = 18,
+					At = pie,
+					Give = function(buyer: Player): string?
+						if no == nil then
+							table.insert(got, buyer.UserId)
+						end
+						return no
+					end,
+				},
+			},
+			Spots = {},
+			PutOut = putOut,
+		})
+		expect(pie:GetAttribute("WithFullHands")).toBe(true)
+
+		no = "Your backpack is full."
+		expect(shops:Buy(anna, "food", "pie").No).toBe("Your backpack is full.")
+		expect(economy:GetCash(anna)).toBe(300)
+
+		no = nil
+		expect(shops:Buy(anna, "food", "pie").No).toBeNil()
+		expect(got).toEqual({ 10 })
+		expect(economy:GetCash(anna)).toBe(282)
+
+		economy:TryPay(ben, 290)
+		expect(shops:Buy(ben, "food", "pie").No).toContain("Not enough money")
+		expect(got).toEqual({ 10 })
+	end)
+
 	it("says who bought what", function()
 		openShop(putOut)
 		local heard: { { any } } = {}

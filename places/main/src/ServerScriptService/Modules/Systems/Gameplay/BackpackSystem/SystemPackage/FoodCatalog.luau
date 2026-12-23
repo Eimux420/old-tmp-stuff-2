@@ -67,4 +67,11 @@ function Module.getById(id: string): Food?
 	return BY_ID[id]
 end
 
+--[[
+	The food's name as it stands on its own, such as "Meat pie".
+]]
+function Module.titleOf(one: Food): string
+	return string.upper(string.sub(one.Name, 1, 1)) .. string.sub(one.Name, 2)
+end
+
 return Module

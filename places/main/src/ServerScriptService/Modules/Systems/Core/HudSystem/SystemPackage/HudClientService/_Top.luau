@@ -16,7 +16,7 @@ local Module = {}
 export type Place = "Bars" | "Money"
 
 -- Four small bars side by side, each as wide as a finger.
-const BARS_WIDTH = 4 * Theme.Finger
+const BARS_WIDTH = 4 * Theme.Finger + 3 * Theme.Gap
 const MONEY_WIDTH = 124
 -- The developer's Test button is at the very right (docs/specs/clock-and-panel.md).
 const TEST_WIDTH = 72 + Theme.Gap
@@ -40,6 +40,12 @@ end
 -- They are there from the start, so a system can fill its place at any time.
 const barsPlace = newPlace("Bars", UDim.new(0, Theme.Edge), 0, BARS_WIDTH)
 const moneyPlace = newPlace("Money", UDim.new(1, -Theme.Edge - TEST_WIDTH), 1, MONEY_WIDTH)
+create("UIListLayout")({
+	FillDirection = Enum.FillDirection.Horizontal,
+	SortOrder = Enum.SortOrder.LayoutOrder,
+	Padding = UDim.new(0, Theme.Gap),
+	Parent = barsPlace,
+})
 Module.Places = { Bars = barsPlace, Money = moneyPlace }
 
 local function goalLine(goal: () -> string?): Frame

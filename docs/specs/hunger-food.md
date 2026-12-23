@@ -1,7 +1,6 @@
 # Hunger and food
 
-Branch `hunger-food`, on top of `warmth-fixes`. Order 6 of Phase 1 (`docs/game-design/07_phase_1.md`). **In work:** only
-the rules of the food and the backpack are there. Nobody gets hungry yet.
+Branch `hunger-food`, on top of `warmth-fixes`. Order 6 of Phase 1 (`docs/game-design/07_phase_1.md`).
 
 ## What the player gets
 
@@ -18,17 +17,32 @@ the rules of the food and the backpack are there. Nobody gets hungry yet.
 | Cinnamon bun | 6 D | +15 | | |
 | Coffee | 5 D | | +10 | 50% less cold for 3 minutes |
 
-## Still to do
+## How it works
 
-1. The save's drawer `backpack`, and `BackpackServerService` with the remote `Use`: the food's id, two seconds, one at
-   a time.
-2. Hunger on in `SurvivalServerService`, with the message `hunger` and what a buff takes off the cold.
-3. The food at Mirja's counter. `ShopServerService` puts things on the counter today, so it needs goods that go into the
-   backpack, and full hands may buy them.
-4. The bowl in the bars, the backpack's button and list, and "Hunger 30%" and "Hunger 15%" on the test panel.
+- `SurvivalServerService` moves both bars once a second, and sends hunger with the message `hunger`. `Give` takes a buff
+  and its seconds. The same buff again doesn't add up: the longer one counts.
+- `BackpackServerService` keeps the food in the drawer `backpack` of the player's record. The remote `Use` carries the
+  food's id. A portion leaves the backpack at the end of the two seconds, so nobody loses a pie by fainting or leaving.
+- `ShopServerService` sells goods with `Give` straight to the buyer. They take no spot on the counter, and somebody with
+  full hands can buy them. When the backpack is full, no money goes.
+- The food stands on a board above the shelf on Mirja's counter, out of plain shapes.
+- On the screen: the bowl beside the snowflake, and the button **Food** (B, or left on the gamepad's cross) under Note
+  with the list.
 
 ## Chosen while the developer slept
 
 - **An open bread is finished before the next one.** You tap the food and not a place in the backpack.
 - **Coffee and pie stay hot in the backpack.** File 02 lets a mug go cold after 60 seconds. That needs the thermos, which
   comes later.
+- **The button says Food.** "Backpack" and its key don't fit on a button of this width.
+- **The list closes in a seat and in Work mode.** On foot it stands at the side, and you can walk and eat.
+- **Below 20% a warning says why you are slow.** The bowl pulses from 40% on, or stands still for somebody who asked their
+  device for less motion.
+- **The buffs of a pie and a coffee aren't in the save.** They last six minutes at most.
+- **A break fills hunger up to 60%, and warmth to full**, as `Needs` already had it.
+
+## How it was tested
+
+- Specs cover the rules, the save's drawer, eating, the shop, the bar's messages and the buffs.
+- **Not played yet.** No Studio window was allowed. To look at first: the bowl's shape, the food's cards above the shelf,
+  the list on a Galaxy A06, and the gamepad's choice in the list.

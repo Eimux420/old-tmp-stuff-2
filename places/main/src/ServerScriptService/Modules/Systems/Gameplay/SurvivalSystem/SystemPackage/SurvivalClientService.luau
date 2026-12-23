@@ -6,6 +6,7 @@ const NetClientService = require(
 const UseClientService = require(
 	"@game/ServerScriptService/Modules/Systems/Core/UseSystem/SystemPackage/UseClientService"
 )
+const Needs = require("@game/ServerScriptService/Modules/Shared/Sim/Needs")
 const Vide = require("@game/ReplicatedStorage/Packages/vide")
 
 const SurvivalSharedService = require("./SurvivalSharedService")
@@ -16,7 +17,7 @@ const source = Vide.source
 const WHO = "Survival"
 
 --[[
-	What this player's device knows of their own warmth. The server tells it.
+	What this player's device knows of their own bars. The server tells it.
 	Each of these is a Vide source, to read and not to write.
 ]]
 local Module = {}
@@ -25,8 +26,20 @@ local Module = {}
 Module.Warmth = source(nil :: number?)
 -- How fast it changes, in % a minute
 Module.Change = source(0)
+Module.Hunger = source(nil :: number?)
 -- Whether the player has fainted and isn't home yet
 Module.IsOut = source(false)
+-- Whether the last time was from hunger. It stays while the screen clears.
+Module.IsStarved = source(false)
+
+--[[
+	How hungry the player is. It is a source as well.
+]]
+function Module.HungerStage(): Needs.HungerStage
+	local bars = Needs.forNewPlayer()
+	bars.Hunger = Module.Hunger() or bars.Hunger
+	return Needs.hungerStage(bars)
+end
 
 function Module:Init()
 	NetClientService:Listen("Delta", function(name: string, value: number)
@@ -35,9 +48,15 @@ function Module:Init()
 		elseif name == SurvivalSharedService.ChangeMessage then
 			Module.Change(value)
 		elseif name == SurvivalSharedService.FaintMessage then
+			local isOut = value ~= SurvivalSharedService.Awake
 			-- So no key does anything behind the white screen.
-			UseClientService:SetState(WHO, if value == 1 then "Down" else nil)
-			Module.IsOut(value == 1)
+			UseClientService:SetState(WHO, if isOut then "Down" else nil)
+			if isOut then
+				Module.IsStarved(value == SurvivalSharedService.FaintCodes.Hunger)
+			end
+			Module.IsOut(isOut)
+		elseif name == SurvivalSharedService.HungerMessage then
+			Module.Hunger(value)
 		end
 	end)
 end
