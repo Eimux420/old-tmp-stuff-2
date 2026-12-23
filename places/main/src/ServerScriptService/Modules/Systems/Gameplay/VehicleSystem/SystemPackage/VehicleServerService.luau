@@ -57,6 +57,8 @@ const DRIVER_SEAT_WEIGHT = -0.5
 const STUCK_LOOKS_HZ = 5
 -- Seconds until the same car can be helped again (file 01, section 9.2)
 const HELP_PAUSE = 60
+-- At most so many seconds a device loads the map where a helped car comes to
+const STREAM_SECONDS = 5
 -- Who came a bit earlier than that by the server's clock
 const HELP_SLACK = 1
 -- A driver's press needs a moment to come here, and a rocking car can count as
@@ -491,16 +493,32 @@ function Module:SetGasReader(reader: (model: Model) -> number?)
 end
 
 --[[
-	Tells where on a road close by a stuck car can stand, or nil where there is
-	no road. Without it a stuck car is set on its wheels where it is.
+	Tells where on the nearest road a stuck car can stand, or nil for a car that
+	has to stay. Without it a stuck car is set on its wheels where it is.
 ]]
 function Module:SetRoadPlaceFinder(finder: (model: Model) -> CFrame?)
 	findRoadPlace = finder
 end
 
+-- Asks for the map around a place on the device of everybody who sits in a car.
+local function loadAround(model: Model, place: Vector3)
+	if not workspace.StreamingEnabled then
+		return
+	end
+	for _, seat in model:GetChildren() do
+		local occupant = if seat:IsA("Seat") then seat.Occupant else nil
+		local player = if occupant then Players:GetPlayerFromCharacter(occupant.Parent) else nil
+		if player then
+			task.spawn(function()
+				pcall(player.RequestStreamAroundAsync, player, place, STREAM_SECONDS)
+			end)
+		end
+	end
+end
+
 --[[
 	Helps a car that is stuck, for its driver: it stands on its wheels again, on
-	the road if there is one close by. Answers whether it did.
+	the nearest road if it can come there. Answers whether it did.
 ]]
 function Module:Help(player: Player, uid: string): boolean
 	local now = workspace:GetServerTimeNow()
@@ -519,6 +537,10 @@ function Module:Help(player: Player, uid: string): boolean
 		car.HeldSeconds = HELD_SECONDS
 		local road = if findRoadPlace then findRoadPlace(model) else nil
 		local place = road or model:GetPivot()
+		if road then
+			-- It can be far away, and their devices only know the map around them.
+			loadAround(model, road.Position)
+		end
 		putDown(car, place)
 		car.HelpedTo = place
 		car.Stuck = StuckWatch.new()

@@ -288,7 +288,7 @@ The Valko 1800, the farm's work van.
 _Avoid_: truck, car
 
 **Unstuck**:
-The button that sets a stuck vehicle upright, or back on a road close by. The server decides when it is stuck.
+The button that sets a stuck vehicle upright, or back on the nearest road. The server decides when it is stuck.
 _Avoid_: reset, flip, respawn
 
 **Van post**:

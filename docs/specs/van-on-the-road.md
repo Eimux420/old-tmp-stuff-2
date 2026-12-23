@@ -9,7 +9,7 @@ because the van is somewhere else.
 
 | Where | Button | What happens |
 |---|---|---|
-| In the van, stuck | Unstuck (R) | The van stands on its wheels again, on the road if there is one within 25 studs. Then the button counts down 60 seconds |
+| In the van, stuck | Unstuck (R) | The van stands on its wheels again, on the nearest road. Then the button counts down 60 seconds |
 | In the van, not stuck | Unstuck, dim | Nothing |
 | In the van | Lights (L) | Two headlights that reach far |
 | Beside the van | Drive, Ride along, Sit on the box | You sit down. These are uses of the one button now, and no longer Roblox's own prompts |
@@ -32,14 +32,14 @@ For half a second after the help the server keeps the van. If late news from the
 ditch in that time, the server sets it on the road again.
 
 A van from the ditch comes to the nearest place on the road, along the road and at least 7 studs from its edge. If
-something stands there it goes 20 studs further on, or back. It is set upright where it is when there is no road
-within 25 studs, when it is on a road already, or when ice lies between it and the road.
+something stands there it goes 20 studs further on, or back. No road is too far (see `lamps-at-speed.md`). It is set
+upright where it is when it is on a road already, or when ice lies between it and every road around.
 
 ## The headlights
 
 A light of Roblox reaches 60 studs, and file 01 wants 143. So two invisible lights hang over the road ahead of a van
 with its lights on, 48 and 92 studs before it, and go along. Each player's device makes them for the vans it sees.
-One behind a wall or a hill stays dark.
+One behind a wall or a hill stays dark. **This is old:** `lamps-at-speed.md` says how they shine now.
 
 ## The engine
 
