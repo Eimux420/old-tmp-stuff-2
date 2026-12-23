@@ -1,6 +1,7 @@
 --!strict
 
 const Sheet = require("./Sheet")
+const SheetLoad = require("./SheetLoad")
 const Theme = require("../Theme")
 const Vide = require("@game/ReplicatedStorage/Packages/vide")
 
@@ -60,8 +61,22 @@ function Module.wordsOn(kind: Kind): Color3
 	return WORDS[kind]
 end
 
+-- The pen's yellow from the left
+local function filling(filled: () -> number): Instance
+	return create("UIGradient")({
+		Color = FILLING,
+		Enabled = function()
+			return filled() > 0
+		end,
+		Offset = function()
+			return Vector2.new(filled() - 0.5, 0)
+		end,
+	})
+end
+
 --[[
-	A component. It fills its parent, and its shadow reaches a little further.
+	A component. It fills its parent, and its shadow reaches a little further. Until
+	the picture has loaded it is a plain strip in the same colour.
 ]]
 function Module.tape(spec: Spec): Instance
 	local name = if spec.IsSquare then "TapePad" else "TapeStrip"
@@ -69,6 +84,11 @@ function Module.tape(spec: Spec): Instance
 	local edge = picture.Edge
 	local function filled(): number
 		return if spec.Filled then spec.Filled() else 0
+	end
+	local function colour(): Color3
+		-- The gradient brings its own colours.
+		local plain = if filled() > 0 then WHITE else TAPES[spec.Kind()]
+		return plain:Lerp(BLACK, if spec.Dark then spec.Dark() else 0)
 	end
 	return create("ImageLabel")({
 		Name = "Tape",
@@ -78,21 +98,22 @@ function Module.tape(spec: Spec): Instance
 		ScaleType = Enum.ScaleType.Slice,
 		SliceCenter = Rect.new(ENDS, SHADOW, picture.Width - ENDS, picture.Height - SHADOW),
 		SliceScale = 1 / Sheet.PixelsPerUnit,
-		ImageColor3 = function()
-			-- The gradient brings its own colours.
-			local colour = if filled() > 0 then WHITE else TAPES[spec.Kind()]
-			return colour:Lerp(BLACK, if spec.Dark then spec.Dark() else 0)
+		ImageColor3 = colour,
+		Sheet.show(name) :: any,
+		filling(filled),
+		function(): Instance?
+			if SheetLoad.isLoaded() then
+				return nil
+			end
+			return create("Frame")({
+				Name = "Plain",
+				Position = UDim2.fromOffset(edge, edge),
+				Size = UDim2.new(1, -2 * edge, 1, -2 * edge),
+				BackgroundColor3 = colour,
+				BorderSizePixel = 0,
+				filling(filled),
+			} :: any)
 		end,
-		Sheet.show(name),
-		create("UIGradient")({
-			Color = FILLING,
-			Enabled = function()
-				return filled() > 0
-			end,
-			Offset = function()
-				return Vector2.new(filled() - 0.5, 0)
-			end,
-		}),
 	} :: any)
 end
 
