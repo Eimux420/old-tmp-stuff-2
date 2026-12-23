@@ -51,6 +51,14 @@ A stretch of road with an id, such as V1, W5 or F1. Each knows its name, its sur
 it goes, and will have a snow level of its own.
 _Avoid_: section (of a road)
 
+**Room**:
+The inside of a building that players can walk into, such as Mirja's shop. No rain or snow falls there.
+_Avoid_: interior
+
+**Leaf**:
+The part of a door that turns. A gate has two.
+_Avoid_: door (for the part alone), panel, wing
+
 **Snow wall**:
 The high bank of snow that closes a road where the built land ends.
 _Avoid_: snowbank (the low ones beside a road), barrier
@@ -218,7 +226,8 @@ What a player has learned about one part type, at level 0, 1 or 2.
 _Avoid_: skill, XP, experience
 
 **State**:
-What a player is doing: walking, carrying, bolting, reading or sitting. It decides which keys work.
+What a player is doing: walking, carrying, sitting, bolting, reading, or nothing because they are down.
+It decides which keys work.
 _Avoid_: mode (Work mode is a camera)
 
 **Slow-down**:
