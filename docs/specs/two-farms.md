@@ -104,5 +104,15 @@ Played with one player, in a built file with `day-base-11` (23 December):
   was taken away meanwhile, and none twice. Then it went dark after 120 seconds, and van and things were gone. Back after
   that, it stood again with all 30.
 
-Not played: everything that needs two players. No spec covers the words to friends who stand on a farm that goes, or how
-they are brought out of its house.
+Played again with one player and `day-base-11` after the review (23 December), with made-up owners who came and left by a
+server command:
+
+- As a guest: arriving in the passenger seat of Ben's van. When Ben left, the news came at once, and a wheel in the hands
+  didn't go on his Kettu any more and said why.
+- Both owners gone: a new player came to the farm that was left and read that it goes soon. When it went, they were on their
+  own farm.
+- A rider in Anna's van, while Anna left and came back: at home, with the words that Anna is back.
+- 60 pictures a second everywhere, on the farm and on the road, in Studio on the developer's PC. That is Studio's limit, and
+  the PC needed at most 15 of the 16.7 ms.
+
+Not played: everything that needs two real players.
