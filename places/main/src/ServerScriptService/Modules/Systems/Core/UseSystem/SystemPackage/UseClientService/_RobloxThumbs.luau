@@ -1,6 +1,7 @@
 --!strict
 
 const Sheet = require("@game/ServerScriptService/Modules/Shared/Look/Sheet")
+const SheetLoad = require("@game/ServerScriptService/Modules/Shared/Look/SheetLoad")
 const Vide = require("@game/ReplicatedStorage/Packages/vide")
 
 const JumpButton = require("./_JumpButton")
@@ -79,13 +80,16 @@ local function watch(gui: Instance)
 end
 
 --[[
-	Dresses them in this PlayerGui, now and whenever Roblox builds them again.
+	Dresses them in this PlayerGui, now and whenever Roblox builds them again. Until
+	our picture has loaded they keep Roblox's own.
 ]]
 function Module:Watch(playerGui: Instance)
-	playerGui.ChildAdded:Connect(watch)
-	for _, gui in playerGui:GetChildren() do
-		watch(gui)
-	end
+	SheetLoad.whenLoaded(function()
+		playerGui.ChildAdded:Connect(watch)
+		for _, gui in playerGui:GetChildren() do
+			watch(gui)
+		end
+	end)
 end
 
 return Module
