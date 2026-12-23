@@ -1,0 +1,162 @@
+--!strict
+
+const FarmServerService = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/FarmSystem/SystemPackage/FarmServerService"
+)
+const MapCatalog =
+	require("@game/ServerScriptService/Modules/Systems/Gameplay/MapSystem/SystemPackage/MapCatalog")
+const NoteCatalog = require("../SystemPackage/NoteCatalog")
+const Shapes =
+	require("@game/ServerScriptService/Modules/Systems/Gameplay/MapSystem/SystemPackage/Shapes")
+const UseServerService = require(
+	"@game/ServerScriptService/Modules/Systems/Core/UseSystem/SystemPackage/UseServerService"
+)
+
+type Note = NoteCatalog.Note
+
+--[[
+	The paper with Halvor's words, on a wall of a farm or on the job board. Each
+	farm has one, and it moves when the next note comes.
+]]
+local Module = {}
+
+const SIZE = Vector3.new(2.4, 2.8, 0.1)
+const PAPER = Color3.fromRGB(240, 232, 208)
+const INK = Color3.fromRGB(38, 44, 72)
+const PIXELS = 60
+const REACH = 9
+const USE = "note-"
+-- How high above the barn's floor the way to the back wall is free, over the car
+const CLEAR = 8
+const EYES = 5.4
+const LONGEST_BARN = 100
+
+const papers: { [string]: Part? } = {}
+
+-- The leaves of a building's door, while it is shut. Their front is the
+-- building's.
+local function findLeaves(building: Model): { BasePart }
+	local leaves: { BasePart } = {}
+	for _, piece in building:GetChildren() do
+		if piece.Name == "DoorLeaf" and piece:IsA("BasePart") then
+			table.insert(leaves, piece)
+		end
+	end
+	return leaves
+end
+
+-- Outside, beside the handle of the door
+local function besideHouseDoor(farmId: string): CFrame?
+	local house = FarmServerService:Find(farmId, "House")
+	local leaf = if house then findLeaves(house)[1] else nil
+	return leaf and leaf.CFrame * CFrame.new(-leaf.Size.X / 2 - SIZE.X / 2 - 0.4, 0.6, -0.5)
+end
+
+-- Inside on the back wall, where somebody looks who opens the doors
+local function onBarnWall(farmId: string): CFrame?
+	local barn = FarmServerService:Find(farmId, "Barn")
+	if barn == nil then
+		return nil
+	end
+	local leaves = findLeaves(barn)
+	if #leaves == 0 then
+		return nil
+	end
+	local middle = Vector3.zero
+	for _, leaf in leaves do
+		middle += leaf.Position / #leaves
+	end
+	local floor = middle - leaves[1].Size.Y / 2 * Vector3.yAxis
+	local into = -leaves[1].CFrame.LookVector
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Include
+	params.FilterDescendantsInstances = { barn }
+	local hit = workspace:Raycast(floor + CLEAR * Vector3.yAxis + into, into * LONGEST_BARN, params)
+	if hit == nil then
+		return nil
+	end
+	local place = hit.Position + (EYES - CLEAR) * Vector3.yAxis - into * SIZE.Z
+	return CFrame.lookAlong(place, -into)
+end
+
+-- Every farm has its own place on the board.
+local function onJobBoard(farmId: string): CFrame?
+	local board = workspace:FindFirstChild("JobBoard", true)
+	local cork = if board and board:IsA("Model") then board.PrimaryPart else nil
+	local farm = FarmServerService:GetFarm(farmId)
+	if cork == nil or farm == nil then
+		return nil
+	end
+	local number = 1
+	for index, plot in MapCatalog.Plots do
+		if plot.Id == farm.PlotId then
+			number = index
+		end
+	end
+	local across = (number - (#MapCatalog.Plots + 1) / 2) * (SIZE.X + 0.4)
+	return cork.CFrame * CFrame.new(across, 0.2, -0.45)
+end
+
+const PLACES: { [NoteCatalog.Place]: (farmId: string) -> CFrame? } = {
+	HouseDoor = besideHouseDoor,
+	BarnWall = onBarnWall,
+	JobBoard = onJobBoard,
+}
+
+local function write(paper: Part, note: Note)
+	local surface = Instance.new("SurfaceGui")
+	surface.Face = Enum.NormalId.Front
+	surface.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	surface.PixelsPerStud = PIXELS
+	surface.LightInfluence = 0.6
+	surface.MaxDistance = 80
+	local label = Instance.new("TextLabel")
+	label.AnchorPoint = Vector2.new(0.5, 0.5)
+	label.Position = UDim2.fromScale(0.5, 0.5)
+	label.Size = UDim2.fromScale(0.86, 0.86)
+	label.BackgroundTransparency = 1
+	label.Font = Enum.Font.IndieFlower
+	label.TextColor3 = INK
+	label.TextScaled = true
+	label.TextWrapped = true
+	label.Text = `{table.concat(note.Lines, " ")}\nHalvor`
+	label.Parent = surface
+	surface.Parent = paper
+end
+
+function Module.take(farmId: string)
+	local paper = papers[farmId]
+	if paper then
+		papers[farmId] = nil
+		UseServerService:Remove(USE .. farmId)
+		paper:Destroy()
+	end
+end
+
+--[[
+	Hangs up a farm's note, and takes the one before away. onRead hears who reads
+	it.
+]]
+function Module.hang(farmId: string, note: Note, onRead: (player: Player) -> ())
+	Module.take(farmId)
+	local place = PLACES[note.Place](farmId)
+	if place == nil then
+		warn(`There is no place for the note {note.Id} of the farm {farmId}`)
+		return
+	end
+	local paper = Shapes.box(workspace, "HalvorsNote", SIZE, place, PAPER)
+	paper.CanCollide = false
+	write(paper, note)
+	papers[farmId] = paper
+	UseServerService:Add({
+		Id = USE .. farmId,
+		At = paper,
+		Text = "Read",
+		Reach = REACH,
+		WithFullHands = true,
+		FarmId = farmId,
+		OnUse = onRead,
+	})
+end
+
+return Module

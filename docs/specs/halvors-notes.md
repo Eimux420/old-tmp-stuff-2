@@ -2,8 +2,8 @@
 
 Branch `halvors-notes`, from `order-1`. The piece of the same name in `docs/game-design/07_phase_1.md`.
 
-**So far there are only the rules, the save and the service, with their specs. Nothing shows in the game yet.** The paper
-on the walls, the line on the screen, the button for the last note and the lesson of the first wheel come next.
+**Not played yet.** The papers, the line at the top, the card and the button are built, but nobody has seen them in Studio.
+The lesson of the first wheel and the button of the test panel are still missing.
 
 ## How it works
 
@@ -14,6 +14,10 @@ on the walls, the line on the screen, the button for the last note and the lesso
 - Work that somebody did before its note came counts too. Then that note is passed.
 - `StoryDrawer` keeps the note and the facts in the farm's record, so a friend sees the same goal.
 - `StoryServerService` is what other systems see.
+- `NotePapers` hangs the paper up: beside the house door, on the back wall of the barn, or on the job board. **Read** opens
+  the card.
+- `_StoryViewSetup` shows the goal in the line at the top, and the card. The button **Note** (key N, right on the D-pad)
+  stands under View and shows the card again. It is blue while there is a note that the player didn't read.
 
 ## For the other coders
 
@@ -39,6 +43,9 @@ You don't have to call anything. This piece listens to the signals you have alre
   the gasket."
 - **Where they hang:** the stove and the last one on the house door, the letters and the parts on the job board, all the
   others on the barn wall.
+- **The barn's paper hangs inside on the back wall**, because somebody looks there who opens the doors, and an open door
+  would cover a paper beside it.
+- **The card stops the player**, as everything does that is read. N, a tap on the card or the button closes it.
 - **Buying counts for good.** Whoever loses the battery on the way home doesn't go back to the note about the shop.
 
 ## What was tried
