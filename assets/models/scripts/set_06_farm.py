@@ -79,6 +79,27 @@ def strip_sheet(mesh, shapes):
     return sheets.pop()
 
 
+def paint_things(parts, things, folder, grey=False):
+    """The small models, whose every side has its own room on a sheet. Saves them and their sheets."""
+    sheets = {name: np.ones((size, size, 4)) for name, size in things.items()}
+    models = {}
+    for part, sheet, room in parts.values():
+        script = importlib.import_module(part)
+        made = script.build()
+        skins = [shape for name, shapes in made["meshes"].items() if not name.startswith(PLAIN) for shape in shapes]
+        plan = Plan(skins, room, things[sheet], made["sizes"])
+        texels = Texels(skins, plan)
+        rules = {**coats.COMMON, **script.SURFACES}
+        done = [(some, (coats.grey_coat("#A9ADB3") if grey else rules[name])(some)) for name, some in ((n, texels.only(n)) for n in texels.names)]
+        x, y, wide, high = room
+        sheets[sheet][y : y + high, x : x + wide] = finish(texels, done)
+        for name, meshes in made["models"].items():
+            models[name] = save(folder, name, {m: made["meshes"][m] for m in meshes}, plan, lambda *_, sheet=sheet: sheet, made.get("points", {}).get(name, {}))
+    for sheet, pixels in sheets.items():
+        save_png(os.path.join(folder, sheet + ".png"), pixels)
+    return models
+
+
 def main():
     start = time.time()
     after = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else []
@@ -89,22 +110,8 @@ def main():
     for part in BUILDINGS:
         for name, made in importlib.import_module(part).build().items():
             models[name] = save(folder, name, made["meshes"], Strips(), strip_sheet, made.get("points", {}))
-    sheets = {name: np.ones((size, size, 4)) for name, size in THINGS.items()}
-    for part, sheet, room in PARTS.values():
-        script = importlib.import_module(part)
-        made = script.build()
-        skins = [shape for name, shapes in made["meshes"].items() if not name.startswith(PLAIN) for shape in shapes]
-        plan = Plan(skins, room, THINGS[sheet], made["sizes"])
-        texels = Texels(skins, plan)
-        rules = {**coats.COMMON, **script.SURFACES}
-        done = [(some, (coats.grey_coat("#A9ADB3") if grey else rules[name])(some)) for name, some in ((n, texels.only(n)) for n in texels.names)]
-        x, y, wide, high = room
-        sheets[sheet][y : y + high, x : x + wide] = finish(texels, done)
-        for name, meshes in made["models"].items():
-            models[name] = save(folder, name, {m: made["meshes"][m] for m in meshes}, plan, lambda *_, sheet=sheet: sheet, made.get("points", {}).get(name, {}))
-    for sheet, pixels in sheets.items():
-        save_png(os.path.join(folder, sheet + ".png"), pixels)
-    for sheet in sorted({strip.sheet for strip in STRIPS.values()}):
+    models.update(paint_things(PARTS, THINGS, folder, grey))
+    for sheet in ("farm_barn", "farm_house"):
         # The strips take long. "things" keeps them as they are.
         if "things" in after:
             continue
