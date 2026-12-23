@@ -2,10 +2,9 @@
 
 Branch `halvors-notes`, from `order-1`. The piece of the same name in `docs/game-design/07_phase_1.md`.
 
-**Not played yet.** The papers, the line at the top, the card and the button are built, but nobody has seen them in Studio.
-The tool refused to open a window (see `docs/specs/van-fixes.md`). **Still missing:** the lesson of the first wheel and the
-facts of the Kettu's slots. Both need `PartServerService.SlotChanged` from `kettu-on-blocks`. Until then the notes about
-the wheels, the box MOTOR and the engine are passed by themselves, and so is the letters' one.
+**Still missing:** the lesson of the first wheel and the facts of the Kettu's slots. Both need
+`PartServerService.SlotChanged` from `kettu-on-blocks`. Until then the notes about the wheels, the battery in the car, the
+box MOTOR and the engine are passed by themselves, and so is the one about the letters.
 
 ## How it works
 
@@ -39,15 +38,6 @@ You don't have to call anything. This piece listens to the signals you have alre
 
 The test panel has **Next note** under "Notes". It goes on to the next note, whatever the goal says.
 
-## What has to be played
-
-1. The goal "Light the stove" stands at the top, and the paper hangs beside the house door. **Read** opens the card.
-2. N closes the card and opens it again. On the phone the button **Note** stands under View and covers nothing.
-3. Lighting the stove brings the next goal at once, and the paper on the barn's back wall can be read over the Kettu.
-4. **Next note** on the panel, until the last one. The papers on the job board hang straight, and in front of the board.
-5. "Leave and come back" on the panel. The same note hangs there again, and only once.
-6. A reset while the card is open. The card goes away, and the player can walk.
-
 ## Chosen while the developer slept
 
 - **The last note** has no words in the plan. It says: "That is a good day's work. Go in and eat something warm." It hangs
@@ -64,4 +54,20 @@ The test panel has **Next note** under "Notes". It goes on to the next note, wha
 
 ## What was tried
 
-Type check, linter and format are clean. The specs run on GitHub only, because no Studio window was free.
+One review, with six findings, all worked in. Played in Studio, alone, with keys on a big screen and with taps on a
+Galaxy A06 screen:
+
+- The goal stands at the top from the first picture. **Read** at the house door opens the card. N, a tap on the card and
+  the button **Note** work, and the button covers nothing on the phone.
+- The stove, lit with its own button while the barn stood open, brought the next note at once. Its paper hung flat on the
+  back wall. The Kettu hid it, so now it hangs beside the car.
+- The goal counted "Pump and gasket 1 of 2", and the paper on the job board could be read. For this I only fired the
+  shop's signal and bought nothing at the counter.
+- After "Leave and come back" the same goal stood there with its count, and one paper hung there, not two.
+- A reset with the card open: the card went away, and the player could walk.
+- The last note takes the goal off the screen.
+
+In Studio's Edit mode all specs pass but one, "cargo places leave the van with the one who moves it" of `hands-cargo`. On
+GitHub it passes. It asks who owns the van's physics.
+
+Not tried: a real phone, a gamepad, a second player as a guest, and buying the parts at Mirja's counter.
