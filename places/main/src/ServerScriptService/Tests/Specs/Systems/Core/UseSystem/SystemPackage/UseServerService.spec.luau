@@ -237,12 +237,20 @@ describe("UseServerService:Add", function()
 		expect(door:GetAttribute("UseNote")).toBe("It is cold")
 	end)
 
-	it("tells a device how long the button has to be held", function()
+	it("tells a device how long the button has to be held, and how much counts for it", function()
 		local jack = newPart("Jack", DOOR, workspace)
 
-		service:Add({ Id = "jack", At = jack, Text = "Lower", Hold = 3, OnUse = function() end })
+		service:Add({
+			Id = "jack",
+			At = jack,
+			Text = "Lower",
+			Hold = 3,
+			Weight = -0.5,
+			OnUse = function() end,
+		})
 
 		expect(jack:GetAttribute("UseHold")).toBe(3)
+		expect(jack:GetAttribute("UseWeight")).toBe(-0.5)
 	end)
 
 	it("wants one use for each id and each part, with an id that fits the remote", function()
