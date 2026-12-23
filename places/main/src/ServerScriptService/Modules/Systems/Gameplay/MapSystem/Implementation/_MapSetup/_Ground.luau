@@ -128,6 +128,27 @@ function Module.beside(spot: Roads.Spot, side: number, off: number): Vector3
 	return Module.toWorld(spot.Place + side * off * Vector2.new(-spot.Way.Y, spot.Way.X))
 end
 
+-- Rectangles of trodden snow, each with its middle and half its size
+const trodden: { { Middle: CFrame, Half: Vector2 } } = {}
+
+--[[
+	Treads the snow down around a middle, so that no grass grows there. It has to
+	come before the land is written.
+]]
+function Module.tread(middle: CFrame, size: Vector2)
+	table.insert(trodden, { Middle = middle, Half = size / 2 })
+end
+
+local function isTrodden(place: Vector2): boolean
+	for _, piece in trodden do
+		local offset = piece.Middle:PointToObjectSpace(Vector3.new(place.X, 0, place.Y))
+		if math.abs(offset.X) <= piece.Half.X and math.abs(offset.Z) <= piece.Half.Y then
+			return true
+		end
+	end
+	return false
+end
+
 local function slotOf(id: string): number
 	local ground = GroundCatalog.getById(id)
 	assert(ground, `{id} is no ground`)
@@ -150,7 +171,7 @@ local function getLand(place: Vector2, distance: number, inland: number): number
 			return slotOf(spot.Piece.Ground)
 		end
 		local street = Roads.find(place, PAVEMENT)
-		if street and street.Piece.Ground == "VillageStreet" then
+		if (street and street.Piece.Ground == "VillageStreet") or isTrodden(place) then
 			return LANE
 		end
 		for _, plot in MapCatalog.Plots do
