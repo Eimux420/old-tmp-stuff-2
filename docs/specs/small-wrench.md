@@ -10,7 +10,8 @@ Within 8 studs a small wrench hangs over each place where work waits:
 With a part in the hands only the places where it goes are marked. Places closer than 1.5 studs share one mark, so the
 engine on its stand and a wheel with its front corner have one. In Work mode, in a seat and while reading there are none.
 
-`_WaitingWork` finds the places and has the specs. `_WorkMarks` draws them.
+`_WaitingWork` finds the places and has the specs. `_WorkMarks` draws them on the screen, as the bolt rings and the letter
+marks are drawn. A `BillboardGui` did not show in any picture of the running game, so nobody could check one.
 
 ## Chosen while the developer slept
 
