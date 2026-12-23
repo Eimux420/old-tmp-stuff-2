@@ -387,6 +387,10 @@ function Module:Move(uid: string, place: CFrame): boolean
 	if not wasHeld then
 		ServerCar.letGo(car)
 		wake(car)
+		-- News from the device of whoever drove it last can still come, and would
+		-- take it back there.
+		car.Guard = CarGuard.new(model:GetPivot(), car.Vehicle.TopSpeed)
+		car.WatchSeconds = WATCH_SECONDS
 	end
 	return true
 end

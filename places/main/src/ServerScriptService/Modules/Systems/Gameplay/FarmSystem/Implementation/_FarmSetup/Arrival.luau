@@ -16,6 +16,10 @@ const SEARCH = 60
 const LOOK_AGAIN = 0.25
 -- After that players come anyway. Without ground something else is broken.
 const LONGEST_WAIT = 60
+-- Half the width and half the length of the van, with room for a body beside it
+const VAN_ROOM = Vector2.new(5, 10)
+-- Studs from the hip to the middle of a body, and a bit of air under its feet
+const BODY_ROOM = 1.5
 -- Places of the farm that have to have ground, as seen from its middle
 const CORNERS = {
 	FarmLayout.Spawn.Position,
@@ -58,6 +62,26 @@ function Module.standOnGround(frame: CFrame, place: CFrame): CFrame
 	local wanted = frame * place
 	local ground = findGround(wanted.Position)
 	return if ground then wanted + (ground.Y - wanted.Y) * Vector3.yAxis else wanted
+end
+
+--[[
+	Sends everybody who stands where the farm's van comes to the place where
+	players start. The van would come down around them and jump into the air.
+]]
+function Module.clearVanPlace(frame: CFrame)
+	local place = Module.standOnGround(frame, FarmLayout.Van)
+	for _, player in Players:GetPlayers() do
+		local character = player.Character
+		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+		if not (character and humanoid) or humanoid.SeatPart then
+			continue
+		end
+		local offset = place:PointToObjectSpace(character:GetPivot().Position)
+		if math.abs(offset.X) < VAN_ROOM.X and math.abs(offset.Z) < VAN_ROOM.Y then
+			local start = Module.standOnGround(frame, FarmLayout.Spawn)
+			character:PivotTo(start + (humanoid.HipHeight + BODY_ROOM) * Vector3.yAxis)
+		end
+	end
 end
 
 --[[
