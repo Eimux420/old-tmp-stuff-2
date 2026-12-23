@@ -8,6 +8,8 @@ const SchedulerSharedService = require(
 	"@game/ServerScriptService/Modules/Systems/Core/SchedulerSystem/SystemPackage/SchedulerSharedService"
 )
 const Screen = require("@game/ServerScriptService/Modules/Utilities/Screen")
+const StateRules =
+	require("@game/ServerScriptService/Modules/Systems/Core/UseSystem/SystemPackage/StateRules")
 const Theme = require("@game/ServerScriptService/Modules/Shared/Theme")
 const UseClientService = require(
 	"@game/ServerScriptService/Modules/Systems/Core/UseSystem/SystemPackage/UseClientService"
@@ -43,8 +45,8 @@ type Mailbox = {
 	At: Attachment,
 	-- Where its mark stands on the screen
 	Place: Vide.Source<Vector2>,
-	-- Whether the player can post here. The button shows it then.
-	IsNear: Vide.Source<boolean>,
+	-- What the player sees of it: the button, or the mark
+	Shows: Vide.Source<"Button" | "Mark" | "GetOut">,
 }
 
 -- By the number of the house
@@ -92,7 +94,7 @@ local function mark(house: number, mailbox: Mailbox): Instance
 		Size = UDim2.fromOffset(MARK, MARK + POINT),
 		BackgroundTransparency = 1,
 		Visible = function()
-			return isWaiting(house) and not mailbox.IsNear()
+			return isWaiting(house) and mailbox.Shows() ~= "Button"
 		end,
 		create("UIScale")({ Scale = Screen.scale }),
 		create("Frame")({
@@ -110,6 +112,24 @@ local function mark(house: number, mailbox: Mailbox): Instance
 			BackgroundColor3 = Theme.Amber,
 			create("UICorner")({ CornerRadius = Theme.Corner }),
 			envelope(),
+		} :: any),
+		create("TextLabel")({
+			Name = "GetOut",
+			AnchorPoint = Vector2.new(0.5, 1),
+			Position = UDim2.new(0.5, 0, 0, -Theme.Gap),
+			Size = UDim2.fromOffset(150, 28),
+			BackgroundColor3 = Theme.Panel,
+			BackgroundTransparency = function()
+				return Screen.seeThrough(Theme.PanelTransparency)
+			end,
+			Font = Theme.Bold,
+			Text = "Get out to post it",
+			TextColor3 = Theme.Words,
+			TextSize = 16,
+			Visible = function()
+				return mailbox.Shows() == "GetOut"
+			end,
+			create("UICorner")({ CornerRadius = Theme.Corner }),
 		} :: any),
 	} :: any)
 end
@@ -153,7 +173,11 @@ local function addMailbox(at: Instance, playerGui: Instance)
 	if not at:IsA("Attachment") or typeof(house) ~= "number" then
 		return
 	end
-	local mailbox: Mailbox = { At = at, Place = source(Vector2.zero), IsNear = source(false) }
+	local mailbox: Mailbox = {
+		At = at,
+		Place = source(Vector2.zero),
+		Shows = source("Mark" :: "Button" | "Mark" | "GetOut"),
+	}
 	mailboxes[house] = mailbox
 	Vide.mount(function()
 		return screenOf(`{NAME}{house}`, Enum.ScreenInsets.None, mark(house, mailbox))
@@ -166,12 +190,13 @@ local function follow()
 		return
 	end
 	local camera = workspace.CurrentCamera
+	local state: StateRules.State = UseClientService:GetState()
 	for house, mailbox in mailboxes do
 		if isWaiting(house) then
 			local top = mailbox.At.WorldPosition + Vector3.yAxis * ABOVE
 			local isRight = camera.CFrame:PointToObjectSpace(top).X > 0
 			local point = camera:WorldToViewportPoint(top)
-			mailbox.Place(MarkRules.place(point, isRight, camera.ViewportSize))
+			mailbox.Place(MarkRules.place(point, isRight, camera.ViewportSize, state))
 		end
 	end
 end
@@ -183,6 +208,8 @@ local function look()
 	local character = Players.LocalPlayer.Character
 	local root = character and character.PrimaryPart
 	local left = JobClientService.Left() or {}
+	local view = workspace.CurrentCamera.CFrame
+	local state: StateRules.State = UseClientService:GetState()
 	local uses: { UseClientService.Use } = {}
 	for _, house in left do
 		local mailbox = mailboxes[house]
@@ -190,7 +217,8 @@ local function look()
 			continue
 		end
 		local distance = (mailbox.At.WorldPosition - root.Position).Magnitude
-		mailbox.IsNear(distance <= JobSharedService.Reach)
+		local isAhead = view:PointToObjectSpace(mailbox.At.WorldPosition).Z < 0
+		mailbox.Shows(MarkRules.shows(distance, isAhead, state))
 		if distance <= JobSharedService.Reach then
 			table.insert(uses, {
 				Key = `letter{house}`,

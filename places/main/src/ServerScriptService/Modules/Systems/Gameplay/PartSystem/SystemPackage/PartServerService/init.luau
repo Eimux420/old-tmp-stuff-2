@@ -61,8 +61,10 @@ type Slot = {
 	CarPart: CarPart.CarPart?,
 }
 
+-- A car, or an engine stand: parts go on both in the same way.
 type Car = {
 	Uid: string,
+	IsStand: boolean,
 	Model: Model,
 	Slots: { [string]: Slot? },
 	IsFilled: FitRules.IsFilled,
@@ -273,7 +275,7 @@ local function fitAt(item: ItemServerService.Item, at: string): CarPart.CarPart
 	local car = if carUid then cars[carUid] else nil
 	local slot = if car and slotId then car.Slots[slotId] else nil
 	assert(car and slot and slot.CarPart == nil, `there is no free slot {at}`)
-	local carPart = CarPart.new(item, car.Uid, slot.Point)
+	local carPart = CarPart.new(item, at, slot.Point)
 	slot.CarPart = carPart
 	carParts[item.Record.u] = carPart
 	sayChanged(at)
@@ -328,17 +330,17 @@ local function findSlots(model: Model): { [string]: Slot? }
 	return slots
 end
 
+local function placeOf(car: Car, slotId: string): string
+	return if car.IsStand
+		then PartSharedService:AtStand(car.Uid, slotId)
+		else PartSharedService:AtSlot(car.Uid, slotId)
+end
+
 local function mayWork(player: Player, action: Permissions.Action, carUid: string): boolean
 	return Permissions:May(player, action, ThingId.farmOf(carUid))
 end
 
---[[
-	Takes over a car, or anything else that parts go on: a model that has an
-	attachment with the slot's id as its name for each slot, on any of its parts.
-	The slots in builtIn count as filled from the start, by parts this system
-	does not have.
-]]
-function Module:AddCar(carUid: string, model: Model, builtIn: { string })
+local function add(carUid: string, model: Model, builtIn: { string }, isStand: boolean)
 	local slots = findSlots(model)
 	local old = cars[carUid]
 	if old then
@@ -346,6 +348,7 @@ function Module:AddCar(carUid: string, model: Model, builtIn: { string })
 	end
 	local car: Car = {
 		Uid = carUid,
+		IsStand = isStand,
 		Model = model,
 		Slots = slots,
 		Held = {},
@@ -369,6 +372,24 @@ function Module:AddCar(carUid: string, model: Model, builtIn: { string })
 		end
 	end)
 	ItemServerService:ShowWaiting()
+end
+
+--[[
+	Takes over a car, or anything else that parts go on: a model that has an
+	attachment with the slot's id as its name for each slot, on any of its parts.
+	The slots in builtIn count as filled from the start, by parts this system
+	does not have.
+]]
+function Module:AddCar(carUid: string, model: Model, builtIn: { string })
+	add(carUid, model, builtIn, false)
+end
+
+--[[
+	Takes over an engine stand. It is a car to everything here, also to
+	RemoveCar, and only the place in the records says "stand".
+]]
+function Module:AddStand(standUid: string, model: Model, builtIn: { string })
+	add(standUid, model, builtIn, true)
 end
 
 --[[
@@ -452,6 +473,8 @@ function Module:HasRoomAt(at: string): boolean
 	local car = if carUid then cars[carUid] else nil
 	local slot = if car and slotId then car.Slots[slotId] else nil
 	return car ~= nil
+		and slotId ~= nil
+		and placeOf(car, slotId) == at
 		and slot ~= nil
 		and slot.CarPart == nil
 		and car.Model:IsDescendantOf(workspace)
@@ -537,7 +560,7 @@ function Module:Fit(player: Player, partUid: string, slotId: string)
 		-- Before the hands are empty, so a model that can't be fitted stays there
 		CarPart.check(item.Record.t, item.Model)
 		ItemServerService:TakeFromHands(player)
-		local carPart = fitAt(item, PartSharedService:AtSlot(car.Uid, slotId))
+		local carPart = fitAt(item, placeOf(car, slotId))
 		carPart.FittedBy = player
 		carPart.FittedAt = os.clock()
 		carPart.Helpers = {}

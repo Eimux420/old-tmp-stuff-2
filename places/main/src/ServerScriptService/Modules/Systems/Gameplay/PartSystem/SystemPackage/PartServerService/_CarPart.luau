@@ -57,13 +57,13 @@ function Module.check(partType: string, model: Model)
 end
 
 --[[
-	Puts a thing in the slot of a car, with its bolts as they are in the record,
-	or loose.
+	Puts a thing in the slot at this place, with its bolts as they are in the
+	record, or loose.
 ]]
-function Module.new(item: ItemServerService.Item, carUid: string, slot: Attachment): CarPart
+function Module.new(item: ItemServerService.Item, at: string, slot: Attachment): CarPart
 	local record = item.Record
 	Module.check(record.t, item.Model)
-	record.at = PartSharedService:AtSlot(carUid, slot.Name)
+	record.at = at
 	record.b = record.b or Bolting.loose(FitRules.boltCount(record.t))
 	local mount = mountOf(item.Root) :: Attachment
 	-- From the pivot, which can be elsewhere than the middle of the root

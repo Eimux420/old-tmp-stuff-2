@@ -16,6 +16,9 @@ const FakeCloud =
 const ItemModels = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/ItemSystem/Implementation/ItemModels"
 )
+const ItemSharedService = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/ItemSystem/SystemPackage/ItemSharedService"
+)
 const PartsDrawer =
 	require("@game/ServerScriptService/Modules/Systems/Core/SaveSystem/Implementation/PartsDrawer")
 const Places = require("@game/ServerScriptService/Modules/Shared/Places")
@@ -178,6 +181,25 @@ describe("Add", function()
 	end)
 end)
 
+describe("a broken thing", function()
+	it("has another colour than a whole one", function()
+		local function colourOf(condition: number): Color3
+			local uid = items:Add(
+				ANNA_FARM,
+				{ Type = "battery_std", At = CFrame.new(IN_YARD), Condition = condition }
+			)
+			for _, model in CollectionService:GetTagged(ItemSharedService.Tag) do
+				if model:GetAttribute("Uid") == uid then
+					return ((model :: Model).PrimaryPart :: BasePart).Color
+				end
+			end
+			error("no model stands for this thing")
+		end
+
+		expect(colourOf(0)).never.toEqual(colourOf(100))
+	end)
+end)
+
 describe("List", function()
 	it("says where on the map a thing lies, or where in the yard", function()
 		items:PutBack(ANNA_FARM, YARD)
@@ -271,6 +293,23 @@ describe("TakeAway and PutBack", function()
 		-- The wheel lies on its side, and is 0.68 studs wide with its hub.
 		local place = items:Find("a.w") :: CFrame
 		expect(place.Y).toBeCloseTo(IN_YARD.Y + 0.34, 2)
+	end)
+
+	it("stand a thing up again that stood in a turned place of the yard", function()
+		local leaning = CFrame.new(IN_YARD) * CFrame.Angles(0, 0, math.rad(-14))
+		local yard = table.clone(YARD)
+		yard.Turned = { { Type = "wheel_steel", At = leaning } }
+		items:PutBack(ANNA_FARM, yard)
+		local wheel = items:Add(ANNA_FARM, { Type = "wheel_steel", At = leaning })
+		local other =
+			items:Add(ANNA_FARM, { Type = "wheel_steel", At = leaning + Vector3.new(4, 0, 0) })
+
+		items:TakeAway(ANNA_FARM)
+		items:PutBack(ANNA_FARM, yard)
+
+		local place, elsewhere = items:Find(wheel) :: CFrame, items:Find(other) :: CFrame
+		expect(place.UpVector:Dot(leaning.UpVector)).toBeGreaterThan(0.99)
+		expect(elsewhere.UpVector:Dot(leaning.UpVector)).toBeLessThan(0.99)
 	end)
 
 	it("keep the parts of a car that isn't there until it comes", function()

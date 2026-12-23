@@ -2,14 +2,10 @@
 
 const Players = game:GetService("Players")
 
-const ItemServerService = require(
-	"@game/ServerScriptService/Modules/Systems/Gameplay/ItemSystem/SystemPackage/ItemServerService"
-)
 const KettuSeatSharedService = require("../../SystemPackage/KettuSeatSharedService")
 const PartServerService = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/PartSystem/SystemPackage/PartServerService"
 )
-const PartValues = require("@game/ServerScriptService/Modules/Shared/Data/PartValues")
 const UseServerService = require(
 	"@game/ServerScriptService/Modules/Systems/Core/UseSystem/SystemPackage/UseServerService"
 )
@@ -17,6 +13,7 @@ const UseSharedService = require(
 	"@game/ServerScriptService/Modules/Systems/Core/UseSystem/SystemPackage/UseSharedService"
 )
 const buildKettu = require("../buildKettu")
+const hasPower = require("../../SystemPackage/hasPower")
 
 --[[
 	The inside of a farm's Kettu: the left door, the seat to sit in, and the
@@ -24,13 +21,18 @@ const buildKettu = require("../buildKettu")
 ]]
 local Module = {}
 
-const SEAT, BATTERY = "seat_d", "battery"
-const CHARGE = "chg"
+const SEAT = "seat_d"
 -- Seconds until a loose seat is gone, for a slow device to hear of it
 const GET_UP_TIME = 2
 -- A press so soon after the door moved comes from somebody who saw it as it was
 -- before, such as a second player who wanted to open it too.
 const SETTLE = 0.5
+-- Above the seat, at its back. The button for its bolts is on the cushion, so a
+-- player at the door can mean either.
+const SIT_DOWN = Vector3.new(0, 1.5, 0)
+-- Studs that count for it, because people get in more often than they take the
+-- seat out
+const SIT_DOWN_WEIGHT = -3
 
 export type Cabin = {
 	FarmId: string,
@@ -134,11 +136,12 @@ local function throwOut(seat: Seat, occupant: Humanoid)
 	end)
 end
 
-local function addSeatButton(cabin: Cabin, seat: Seat)
+local function addSeatButton(cabin: Cabin, seat: Seat, back: Attachment)
 	UseServerService:Add({
 		Id = seatId(cabin),
-		At = seat,
+		At = back,
 		Text = "Sit down",
+		Weight = SIT_DOWN_WEIGHT,
 		FarmId = cabin.FarmId,
 		OnUse = function(player: Player)
 			sitDown(cabin, player, seat)
@@ -148,7 +151,7 @@ end
 
 -- The seat has no button while somebody sits in it, and keeps nobody whom the
 -- server did not let in.
-local function onOccupant(cabin: Cabin, seat: Seat)
+local function onOccupant(cabin: Cabin, seat: Seat, back: Attachment)
 	-- A seat that got loose, or that went with its car, has no button any more.
 	if cabin.Seat ~= seat or not seat:IsDescendantOf(workspace) then
 		return
@@ -156,8 +159,8 @@ local function onOccupant(cabin: Cabin, seat: Seat)
 	local occupant = seat.Occupant
 	if occupant == nil then
 		cabin.Guest = nil
-		if not seat:HasTag(UseSharedService.Tag) then
-			addSeatButton(cabin, seat)
+		if not back:HasTag(UseSharedService.Tag) then
+			addSeatButton(cabin, seat, back)
 		end
 	elseif isLetIn(cabin, occupant) then
 		UseServerService:Remove(seatId(cabin))
@@ -189,25 +192,15 @@ local function updateSeat(cabin: Cabin)
 		local seat = buildKettu.addSeat(cabin.Model)
 		seat:AddTag(KettuSeatSharedService.Tag)
 		cabin.Seat = seat
-		addSeatButton(cabin, seat)
+		local back = Instance.new("Attachment")
+		back.Name = "SitDown"
+		back.Position = SIT_DOWN
+		back.Parent = seat
+		addSeatButton(cabin, seat, back)
 		seat:GetPropertyChangedSignal("Occupant"):Connect(function()
-			onOccupant(cabin, seat)
+			onOccupant(cabin, seat, back)
 		end)
 	end
-end
-
--- Whether the battery in the car gives any current.
-local function hasPower(cabin: Cabin): boolean
-	local uid = PartServerService:PartIn(cabin.CarUid, BATTERY)
-	local record = if uid then ItemServerService:Read(uid) else nil
-	if record == nil or not PartServerService:IsTight(cabin.CarUid, BATTERY) then
-		return false
-	end
-	local ofType = PartValues.ByType[record.t]
-	local value = if ofType then ofType[CHARGE] else nil
-	local saved = if record.x then record.x[CHARGE] else nil
-	local charge = saved or (if value then value.Default else nil) or 0
-	return record.c > 0 and charge > 0
 end
 
 --[[
@@ -216,7 +209,7 @@ end
 function Module.update(cabin: Cabin)
 	updateDoor(cabin)
 	updateSeat(cabin)
-	buildKettu.setGlow(cabin.Model, hasPower(cabin))
+	buildKettu.setGlow(cabin.Model, hasPower(cabin.CarUid))
 end
 
 --[[

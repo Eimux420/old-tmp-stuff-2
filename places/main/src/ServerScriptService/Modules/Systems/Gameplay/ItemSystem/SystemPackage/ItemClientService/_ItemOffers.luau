@@ -66,7 +66,7 @@ end
 -- The cargo place nearest to somebody who can load a vehicle from here, or nil.
 local function nearestPlace(vehicle: ItemWorld.Vehicle, from: Vector3): Attachment?
 	local nearest: Attachment? = nil
-	local least = ItemSharedService.OfferReach
+	local least = ItemSharedService.OfferCargoReach
 	if isBehind(vehicle, from) then
 		for _, point in vehicle.Points do
 			local distance = (point.WorldPosition - from).Magnitude

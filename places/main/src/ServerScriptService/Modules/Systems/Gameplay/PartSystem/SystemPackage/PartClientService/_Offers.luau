@@ -118,7 +118,7 @@ local function slotText(
 	if answer == "Fits" then
 		return `Fit {string.lower(name)}`
 	elseif answer == "Blocked" then
-		return `{PartSharedService:SlotName(first or slotId)} goes on first`
+		return `First fit {string.lower(PartSharedService:SlotName(first or slotId))}`
 	elseif answer == "Taken" then
 		return "This spot is taken"
 	elseif answer == "Wrong" then
