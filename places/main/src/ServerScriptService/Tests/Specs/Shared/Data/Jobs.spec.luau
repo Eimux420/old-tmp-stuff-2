@@ -24,7 +24,7 @@ describe("Jobs", function()
 		for size = 1, 4 do
 			local total, each = Jobs.crewPay(200, size)
 			table.insert(totals, total)
-			table.insert(shares, math.floor(each))
+			table.insert(shares, each)
 		end
 		expect(totals).toEqual({ 200, 300, 400, 500 })
 		expect(shares).toEqual({ 200, 150, 133, 125 })

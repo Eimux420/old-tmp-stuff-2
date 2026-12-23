@@ -467,12 +467,24 @@ local function titlePanel(): Instance
 end
 
 -- It takes the title's place, as anywhere lower it would cover the rings.
+-- On a phone the big button can be anywhere but at the bottom, where Undo comes
+-- after a fit. So a message for somebody on foot goes there.
+local function isMessageLow(): boolean
+	return Screen.isTouch() and HudState.Mode() == "OnFoot" and HudState.UndoLeft() == 0
+end
+
 local function message(): Instance
 	local side, top = UDim.new(0, 14), UDim.new(0, 4)
 	return create("TextLabel")({
 		Name = "Message",
-		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, EDGE),
+		AnchorPoint = function()
+			return Vector2.new(0.5, if isMessageLow() then 1 else 0)
+		end,
+		Position = function()
+			return if isMessageLow()
+				then UDim2.new(0.5, 0, 1, -EDGE)
+				else UDim2.new(0.5, 0, 0, EDGE)
+		end,
 		AutomaticSize = Enum.AutomaticSize.Y,
 		Size = UDim2.new(1, -COLUMNS, 0, TITLE_HEIGHT),
 		BackgroundColor3 = Theme.Raised,

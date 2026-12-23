@@ -30,6 +30,12 @@
       "$path": "src/MaterialService",
       "$ignoreUnknownInstances": true
     },
+    "Players": {
+      "$className": "Players",
+      "$properties": {
+        "CharacterAutoLoads": false
+      }
+    },
     "ReplicatedStorage": {
       "$className": "ReplicatedStorage",
       "Packages": {

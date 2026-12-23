@@ -4,9 +4,9 @@ const Prices = require("@game/ServerScriptService/Modules/Shared/Data/Prices")
 const SaveTypes =
 	require("@game/ServerScriptService/Modules/Systems/Core/SaveSystem/SystemPackage/SaveTypes")
 
-export type Money = {
-	cash: number, -- in daler
-}
+const MoneyRules = require("../SystemPackage/MoneyRules")
+
+type Money = MoneyRules.Money
 
 --[[
 	What a player's record holds of their money.
