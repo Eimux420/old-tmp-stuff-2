@@ -31,6 +31,10 @@ Branch `hunger-food`, on top of `warmth-fixes`. Order 6 of Phase 1 (`docs/game-d
 
 ## Chosen while the developer slept
 
+- **Food belongs to who bought it, and not to the farm.** A part that a guest buys stays on the farm they play on,
+  because it goes into that farm's Kettu. Food goes into the guest's own backpack, which is in their own save, and only
+  they can eat it. So they take it along when they leave.
+- **For Halvor's note, what a guest buys counts for the farm they play on**, as with parts. A coffee doesn't count as food.
 - **An open bread is finished before the next one.** You tap the food and not a place in the backpack.
 - **Coffee and pie stay hot in the backpack.** File 02 lets a mug go cold after 60 seconds. That needs the thermos, which
   comes later.
@@ -62,6 +66,8 @@ Branch `hunger-food`, on top of `warmth-fixes`. Order 6 of Phase 1 (`docs/game-d
   - "Get out to post it" was cut off at the edge, and lay on the Battery box on a phone. It now has one place in the
     middle, and in a seat the marks stay behind the gauges.
   - On a phone the open list lay on the big button. The button now goes beside it, and the list is in front of warnings.
+- After the merge with `order-1` came two things that only specs have tried: the goal "Food and battery", and that somebody
+  who gets a new body while they faint stays where that one is, and isn't carried to the stove.
 - **Not tried:** a gamepad (Studio's test keys don't reach the pad's buttons), so whether the stick still walks while a
   food is chosen, and whether A eats without a jump. Also drinking a coffee, and the list in Work mode.
 - **A long refusal on a small phone**, such as "Put the battery down first", can be too wide to go beside the open list.

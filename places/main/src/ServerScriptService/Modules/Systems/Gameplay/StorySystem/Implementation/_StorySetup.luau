@@ -8,6 +8,9 @@ const DevToolsServerService = require(
 const FarmServerService = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/FarmSystem/SystemPackage/FarmServerService"
 )
+const FoodCatalog = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/BackpackSystem/SystemPackage/FoodCatalog"
+)
 const HomeServerService = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/HomeSystem/SystemPackage/HomeServerService"
 )
@@ -67,6 +70,12 @@ const LOOKS_HZ = 1
 
 -- The note that hangs on each farm now
 const hung: { [string]: string? } = {}
+
+-- Which fact it is that somebody bought this, or nil for none. A coffee is no food.
+local function factOf(goodsId: string): string?
+	local food = FoodCatalog.getById(goodsId)
+	return if food and not food.IsDrink then NoteCatalog.Food else BOUGHT[goodsId]
+end
 
 local function countRead(player: Player)
 	local reads = player:GetAttribute(StorySharedService.ReadsAttribute)
@@ -176,7 +185,7 @@ function Module:Init()
 	for _, fact in BOUGHT :: { [string]: string } do
 		StoryServerService:AddFacts({ fact })
 	end
-	StoryServerService:AddFacts({ NoteCatalog.Stove, NoteCatalog.Letters })
+	StoryServerService:AddFacts({ NoteCatalog.Stove, NoteCatalog.Food, NoteCatalog.Letters })
 	StoryServerService:AddFacts(SLOTS)
 	PartServerService.SlotChanged:Connect(onSlotChanged)
 	ItemServerService.Moved:Connect(tellEverybody)
@@ -185,7 +194,7 @@ function Module:Init()
 		StoryServerService:Tell(farmId, NoteCatalog.Stove, true)
 	end)
 	ShopServerService.Bought:Connect(function(player: Player, _shopId: string, goodsId: string)
-		local fact = BOUGHT[goodsId]
+		local fact = factOf(goodsId)
 		local farmId = farmFor(player)
 		if fact and farmId then
 			StoryServerService:Tell(farmId, fact, true)
