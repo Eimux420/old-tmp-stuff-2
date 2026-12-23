@@ -580,6 +580,11 @@ The one message in big words that tells a player to act, or why something they t
 the most important one shows.
 _Avoid_: toast, notification, popup
 
+**Thank-you card**:
+The card that thanks the owner of a farm, once in the farm's life, when they get out of the Kettu and its
+dashboard glows. It is from the people who make the game.
+_Avoid_: ending, credits, note (the notes are Halvor's)
+
 ### Driving
 
 **Chassis**:
