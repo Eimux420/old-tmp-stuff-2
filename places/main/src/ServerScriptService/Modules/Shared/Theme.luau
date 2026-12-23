@@ -63,4 +63,7 @@ return {
 	Finger = 44,
 	Gap = 6,
 	Edge = 10,
+	-- How far the thermometer and the bread reach from the left edge on foot,
+	-- with the room beside them
+	NeedsWidth = 122,
 }
