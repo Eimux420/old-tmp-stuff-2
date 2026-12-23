@@ -1,7 +1,5 @@
 --!strict
 
-const ReplicatedStorage = game:GetService("ReplicatedStorage")
-
 const JestGlobals = require("@game/ServerScriptService/Tests/Packages/JestGlobals")
 const afterEach = JestGlobals.afterEach
 const beforeEach = JestGlobals.beforeEach
@@ -20,6 +18,7 @@ const MoneyDrawer = require(
 )
 const SaveSchema =
 	require("@game/ServerScriptService/Modules/Systems/Core/SaveSystem/Implementation/SaveSchema")
+const ThingId = require("@game/ServerScriptService/Modules/Shared/ThingId")
 
 type Economy =
 	typeof(require(
@@ -85,11 +84,10 @@ beforeEach(function()
 	jest.useFakeTimers()
 	-- The services remember their things, shops and players.
 	jest.resetModules()
-	require("@game/ServerScriptService/Modules/Systems/Core/NetSystem/Implementation/_NetSetup"):Init()
-	require(
+	local net: any = require(
 		"@game/ServerScriptService/Modules/Systems/Core/NetSystem/SystemPackage/NetServerService"
-	):Init()
-	table.insert(made, ReplicatedStorage:FindFirstChild("Remotes") :: Folder)
+	)
+	net.Send = function() end
 	economy = require(
 		"@game/ServerScriptService/Modules/Systems/Gameplay/EconomySystem/SystemPackage/EconomyServerService"
 	)
@@ -141,7 +139,7 @@ afterEach(function()
 end)
 
 local function batteries(): number
-	return #items:List("10")
+	return #items:List(ThingId.farmOfPlayer(anna.UserId))
 end
 
 describe("putOut", function()
