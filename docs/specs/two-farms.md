@@ -8,7 +8,7 @@ Two players live on one server, each on a farm of their own. It is the last big 
 |---|---|---|
 | 1 | Who gets which farm. Both farms are built, each from its owner's save | done |
 | 2 | A free farm stands dark and boarded up, with the sign FREE FARM | done |
-| 3 | Coming and going: built a little at a time, saved at once, dark two minutes later | open |
+| 3 | Coming and going: built a little at a time, saved at once, dark two minutes later | done |
 | 4 | Nothing is shared between two farms | open |
 
 ## Who gets which farm
@@ -29,6 +29,19 @@ nil, and no longer the farm of somebody else. So nobody arrives on the wrong far
 
 When a farm goes, the players whose home it was arrive again, and so does a friend from the other farm who sits in its van.
 They read who has left. Everybody else notices nothing.
+
+## Coming and going
+
+- **Coming.** A farm is built in steps, and the server goes on with the game between them (`newRest`, as for the map). The
+  player only arrives when all of it stands.
+- **Leaving.** The farm is saved at once, and its owner can join another server right away. The farm itself stays for two
+  more minutes, and then it goes dark.
+- **The two minutes.** Doors, seats, the stove and carrying still work. Nobody can fit or loosen a part on its cars, because
+  it would be lost. Its guests, whoever sits in its van and whoever stands on its land read "Anna has left. Their farm and van
+  go in two minutes."
+- **Back in time.** An owner who is back within the two minutes gets the same plot. What still stands there goes, and the farm
+  is built from its record. So nothing is lost, and nothing is there twice.
+- Nobody new becomes a guest on a farm whose owner has gone. What a guest buys then belongs to their own farm.
 
 ## The van and a friend from the other farm
 
@@ -56,6 +69,8 @@ A plot that nobody has shows the same house and barn as every farm (`FreeFarm`).
 | Which farm does a third player visit? | The one that has stood longest | It is the simplest rule until `crew-join` lets players choose |
 | Where does the sign stand? | Inside the gate, on the left, 8.5 studs from the middle of the lane | It is the place in the model maker's picture. A van still gets past it |
 | Is there snow up to the windows, a full mailbox and a snowed-in Kettu? | Not yet | File 03 wants them, but there are no models for them in Phase 1 |
+| Does an owner who is back early walk into the farm that still stands? | No, it is built again from the record | The two could differ, and then something would be there twice |
+| What can friends do in the two minutes? | Everything except work on the cars | They have to get out of the van and the house. Work on a car would be lost |
 | Does a guest move when their own farm comes? | No, they only read about it | They may be driving, or carrying something |
 
 ## How it was tested

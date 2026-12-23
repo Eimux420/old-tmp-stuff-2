@@ -103,13 +103,20 @@ local function readVehicles(farmId: string, barn: CFrame): (VehicleRecord, Vehic
 	return kettu :: VehicleRecord, van :: VehicleRecord
 end
 
-local function buildHouses(farmId: string, model: Folder, house: CFrame, barn: CFrame): Model
+local function buildHouses(
+	farmId: string,
+	model: Folder,
+	house: CFrame,
+	barn: CFrame,
+	rest: () -> ()
+): Model
 	addDoor(buildHouse.build(model, house), house, {
 		FarmId = farmId,
 		Name = "House",
 		Leaves = { buildHouse.Leaf },
 		Colour = DoorColours.House,
 	})
+	rest()
 	local barnModel = buildBarn.build(model, barn)
 	addDoor(barnModel, barn, {
 		FarmId = farmId,
@@ -123,9 +130,11 @@ local function buildHouses(farmId: string, model: Folder, house: CFrame, barn: C
 end
 
 --[[
-	Builds an open farm on a plot from its record. The land has to be there.
+	Builds an open farm on a plot from its record. The land has to be there. It
+	calls rest between its steps, which may wait. takeAway cleans up after a farm
+	that was only built in part, once the thread that builds it has ended.
 ]]
-function Module.build(farmId: string, plot: MapCatalog.Plot, parent: Instance)
+function Module.build(farmId: string, plot: MapCatalog.Plot, parent: Instance, rest: () -> ())
 	assert(standing[farmId] == nil, `the farm {farmId} stands already`)
 	local model = Instance.new("Folder")
 	model.Name = plot.Id
@@ -135,11 +144,13 @@ function Module.build(farmId: string, plot: MapCatalog.Plot, parent: Instance)
 
 	local frame = FarmLayout.getFrame(plot)
 	local barn = frame * FarmLayout.Barn
-	local barnModel = buildHouses(farmId, model, frame * FarmLayout.House, barn)
+	local barnModel = buildHouses(farmId, model, frame * FarmLayout.House, barn, rest)
+	rest()
 
 	local kettu, van = readVehicles(farmId, barn)
 	now.VanId = van.v
 	VehicleServerService:Put(VAN, van.v, Arrival.makeRoomForVan(frame, van.v))
+	rest()
 
 	local yard = FarmLayout.getYard(plot)
 	yard.Return = Arrival.standOnGround(frame, FarmLayout.Return).Position
@@ -153,6 +164,7 @@ function Module.build(farmId: string, plot: MapCatalog.Plot, parent: Instance)
 		bringHome(saved, yard)
 	end
 	ItemServerService:PutBack(farmId, yard)
+	rest()
 	for _, box in FarmLayout.Boxes do
 		if box.Nailed == nil then
 			ItemServerService:AddBox({
@@ -167,6 +179,7 @@ function Module.build(farmId: string, plot: MapCatalog.Plot, parent: Instance)
 		now.StandId = standId
 		local stand = buildEngine.build(model, barn * FarmLayout.EngineStand)
 		PartServerService:AddStand(standId, stand, { "block" })
+		rest()
 	end
 	FarmKettu.put({
 		FarmId = farmId,

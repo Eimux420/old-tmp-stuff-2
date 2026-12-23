@@ -50,6 +50,24 @@ const book = newBook()
 -- Whose visit each farm belongs to. A player can be back before the server knows
 -- that they left.
 const visitors: { [string]: Player? } = {}
+-- The farms that have something on their plot, so nobody else can have it
+const kept: { [string]: boolean? } = {}
+
+-- Gives the plot of a farm away, or takes it out of the line, once its player has
+-- gone and nothing of it stands there.
+local function freeIfEmpty(farmId: string)
+	if visitors[farmId] or kept[farmId] then
+		return
+	end
+	local plotId, nextFarm = book:Leave(farmId)
+	if plotId == nil then
+		return
+	elseif nextFarm then
+		Module.Given:Fire(nextFarm, byId[plotId])
+	else
+		Module.Freed:Fire(byId[plotId])
+	end
+end
 
 --[[
 	A player is here. A second call in one visit does nothing.
@@ -61,23 +79,30 @@ function Module:Come(player: Player)
 end
 
 --[[
-	A player has gone, and their farm out of the world with them. It does nothing
-	when they are back already.
+	A player has gone. Their farm keeps its plot for as long as something of it
+	stands there (Keep). It does nothing when they are back already.
 ]]
 function Module:Leave(player: Player)
 	local farmId = ThingId.farmOfPlayer(player.UserId)
-	if visitors[farmId] ~= player then
-		return
+	if visitors[farmId] == player then
+		visitors[farmId] = nil
+		freeIfEmpty(farmId)
 	end
-	visitors[farmId] = nil
-	local plotId, nextFarm = book:Leave(farmId)
-	if plotId == nil then
-		return
-	elseif nextFarm then
-		Module.Given:Fire(nextFarm, byId[plotId])
-	else
-		Module.Freed:Fire(byId[plotId])
-	end
+end
+
+--[[
+	Says whether something of a farm stands on its plot. The farm system calls it.
+]]
+function Module:Keep(farmId: string, isKept: boolean)
+	kept[farmId] = if isKept then true else nil
+	freeIfEmpty(farmId)
+end
+
+--[[
+	The owner of a farm has gone, and it will go too. New guests go elsewhere.
+]]
+function Module:StopHosting(farmId: string)
+	book:StopHosting(farmId)
 end
 
 --[[

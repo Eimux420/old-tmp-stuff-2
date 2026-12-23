@@ -28,6 +28,8 @@ const VehicleServerService = require(
 const PLOT = MapCatalog.Plots[2]
 const PLACE = FarmLayout.getFrame(PLOT)
 
+local function doNothing() end
+
 describe("FreeFarm", function()
 	local parent: Folder
 	local models: Folder?
@@ -77,7 +79,7 @@ describe("FreeFarm", function()
 		if isFinished then
 			useFinished()
 		end
-		FreeFarm.put(PLOT, parent)
+		FreeFarm.put(PLOT, parent, doNothing)
 
 		local parts = 0
 		for _, thing in parent:GetDescendants() do
@@ -91,7 +93,7 @@ describe("FreeFarm", function()
 	end)
 
 	it("has boards over all seven windows, and the sign", function()
-		FreeFarm.put(PLOT, parent)
+		FreeFarm.put(PLOT, parent, doNothing)
 		expect(count("Pane")).toBe(7)
 		expect(count("Boards")).toBe(7)
 
@@ -117,14 +119,14 @@ describe("FreeFarm", function()
 
 	it("shows the finished boards and the finished sign", function()
 		useFinished()
-		FreeFarm.put(PLOT, parent)
+		FreeFarm.put(PLOT, parent, doNothing)
 		expect(count("boards_house")).toBe(5)
 		expect(count("boards_barn")).toBe(2)
 		expect(count("sign_free_farm")).toBe(1)
 	end)
 
 	it("lets nobody in through the doors", function()
-		FreeFarm.put(PLOT, parent)
+		FreeFarm.put(PLOT, parent, doNothing)
 		expect(hits(Vector3.new(-20, 3, 5), Vector3.new(-32, 3, 5))).toBe(true)
 		expect(hits(Vector3.new(-5, 3, -30), Vector3.new(-5, 3, -45))).toBe(true)
 		expect(hits(Vector3.new(5, 3, -30), Vector3.new(5, 3, -45))).toBe(true)
@@ -155,7 +157,7 @@ describe("FreeFarm", function()
 		local inYard = lay(Vector3.new(20, 1, 20), "world")
 		local held = lay(Vector3.new(0, 3, -58), "hands")
 
-		FreeFarm.put(PLOT, parent)
+		FreeFarm.put(PLOT, parent, doNothing)
 
 		for _, thing in { inBarn[1], inBarn[2], inHouse } do
 			expect(placeOf(thing).Z).toBeGreaterThan(100)
@@ -187,22 +189,29 @@ describe("FreeFarm", function()
 			return true
 		end
 
-		FreeFarm.put(PLOT, parent)
+		FreeFarm.put(PLOT, parent, doNothing)
 
 		vehicles.GetCars, vehicles.Move = getCars, move
 		table.sort(moved)
 		expect(moved).toEqual({ "a.1", "b.1" })
 	end)
 
+	it("never shows up when somebody gets the plot while it is being built", function()
+		FreeFarm.put(PLOT, parent, function()
+			FreeFarm.takeAway(PLOT.Id)
+		end)
+		expect(#parent:GetChildren()).toBe(0)
+	end)
+
 	it("stands once, and goes away whole", function()
-		FreeFarm.put(PLOT, parent)
-		FreeFarm.put(PLOT, parent)
+		FreeFarm.put(PLOT, parent, doNothing)
+		FreeFarm.put(PLOT, parent, doNothing)
 		expect(#parent:GetChildren()).toBe(1)
 
 		FreeFarm.takeAway(PLOT.Id)
 		expect(#parent:GetChildren()).toBe(0)
 
-		FreeFarm.put(PLOT, parent)
+		FreeFarm.put(PLOT, parent, doNothing)
 		expect(#parent:GetChildren()).toBe(1)
 	end)
 end)
