@@ -32,6 +32,9 @@ local Module = {}
 -- The clock lights everything with this tag from dusk till dawn: the lamp's
 -- head, which holds its light.
 Module.StreetLampTag = "StreetLamp"
+-- The pane of a window that is lit from dusk on, and what it looks like by day
+Module.WindowTag = "LitWindow"
+Module.DarkGlass = Color3.fromRGB(92, 108, 124)
 
 local function findRoad(position: Vector3): RoadHere?
 	local spot = Roads.find(Vector2.new(position.X, position.Z))
