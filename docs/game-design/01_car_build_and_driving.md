@@ -368,7 +368,7 @@ Halvor's notes still ask for the gearbox and driveshaft before the first start, 
 ### 5.1 Carrying and fitting
 
 1. Pick up a part: tap it (phone), press E (PC) or X / Square (gamepad). Drop it with the Drop button, Q or B / Circle. Dropping never damages a part.
-2. Walk to the car. Within 6 studs of the part's spot, a ghost outline appears:
+2. Walk to the car. Within 7 studs of the part's spot, a ghost outline appears:
    - green: it fits now;
    - orange: another part must go first (tap it to see which);
    - red X: wrong part or the spot is taken.

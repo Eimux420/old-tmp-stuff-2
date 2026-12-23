@@ -29,9 +29,6 @@ export type Actions = {
 	TightenAll: InputAction,
 	-- A tap of the gamepad's Y is Undo. Held, it is Tighten all.
 	UndoOrAll: InputAction,
-	-- One key for each tool in PartConfig, in its order.
-	Tools: { InputAction },
-	NextTool: InputAction,
 	-- Both are read every frame while Work mode is on.
 	Orbit: InputAction,
 	Zoom: InputAction,
@@ -121,13 +118,6 @@ local function build(): Actions
 		Loosen = newButton(working, "Loosen", { Key.ButtonL2 }),
 		TightenAll = newButton(working, "TightenAll", { Key.F }),
 		UndoOrAll = newButton(working, "UndoOrAll", { Key.ButtonY }),
-		Tools = {
-			newButton(working, "Tool1", { Key.One }),
-			newButton(working, "Tool2", { Key.Two }),
-			newButton(working, "Tool3", { Key.Three }),
-		},
-		-- Roblox keeps the right stick's press while a ring is chosen.
-		NextTool = newButton(working, "NextTool", { Key.ButtonL3 }),
 		Orbit = newOrbit(working),
 		Zoom = newZoom(working),
 	}

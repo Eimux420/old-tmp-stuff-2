@@ -321,6 +321,7 @@ function Module:AddCar(model: Model)
 		StuckAt = -math.huge,
 	}
 	table.insert(cars, car)
+	model:AddTag(Module.Tag)
 	for _, seat in model:GetChildren() do
 		if seat:IsA("Seat") then
 			watchSeat(car, seat)
@@ -338,6 +339,14 @@ function Module:AddCar(model: Model)
 		end
 	end)
 	Module.CarAdded:Fire(model)
+end
+
+--[[
+	Shows everybody how far a driver turns the front wheels, from -1 (left) to 1
+	(right). It only moves the wheels that players see.
+]]
+function Module:SetSteer(model: Model, steer: number)
+	model:SetAttribute(Module.SteerAttribute, math.clamp(steer, -1, 1))
 end
 
 --[[
