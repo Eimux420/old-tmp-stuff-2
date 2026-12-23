@@ -325,6 +325,13 @@ local function placeButton(button: TextButton, point: Vector3)
 	button.Position = UDim2.fromOffset(at.X, at.Y)
 end
 
+-- A dot would take the taps that are meant for jumping and running.
+local function isOnThumb(button: TextButton, point: Vector3): boolean
+	local at = Vector2.new(point.X, point.Y)
+	return Screen.isTouch()
+		and ButtonPlace.isInCorner(at, button.AbsoluteSize, Screen.view(), JumpButton.corner())
+end
+
 -- Follows the things, once the camera has moved.
 local function place()
 	local camera = workspace.CurrentCamera
@@ -346,7 +353,7 @@ local function place()
 			-- straight down at it.
 			placeButton(button, if over.Z > 0 then over else middle)
 		else
-			button.Visible = isOnScreen
+			button.Visible = isOnScreen and not isOnThumb(button, middle)
 			button.Position = UDim2.fromOffset(middle.X, middle.Y)
 		end
 	end
@@ -385,7 +392,9 @@ function Module:Show(marks: { Mark })
 	local wasEmpty = next(shown) == nil
 	local wanted: { [string]: boolean? } = {}
 	for _, mark in marks do
-		local key = mark.Use.Key
+		-- A finger that has held a button to the end is still on it. When the same
+		-- thing takes only a tap after that, letting go would be one.
+		local key = if mark.Use.Hold then `{mark.Use.Key} held` else mark.Use.Key
 		wanted[key] = true
 		local current = shown[key]
 		if current == nil then
