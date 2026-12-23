@@ -7,6 +7,8 @@ One list of everything a player can use where they stand, and one button for the
 knows what the player is doing, and one that sets how fast they walk. Doors that open, with a room behind
 three of them.
 
+![A door with a wheel in both hands, the shop inside, a button that is held, and the phone](one-button.jpg)
+
 ## Why
 
 A seat and a part could both show E, and only the seat heard it. Each system switched Roblox's camera,
