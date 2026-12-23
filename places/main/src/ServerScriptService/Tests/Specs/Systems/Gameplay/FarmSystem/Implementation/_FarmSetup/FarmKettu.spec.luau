@@ -87,16 +87,25 @@ local function put(fitted: { [string]: boolean }?)
 	})
 end
 
-local function add(typeId: string, slotId: string, bolts: string, farmId: string?)
+local function add(
+	typeId: string,
+	slotId: string,
+	bolts: string,
+	farmId: string?,
+	more: { Condition: number?, Values: { [string]: number }? }?
+): Types.PartRecord
 	partCount += 1
-	parts:AddPart({
+	local new: Types.PartRecord = {
 		-- As ids are in a save, such as "abc.11"
 		u = `{farmId or FARM}.{10 + partCount}`,
 		t = typeId,
 		at = `car:{KETTU}:{slotId}`,
 		b = bolts,
-		c = 75,
-	}, ItemModels.build(typeId))
+		c = if more and more.Condition then more.Condition else 75,
+		x = if more then more.Values else nil,
+	}
+	parts:AddPart(new, ItemModels.build(typeId))
+	return new
 end
 
 local function addWheels(bolts: string)
@@ -223,5 +232,107 @@ describe("FarmKettu", function()
 		expect(parts:HasRoomAt(`car:{KETTU}:wheel_fl`)).toBe(false)
 		expect(parts:HasRoomAt("car:xyz.1:wheel_fl")).toBe(true)
 		expect(#parent:GetChildren()).toBe(1)
+	end)
+end)
+
+describe("the cabin of the Kettu", function()
+	const DOOR = `door:{KETTU}`
+	local WITH_CABIN = table.clone(FITTED)
+	WITH_CABIN.door_l = true
+	WITH_CABIN.dash = true
+
+	local kettu: Model
+
+	beforeEach(function()
+		put(WITH_CABIN)
+		kettu = parent:FindFirstChild("Kettu") :: Model
+	end)
+
+	local function doorText(): string?
+		local door = kettu:FindFirstChild("Door") :: BasePart
+		return if CollectionService:HasTag(door, "Use")
+			then door:GetAttribute("UseText") :: string?
+			else nil
+	end
+
+	local function isCovered(): boolean
+		local root = kettu.PrimaryPart :: BasePart
+		return (root:FindFirstChild("seat_d") :: Attachment):GetAttribute("Covered") == true
+	end
+
+	local function isGlowing(): boolean
+		return (kettu:FindFirstChild("Gauge") :: BasePart).Material == Enum.Material.Neon
+			and (kettu:FindFirstChild("DashLight", true) :: PointLight).Enabled
+	end
+
+	it("has a door that opens and shuts for everybody", function()
+		local player = newPlayer(PLACE.Position + Vector3.new(-4, 3, 0))
+		expect(doorText()).toBe("Open door")
+		expect(isCovered()).toBe(true)
+
+		uses:Interact(player, DOOR)
+		expect(doorText()).toBe("Close door")
+		expect(isCovered()).toBe(false)
+
+		uses:Interact(player, DOOR)
+		expect(doorText()).toBe("Open door")
+		expect(isCovered()).toBe(true)
+	end)
+
+	it("keeps the door open while the seat is loose", function()
+		add("seat_front", "seat_d", "8880")
+
+		expect(isCovered()).toBe(false)
+		expect(doorText()).toBeNil()
+	end)
+
+	it("lets nobody sit down before the seat is tight", function()
+		add("seat_front", "seat_d", "8880")
+		expect(kettu:FindFirstChildOfClass("Seat")).toBeNil()
+	end)
+
+	it("lets a player sit down on a tight seat", function()
+		add("seat_front", "seat_d", "8888")
+
+		local seat = kettu:FindFirstChildOfClass("Seat") :: Seat
+		expect(seat:GetAttribute("UseText")).toBe("Sit down")
+		expect(doorText()).toBe("Open door")
+	end)
+
+	it("gives its place back once the seat gets loose again", function()
+		local fitted = add("seat_front", "seat_d", "8888")
+		local seat = kettu:FindFirstChildOfClass("Seat") :: Seat
+		local hold = Instance.new("Weld")
+		hold.Name = "SeatWeld"
+		hold.Parent = seat
+
+		-- As when somebody turns one of its bolts
+		fitted.b = "8887"
+		parts.SlotChanged:Fire(KETTU, "seat_d")
+
+		expect(CollectionService:HasTag(seat, "Use")).toBe(false)
+		expect(hold.Parent).toBeNil()
+		expect(isCovered()).toBe(false)
+	end)
+
+	it("glows once a good battery is tight", function()
+		expect(isGlowing()).toBe(false)
+		add("battery_std", "battery", "888")
+		expect(isGlowing()).toBe(true)
+	end)
+
+	it("stays dark with a loose battery", function()
+		add("battery_std", "battery", "880")
+		expect(isGlowing()).toBe(false)
+	end)
+
+	it("stays dark with a dead battery", function()
+		add("battery_std", "battery", "888", nil, { Condition = 0 })
+		expect(isGlowing()).toBe(false)
+	end)
+
+	it("stays dark with an empty battery", function()
+		add("battery_std", "battery", "888", nil, { Values = { chg = 0 } })
+		expect(isGlowing()).toBe(false)
 	end)
 end)

@@ -642,3 +642,105 @@ describe("the save of a farm", function()
 		expect(distance(findPart(uid), YARD.Return)).toBeLessThan(0.1)
 	end)
 end)
+
+describe("a box", function()
+	const YARD = { Middle = CFrame.new(HERE), Size = Vector2.new(20, 20), Return = HERE }
+	const BOX = "a.motor"
+	const IN_BOX = "box:a.motor"
+
+	local alice: Player
+	local crate: Part
+
+	beforeEach(function()
+		saves:Use(FakeCloud.new():AddServer().Store, SaveSchema)
+		alice = addPlayer(HERE)
+		saves:OpenAsync({
+			UserId = 10,
+			Name = "Owner",
+			Parent = game,
+			Kick = function() end,
+			GetAttribute = function() end,
+		} :: any)
+		items:PutBack(FARM, YARD)
+		local model
+		model, crate = newModel("Crate", HERE)
+		crate.Anchored = true
+		model.Parent = workspace
+		items:AddBox({ Id = BOX, At = crate, Title = "MOTOR" })
+	end)
+
+	local function inside(): { ItemSharedService.Inside }
+		return ItemSharedService:ReadInside(crate:GetAttribute("BoxInside") :: string)
+	end
+
+	local function put(partType: string, condition: number): string
+		return items:Add(FARM, { Type = partType, At = IN_BOX, Condition = condition })
+	end
+
+	it("tells what is in it, the good things first", function()
+		local cracked = put("pistons_1300", 0)
+		local good = put("cam_stock", 75)
+
+		expect(inside()).toEqual({
+			{ Uid = good, Type = "cam_stock", State = "good" },
+			{ Uid = cracked, Type = "pistons_1300", State = "broken" },
+		})
+	end)
+
+	it("gives a thing into empty hands, and has it no more", function()
+		local uid = put("battery_std", 75)
+
+		items:Take(alice, uid, IN_BOX)
+		table.insert(made, findPart(uid).Parent :: Instance)
+
+		expect(at(findPart(uid))).toBe("hands:1")
+		expect(inside()).toEqual({})
+	end)
+
+	it("gives a thing to one player only", function()
+		local bob = addPlayer(HERE)
+		local uid = put("battery_std", 75)
+		items:Take(alice, uid, IN_BOX)
+		table.insert(made, findPart(uid).Parent :: Instance)
+
+		items:Take(bob, uid, IN_BOX)
+
+		expect(at(findPart(uid))).toBe("hands:1")
+	end)
+
+	it("gives nothing to a player who is too far away, sits, or has full hands", function()
+		local uid, other = put("battery_std", 75), put("battery_std", 75)
+		moveTo(alice, FAR_AWAY)
+		items:Take(alice, uid, IN_BOX)
+		expect(#inside()).toBe(2)
+
+		moveTo(alice, HERE)
+		items:Take(alice, other, IN_BOX)
+		table.insert(made, findPart(other).Parent :: Instance)
+		items:Take(alice, uid, IN_BOX)
+		expect(#inside()).toBe(1)
+
+		items:Drop(alice)
+		sitDown(alice)
+		items:Take(alice, uid, IN_BOX)
+		expect(#inside()).toBe(1)
+	end)
+
+	it("gives nothing once it is gone", function()
+		local uid = put("battery_std", 75)
+		crate:Destroy()
+
+		items:Take(alice, uid, IN_BOX)
+
+		expect(items:Find(uid)).toBeNil()
+		expect(items:List(FARM)[1].at).toBe(IN_BOX)
+	end)
+
+	it("lets what is in it be read, in a copy", function()
+		local uid = put("battery_std", 75);
+		(items:Read(uid) :: any).c = 1
+
+		expect((items:Read(uid) :: any).c).toBe(75)
+		expect(items:Read("a.none")).toBeNil()
+	end)
+end)

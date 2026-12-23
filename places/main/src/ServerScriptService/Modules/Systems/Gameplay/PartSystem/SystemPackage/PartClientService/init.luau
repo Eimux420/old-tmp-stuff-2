@@ -82,11 +82,12 @@ local undoUntil = 0
 local undoPart: PartWorld.CarPart? = nil
 local workPart: PartWorld.CarPart? = nil
 
--- The root part of a living player who sits in no seat.
+-- The root part of a living player who sits in no seat. Roblox can leave SeatPart
+-- set after somebody got up.
 local function bodyOfPlayer(): BasePart?
 	local character = localPlayer.Character
 	local humanoid = if character then character:FindFirstChildOfClass("Humanoid") else nil
-	if humanoid == nil or humanoid.Health <= 0 or humanoid.SeatPart then
+	if humanoid == nil or humanoid.Health <= 0 or humanoid.Sit then
 		return nil
 	end
 	return humanoid.RootPart
@@ -274,9 +275,21 @@ local function showWork(carPart: PartWorld.CarPart)
 	HudState.Fits(fits)
 end
 
+-- Whether something came before the bolts, such as a door that somebody shut. A
+-- loose part keeps its bolts free, and the word of that can come a moment after
+-- the part was fitted.
+local function isCovered(carPart: PartWorld.CarPart, cars: { PartWorld.Car }): boolean
+	for _, car in cars do
+		if car.Uid == carPart.CarUid and carPart.SlotId then
+			return car.IsCovered(carPart.SlotId) and Bolting.score(carPart.Bolts) == 1
+		end
+	end
+	return false
+end
+
 local function updateWork(carParts: { PartWorld.CarPart }, cars: { PartWorld.Car }, from: Vector3)
 	local carPart = WorkMode:Refresh(carParts, cars)[1]
-	if carPart == nil or carriedUid then
+	if carPart == nil or carriedUid or isCovered(carPart, cars) then
 		WorkMode:Close()
 	elseif not isInReach(carPart, from) then
 		WorkMode:Close()

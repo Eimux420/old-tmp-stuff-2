@@ -206,12 +206,9 @@ function Module.AddSeat(
 	join(seat, self.Block)
 	seat.Parent = self.Model
 
-	local prompt = Instance.new("ProximityPrompt")
-	prompt.ActionText = action
-	prompt.ObjectText = thing
-	prompt.MaxActivationDistance = 9
-	prompt.RequiresLineOfSight = false
-	prompt.Parent = seat
+	-- The server makes the seat's button of this.
+	seat:SetAttribute(VehicleSharedService.SeatAttributes.Action, action)
+	seat:SetAttribute(VehicleSharedService.SeatAttributes.Thing, thing)
 	return seat
 end
 

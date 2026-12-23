@@ -23,22 +23,23 @@ type Look = {
 const SHAPED: { [string]: (() -> Model)? } = {
 	wheel_steel = PlainParts.wheel,
 	corner_front = PlainParts.corner,
+	seat_front = PlainParts.seat,
+	battery_std = PlainParts.battery,
 }
 
 const DARK = Color3.fromRGB(58, 60, 66)
 const FLAT = CFrame.Angles(0, 0, math.pi / 2)
 
--- How the ones in SHAPED lie on the ground: on their inner side
-const SHAPED_LIES = FLAT
+-- How the ones in SHAPED lie on the ground, when that is not upright: on their
+-- inner side
+const SHAPED_LIES: { [string]: CFrame? } = { wheel_steel = FLAT, corner_front = FLAT }
 
 -- In studs: right, up, back.
 const LOOKS: { [string]: Look? } = {
-	battery_std = { Size = Vector3.new(0.76, 0.67, 0.64), Color = Color3.fromRGB(38, 74, 132) },
 	oilpump = { Size = Vector3.new(0.5, 0.5, 0.7), Color = Color3.fromRGB(150, 154, 162) },
 	headgasket = { Size = Vector3.new(1.5, 0.08, 0.7), Color = Color3.fromRGB(176, 98, 52) },
 	block_1300 = { Size = Vector3.new(1.6, 1.5, 2), Color = Color3.fromRGB(96, 98, 104) },
 	head_1300 = { Size = Vector3.new(1.4, 0.6, 1.8), Color = Color3.fromRGB(164, 168, 176) },
-	seat_front = { Size = Vector3.new(1.7, 2.6, 1.7), Color = Color3.fromRGB(122, 78, 48) },
 	door = {
 		Size = Vector3.new(0.4, 3.69, 4.14),
 		Color = Color3.fromRGB(206, 104, 40),
@@ -128,7 +129,7 @@ function Module.build(id: string): Model
 		model = build(partType)
 	end
 	local look = LOOKS[id]
-	local lies = if SHAPED[id] then SHAPED_LIES elseif look then look.Lies else nil
+	local lies = if SHAPED[id] then SHAPED_LIES[id] elseif look then look.Lies else nil
 	if lies then
 		model:SetAttribute("Lies", lies)
 	end
