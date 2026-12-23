@@ -8,10 +8,10 @@ const HudClientService = require(
 const Needs = require("@game/ServerScriptService/Modules/Shared/Sim/Needs")
 const Vide = require("@game/ReplicatedStorage/Packages/vide")
 
-const ColdWarnings = require("../../SystemPackage/ColdWarnings")
+const ColdWarnings = require("../SystemPackage/ColdWarnings")
 const FaintView = require("@self/FaintView")
 const FrostView = require("@self/FrostView")
-const SurvivalSharedService = require("../../SystemPackage/SurvivalSharedService")
+const SurvivalSharedService = require("../SystemPackage/SurvivalSharedService")
 const WarmthBar = require("@self/WarmthBar")
 
 --[[

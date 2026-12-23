@@ -8,9 +8,10 @@ const Needs = require("@game/ServerScriptService/Modules/Shared/Sim/Needs")
 ]]
 local Module = {}
 
+const WARM = 0
 -- The higher, the colder
 const RANKS: { [Needs.WarmthStage]: number } = {
-	Warm = 0,
+	Warm = WARM,
 	Chilly = 1,
 	Shivering = 2,
 	Frostnip = 3,
@@ -27,10 +28,10 @@ const WORDS: { [Needs.WarmthStage]: string } = {
 	or somebody at the edge of two stages would read it over and over.
 ]]
 function Module.new(): (stage: Needs.WarmthStage) -> string?
-	local coldest = RANKS.Warm
+	local coldest = WARM
 	return function(stage: Needs.WarmthStage): string?
 		local rank = RANKS[stage]
-		if rank == RANKS.Warm then
+		if rank == WARM then
 			coldest = rank
 		end
 		if rank <= coldest then
