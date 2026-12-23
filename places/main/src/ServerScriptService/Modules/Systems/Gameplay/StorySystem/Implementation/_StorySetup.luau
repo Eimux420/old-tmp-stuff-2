@@ -42,6 +42,7 @@ const StoryDrawer = require("../SystemPackage/StoryDrawer")
 const StoryServerService = require("../SystemPackage/StoryServerService")
 const StorySharedService = require("../SystemPackage/StorySharedService")
 const StoryTest = require("./StoryTest")
+const ThankYou = require("../SystemPackage/ThankYou")
 const ThingId = require("@game/ServerScriptService/Modules/Shared/ThingId")
 const hasPower =
 	require("@game/ServerScriptService/Modules/Systems/Gameplay/FarmSystem/SystemPackage/hasPower")
@@ -49,7 +50,7 @@ const hasPower =
 --[[
 	Hangs Halvor's notes up on every farm, and tells the story what happens there.
 	What the game can't report yet is missing from AddFacts, and no note waits for
-	it.
+	it. It also thanks the owner of a farm once.
 ]]
 local Module = {}
 
@@ -72,6 +73,8 @@ const LOOKS_HZ = 1
 
 -- The note that hangs on each farm now
 const hung: { [string]: string? } = {}
+-- The farms that can't be saved right now
+const unsaved: { [string]: boolean? } = {}
 
 -- Which fact it is that somebody bought this, or nil for none. A coffee is no food.
 local function factOf(goodsId: string): string?
@@ -79,14 +82,22 @@ local function factOf(goodsId: string): string?
 	return if food and not food.IsDrink then NoteCatalog.Food else BOUGHT[goodsId]
 end
 
--- Opens the card of a player with the note that they read on a paper.
-local function openCard(player: Player, note: string)
-	player:SetAttribute(StorySharedService.PaperAttribute, note)
+-- Opens the card of a player with the note that they read on a paper, or with our
+-- thanks.
+local function openCard(player: Player, paper: string)
+	player:SetAttribute(StorySharedService.PaperAttribute, paper)
 	local reads = player:GetAttribute(StorySharedService.ReadsAttribute)
 	player:SetAttribute(
 		StorySharedService.ReadsAttribute,
 		(if typeof(reads) == "number" then reads else 0) + 1
 	)
+end
+
+local function showThanks(player: Player)
+	local farmId = ThingId.farmOfPlayer(player.UserId)
+	-- The engine is the last goal.
+	local isEngineNext = StoryServerService:GetLine(farmId) ~= nil
+	openCard(player, ThankYou.idFor(not unsaved[farmId], isEngineNext))
 end
 
 local function farmFor(player: Player): string?
@@ -219,6 +230,18 @@ function Module:Init()
 	StoryServerService:AddFacts({ NoteCatalog.Stove, NoteCatalog.Food, NoteCatalog.Letters })
 	StoryServerService:AddFacts(SLOTS)
 	StoryServerService:AddFacts(ENGINE_SLOTS)
+	SaveServerService.SavingFailed:Connect(function(owner: Player, isInTrouble: boolean)
+		unsaved[ThingId.farmOfPlayer(owner.UserId)] = if isInTrouble then true else nil
+	end)
+	SaveServerService.FarmClosed:Connect(function(farmId: string)
+		unsaved[farmId] = nil
+	end)
+	FarmServerService.LeftGlowingKettu:Connect(function(farmId: string, player: Player)
+		local isOwner = ThingId.farmOfPlayer(player.UserId) == farmId
+		if isOwner and StoryServerService:Thank(farmId) then
+			showThanks(player)
+		end
+	end)
 	FarmServerService.ReadyToLowerChanged:Connect(tellEverybody)
 	PartServerService.SlotChanged:Connect(onSlotChanged)
 	ItemServerService.Moved:Connect(tellEverybody)
@@ -244,6 +267,7 @@ function Module:Init()
 			StoryServerService:Skip(farmId)
 		end
 	end)
+	DevToolsServerService:On(StoryTest.ThankYou, showThanks)
 	FarmServerService.Ready:Connect(function(farmId: string)
 		NotePapers.measure(farmId)
 		readSlots(farmId)

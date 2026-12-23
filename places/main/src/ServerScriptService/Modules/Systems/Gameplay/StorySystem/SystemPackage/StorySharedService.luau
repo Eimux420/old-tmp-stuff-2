@@ -9,9 +9,10 @@ return table.freeze({
 	NoteAttribute = "StoryNote",
 	-- The line on the screen, or nil when nothing is left to do
 	LineAttribute = "StoryLine",
-	-- How often the player read a paper. The card opens when it goes up.
+	-- How often the player read a paper or got the thank-you card. The card opens when
+	-- it goes up.
 	ReadsAttribute = "StoryReads",
-	-- The id of the note on the paper they read last, which can hang on another farm.
-	-- It is set before ReadsAttribute goes up.
+	-- The id of the note on the paper they read last, which can hang on another farm,
+	-- or that of the thank-you card (ThankYou). It is set before ReadsAttribute goes up.
 	PaperAttribute = "StoryPaper",
 })

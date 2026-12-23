@@ -42,6 +42,9 @@ local Module = {
 	KettuLowered = Signal.new() :: Signal.Signal<string>,
 	-- SetReadyToLower changed something on this farm.
 	ReadyToLowerChanged = Signal.new() :: Signal.Signal<string>,
+	-- This player got out of the farm's Kettu while its dashboard glowed. It is not
+	-- said of somebody who fainted or left the game in the seat.
+	LeftGlowingKettu = Signal.new() :: Signal.Signal<string, Player>,
 }
 
 -- The game supplies what builds the farms.

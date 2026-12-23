@@ -91,6 +91,15 @@ function Module:Tell(farmId: string, fact: string, isTrue: boolean)
 end
 
 --[[
+	Takes in that the owner of a farm gets the thank-you card now. Answers whether
+	they may: it comes once in the life of a farm.
+]]
+function Module:Thank(farmId: string): boolean
+	local story = Module:GetStory(farmId)
+	return story ~= nil and NoteRules.thank(story)
+end
+
+--[[
 	Goes on to the next note, for the test panel.
 ]]
 function Module:Skip(farmId: string)

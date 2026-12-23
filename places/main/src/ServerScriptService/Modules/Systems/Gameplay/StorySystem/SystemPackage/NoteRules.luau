@@ -17,6 +17,8 @@ export type Story = {
 	note: string,
 	-- Everything that is true so far, also what a later note asks for
 	facts: { [string]: boolean? },
+	-- True once the owner got the thank-you card, and nil before
+	thanked: boolean?,
 }
 
 -- The facts that some system of the game can report. A goal that is not built yet
@@ -98,6 +100,18 @@ function Module.skip(story: Story, built: Built): boolean
 	end
 	story.note = nextNote.Id
 	Module.settle(story, built)
+	return true
+end
+
+--[[
+	Takes in that the owner gets the thank-you card now. Answers whether they may,
+	because it comes once in the life of a farm.
+]]
+function Module.thank(story: Story): boolean
+	if story.thanked then
+		return false
+	end
+	story.thanked = true
 	return true
 end
 
