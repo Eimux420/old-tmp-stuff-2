@@ -8,10 +8,9 @@ All models of Phase 1 in few calls. The developer said yes to the look of every 
 
 ## How far it is
 
-**5 of 55 files are up** (23 December, 12:55): `farm_signs.png`, `pack_farm_signs.glb`, `cabin.png`, `engine_2.png` and `farm_barn.png`. The numbers are in
-`assets.json`, so a file with a number there doesn't go up again. The test with the five signs was right: five separate models,
-nothing mirrored, 0.0001 studs off at most. Then the app's auto mode blocked more uploads, so the other 50 wait for the developer's yes
-in the chat that uploads.
+**All 55 files are up and approved** (23 December, 13:20). The numbers are in `assets.json`; a ground picture is there as `ground_<name>`.
+`ground/snow_trodden.png` was sent twice, because Roblox answered the first time with an error of its own. So a second copy of that one
+picture may lie in the account, and nothing uses it.
 
 ## In short
 
