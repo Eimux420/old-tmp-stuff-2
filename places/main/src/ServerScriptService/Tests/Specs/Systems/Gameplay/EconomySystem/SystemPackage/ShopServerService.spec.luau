@@ -13,6 +13,12 @@ const FakeCloud =
 const MoneyDrawer = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/EconomySystem/Implementation/MoneyDrawer"
 )
+const ItemModels = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/ItemSystem/Implementation/ItemModels"
+)
+const MirjasShop = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/EconomySystem/Implementation/MirjasShop"
+)
 const SaveSchema =
 	require("@game/ServerScriptService/Modules/Systems/Core/SaveSystem/Implementation/SaveSchema")
 
@@ -23,14 +29,24 @@ type Economy =
 type Shops = typeof(require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/EconomySystem/SystemPackage/ShopServerService"
 ))
+type Saves = typeof(require(
+	"@game/ServerScriptService/Modules/Systems/Core/SaveSystem/SystemPackage/SaveServerService"
+))
 
 -- Up in the air, away from everything the open place holds.
 const COUNTER = CFrame.new(-4000, 900, -4000)
 const LEFT, RIGHT = COUNTER * CFrame.new(-3, 0, 0), COUNTER * CFrame.new(3, 0, 0)
 
+const MIRJAS_GOODS: { { any } } = {}
+for _, goods in MirjasShop.Goods do
+	table.insert(MIRJAS_GOODS, { goods.Id })
+end
+
 local economy: Economy
 local shops: Shops
+local saves: Saves
 local anna: Player
+local ben: Player
 -- What a test made, to destroy after it.
 local made: { Instance } = {}
 -- What the shop put out, in order.
@@ -97,13 +113,14 @@ beforeEach(function()
 	shops = require(
 		"@game/ServerScriptService/Modules/Systems/Gameplay/EconomySystem/SystemPackage/ShopServerService"
 	)
-	local saves = require(
+	saves = require(
 		"@game/ServerScriptService/Modules/Systems/Core/SaveSystem/SystemPackage/SaveServerService"
 	)
 	saves:Use(FakeCloud.new():AddServer().Store, SaveSchema)
 	economy:Use(MoneyDrawer)
-	anna = newPlayer(10)
+	anna, ben = newPlayer(10), newPlayer(11)
 	saves:OpenAsync(anna)
+	saves:OpenAsync(ben)
 	sold = {}
 end)
 
@@ -127,12 +144,56 @@ describe("ShopServerService", function()
 	it("uses the next place while something still stands there", function()
 		openShop(putOut)
 		shops:Buy(anna, "test", "small")
-		shops:Buy(anna, "test", "small")
+		shops:Buy(ben, "test", "small")
 		expect(sold[2].Spot).toEqual(LEFT)
 
-		expect(shops:Buy(anna, "test", "small").No).toContain("full")
+		local cara = newPlayer(12)
+		saves:OpenAsync(cara)
+		expect(shops:Buy(cara, "test", "small").No).toContain("full")
 		expect(#sold).toBe(2)
-		expect(economy:GetCash(anna)).toBe(210)
+		expect(economy:GetCash(cara)).toBe(300)
+	end)
+
+	it.each(MIRJAS_GOODS)("sees that a %s lies on its place", function(id)
+		openShop(putOut)
+		local model = ItemModels.build(id)
+		for _, piece in model:GetDescendants() do
+			if piece:IsA("BasePart") then
+				piece.Anchored = true
+			end
+		end
+		model:PivotTo(RIGHT * CFrame.new(0, model:GetExtentsSize().Y / 2, 0))
+		model.Parent = workspace
+		table.insert(made, model)
+
+		shops:Buy(anna, "test", "small")
+
+		expect(sold).toEqual({ { Id = "small", Spot = LEFT } })
+	end)
+
+	it("sells one for a double press", function()
+		openShop(putOut)
+		shops:Buy(anna, "test", "small")
+
+		expect(shops:Buy(anna, "test", "small")).toEqual({})
+
+		expect(#sold).toBe(1)
+		expect(economy:GetCash(anna)).toBe(255)
+	end)
+
+	it("says who bought what", function()
+		openShop(putOut)
+		local heard: { { any } } = {}
+		shops.Bought:Connect(function(player: Player, shopId: string, goodsId: string)
+			table.insert(heard, { player.UserId, shopId, goodsId } :: { any })
+		end)
+
+		shops:Buy(anna, "test", "big")
+		economy:TryPay(ben, 299)
+		shops:Buy(ben, "test", "big")
+
+		local expected: { { any } } = { { 10, "test", "big" } }
+		expect(heard).toEqual(expected)
 	end)
 
 	it("keeps both the money and the thing when the player has too little", function()
@@ -159,7 +220,7 @@ describe("ShopServerService", function()
 
 	it("sells nothing to a player whose save isn't open", function()
 		openShop(putOut)
-		expect(shops:Buy(newPlayer(11), "test", "small").No).toBe("One moment, please.")
+		expect(shops:Buy(newPlayer(13), "test", "small").No).toBe("One moment, please.")
 		expect(sold).toEqual({})
 	end)
 end)

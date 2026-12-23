@@ -6,6 +6,7 @@ const Players = game:GetService("Players")
 const HudServerService = require(
 	"@game/ServerScriptService/Modules/Systems/Core/HudSystem/SystemPackage/HudServerService"
 )
+const Signal = require("@game/ServerScriptService/Modules/Utilities/Signal")
 const UseServerService = require(
 	"@game/ServerScriptService/Modules/Systems/Core/UseSystem/SystemPackage/UseServerService"
 )
@@ -43,10 +44,11 @@ export type Shop = {
 ]]
 local Module = {}
 
+-- With the buyer, the shop's id and the id of what they bought.
+Module.Bought = Signal.new() :: Signal.Signal<Player, string, string>
+
 -- The room that has to be free above a spot
 const ROOM = Vector3.new(2.4, 1.6, 1.2)
--- So the counter itself doesn't count
-const ABOVE = 0.1
 
 -- Seconds after a sale in which another press sells nothing. The button can
 -- still say Buy, and nobody wants two pumps from a double press.
@@ -55,17 +57,19 @@ const PAUSE = 1
 local shops: { [string]: Shop? } = {}
 local soldAt: { [Player]: number? } = {}
 
-local function isTaken(spot: CFrame): boolean
+local function isTaken(shop: Shop, spot: CFrame): boolean
 	local params = OverlapParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude
-	local bodies: { Instance } = {}
+	-- The counter with its samples. A head gasket is so flat that the look has to
+	-- begin right on the wood.
+	local ignored: { Instance? } = { shop.Counter.Parent }
 	for _, player in Players:GetPlayers() do
 		if player.Character then
-			table.insert(bodies, player.Character)
+			table.insert(ignored, player.Character)
 		end
 	end
-	params.FilterDescendantsInstances = bodies
-	local middle = spot * CFrame.new(0, ABOVE + ROOM.Y / 2, 0)
+	params.FilterDescendantsInstances = ignored :: { Instance }
+	local middle = spot * CFrame.new(0, ROOM.Y / 2, 0)
 	return #workspace:GetPartBoundsInBox(middle, ROOM, params) > 0
 end
 
@@ -89,10 +93,13 @@ local function findGoods(shop: Shop, id: string): Goods?
 end
 
 local function sell(player: Player, shop: Shop, goods: Goods): ShopRules.Answer
+	if os.clock() - (soldAt[player] or -math.huge) < PAUSE then
+		return {}
+	end
 	local spots = spotsFor(shop, goods)
 	local taken = table.create(#spots, false)
 	for index, spot in spots do
-		taken[index] = isTaken(spot)
+		taken[index] = isTaken(shop, spot)
 	end
 	local answer = ShopRules.sell(goods.Price, EconomyServerService:GetCash(player), taken)
 	if answer.Spot then
@@ -100,13 +107,15 @@ local function sell(player: Player, shop: Shop, goods: Goods): ShopRules.Answer
 		-- Nothing here waits, so the money can't be gone in between.
 		shop.PutOut(player, goods.Id, spots[answer.Spot])
 		assert(EconomyServerService:TryPay(player, goods.Price), "the money was there just now")
+		soldAt[player] = os.clock()
+		Module.Bought:Fire(player, shop.Id, goods.Id)
 	end
 	return answer
 end
 
 --[[
 	Sells one thing to a player who stands at the counter, and answers with what
-	came of it.
+	came of it. Right after a sale the answer is empty.
 ]]
 function Module:Buy(player: Player, shopId: string, goodsId: string): ShopRules.Answer
 	local shop = shops[shopId]
@@ -129,14 +138,9 @@ function Module:AddShop(shop: Shop)
 			Text = `Buy {goods.Name}`,
 			Note = MoneyRules.words(goods.Price),
 			OnUse = function(player: Player)
-				if os.clock() - (soldAt[player] or -math.huge) < PAUSE then
-					return
-				end
 				local answer = sell(player, shop, goods)
 				if answer.No then
 					HudServerService:Refuse(player, answer.No)
-				else
-					soldAt[player] = os.clock()
 				end
 			end,
 		})

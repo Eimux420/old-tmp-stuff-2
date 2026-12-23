@@ -19,12 +19,18 @@ type Economy =
 	typeof(require(
 		"@game/ServerScriptService/Modules/Systems/Gameplay/EconomySystem/SystemPackage/EconomyServerService"
 	))
+type Saves = typeof(require(
+	"@game/ServerScriptService/Modules/Systems/Core/SaveSystem/SystemPackage/SaveServerService"
+))
 
 local economy: Economy
+local saves: Saves
 local anna: Player
 local ben: Player
 -- What CashChanged said: who, how much now, and how much more than before.
 local heard: { { any } } = {}
+-- The messages to devices: the remote, to whom, and what.
+local sent: { { any } } = {}
 
 -- A table that stands in for a player, as specs cannot make a real one.
 local function newPlayer(userId: number): Player
@@ -42,11 +48,20 @@ beforeEach(function()
 	economy = require(
 		"@game/ServerScriptService/Modules/Systems/Gameplay/EconomySystem/SystemPackage/EconomyServerService"
 	)
-	local saves = require(
+	-- What goes out to a player's device, in place of the real remotes
+	local net: any = require(
+		"@game/ServerScriptService/Modules/Systems/Core/NetSystem/SystemPackage/NetServerService"
+	)
+	sent = {}
+	net.Send = function(_self: any, name: string, player: Player, ...: any)
+		table.insert(sent, { name, player.UserId, ... } :: { any })
+	end
+	saves = require(
 		"@game/ServerScriptService/Modules/Systems/Core/SaveSystem/SystemPackage/SaveServerService"
 	)
 	saves:Use(FakeCloud.new():AddServer().Store, SaveSchema)
 	economy:Use(MoneyDrawer)
+	economy:Init()
 	anna, ben = newPlayer(10), newPlayer(11)
 	saves:OpenAsync(anna)
 	heard = {}
@@ -76,6 +91,17 @@ describe("EconomyServerService", function()
 		expect(economy:Earn(anna, 80)).toBe(true)
 		expect(economy:GetCash(anna)).toBe(380)
 		expect(heard).toEqual({ { 10, 380, 80 } })
+	end)
+
+	it("tells each player only their own money, from when their save opens", function()
+		saves:OpenAsync(ben)
+		economy:TryPay(ben, 100)
+		local expected: { { any } } = {
+			{ "Delta", 10, "money", 300 },
+			{ "Delta", 11, "money", 300 },
+			{ "Delta", 11, "money", 200 },
+		}
+		expect(sent).toEqual(expected)
 	end)
 
 	it("does nothing for a player whose save isn't open", function()

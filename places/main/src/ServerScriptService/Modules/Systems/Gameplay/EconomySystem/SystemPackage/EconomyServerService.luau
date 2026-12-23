@@ -86,13 +86,13 @@ function Module:Earn(player: Player, amount: number): boolean
 end
 
 function Module:Init()
-	self.CashChanged:Connect(function(player: Player, cash: number)
+	Module.CashChanged:Connect(function(player: Player, cash: number)
 		send(player, cash)
 	end)
 	SaveServerService.FarmOpened:Connect(function(_farmId: string, owner: Player)
-		local cash = self:GetCash(owner)
-		if cash then
-			send(owner, cash)
+		local money = moneyOf(owner)
+		if money then
+			send(owner, money.cash)
 		end
 	end)
 end

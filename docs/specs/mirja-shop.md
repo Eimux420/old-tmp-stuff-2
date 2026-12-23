@@ -9,8 +9,8 @@ the counter where you spend it, and the fixed places on the screen.
   (120 D), the oil pump (140 D) and the head gasket (45 D).
 - The button says "Buy battery 120 D". Press it, and a real battery stands on the counter. You pick it up
   like any other part and carry it out.
-- Your money is at the top right. It shows for six seconds when it changes, with the change under it, and
-  all the time while you stand at a counter.
+- Your money is at the top right. It shows for six seconds when it changes, and all the time while you
+  stand at a counter. For the first three seconds the change stands under it.
 - When something doesn't work, the shop says why: too little money, or no room on the counter.
 
 ## Money
@@ -45,6 +45,8 @@ Then the thing is put out with `ItemServerService:Add`, and only then the money 
 the player still has the money. A second press within a second after a sale does nothing, so a double press
 doesn't buy two.
 
+`ShopServerService.Bought` tells other systems who bought what, and in which shop.
+
 ## The places on the screen
 
 `HudSystem` owns them, and other systems fill them:
@@ -68,8 +70,9 @@ HudServerService:Refuse(player, "The door is locked.") -- four seconds
 - On foot the warning can't stand at the top: the button on a thing floats above what you look at, and the
   warning hid the button "Drive".
 - `WarningRules` says which warning wins, in the order of file 02, section 13: you are down, a friend is
-  down, the weather, "Pull over", something froze, and last why something you tried doesn't work.
-- Every warning has a mark and a sound besides its words.
+  down, why something you tried doesn't work, the weather, "Pull over", something froze.
+- Every warning has a mark and a sound besides its words. One that waits behind another sounds when it
+  shows.
 
 ## On the test panel
 
@@ -83,6 +86,8 @@ HudServerService:Refuse(player, "The door is locked.") -- four seconds
   the choke and its lights take the room on a phone.
 - **The money shows when it changes and at a counter.** The plan only says that it shows when it changes,
   but at a counter you want to know it before you buy.
+- **A refusal covers the weather for its four seconds.** File 02 has no place for it. It answers a press,
+  and without it the shop would seem dead in a storm. It never covers that somebody is down.
 - **Four spots on the counter.** What nobody carries out stays there, and somebody else can take it. When
   all four are full, the shop sells nothing more until one is free.
 - **What you buy belongs to your farm** from the moment you pay, by its id.
@@ -93,7 +98,7 @@ HudServerService:Refuse(player, "The door is locked.") -- four seconds
 
 Specs for the money, the answers of the shop, a sale with a real save, and which warning wins. Played in
 Studio: battery, pump, too little money for the gasket, the battery carried out through the door, a double
-tap that bought one pump, and every place on the screen of an iPhone 13, on foot and in the van's
+tap that bought one pump, two gaskets that lie on two places, and every place on the screen of an iPhone 13, on foot and in the van's
 driver's seat.
 
 Not tried: two players at one counter, a full counter in the game (only in a spec), a real phone, and the
@@ -103,4 +108,6 @@ published place.
 
 - Mirja herself, food, and the shop's bell and sound of money.
 - Snow falls inside the shop too. That is the weather's, and is written down for the main chat.
+- When you leave and come back to the same server, what you bought is safe in your save but not in the
+  world. `farm-yard` puts a farm's things back out. So no real players before that piece is in.
 - A battery jumps back to the counter once it is 90 studs away. `hands-cargo` changes that.

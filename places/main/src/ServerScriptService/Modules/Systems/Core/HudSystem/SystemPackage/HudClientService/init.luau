@@ -43,9 +43,17 @@ const state = source("Walking" :: StateRules.State)
 const shown = source(nil :: WarningRules.Warning?)
 
 local warnings: { WarningRules.Warning } = {}
+-- Those that have made their sound
+local heard: { [WarningRules.Warning]: boolean? } = setmetatable({}, { __mode = "k" }) :: any
 
 local function refresh()
-	shown(WarningRules.pick(warnings, os.clock()))
+	local now = WarningRules.pick(warnings, os.clock())
+	shown(now)
+	-- One that waited behind a more important one sounds once it shows.
+	if now and not heard[now] then
+		heard[now] = true
+		Sounds:Play(now.Kind)
+	end
 end
 
 -- In Work mode the name of the place stands where the goal is.
@@ -62,7 +70,12 @@ end
 	place, and as high as Theme.Finger. Returns what takes it away again.
 ]]
 function Module:Fill(place: Top.Place, build: () -> Instance): () -> ()
-	return Vide.mount(build :: any, Top.Places[place])
+	return Vide.mount(function()
+		local content = build()
+		-- Unmounting alone would leave it on the screen.
+		Vide.cleanup(content)
+		return content
+	end, Top.Places[place])
 end
 
 --[[
@@ -87,9 +100,6 @@ function Module:Warn(id: string, kind: WarningRules.Kind, words: string, seconds
 	}
 	warnings = WarningRules.add(warnings, new, now)
 	refresh()
-	if shown() == new then
-		Sounds:Play(kind)
-	end
 end
 
 --[[

@@ -10,7 +10,8 @@ local Module = {}
 export type Answer = {
 	-- The place on the counter where the thing goes, or nil for no sale
 	Spot: number?,
-	-- Why not, in words for the player
+	-- Why not, in words for the player. Without a spot and without a word there
+	-- was nothing to answer.
 	No: string?,
 }
 
