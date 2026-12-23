@@ -323,6 +323,8 @@ local function drivingScreen(props: Props): ScreenGui
 		Name = "DrivingScreen",
 		Enabled = props.IsDriving,
 		ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets,
+		-- The display reaches into the strip that a phone keeps free at the bottom.
+		ClipToDeviceSafeArea = false,
 
 		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
 
