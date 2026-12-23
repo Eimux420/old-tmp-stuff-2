@@ -11,9 +11,15 @@ const FarmServerService = require(
 const HomeServerService = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/HomeSystem/SystemPackage/HomeServerService"
 )
+const ItemServerService = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/ItemSystem/SystemPackage/ItemServerService"
+)
 const NoteCatalog = require("../SystemPackage/NoteCatalog")
 const NotePapers = require("./NotePapers")
 const NoteRules = require("../SystemPackage/NoteRules")
+const PartServerService = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/PartSystem/SystemPackage/PartServerService"
+)
 const SaveServerService = require(
 	"@game/ServerScriptService/Modules/Systems/Core/SaveSystem/SystemPackage/SaveServerService"
 )
@@ -43,6 +49,10 @@ const BOUGHT: { [string]: string? } = {
 	headgasket = NoteCatalog.bought("headgasket"),
 }
 
+-- The slots of the Kettu that a part can go into so far
+const WHEELS = { "wheel_fl", "wheel_fr", "wheel_rl", "wheel_rr" }
+const WHEEL_TYPE = "wheel_steel"
+
 const LOOKS_HZ = 1
 
 -- The note that hangs on each farm now
@@ -67,12 +77,29 @@ local function farmFor(player: Player): string?
 	return if first then first.Id else nil
 end
 
+local function isWheelOnCar(farmId: string): boolean
+	local farm = FarmServerService:GetFarm(farmId)
+	for _, slot in WHEELS do
+		if farm and PartServerService:PartIn(farm.KettuId, slot) then
+			return true
+		end
+	end
+	return false
+end
+
+local function getLine(player: Player, farmId: string): string?
+	local item = ItemServerService:GetCarried(player)
+	local isHolding = item ~= nil and item.Record.t == WHEEL_TYPE
+	return StoryServerService:GetLesson(farmId, isHolding, isWheelOnCar(farmId))
+		or StoryServerService:GetLine(farmId)
+end
+
 local function tellPlayer(player: Player)
 	local farmId = farmFor(player)
 	local story = if farmId then StoryServerService:GetStory(farmId) else nil
 	player:SetAttribute(
 		StorySharedService.LineAttribute,
-		if farmId then StoryServerService:GetLine(farmId) else nil
+		if farmId then getLine(player, farmId) else nil
 	)
 	player:SetAttribute(StorySharedService.NoteAttribute, if story then story.note else nil)
 end
@@ -100,6 +127,26 @@ local function show(farmId: string)
 	end
 end
 
+-- A car from a save comes with its wheels on, and nobody says so.
+local function readWheels(farmId: string)
+	local farm = FarmServerService:GetFarm(farmId)
+	for _, slot in WHEELS do
+		if farm and PartServerService:IsTight(farm.KettuId, slot) then
+			StoryServerService:Tell(farmId, slot, true)
+		end
+	end
+end
+
+local function onSlotChanged(carUid: string, slot: string)
+	local farmId = ThingId.farmOf(carUid)
+	local farm = if farmId then FarmServerService:GetFarm(farmId) else nil
+	if farm and farm.KettuId == carUid and table.find(WHEELS, slot) then
+		StoryServerService:Tell(farm.Id, slot, PartServerService:IsTight(carUid, slot))
+		-- A loose wheel is no news for the story, but for the lesson.
+		tellEverybody()
+	end
+end
+
 function Module:Init()
 	SaveServerService:AddDrawer(StoryDrawer)
 	StoryServerService:SetReader(function(farmId: string): NoteRules.Story?
@@ -109,6 +156,9 @@ function Module:Init()
 		StoryServerService:AddFacts({ fact })
 	end
 	StoryServerService:AddFacts({ NoteCatalog.Stove })
+	StoryServerService:AddFacts(WHEELS)
+	PartServerService.SlotChanged:Connect(onSlotChanged)
+	ItemServerService.Moved:Connect(tellEverybody)
 	StoryServerService.Changed:Connect(show)
 	HomeServerService.StoveLit:Connect(function(farmId: string)
 		StoryServerService:Tell(farmId, NoteCatalog.Stove, true)
@@ -128,6 +178,7 @@ function Module:Init()
 	end)
 	FarmServerService.Ready:Connect(function(farmId: string)
 		NotePapers.measure(farmId)
+		readWheels(farmId)
 		StoryServerService:Open(farmId)
 	end)
 	FarmServerService.Gone:Connect(function(farmId: string)

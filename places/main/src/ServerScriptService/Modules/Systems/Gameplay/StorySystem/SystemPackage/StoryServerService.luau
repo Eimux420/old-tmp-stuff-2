@@ -59,6 +59,15 @@ function Module:GetLine(farmId: string): string?
 end
 
 --[[
+	The line for a player who fits the farm's first wheel, or nil when this is no time
+	for the lesson.
+]]
+function Module:GetLesson(farmId: string, isHoldingWheel: boolean, isWheelOnCar: boolean): string?
+	local story = Module:GetStory(farmId)
+	return if story then NoteRules.lesson(story, built, isHoldingWheel, isWheelOnCar) else nil
+end
+
+--[[
 	Looks which note a farm needs that just came. The game may have learned
 	something new since it was saved.
 ]]

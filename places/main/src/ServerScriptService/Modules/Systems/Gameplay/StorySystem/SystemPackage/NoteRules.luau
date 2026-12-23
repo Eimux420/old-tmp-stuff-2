@@ -4,6 +4,8 @@ const NoteCatalog = require("./NoteCatalog")
 
 type Note = NoteCatalog.Note
 
+const WHEELS = "wheels"
+
 --[[
 	Which of Halvor's notes a farm reads, and when the next one comes. A farm's
 	story changes in place, because it is what the farm saves.
@@ -97,6 +99,27 @@ function Module.skip(story: Story, built: Built): boolean
 	story.note = nextNote.Id
 	Module.settle(story, built)
 	return true
+end
+
+--[[
+	The line for a player who fits the first wheel, in three steps, or nil when this
+	is no time for the lesson. The first tight wheel ends it.
+]]
+function Module.lesson(
+	story: Story,
+	built: Built,
+	isHoldingWheel: boolean,
+	isWheelOnCar: boolean
+): string?
+	local done, all = Module.count(story, built)
+	if story.note ~= WHEELS or all == 0 or done > 0 then
+		return nil
+	elseif isHoldingWheel then
+		return "Step 2 of 3: Put the wheel on the Kettu"
+	elseif isWheelOnCar then
+		return "Step 3 of 3: Work on the wheel, four nuts"
+	end
+	return "Step 1 of 3: Take a wheel from the barn wall"
 end
 
 --[[

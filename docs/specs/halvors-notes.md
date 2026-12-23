@@ -2,9 +2,8 @@
 
 Branch `halvors-notes`, from `order-1`. The piece of the same name in `docs/game-design/07_phase_1.md`.
 
-**Still missing:** the lesson of the first wheel and the facts of the Kettu's slots. Both need
-`PartServerService.SlotChanged` from `kettu-on-blocks`. Until then the notes about the wheels, the battery in the car, the
-box MOTOR and the engine are passed by themselves, and so is the one about the letters.
+The Kettu's four wheels are its only real places so far. So the notes about the battery in the car, the box MOTOR and the
+engine are passed by themselves, and so is the one about the letters.
 
 ## How it works
 
@@ -13,6 +12,8 @@ box MOTOR and the engine are passed by themselves, and so is the one about the l
 - `NoteRules` finds the note of a farm and counts, such as "Wheels 2 of 4". A slot of the Kettu is a fact under its own
   id, so a wheel that comes off again counts back. A note that is done stays done.
 - Work that somebody did before its note came counts too. Then that note is passed.
+- The first wheel comes with a **lesson**: "Step 1 of 3: Take a wheel from the barn wall", then put it on the Kettu, then
+  work on its nuts. It stands where the goal stands, for each player by what they hold. The first tight wheel ends it.
 - `StoryDrawer` keeps the note and the facts in the farm's record, so a friend sees the same goal.
 - `StoryServerService` is what other systems see.
 - `NotePapers` hangs the paper up: beside the house door, on the back wall of the barn, or on the job board. **Read** opens
@@ -27,7 +28,8 @@ You don't have to call anything. This piece listens to the signals you have alre
 | Fact | Signal | Branch |
 | --- | --- | --- |
 | `stove` | `HomeServerService.StoveLit` | `order-1`, connected |
-| `wheel_fl` and the other slots that a note names | `PartServerService.SlotChanged`, then `IsTight` | `kettu-on-blocks` |
+| `wheel_fl`, `wheel_fr`, `wheel_rl`, `wheel_rr` | `PartServerService.SlotChanged`, then `IsTight` | `order-1`, connected |
+| `battery`, `seat_d` and the engine's six slots | the same signal. Once a slot is real, add it to a list like `WHEELS` in `_StorySetup` | not there yet |
 | `bought_battery_std`, `bought_oilpump`, `bought_headgasket` | `ShopServerService.Bought` | `order-1`, connected |
 | `letters` | needed from `starter-job`: a signal with the player once the last letter is delivered | not there yet |
 | `motor` | needed from `seat-and-battery`: a signal with the farm once the box MOTOR is opened | not there yet |
@@ -53,6 +55,8 @@ The test panel has **Next note** under "Notes". It goes on to the next note, wha
 - **Buying counts for good.** Whoever loses the battery on the way home doesn't go back to the note about the shop.
 
 ## What was tried
+
+**The wheels and the lesson are not played yet.** They came after the play below, when `kettu-on-blocks` was joined.
 
 One review, with six findings, all worked in. Played in Studio, alone, with keys on a big screen and with taps on a
 Galaxy A06 screen:
