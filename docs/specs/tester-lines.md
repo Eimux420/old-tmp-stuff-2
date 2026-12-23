@@ -15,3 +15,9 @@ Branch `tester-lines`, on top of `shiver-bolts`. The board of 23 December gave t
 
 - On a phone the mark at the right edge is close to the button "View". Where it stands is a matter of taste, so it waits
   for the developer.
+
+## How it was tried
+
+In Studio on 23 December: "Lower the car. Light the stove" came with the fourth tight wheel and went when the car was
+down. With the test panel's "Next note" the line showed "Engine 0 of 6", and "Pump, gasket" skipped the note about
+them. The letter marks were not looked at in Studio.
