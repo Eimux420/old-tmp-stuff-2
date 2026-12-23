@@ -99,7 +99,9 @@ describe("ItemModels with the finished models", function()
 		local wrong = {}
 		for slotId, slot in FinishedModels.slots() do
 			local name = slot.model :: string
-			local partType = Parts.Slots[slotId] and (Parts.Slots[slotId] :: any).Factory
+			local known = Parts.Slots[slotId]
+			-- What the car did not leave the factory with has the name of its model.
+			local partType = if known and known.Factory then known.Factory else name
 			local at = CFrame.new(slot.at[1], slot.at[2], slot.at[3])
 				* CFrame.Angles(0, math.rad(slot.turn), 0)
 			local original = FinishedModels.build(name)
