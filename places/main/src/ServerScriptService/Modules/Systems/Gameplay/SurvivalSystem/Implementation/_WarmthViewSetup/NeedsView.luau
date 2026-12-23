@@ -29,7 +29,7 @@ const SMALL_HEIGHT, SMALL_BREAD = 54, 42
 const STRIP_HEIGHT, STRIP_TURN = 28, -2
 const ARROW = 14
 -- The small one stands on end between the two, with a flake for the word "cold".
-const SMALL_STRIP, SMALL_ARROW = 20, 13
+const SMALL_STRIP, SMALL_ARROW = 20, 12
 const SMALL_LEFT, SMALL_BREAD_LEFT = 2, 48
 const MOST_ARROWS = 3
 
@@ -161,8 +161,8 @@ local function smallStrip(stage: () -> Needs.WarmthStage): Instance
 				SortOrder = Enum.SortOrder.LayoutOrder,
 			}),
 			create("UIPadding")({
-				PaddingTop = UDim.new(0, 4),
-				PaddingBottom = UDim.new(0, 4),
+				PaddingTop = UDim.new(0, 3),
+				PaddingBottom = UDim.new(0, 3),
 			}),
 			arrowRow(SMALL_ARROW, colour),
 			Icon.icon({
