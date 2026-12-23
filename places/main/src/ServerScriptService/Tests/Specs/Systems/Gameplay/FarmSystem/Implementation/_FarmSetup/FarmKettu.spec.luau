@@ -48,6 +48,7 @@ local uses: Uses
 local parts: PartService
 local parent: Folder
 local record: Types.VehicleRecord
+local partCount = 0
 
 beforeEach(function()
 	-- The services remember their cars.
@@ -87,8 +88,10 @@ local function put(fitted: { [string]: boolean }?)
 end
 
 local function add(typeId: string, slotId: string, bolts: string, farmId: string?)
+	partCount += 1
 	parts:AddPart({
-		u = `{farmId or FARM}.{slotId}`,
+		-- As ids are in a save, such as "abc.11"
+		u = `{farmId or FARM}.{10 + partCount}`,
 		t = typeId,
 		at = `car:{KETTU}:{slotId}`,
 		b = bolts,
