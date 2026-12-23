@@ -21,6 +21,7 @@ end
 local Module: SaveTypes.Drawer<Contents> = {
 	Record = "Player",
 	Name = "needs",
+	IsAlwaysThere = true,
 	Blank = function(): Contents
 		local bars = Needs.forNewPlayer()
 		return { warmth = bars.Warmth, hunger = bars.Hunger, played = 0 }

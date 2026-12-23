@@ -22,7 +22,9 @@ const VehiclesDrawer = require("./VehiclesDrawer")
 	   older ones as they are.
 
 	A new system with a drawer of its own needs none of this: older saves get
-	a blank drawer, and an older server leaves one alone that it doesn't know.
+	a blank drawer, and an older server leaves one alone that it doesn't know. So
+	it doesn't say IsAlwaysThere. The ten that were there with the first real
+	save do.
 ]]
 local Module: SaveTypes.Schema = {
 	Current = 1,
