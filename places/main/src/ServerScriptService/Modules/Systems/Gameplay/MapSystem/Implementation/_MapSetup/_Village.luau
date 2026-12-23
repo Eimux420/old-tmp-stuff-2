@@ -10,6 +10,7 @@ const MapSharedService = require("../../SystemPackage/MapSharedService")
 const Roads = require("../../SystemPackage/Roads")
 const Rooms = require("../../SystemPackage/Rooms")
 const Shapes = require("../../SystemPackage/Shapes")
+const ShopRoom = require("./_ShopRoom")
 
 const Material = Enum.Material
 const rgb = Color3.fromRGB
@@ -30,6 +31,7 @@ const RIGHT, LEFT = 1, -1
 -- from the middle of the street to the middle of the house.
 type Place = { West: number, Side: number, Off: number }
 
+const SHOP_MODEL = "shop"
 const SHOP: Place & { House: Houses.House } = {
 	West = -14,
 	Side = RIGHT,
@@ -39,6 +41,12 @@ const SHOP: Place & { House: Houses.House } = {
 		Rise = 11,
 		Colour = rgb(178, 142, 84),
 		DoorId = "shop-door",
+		Look = {
+			Model = SHOP_MODEL,
+			Door = "shop_door",
+			-- The foot of its hinge, from the middle of the plain leaf
+			DoorAt = CFrame.new(2.4, -3.7, 0),
+		},
 	},
 }
 -- Where Mirja sells
@@ -197,7 +205,7 @@ local function buildShop(parent: Instance)
 		front * CFrame.new(0, size.Y - 1.6, -0.6),
 		Vector2.new(26, 4)
 	)
-	Shapes.box(
+	local porch = Shapes.box(
 		shop,
 		"Porch",
 		Vector3.new(16, 0.5, 7),
@@ -205,6 +213,10 @@ local function buildShop(parent: Instance)
 		ROOF,
 		Material.Slate
 	)
+	if FinishedBody.has(SHOP_MODEL) then
+		FinishedBody.cover({ porch })
+	end
+	ShopRoom.furnish(shop, place)
 end
 
 local function buildJobBoard(parent: Instance)

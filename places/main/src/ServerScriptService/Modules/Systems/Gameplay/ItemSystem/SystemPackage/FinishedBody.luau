@@ -23,6 +23,7 @@ const THROWS_SHADOW: { [string]: boolean? } = {
 	JobBoard = true,
 	Lamp = true,
 	Mailbox = true,
+	Shop = true,
 	Tower = true,
 	Body = true,
 	Bonnet = true,
