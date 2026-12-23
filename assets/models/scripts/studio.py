@@ -24,7 +24,7 @@ import struct
 import sys
 
 MODELS = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-FOX_ORANGE, GLASS_COLOUR, GLASS_CLEAR = "D9641E", "9FB6C2", 0.65
+FOX_ORANGE, VAN_BLUE, GLASS_COLOUR, GLASS_CLEAR = "D9641E", "7FA3AD", "9FB6C2", 0.65
 
 # Every number in the list counts from the model's zero point.
 PART = r'''
@@ -255,7 +255,7 @@ def part(*names):
             "points": about["points"],
             # A model of bare glass has no sheet.
             "picture": about["sheet"] and f"rbxassetid://{numbers['pictures'][about['sheet']]}",
-            "paint": FOX_ORANGE if (about["sheet"] or "").startswith("body") else None,
+            "paint": (VAN_BLUE if wanted.get("car") == "van" else FOX_ORANGE) if (about["sheet"] or "").startswith("body") else None,
             "glass": {"colour": GLASS_COLOUR, "clear": GLASS_CLEAR},
         })
     return PART % json.dumps(parts)

@@ -32,6 +32,6 @@ Blender, grey first and then painted, to the sizes of file 01, section 13, and t
 - `check_models.py` says yes to every line: 5,162 triangles with the wheels, the seats, cargo places, lamps and wheels
   where the block van has them, wheels that steer without touching, doors that open, and gauges, key and choke in view
   on a level look.
-- Not tried: Studio, a phone, and the upload. `studio.py` was changed for the van's glass, but has not run since. It
-  still has to learn the van's colour if it paints it orange.
+- Not tried: Studio, a phone, and the upload. `studio.py` was changed for the van's glass and its
+  colour, but has not run since.
 - Still open: a fresh look by somebody who has not seen the van. The limit ended it.
