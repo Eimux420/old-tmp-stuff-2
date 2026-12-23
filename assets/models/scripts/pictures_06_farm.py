@@ -27,6 +27,7 @@ BARN_DOORS = (("barn_door_l", (-11.0, 0.2, -19.6), -1), ("barn_door_r", (11.0, 0
 
 # View: which building, picture size, eye, target, angle, sun, what is there
 VIEWS = {
+    "farm": ("farm", PHONE, (-6, 7.5, 128), (-10, 9.5, 0), 48, -1, "snow,player"),
     "barn_front": ("barn", WIDE, (-26, 7.5, -92), (0, 11.5, 0), 38, -1, "player"),
     "barn_open": ("barn", PHONE, (5, 5.2, -44), (0, 7.2, 0), 50, 1, "open,kettu,player"),
     "barn_side": ("barn", WIDE, (-66, 13, -46), (0, 11, 0), 42, 1, ""),
@@ -54,7 +55,8 @@ class Files:
     """The farm's models, opened when they are asked for."""
 
     def __init__(self, folder):
-        self.burning = False
+        # Where the building stands that is being filled, and whether its stove burns.
+        self.base, self.burning = Matrix.Identity(4), False
         self.folder, self.sheets, self.things = folder, {}, {}
 
     def sheet(self, name):
@@ -83,7 +85,7 @@ class Files:
             sheet = thing.data.materials[0].name.split(".")[0]
             dress(twin, plain("#9FB6C2", 0.1, 0.35) if thing.name.startswith(GLASS) else shining("#FF7A2A" if thing.name.startswith(FIRE) else "#FFE9C4") if thing.name.startswith("Glow") else painted(sheet, self.sheet(sheet), colour))
             twin.hide_render = False
-            put(twin, matrix or Matrix.Identity(4))
+            put(twin, self.base @ (matrix or Matrix.Identity(4)))
             made.append(twin)
         return made
 
@@ -121,13 +123,13 @@ def add_barn(files, special):
     for name, where in IN_BARN:
         for thing in files.add(name, where):
             if name == "work_lamp" and "Stand" not in thing.name:
-                put(thing, turned((9, 6.5, -9), (0, 2.2, 1)))
+                put(thing, files.base @ turned((9, 6.5, -9), (0, 2.2, 1)))
     for name, at, way in BARN_DOORS:
         files.add(name, place(*at, turn=way * (105 if "open" in special else 0)))
     if "snow" in special:
         files.add("barn_snow")
     if "kettu" in special:
-        parts, there = Parts(), place(0, 1.1, 1)
+        parts, there = Parts(), files.base @ place(0, 1.1, 1)
         parts.add(parts.wanted["car"]["body"], there, FOX)
         for slot in parts.wanted["slots"].values():
             parts.add(slot["model"], there @ fitted(slot), FOX)
@@ -164,6 +166,18 @@ def add_gate(files, special):
         files.add("sign_free_farm", place(-8.5, 0, -9, 14))
 
 
+def add_farm(files, special):
+    """The whole farm, with the van on its way in, as a player sees it from the gate."""
+    for build, where in ((add_house, place(-42, 0, 5, -90)), (add_barn, place(0, 0, -58, 180)), (add_gate, place(0, 0, 146))):
+        files.base = where
+        build(files, special)
+    van = Parts()
+    for thing in van.add("van_body", place(8, 0, 78), "#7FA3AD") + van.add("van_inside", place(8, 0, 78), "#7FA3AD"):
+        thing.hide_render = False
+    for slot in van.wanted["van"]["slots"].values():
+        van.add(slot["model"], place(8, 0, 78) @ fitted(slot), "#7FA3AD")
+
+
 def main():
     folder, *rest = sys.argv[sys.argv.index("--") + 1 :]
     upload = rest[1] if len(rest) > 1 else UPLOAD
@@ -171,7 +185,7 @@ def main():
         building, size, eye, at, angle, sun, special = VIEWS[name]
         empty_scene()
         stage, files = Stage(folder), Files(upload)
-        {"barn": add_barn, "house": add_house, "gate": add_gate}[building](files, special)
+        {"barn": add_barn, "house": add_house, "gate": add_gate, "farm": add_farm}[building](files, special)
         if "lamp" in special and building == "house":
             lamp((0, 7.5, 0), 1500, 0.2)
         elif "lamp" in special:
@@ -179,7 +193,7 @@ def main():
                 lamp(spot, 2600)
             lamp((8.2, 6.3, -8.2), 1200)
         if "player" in special:
-            stage.player(*{"barn": (-6, -25, 20), "house": (5, -20, 20), "gate": (4, -4, 20)}[building])
+            stage.player(*{"barn": (-6, -25, 20), "house": (5, -20, 20), "gate": (4, -4, 20), "farm": (-9, 104, 170)}[building])
         stage.camera.data.angle = math.radians(angle)
         stage.camera.data.clip_start = 0.05
         stage.shoot(name, size, eye, at, sun=sun)
