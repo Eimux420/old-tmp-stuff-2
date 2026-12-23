@@ -237,7 +237,7 @@ local function showCarrying(carPart: PartWorld.CarPart, cars: { PartWorld.Car },
 	if offer == nil or offer.Look == "Refused" or not offer.Place:IsA("Attachment") then
 		Ghost:Hide()
 	else
-		Ghost:Show(offer.Key, carPart.Model, offer.Place, UseLooks.Colours[offer.Look])
+		Ghost:Show(offer.Key, carPart.Model, offer.Place, UseLooks.Scraps[offer.Look])
 	end
 	show(if offer then { offer } else {}, true)
 end
@@ -259,6 +259,16 @@ local function tellSlowHands()
 	knowsSlow = isSlow
 end
 
+local function tightCount(bolts: string): number
+	local count = 0
+	for bolt = 1, #bolts do
+		if Bolting.stepOf(bolts, bolt) == Bolting.StepsPerBolt then
+			count += 1
+		end
+	end
+	return count
+end
+
 -- The title, bolt score and buttons of Work mode.
 local function showWork(carPart: PartWorld.CarPart)
 	local score = Bolting.score(carPart.Bolts)
@@ -274,7 +284,8 @@ local function showWork(carPart: PartWorld.CarPart)
 	workPart = carPart
 	HudState.Title(PartSharedService:SlotName(carPart.SlotId or ""))
 	HudState.Score(score)
-	HudState.State(Bolting.state(carPart.Bolts))
+	HudState.Bolts(#carPart.Bolts)
+	HudState.TightBolts(tightCount(carPart.Bolts))
 	HudState.CanLiftOff(score == 0)
 	HudState.Fits(fits)
 end
@@ -297,7 +308,7 @@ local function updateWork(carParts: { PartWorld.CarPart }, cars: { PartWorld.Car
 		WorkMode:Close()
 	elseif not isInReach(carPart, from) then
 		WorkMode:Close()
-		HudState:Say("You are too far away now")
+		HudState:Refuse("You are too far away now")
 	else
 		showWork(carPart)
 		tellSlowHands()
