@@ -18,8 +18,11 @@ const isLoaded = Vide.source(false)
 local isAsked = false
 
 local function load()
+	const label = Instance.new("ImageLabel")
+	label.Image = Sheet.Image
 	while not isLoaded() do
-		ContentProvider:PreloadAsync({ Sheet.Image }, function(_, status: Enum.AssetFetchStatus)
+		-- With only its id Roblox doesn't know that it is a picture, and fails.
+		ContentProvider:PreloadAsync({ label }, function(_, status: Enum.AssetFetchStatus)
 			if status == Enum.AssetFetchStatus.Success then
 				isLoaded(true)
 			end
@@ -40,6 +43,14 @@ function Module.isLoaded(): boolean
 		task.spawn(load)
 	end
 	return isLoaded()
+end
+
+--[[
+	The BackgroundTransparency of something with one of its pictures: solid until
+	the picture is there.
+]]
+function Module.plain(): number
+	return if Module.isLoaded() then 1 else 0
 end
 
 --[[
