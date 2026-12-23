@@ -14,3 +14,9 @@ how many bolts it has. After the first fit of that kind it does not come again. 
 - The card shows while you carry the part, and not in Work mode: there the rings show what to do, and on a phone the
   buttons stand where the card is.
 - It shows no bolt sizes. Those come with the first fit, as the plan says.
+
+## How it was tried
+
+In Studio on 23 December: the card for a wheel, the battery and the front seat with keys, and for the oil pump on an
+iPhone 13, where it touches neither the thumbstick nor a button. The front corners are on the car from the start, so the
+wheel's card no longer speaks of them.
