@@ -1,5 +1,7 @@
 --!strict
 
+const GuiService = game:GetService("GuiService")
+
 const Screen = require("@game/ServerScriptService/Modules/Utilities/Screen")
 
 const NARROW_WIDTH = 740
@@ -20,6 +22,16 @@ local Module = {
 -- The height below Roblox's own bar, in the units of a screen with uiScale.
 function Module.getHeight(): number
 	return (Screen.view().Y - Screen.topBar()) / Screen.scale()
+end
+
+-- How deep the strip at the bottom is that a phone keeps free for a finger's
+-- gestures, in units. What is only there to read may lie in it.
+function Module.getStripBelow(): number
+	-- It changes together with the view.
+	local scale = Screen.scale()
+	local whole = GuiService:GetInsetArea(Enum.ScreenInsets.None)
+	local safe = GuiService:GetInsetArea(Enum.ScreenInsets.CoreUISafeInsets)
+	return math.max(whole.Max.Y - safe.Max.Y, 0) / scale
 end
 
 -- Whether the screen is as narrow as the smallest phones held sideways.

@@ -94,7 +94,7 @@ developer said yes to this one upload on 23 December 2026. A changed sheet is a 
 | 4 | thermometer and bread | `SurvivalSystem` |
 | 5 | the bag | `BackpackSystem` |
 | 6 | Halvor's notes. The button "Note" goes, and a tap on the goal opens the note | `StorySystem`, `PartSystem/_NoteCard` |
-| 7 | driving | `VehicleSystem/DrivingScreen` |
+| 7 | driving (`ui-driving.md`) | `VehicleSystem/DrivingScreen` |
 | 8 | the cold start | `EngineSystem` |
 | 9 | working on the car | `PartSystem` |
 | 10 | the rest: boxes, mailboxes, fainting, arriving | `ItemSystem`, `JobSystem`, `SurvivalSystem`, `ArrivalSystem` |

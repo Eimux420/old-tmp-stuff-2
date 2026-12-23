@@ -141,7 +141,10 @@ local function speedometer(props: Props): Frame
 	return create("Frame")({
 		Name = "Speedometer",
 		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 1, -6),
+		-- As low as it can be, off the dials
+		Position = function()
+			return UDim2.new(0.5, 0, 1, ScreenFacts.getStripBelow() - 4)
+		end,
 		Size = UDim2.fromOffset(SIZE.X, SIZE.Y),
 		BackgroundTransparency = 1,
 
