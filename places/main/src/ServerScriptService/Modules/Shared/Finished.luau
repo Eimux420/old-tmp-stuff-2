@@ -19,6 +19,20 @@ export type Swap = {
 -- What the parts of a finished model are called that glow, such as GlowBulb
 const GLOW = "^Glow"
 const GLASS = "Glass"
+-- The big ones out of wood, wallpaper and snow. Roblox gives a mesh a smooth face,
+-- and the lamps of a room would mirror in it as if it were wet.
+const MATT: { [string]: boolean? } = {
+	Barn = true,
+	Bench = true,
+	Fence = true,
+	Home = true,
+	House = true,
+	Inside = true,
+	Leaf = true,
+	Room = true,
+	Shop = true,
+	Snow = true,
+}
 
 local function partsOf(things: { Instance }): { BasePart }
 	local parts: { BasePart } = {}
@@ -63,6 +77,16 @@ local function zeroOf(model: Model): CFrame
 end
 
 --[[
+	Gives a part of a finished model a rough face, if it is one of those that must not
+	shine. Its picture stays as it is.
+]]
+function Module.roughen(part: BasePart)
+	if MATT[part.Name] then
+		part.Material = Enum.Material.Fabric
+	end
+end
+
+--[[
 	Puts a finished model over the plain blocks it takes the place of, and gives
 	it, or nil while its file isn't in the game. Then the blocks stay as they are.
 
@@ -89,6 +113,7 @@ function Module.put(what: Swap): Model?
 		part.CanTouch = false
 		-- A door would never shut: what is loose in its doorway holds it open.
 		part.CanQuery = false
+		Module.roughen(part)
 		if string.find(part.Name, GLOW) then
 			part.Material = Enum.Material.Neon
 			part.CastShadow = false

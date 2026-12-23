@@ -3,6 +3,9 @@
 const CollectionService = game:GetService("CollectionService")
 const TweenService = game:GetService("TweenService")
 
+const ItemSharedService = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/ItemSystem/SystemPackage/ItemSharedService"
+)
 const PartShapes = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/ItemSystem/SystemPackage/PartShapes"
 )
@@ -61,7 +64,7 @@ local function newCopy(model: Model, slotId: string, colour: Color3): Model
 	CollectionService:RemoveTag(copy, PartSharedService.CarPartTag)
 	copy.Name = "Ghost"
 	for _, thing in copy:GetDescendants() do
-		if thing:IsA("BasePart") then
+		if thing:IsA("BasePart") and thing.Name ~= ItemSharedService.RustyTwin then
 			thing.Anchored = true
 			thing.CanCollide = false
 			thing.CanQuery = false
@@ -75,7 +78,8 @@ local function newCopy(model: Model, slotId: string, colour: Color3): Model
 				thing.TextureID = ""
 			end
 		elseif
-			thing:IsA("SurfaceAppearance")
+			thing.Name == ItemSharedService.RustyTwin
+			or thing:IsA("SurfaceAppearance")
 			or thing:IsA("JointInstance")
 			or thing:IsA("WeldConstraint")
 		then

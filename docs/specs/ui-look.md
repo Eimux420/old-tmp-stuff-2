@@ -28,6 +28,7 @@ changes, and in the shop.
 |---|---|
 | `Sheet` | the one picture, and where each small one lies in it |
 | `Tape.tape` | a strip as the background of what it lies in. `Tape.wordsOn` has the colour of the words on it |
+| `SheetLoad.isLoaded` | whether that picture is on the device yet. Until then the tape is plain |
 | `Icon.icon` | a sign beside the words |
 | `PenRing.penRing` | the red ring around its parent |
 | `Page.page` | a page of the notepad as the background |

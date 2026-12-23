@@ -80,6 +80,19 @@ describe("Finished", function()
 		expect(blanket.Anchored).toBe(true)
 	end)
 
+	it("gives wooden rooms a rough face, so that no lamp mirrors in them", function()
+		local room, stove = Instance.new("Part"), Instance.new("Part")
+		room.Name, stove.Name = "Inside", "Stove"
+		table.insert(made, room)
+		table.insert(made, stove)
+
+		Finished.roughen(room)
+		Finished.roughen(stove)
+
+		expect(room.Material).toBe(Enum.Material.Fabric)
+		expect(stove.Material).toBe(Enum.Material.Plastic)
+	end)
+
 	it("hides the blocks, and leaves them as hard as before", function()
 		supply({ "bed" })
 		local parent = newParent()
