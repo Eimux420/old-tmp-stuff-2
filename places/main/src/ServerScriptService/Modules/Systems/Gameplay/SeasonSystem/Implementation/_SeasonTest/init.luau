@@ -63,7 +63,9 @@ local function buildAsync(): SeasonRun.Rig
 end
 
 local function bringAsync(player: Player, prompt: ProximityPrompt)
-	if isBuilding then
+	-- The map is thousands of parts that stay until the server closes, so a
+	-- visitor can't have them built.
+	if isBuilding or (not rig and not DevToolsServerService:IsDeveloper(player)) then
 		return
 	end
 	if not rig then
@@ -128,6 +130,15 @@ end
 local function isAnybodyThere(): boolean
 	for _, player in Players:GetPlayers() do
 		if player:GetAttribute(SeasonTest.IsThere) then
+			return true
+		end
+	end
+	return false
+end
+
+local function isDeveloperHere(): boolean
+	for _, player in Players:GetPlayers() do
+		if DevToolsServerService:IsDeveloper(player) then
 			return true
 		end
 	end
@@ -222,6 +233,9 @@ function Module:Start()
 	SchedulerSharedService:Every("SeasonTestVisit", 1, function()
 		if not SeasonRun.isRunning() then
 			noteWhoLeft()
+		elseif rig and not isDeveloperHere() then
+			-- Nobody else may stop it, and it takes everybody to the lake.
+			SeasonRun.toggle(rig)
 		end
 		look()
 	end)

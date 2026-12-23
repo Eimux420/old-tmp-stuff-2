@@ -17,6 +17,12 @@ Module.__index = Module
 
 Module.NameAttribute = "VehicleName"
 Module.DriverSeat = "DriverSeat"
+-- On a car while its driver can ask the server to help it
+Module.StuckAttribute = "IsStuck"
+-- The server's time from which on a car can be helped again
+Module.HelpAttribute = "HelpFrom"
+-- What a seat's button says, and what it is a seat of
+Module.SeatAttributes = { Action = "SeatAction", Thing = "SeatThing" }
 
 type GroundReader = (result: RaycastResult) -> string?
 
