@@ -12,10 +12,18 @@ const Models = require("@game/ServerScriptService/Modules/Shared/Models")
 local Module = {}
 
 -- The big ones, which throw the shadow for the whole car
+const OUT_OF_SIGHT = "OutOfSight"
+
 const THROWS_SHADOW: { [string]: boolean? } = {
 	BackDoorL = true,
 	BackDoorR = true,
 	Block = true,
+	Church = true,
+	House = true,
+	JobBoard = true,
+	Lamp = true,
+	Mailbox = true,
+	Tower = true,
 	Body = true,
 	Bonnet = true,
 	Door = true,
@@ -109,6 +117,55 @@ function Module.free(model: Model, name: string): BasePart
 	end
 	piece.Parent = nil
 	return piece
+end
+
+--[[
+	The same for something that stands still, such as a house. Its points go too.
+]]
+function Module.stand(name: string, at: CFrame, parent: Instance): Model
+	local model = Module.new(name, at)
+	for _, thing in model:GetDescendants() do
+		if thing:IsA("BasePart") then
+			thing.Anchored = true
+		elseif thing:IsA("Attachment") then
+			thing:Destroy()
+		end
+	end
+	model.Parent = parent
+	return model
+end
+
+--[[
+	Takes plain blocks of a building out of sight. Players bump into them as
+	before, and so does Roblox's camera, which looks through everything that is
+	transparent. So a block stays as solid as it was, and a mesh of no size is drawn
+	in its place.
+]]
+function Module.cover(blocks: { any })
+	for _, block in blocks do
+		if
+			not block:IsA("BasePart")
+			or block.Transparency >= 1
+			or block:FindFirstChild(OUT_OF_SIGHT)
+		then
+			continue
+		end
+		block.CastShadow = false
+		for _, thing in block:GetChildren() do
+			if thing:IsA("SurfaceGui") then
+				thing:Destroy()
+			end
+		end
+		if block:IsA("Part") then
+			local nothing = Instance.new("SpecialMesh")
+			nothing.Name = OUT_OF_SIGHT
+			nothing.MeshType = Enum.MeshType.Brick
+			nothing.Scale = Vector3.zero
+			nothing.Parent = block
+		else
+			block.Transparency = 1
+		end
+	end
 end
 
 --[[
