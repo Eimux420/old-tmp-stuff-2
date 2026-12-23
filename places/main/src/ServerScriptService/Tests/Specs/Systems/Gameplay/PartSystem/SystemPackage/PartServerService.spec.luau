@@ -773,6 +773,7 @@ local function addStand(uid: string)
 	for number, slotId in { "pistons", "cam", "oilpump", "gasket", "head" } do
 		addPoint(root, slotId, Vector3.new(0, number * 0.2, 0))
 	end
+	stand.Parent = workspace
 	service:AddStand(uid, stand, { "block" })
 end
 
