@@ -53,8 +53,6 @@ const WHO = "Parts"
 const LOOK_HZ = 10
 -- Seconds between two asks, so a double tap is one ask.
 const ASK_GAP = 0.3
--- Seconds after a switch of tools when the server's answer is here for sure.
-const SWITCH_TIME = 1
 -- Seconds that View does nothing after a seat. It comes up under a finger that
 -- has just tapped "Get out", and a quick finger taps twice.
 const VIEW_PAUSE = 0.5
@@ -72,7 +70,9 @@ const localPlayer = Players.LocalPlayer
 
 local carriedUid: string? = nil
 local lastAsk = 0
-local lastSwitch = 0
+-- Whether the player knows that the cold makes their hands slow. They hear it once
+-- each time they get cold.
+local knowsSlow = false
 -- When the player last got out of a seat, or came back to life.
 local backAt = 0
 -- Hears the server's answer to the last ask to fit a part.
@@ -110,18 +110,12 @@ local function ask(name: string, ...: any): boolean
 	return true
 end
 
-local function useTool(toolId: string)
-	HudState.Tool(toolId)
-	Turning:UseTool(toolId)
-end
-
--- Net drops a switch when a player makes too many in a row. Then the tool the
--- server knows of is the one in hand.
+-- The server says which tool is in hand.
 local function checkTool()
 	local toolId = localPlayer:GetAttribute("Tool")
-	local isSettled = os.clock() - lastSwitch > SWITCH_TIME
-	if isSettled and typeof(toolId) == "string" and toolId ~= HudState.Tool() then
-		useTool(toolId)
+	if typeof(toolId) == "string" and toolId ~= HudState.Tool() then
+		HudState.Tool(toolId)
+		Turning:UseTool(toolId)
 	end
 end
 
@@ -257,6 +251,14 @@ local function announceKnowHow(fits: number)
 	end
 end
 
+local function tellSlowHands()
+	local isSlow = PartSharedService:SlownessOf(localPlayer) > 1
+	if isSlow and not knowsSlow then
+		HudState:Announce("You shiver, so bolts turn slower. Get warm at the stove.")
+	end
+	knowsSlow = isSlow
+end
+
 -- The title, bolt score and buttons of Work mode.
 local function showWork(carPart: PartWorld.CarPart)
 	local score = Bolting.score(carPart.Bolts)
@@ -298,6 +300,7 @@ local function updateWork(carParts: { PartWorld.CarPart }, cars: { PartWorld.Car
 		HudState:Say("You are too far away now")
 	else
 		showWork(carPart)
+		tellSlowHands()
 	end
 end
 
@@ -418,21 +421,6 @@ local function connectHands()
 	end)
 end
 
-local function pickTool(toolId: string)
-	useTool(toolId)
-	lastSwitch = os.clock()
-	NetClientService:Fire("PickUp", toolId)
-end
-
-local function pickNextTool()
-	for index, tool in PartConfig.Tools do
-		if tool.Id == HudState.Tool() then
-			pickTool(PartConfig.Tools[index % #PartConfig.Tools + 1].Id)
-			return
-		end
-	end
-end
-
 local function leaveWork()
 	WorkMode:Close()
 	look()
@@ -468,12 +456,6 @@ local function connectInputs()
 			undo()
 		end
 	end)
-	for index, action in actions.Tools do
-		action.Pressed:Connect(function()
-			pickTool(PartConfig.Tools[index].Id)
-		end)
-	end
-	actions.NextTool.Pressed:Connect(pickNextTool)
 end
 
 local function buildScreen(playerGui: Instance)
@@ -482,7 +464,6 @@ local function buildScreen(playerGui: Instance)
 		Drop = drop,
 		Undo = undo,
 		LiftOff = liftOff,
-		PickTool = pickTool,
 		PressAll = function(input: InputObject)
 			TightenAll:Press(input)
 		end,

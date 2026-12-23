@@ -281,12 +281,26 @@ describe("PartServerService bolts", function()
 	})("turns a bolt $Steps steps in 0.75 seconds with the $Tool", function(row)
 		local wheel = addFittedWheel("0000")
 		local alice = addPlayer(NEAR_CAR)
-		items:PickUp(alice, row.Tool)
+		service:SetTool(alice, row.Tool)
 
 		turn(alice, 1, TIGHTEN)
 		pass(0.75)
 
 		expect(bolts(wheel)).toBe(`{row.Steps}000`)
+	end)
+
+	it("turns a bolt slower for a player with cold hands", function()
+		service:SetSlowness({ Attribute = "Cold", Factors = { Shivering = 1.3 } })
+		local wheel = addFittedWheel("0000")
+		local alice = addPlayer(NEAR_CAR)
+		alice:SetAttribute("Cold", "Shivering")
+
+		-- With the wrench a step takes 0.3 seconds, and 0.39 now.
+		turn(alice, 1, TIGHTEN)
+		pass(0.75)
+		service:SetSlowness(nil)
+
+		expect(bolts(wheel)).toBe("1000")
 	end)
 
 	it("loosens a bolt in three quarters of the time", function()

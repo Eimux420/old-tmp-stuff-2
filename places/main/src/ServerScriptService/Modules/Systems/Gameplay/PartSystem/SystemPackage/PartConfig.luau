@@ -7,7 +7,7 @@
 local Module = {}
 
 export type Tool = {
-	Id: string, -- also its item uid, so PickUp takes it in hand
+	Id: string,
 	Name: string,
 	BoltSeconds: number, -- to tighten one bolt from loose to tight
 }

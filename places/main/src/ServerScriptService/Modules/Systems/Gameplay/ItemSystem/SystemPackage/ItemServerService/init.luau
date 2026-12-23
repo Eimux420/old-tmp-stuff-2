@@ -121,8 +121,6 @@ const STATES: { ItemSharedService.State } = { "good", "worn", "broken" }
 -- The game supplies it, so this package knows no part's looks.
 local buildModel: ((partType: string) -> Model)? = nil
 local fitter: Fitter? = nil
--- Hears a PickUp first, for ids that are no things: the tools.
-local pickTool: ((player: Player, id: string) -> boolean)? = nil
 
 const items: { [string]: Item.Item? } = {}
 const carried: { [Player]: Item.Item? } = {}
@@ -452,10 +450,6 @@ function Module:SetFitter(newFitter: Fitter)
 	fitter = newFitter
 end
 
-function Module:SetToolPicker(pick: (player: Player, id: string) -> boolean)
-	pickTool = pick
-end
-
 --[[
 	Takes a model over that already stands for a record, and gives the Item. One
 	that is loose lies where the model is. The caller fits one that goes on a
@@ -715,12 +709,9 @@ local function mayTouch(player: Player, item: Item.Item): boolean
 end
 
 --[[
-	Takes a loose thing in the hands, or a tool.
+	Takes a loose thing in the hands.
 ]]
 function Module:PickUp(player: Player, uid: string)
-	if pickTool and pickTool(player, uid) then
-		return
-	end
 	local item = items[uid]
 	if item == nil or item.Record.at ~= ItemSharedService.InWorld or carried[player] then
 		return
