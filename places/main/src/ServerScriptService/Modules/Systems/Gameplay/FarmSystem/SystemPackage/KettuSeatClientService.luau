@@ -32,6 +32,10 @@ const LEAVE, LEAVE_ON_PAD = Enum.KeyCode.X, Enum.KeyCode.ButtonY
 const BUTTON = Vector2.new(136, 52)
 -- The middle of a sitting body over its seat, in studs
 const USUAL_HEIGHT, MOST_HEIGHT = 1.6, 3
+-- Ahead, and down to the gauges
+const LOOK = CFrame.Angles(math.rad(-20), 0, 0)
+-- Beside the driver's door, from the middle of the car
+const BESIDE = CFrame.new(-5.5, 3.5, 0)
 
 const isSitting = source(false)
 local sitter: Humanoid? = nil
@@ -47,6 +51,17 @@ end
 -- Roblox's own camera sits this high over the middle of a body.
 local function headOver(root: BasePart): number
 	return 1.5 + (root.Size.Y - 2) / 2
+end
+
+-- Puts a player beside the car they sat in. With its farm the whole car goes, and
+-- a new one can come right where they are.
+local function standOutside(humanoid: Humanoid, seat: BasePart, place: CFrame?)
+	local character = humanoid.Parent
+	if seat:FindFirstAncestorOfClass("Model") then
+		standBeside(humanoid, seat)
+	elseif place and character and character:IsA("Model") and humanoid.Health > 0 then
+		character:PivotTo(place)
+	end
 end
 
 -- Looks through the player's own eyes, at the same height for a tall and a small
@@ -66,6 +81,11 @@ local function beginView(humanoid: Humanoid, seat: BasePart)
 		end
 		local middle = seat.CFrame * Vector3.new(0, height + headOver(root), 0)
 		humanoid.CameraOffset = seat.CFrame:VectorToObjectSpace(eyes - middle)
+	end
+	-- They came in from the side, and what glows is in front of them.
+	local camera = workspace.CurrentCamera
+	if camera then
+		camera.CFrame = seat.CFrame * CFrame.new(KettuSeatSharedService.Eyes) * LOOK
 	end
 	endView = function()
 		humanoid.CameraOffset = Vector3.zero
@@ -88,10 +108,11 @@ local function watch(character: Model)
 		return
 	end
 	local left: BasePart? = nil
+	local place: CFrame? = nil
 	watchSeat(humanoid, function(seat: BasePart?)
 		if left and seat == nil then
 			-- The cabin would hold them, or push them through its roof.
-			standBeside(humanoid, left)
+			standOutside(humanoid, left, place)
 		end
 		local isMine = seat ~= nil and seat:HasTag(KettuSeatSharedService.Tag)
 		left = if isMine then seat else nil
@@ -99,6 +120,8 @@ local function watch(character: Model)
 		isSitting(isMine)
 		stopView()
 		if isMine and seat then
+			local car = seat:FindFirstAncestorOfClass("Model")
+			place = if car then car:GetPivot() * BESIDE else nil
 			beginView(humanoid, seat)
 		end
 	end)

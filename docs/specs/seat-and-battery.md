@@ -47,6 +47,22 @@ bolts where the finished models have them, so those fit in later.
   the same car.
 - **The Kettu's seat is not a vehicle's seat.** The car can't drive in Phase 1. It has only "Get out".
 - **"Sit down" needs a tight seat**, and works with the door shut too, as in the van.
+- **Sitting is always first person**, and the view starts ahead and a little down, at the gauges. The eyes are at the
+  same height for a tall and a small player, because the roof is low.
+- **A long name is cut at its comma** on buttons: "front seat" for "Front seat, with belt".
+
+## How it was tried
+
+In Studio, in Play, on 23 December 2026, with one player:
+
+- With keys and mouse: the seat out of the box, fitted and tightened. The battery bought at Mirja's (300 D to 180 D),
+  picked up, fitted and tightened, then Night on the panel and sitting down. The way from the shop to the barn was
+  a jump by script. In the later rounds the seat was put in by script too.
+- On a phone screen (844 x 390) with taps: the box MOTOR, a double tap on "Open box", the battery and its bolts, sitting
+  down and getting out.
+- The seat gets loose under a player (made by script), and the farm leaves and comes back while the player sits: both
+  times the player stands beside the car after it.
+- Not tried in Play: a gamepad, a real phone, two players at once, and shutting the door by hand.
 
 ## Not in here
 
