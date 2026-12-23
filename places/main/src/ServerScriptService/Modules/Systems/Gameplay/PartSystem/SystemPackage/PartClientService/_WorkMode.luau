@@ -140,8 +140,10 @@ local function findOpen(
 				continue
 			end
 			local onTop = FitRules.sitsOn(slotId, car.IsFilled)[1]
-			if onTop then
-				local name = PartSharedService:ShortSlotName(slotId)
+			local name = PartSharedService:ShortSlotName(slotId)
+			if car.IsHeld(slotId) then
+				blocked = `{name}: the car stands on it`
+			elseif onTop then
 				local first = string.lower(PartSharedService:ShortSlotName(onTop))
 				blocked = `{name}: the {first} comes off first`
 			else

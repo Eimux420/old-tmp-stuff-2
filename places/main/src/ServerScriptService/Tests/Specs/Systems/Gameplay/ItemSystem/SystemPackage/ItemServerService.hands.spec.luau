@@ -555,9 +555,13 @@ describe("the save of a farm", function()
 		saves:Use(FakeCloud.new():AddServer().Store, SaveSchema)
 		alice = addPlayer(HERE)
 		-- The farm of the player with the user id 10
-		saves:OpenAsync(
-			{ UserId = 10, Name = "Owner", Parent = game, Kick = function() end } :: any
-		)
+		saves:OpenAsync({
+			UserId = 10,
+			Name = "Owner",
+			Parent = game,
+			Kick = function() end,
+			GetAttribute = function() end,
+		} :: any)
 		items:PutBack(FARM, YARD)
 	end)
 
