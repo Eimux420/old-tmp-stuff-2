@@ -7,6 +7,7 @@ const HudServerService = require(
 )
 
 const FakeCloud = require("../SystemPackage/FakeCloud")
+const FirstDrawers = require("./FirstDrawers")
 const SaveSchema = require("./SaveSchema")
 const SaveServerService = require("../SystemPackage/SaveServerService")
 
@@ -22,7 +23,12 @@ const WARNING = "saving"
 const NOT_SAVED = "Your farm is not being saved right now. We keep trying."
 
 function Module:Init()
-	SaveServerService:Use(FakeCloud.new():AddServer().Store, SaveSchema)
+	SaveServerService:Use(FakeCloud.new():AddServer().Store, {
+		Current = SaveSchema.Current,
+		Steps = SaveSchema.Steps,
+		Drawers = SaveSchema.Drawers,
+		MustHave = FirstDrawers,
+	})
 	SaveServerService.SavingFailed:Connect(function(player: Player, isInTrouble: boolean)
 		if isInTrouble then
 			HudServerService:Warn(player, WARNING, "Saving", NOT_SAVED)

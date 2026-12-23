@@ -11,6 +11,8 @@ const it = JestGlobals.it
 
 const FakeCloud =
 	require("@game/ServerScriptService/Modules/Systems/Core/SaveSystem/SystemPackage/FakeCloud")
+const FirstDrawers =
+	require("@game/ServerScriptService/Modules/Systems/Core/SaveSystem/Implementation/FirstDrawers")
 const SaveKeeper =
 	require("@game/ServerScriptService/Modules/Systems/Core/SaveSystem/SystemPackage/SaveKeeper")
 const SaveRules =
@@ -49,7 +51,7 @@ describe("SaveSchema", function()
 				table.insert(names, `{drawer.Record}.{drawer.Name}`)
 			end
 		end
-		local wanted = table.clone(SaveSchema.MustHave :: { string })
+		local wanted = table.clone(FirstDrawers)
 		table.sort(names)
 		table.sort(wanted)
 
