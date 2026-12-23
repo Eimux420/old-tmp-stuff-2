@@ -59,6 +59,18 @@ function Module.getOwner(car: ServerCar): Player?
 	return if car.TowCar then Module.getOwner(car.TowCar) else car.Driver
 end
 
+--[[
+	Takes the wheel from a player who leaves the game. Answers whether they had it.
+	Roblox gives no car to somebody who is gone.
+]]
+function Module.loseDriver(car: ServerCar, player: Player): boolean
+	if car.Driver ~= player then
+		return false
+	end
+	car.Driver = nil
+	return true
+end
+
 -- An anchored car keeps the speed it had, so that says nothing.
 function Module.isStill(car: ServerCar): boolean
 	return car.Block.Anchored or car.Block.AssemblyLinearVelocity.Magnitude < STILL_SPEED
