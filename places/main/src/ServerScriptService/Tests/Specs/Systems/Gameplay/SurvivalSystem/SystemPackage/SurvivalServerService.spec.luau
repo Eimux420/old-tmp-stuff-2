@@ -30,6 +30,8 @@ local anna: Player
 local screen: { [string]: number } = {}
 local messages = 0
 local slowDown: any = nil
+-- What the use system was told that Anna does
+local state: string? = nil
 local fainted: { string } = {}
 
 -- A table that stands in for a player, as specs cannot make a real one.
@@ -85,7 +87,10 @@ beforeEach(function()
 	local use: any = require(
 		"@game/ServerScriptService/Modules/Systems/Core/UseSystem/SystemPackage/UseServerService"
 	)
-	slowDown = nil
+	slowDown, state = nil, nil
+	use.SetState = function(_self: any, _player: Player, _who: string, new: string?)
+		state = new
+	end
 	use.SlowDown = function(_self: any, _player: Player, _reason: string, new: any)
 		slowDown = new
 	end
@@ -179,10 +184,12 @@ describe("SurvivalServerService", function()
 		expect(fainted).toEqual({ "Warmth" })
 		expect(screen.faint).toBe(1)
 		expect(warmth()).toBe(0)
+		expect(state).toBe("Down")
 
 		survival:WakeUp(anna)
 		expect(warmth()).toBe(50)
 		expect(screen.faint).toBe(0)
+		expect(state).toBeNil()
 		live(1)
 		expect(fainted).toEqual({ "Warmth" })
 	end)

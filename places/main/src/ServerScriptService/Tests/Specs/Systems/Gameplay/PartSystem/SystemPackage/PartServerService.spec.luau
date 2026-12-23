@@ -347,6 +347,18 @@ describe("PartServerService bolts", function()
 		expect(bolts(wheel)).toBe("1000")
 	end)
 
+	it("stops a turn when its player faints", function()
+		local wheel = addFittedWheel("0000")
+		local alice = addPlayer(NEAR_CAR)
+		turn(alice, 1, TIGHTEN)
+		pass(0.35)
+
+		uses:SetState(alice, "Survival", "Down")
+		pass(2)
+
+		expect(bolts(wheel)).toBe("1000")
+	end)
+
 	it("says that a player bolts, until the last turn is over", function()
 		addFittedWheel("6000")
 		local alice = addPlayer(NEAR_CAR)
@@ -828,6 +840,14 @@ describe("PartServerService requests", function()
 
 	it("does nothing for a player who sits", function()
 		local work = whichWork(sitDown)
+
+		expect(work).toEqual({})
+	end)
+
+	it("does nothing for a player who has fainted", function()
+		local work = whichWork(function(player: Player)
+			uses:SetState(player, "Survival", "Down")
+		end)
 
 		expect(work).toEqual({})
 	end)
