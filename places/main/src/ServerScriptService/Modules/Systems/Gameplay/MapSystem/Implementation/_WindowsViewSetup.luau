@@ -12,7 +12,8 @@ const SchedulerSharedService = require(
 const WindowRules = require("../SystemPackage/WindowRules")
 
 const LOOKS_A_SECOND = 1
-const GLOW = Color3.fromRGB(255, 190, 96)
+-- Neon shows paler and greener than its colour, so this is deeper than lamp light.
+const GLOW = Color3.fromRGB(255, 120, 40)
 
 --[[
 	Lights the windows of the houses at dusk, on every player's device.

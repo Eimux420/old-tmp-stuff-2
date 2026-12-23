@@ -122,12 +122,19 @@ describe("PartServerService with the finished models", function()
 		end
 	end)
 
-	it("takes the picture off a broken part, so its rust shows", function()
+	it("shows a broken part with its picture, but rusty", function()
 		addCar("c1", { battery = CFrame.new(1, 2, -5) })
 		local whole = add("p1", "battery_std", Places.onCar("c1", "battery"), 100)
 		local broken = add("p2", "battery_std", "world", 0)
 
-		expect((whole.PrimaryPart :: MeshPart).TextureID).never.toBe("")
-		expect((broken.PrimaryPart :: MeshPart).TextureID).toBe("")
+		local clean, dirty = whole.PrimaryPart :: MeshPart, broken.PrimaryPart :: MeshPart
+		expect(clean:FindFirstChild("RustyTwin")).toBeNil()
+		expect(clean.Transparency).toBe(0)
+		local twin = dirty:FindFirstChild("RustyTwin") :: BasePart
+		expect(dirty.Transparency).toBe(1)
+		expect(twin.CFrame).toEqual(dirty.CFrame)
+		local mesh = twin:FindFirstChildOfClass("SpecialMesh") :: SpecialMesh
+		expect(mesh.TextureId).toBe(clean.TextureID)
+		expect(mesh.VertexColor.X).toBeGreaterThan(mesh.VertexColor.Z)
 	end)
 end)

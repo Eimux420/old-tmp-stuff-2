@@ -1,5 +1,7 @@
 --!strict
 
+const Finished = require("@game/ServerScriptService/Modules/Shared/Finished")
+const FinishedBanks = require("./_FinishedBanks")
 const Ground = require("./_Ground")
 const MapCatalog = require("../../SystemPackage/MapCatalog")
 const Roads = require("../../SystemPackage/Roads")
@@ -19,6 +21,7 @@ const SEED = 78
 const BANK_STEP = 20
 -- Two banks overlap, so no gap shows in a bend.
 const BANK_LENGTH = BANK_STEP + 3
+const WIDEST_BANK = 6.4
 const POLE_STEP = 100
 const POLE_HEIGHT = 6
 -- How near another road or a plot is asked about
@@ -58,6 +61,15 @@ end
 -- A marker pole with its foot at place
 function Module.buildPole(parent: Instance, place: Vector3)
 	local foot = CFrame.new(place)
+	local finished = Finished.put({ Name = "marker_pole", At = foot, Parent = parent })
+	if finished then
+		for _, part in finished:GetChildren() do
+			if part:IsA("BasePart") then
+				part.CastShadow = false
+			end
+		end
+		return
+	end
 	local band = foot * CFrame.new(0, POLE_HEIGHT - 1.4, 0)
 	for _, part in
 		{
@@ -71,23 +83,25 @@ function Module.buildPole(parent: Instance, place: Vector3)
 	end
 end
 
-function Module.build(parent: Instance)
-	local random = Random.new(SEED)
-	local banks = Shapes.folder(parent, "Snowbanks")
-	local poles = Shapes.folder(parent, "RoadPoles")
+-- Whether a bank of this width may lie beside a road. One that only reaches into a
+-- lane hides where it begins too.
+local function isFreeForBank(spot: Roads.Spot, side: number, width: number): boolean
+	local place = Ground.beside(spot, side, (spot.Piece.Width + width) / 2 - 0.6)
+	local reach = BANK_LENGTH / 2 * Vector3.new(spot.Way.X, 0, spot.Way.Y)
+	return spot.Piece.Ground ~= "VillageStreet"
+		and isFree(place, spot.Road)
+		and isFree(place - reach, spot.Road)
+		and isFree(place + reach, spot.Road)
+end
+
+local function buildPlainBanks(parent: Instance, random: Random)
 	for _, road in MapCatalog.Roads do
 		eachSide(road.Id, BANK_STEP, function(spot, side)
-			local width = random:NextNumber(4.4, 6.4)
-			local place = Ground.beside(spot, side, (spot.Piece.Width + width) / 2 - 0.6)
-			local reach = BANK_LENGTH / 2 * Vector3.new(spot.Way.X, 0, spot.Way.Y)
-			-- A bank that only reaches into a lane hides where it begins too.
-			if
-				isFree(place, road.Id)
-				and isFree(place - reach, road.Id)
-				and isFree(place + reach, road.Id)
-			then
+			local width = random:NextNumber(4.4, WIDEST_BANK)
+			if isFreeForBank(spot, side, width) then
+				local place = Ground.beside(spot, side, (spot.Piece.Width + width) / 2 - 0.6)
 				local bank = Shapes.bar(
-					banks,
+					parent,
 					"Snowbank",
 					BANK_LENGTH,
 					width,
@@ -105,6 +119,21 @@ function Module.build(parent: Instance)
 				bank.CastShadow = false
 			end
 		end)
+	end
+end
+
+function Module.build(parent: Instance)
+	local random = Random.new(SEED)
+	local banks = Shapes.folder(parent, "Snowbanks")
+	local poles = Shapes.folder(parent, "RoadPoles")
+	if FinishedBanks.has() then
+		FinishedBanks.build(banks, random, function(spot, side)
+			return isFreeForBank(spot, side, WIDEST_BANK)
+		end)
+	else
+		buildPlainBanks(banks, random)
+	end
+	for _, road in MapCatalog.Roads do
 		eachSide(road.Id, POLE_STEP, function(spot, side)
 			local place = Ground.beside(spot, side, spot.Piece.Width / 2 + 3)
 			if isFree(place, road.Id) then

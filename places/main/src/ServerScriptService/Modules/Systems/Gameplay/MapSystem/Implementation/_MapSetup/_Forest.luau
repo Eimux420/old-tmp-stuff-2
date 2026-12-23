@@ -3,6 +3,7 @@
 const ClosedRoads = require("./_ClosedRoads")
 const Ground = require("./_Ground")
 const Land = require("./_Land")
+const Rocks = require("./_Rocks")
 const Trees = require("../../SystemPackage/Trees")
 
 const SEED = 1995
@@ -30,7 +31,12 @@ local function plant(tile: Land.Tile, random: Random): { Trees.Tree }
 			local size, kind = random:NextNumber(), random:NextNumber()
 			local distance = Ground.getDistance(place)
 			local height, slot = Ground.read(place)
-			if slot == Ground.ForestSlot and distance > FREE and not ClosedRoads.covers(place) then
+			if
+				slot == Ground.ForestSlot
+				and distance > FREE
+				and not ClosedRoads.covers(place)
+				and not Rocks.covers(place)
+			then
 				table.insert(trees, {
 					Place = CFrame.new(place.X, height - 0.6, place.Y)
 						* CFrame.Angles(0, 6 * size, 0),

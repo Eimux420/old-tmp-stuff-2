@@ -5,6 +5,8 @@
 const GroundCatalog = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/SeasonSystem/SystemPackage/GroundCatalog"
 )
+const LandReader = require("../../SystemPackage/LandReader")
+const LandShape = require("../../SystemPackage/LandShape") :: any
 const MapCatalog = require("../../SystemPackage/MapCatalog")
 const Roads = require("../../SystemPackage/Roads")
 
@@ -16,19 +18,19 @@ const MUD_SLOT = 12
 
 -- The land under the roads goes up and down by at most this much.
 const ROLL = 3.5
--- The hills begin this far from a road, and are whole after so much more.
-const HILLS_FROM = 80
-const HILLS_WHOLE = 260
 const SHORE = 34
 const BED = -18
 -- Studs of packed snow on both sides of the village street
 const PAVEMENT = 14
--- From here on trees stand beside a road, give or take
-const VERGE = 46
+
+-- The hills, the streams and what grows where, as the model maker drew them
+-- (docs/specs/land-models.md)
+const Shape = LandReader.new(LandShape)
 
 --[[
 	How high the land lies and what it is made of, at every place of the map.
-	The roads follow the land, so the land under them only rolls.
+	The roads follow the land, so the land under them only rolls. The hills begin
+	40 studs from a road.
 ]]
 local Module = {}
 
@@ -90,7 +92,7 @@ function Module.getInland(place: Vector2): number
 	return -inside(place, MapCatalog.Lake, 40)
 end
 
-local function getHeight(place: Vector2, distance: number, inland: number): number
+local function getHeight(place: Vector2, inland: number): number
 	local height = MapCatalog.VillageHeight
 		+ ROLL * math.clamp(1.6 * math.noise(place.X / 420, place.Y / 420, 1.3), -1, 1)
 	local village = MapCatalog.Village
@@ -100,20 +102,17 @@ local function getHeight(place: Vector2, distance: number, inland: number): numb
 		local part = 1 - smooth(fromBox(place, plot.Middle, plot.Size) / 90)
 		height += (plot.Height - height) * part
 	end
-	local rise = smooth((distance - HILLS_FROM) / HILLS_WHOLE) * smooth((inland - 60) / 260)
-	if rise > 0 then
-		height += rise * (16 + 34 * (0.5 + math.noise(place.X / 190, place.Y / 190, 7.3)))
-	end
 	if inland < 0 then
 		return MapCatalog.Water + (BED - MapCatalog.Water) * smooth(-inland / 90)
 	end
 	-- The beach lies higher than the ice, so the ice never shows its edge.
-	return height + (MapCatalog.Ice + 0.4 - height) * (1 - smooth(inland / 80))
+	local beach = height + (MapCatalog.Ice + 0.4 - height) * (1 - smooth(inland / 80))
+	return Shape.getHeight(place.X, place.Y, beach, inland)
 end
 
 -- The height of the ground at a place, without what is built on it.
 function Module.getHeight(place: Vector2): number
-	return getHeight(place, Module.getDistance(place), Module.getInland(place))
+	return getHeight(place, Module.getInland(place))
 end
 
 function Module.toWorld(place: Vector2, above: number?): Vector3
@@ -155,9 +154,13 @@ local function slotOf(id: string): number
 	return ground.Slot
 end
 
-const LANE, FIELD, FOREST = slotOf("Lane"), slotOf("Field"), slotOf("ForestFloor")
-const SHORE_SLOT, BOG = slotOf("Shore"), slotOf("Bog")
+const LANE, FOREST, SHORE_SLOT = slotOf("Lane"), slotOf("ForestFloor"), slotOf("Shore")
 Module.ForestSlot = FOREST
+-- By the name that the shape of the land has for it
+const slots: { [string]: number } = {}
+for _, id in LandShape.grounds do
+	slots[id] = slotOf(id)
+end
 
 local function getLand(place: Vector2, distance: number, inland: number): number
 	if inland < 0 then
@@ -180,22 +183,17 @@ local function getLand(place: Vector2, distance: number, inland: number): number
 			end
 		end
 	end
-	if inside(place, MapCatalog.Bog, 60) > 0 then
-		return BOG
+	-- A frozen stream has no ground of its own yet, so it is a small valley of snow.
+	if Shape.isStream(place.X, place.Y) then
+		return SHORE_SLOT
 	end
-	for _, field in MapCatalog.Fields do
-		if inside(place, field, 70) > 0 then
-			return FIELD
-		end
-	end
-	local verge = VERGE + 24 * math.noise(place.X / 60, place.Y / 60, 5.1)
-	return if distance < verge then FIELD else FOREST
+	return slots[Shape.getGround(place.X, place.Y)]
 end
 
 -- The height and the terrain slot of the ground at a place.
 function Module.read(place: Vector2): (number, number)
 	local distance, inland = Module.getDistance(place), Module.getInland(place)
-	return getHeight(place, distance, inland), getLand(place, distance, inland)
+	return getHeight(place, inland), getLand(place, distance, inland)
 end
 
 return Module

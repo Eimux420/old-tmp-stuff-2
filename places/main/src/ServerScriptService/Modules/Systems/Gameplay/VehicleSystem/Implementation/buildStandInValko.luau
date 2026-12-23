@@ -135,6 +135,8 @@ local function buildNose(van: CarBuilder.CarBuilder)
 			light.Range = 60
 			light.Angle = 75
 			light.Brightness = 4
+			-- Without it the van lights up the barn through its wall.
+			light.Shadows = true
 			light.Color = LAMP
 			light.Face = Enum.NormalId.Front
 			light.Parent = point
