@@ -34,6 +34,8 @@ Branch `hunger-food`, on top of `warmth-fixes`. Order 6 of Phase 1 (`docs/game-d
 - **An open bread is finished before the next one.** You tap the food and not a place in the backpack.
 - **Coffee and pie stay hot in the backpack.** File 02 lets a mug go cold after 60 seconds. That needs the thermos, which
   comes later.
+- **Mirja asks before a second one.** The button stays on the pie after you bought one, so within 20 seconds the next
+  press only says "You have the meat pie. Press again for another one."
 - **The button says Food.** "Backpack" and its key don't fit on a button of this width.
 - **The list closes in a seat and in Work mode.** On foot it stands at the side, and you can walk and eat.
 - **Below 20% a warning says why you are slow.** The bowl pulses from 40% on, or stands still for somebody who asked their

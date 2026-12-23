@@ -10,19 +10,16 @@ const FoodSamples = require("./FoodSamples")
 const ItemModels = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/ItemSystem/Implementation/ItemModels"
 )
-const ItemServerService = require(
-	"@game/ServerScriptService/Modules/Systems/Gameplay/ItemSystem/SystemPackage/ItemServerService"
-)
 const MirjasShop = require("./MirjasShop")
 const MoneyRules = require("../SystemPackage/MoneyRules")
 const Shapes =
 	require("@game/ServerScriptService/Modules/Systems/Gameplay/MapSystem/SystemPackage/Shapes")
 const ShopServerService = require("../SystemPackage/ShopServerService")
-const ThingId = require("@game/ServerScriptService/Modules/Shared/ThingId")
+const putOut = require("./putOut")
 
 --[[
 	Mirja's counter. At the back is a shelf with a sample of each part she sells and
-	its price, and in front of it is the room for what you bought. The food stands
+	its price. A part comes into your hands, or in front of the shelf. The food stands
 	on a board above the shelf, and goes straight into your backpack.
 ]]
 local Module = {}
@@ -45,8 +42,6 @@ const CARD = Vector2.new(3.6, 0.76)
 const CARD_BACK = 0.1
 const SPOTS_ACROSS = { -6, -2, 2, 6 }
 const SPOT_BACK = -0.8
--- How high above the counter a thing comes, so that it lands on it
-const DROP = 0.5
 
 -- Stands a sample on the shelf. Nobody can take it.
 local function addSample(parent: Instance, id: string, place: CFrame): BasePart
@@ -104,13 +99,6 @@ local function addFood(parent: Instance, top: CFrame, goods: { Goods })
 			end,
 		})
 	end
-end
-
-local function putOut(buyer: Player, id: string, spot: CFrame)
-	ItemServerService:Add(ThingId.farmOfPlayer(buyer.UserId), {
-		Type = id,
-		At = spot * CFrame.new(0, DROP, 0),
-	})
 end
 
 local function open(block: Instance, counter: Attachment)

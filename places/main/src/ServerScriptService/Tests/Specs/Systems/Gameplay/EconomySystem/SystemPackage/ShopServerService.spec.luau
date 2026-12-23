@@ -224,6 +224,50 @@ describe("ShopServerService", function()
 		expect(got).toEqual({ 10 })
 	end)
 
+	it("asks before it sells another one of what went straight to the buyer", function()
+		jest.useFakeTimers()
+		local function newGoods(id: string)
+			return {
+				Id = id,
+				Name = id,
+				Price = 18,
+				At = newPart(LEFT),
+				Give = function(): string?
+					return nil
+				end,
+			}
+		end
+		local counter = Instance.new("Attachment")
+		counter.Parent = newPart(COUNTER * CFrame.new(0, -2, 0))
+		shops:AddShop({
+			Id = "food",
+			Counter = counter,
+			Goods = { newGoods("pie"), newGoods("bun") },
+			Spots = {},
+			PutOut = putOut,
+		})
+		-- Presses after so many seconds, and says what Anna has then.
+		local function buy(id: string, seconds: number): number?
+			jest.advanceTimersByTime(seconds * 1000)
+			shops:Buy(anna, "food", id)
+			return economy:GetCash(anna)
+		end
+		local cash = {
+			buy("pie", 0),
+			-- The shop asks, and a double press doesn't answer it.
+			buy("pie", 2.4),
+			buy("pie", 0.3),
+			buy("pie", 2.4),
+			-- It asks for each one, but not for something else, or much later.
+			buy("pie", 2.4),
+			buy("bun", 2.4),
+			buy("bun", 30),
+		}
+		jest.useRealTimers()
+
+		expect(cash).toEqual({ 282, 282, 282, 264, 264, 246, 228 })
+	end)
+
 	it("says who bought what", function()
 		openShop(putOut)
 		local heard: { { any } } = {}

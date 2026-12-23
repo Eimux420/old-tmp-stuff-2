@@ -62,6 +62,12 @@ const PAUSE = 1
 local shops: { [string]: Shop? } = {}
 local soldAt: { [Player]: number? } = {}
 
+-- What went straight to a buyer leaves the button as it was, and their hands free.
+-- So within these seconds the shop asks before it sells them another one.
+const ASKS_FOR = 20
+type Given = { Goods: Goods, At: number, IsAsked: boolean }
+local lastGiven: { [Player]: Given? } = {}
+
 local function isTaken(shop: Shop, spot: CFrame): boolean
 	local params = OverlapParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude
@@ -115,11 +121,19 @@ local function giveTo(
 	if answer.No then
 		return answer
 	end
+	local now, last = os.clock(), lastGiven[player]
+	if last and last.Goods == goods and not last.IsAsked and now - last.At < ASKS_FOR then
+		last.IsAsked = true
+		-- The pause counts for this answer too, or a double press runs past it.
+		soldAt[player] = now
+		return { No = `You have the {goods.Name}. Press again for another one.` }
+	end
 	local no = give(player)
 	if no then
 		return { No = no }
 	end
 	takeMoney(player, shop, goods)
+	lastGiven[player] = { Goods = goods, At = now, IsAsked = false }
 	return {}
 end
 
@@ -181,7 +195,7 @@ end
 
 function Module:Init()
 	Players.PlayerRemoving:Connect(function(player: Player)
-		soldAt[player] = nil
+		soldAt[player], lastGiven[player] = nil, nil
 	end)
 end
 
