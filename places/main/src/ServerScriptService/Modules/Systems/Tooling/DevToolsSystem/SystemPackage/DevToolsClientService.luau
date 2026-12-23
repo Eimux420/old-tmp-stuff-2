@@ -6,7 +6,7 @@ const NetClientService = require(
 )
 
 export type Button = {
-	-- The heading it stands under. Groups stand in the order they first came.
+	-- The heading it stands under
 	Group: string,
 	Text: string,
 	OnTap: () -> (),
@@ -16,7 +16,8 @@ export type Group = { Name: string, Buttons: { Button } }
 
 --[[
 	What stands on the test panel. A system adds its own from its Init, and the
-	panel shows it from Start on.
+	panel shows it from Start on. The groups stand in the order of their names,
+	because the systems don't start in the same order every time.
 ]]
 local Module = setmetatable({}, DevToolsSharedService)
 Module.__index = Module
@@ -32,6 +33,9 @@ function Module:AddButton(button: Button)
 		end
 	end
 	table.insert(groups, { Name = button.Group, Buttons = { button } })
+	table.sort(groups, function(one, other)
+		return one.Name < other.Name
+	end)
 end
 
 --[[
