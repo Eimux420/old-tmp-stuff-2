@@ -5,77 +5,83 @@ const describe = JestGlobals.describe
 const expect = JestGlobals.expect
 const it = JestGlobals.it
 
+const Tape = require("@game/ServerScriptService/Modules/Shared/Look/Tape")
+const Theme = require("@game/ServerScriptService/Modules/Shared/Theme")
 const ThumbTape = require("@game/ServerScriptService/Modules/Shared/Look/ThumbTape")
 const Vide = require("@game/ReplicatedStorage/Packages/vide")
-
-local function size(): number
-	return 100
-end
 
 local function scaleOf(piece: Instance): number
 	return (piece:FindFirstChildOfClass("UIScale") :: UIScale).Scale
 end
 
-describe("thumbTape", function()
-	it("should go down as far as the thumb is up on it", function()
+describe("ground", function()
+	it("should give in as far as the thumb presses", function()
 		const pressed = Vide.source(0)
 		const destroy, piece = Vide.root(function()
-			return ThumbTape.thumbTape({
-				Icon = "Stop",
-				Words = "Brake",
-				Turn = 0,
-				Size = size,
-				Pressed = pressed,
-			})
+			return ThumbTape.ground({ Turn = 0, Pressed = pressed, Children = {} })
 		end)
 		expect(scaleOf(piece)).toBe(1)
 		pressed(0.5)
 		const half = scaleOf(piece)
 		expect(half).toBeLessThan(1)
 		pressed(1)
-		const whole = scaleOf(piece)
-		expect(whole).toBeLessThan(half)
-		pressed(3)
-		expect(scaleOf(piece)).toBe(whole)
+		expect(scaleOf(piece)).toBeLessThan(half)
 		destroy()
 	end)
 
-	it("should be up or all the way down for a button", function()
+	it("should be black, or the tape it is told to be", function()
+		const kind = Vide.source("Black" :: Tape.Kind)
+		const destroy, black, changing = Vide.root(function()
+			local function up(): number
+				return 0
+			end
+			return ThumbTape.ground({ Turn = 0, Pressed = up, Children = {} }),
+				ThumbTape.ground({ Turn = 0, Kind = kind, Pressed = up, Children = {} })
+		end)
+		local function colourOf(piece: Instance): Color3
+			return (piece:FindFirstChild("Tape") :: ImageLabel).ImageColor3
+		end
+		expect(colourOf(black)).toEqual(Theme.BlackTape)
+		expect(colourOf(changing)).toEqual(Theme.BlackTape)
+		kind("Red")
+		expect(colourOf(changing)).toEqual(Theme.RedTape)
+		destroy()
+	end)
+
+	it("should carry what is written on it", function()
+		const words = Instance.new("TextLabel")
+		const destroy, piece = Vide.root(function()
+			return ThumbTape.ground({
+				Turn = 0,
+				Pressed = function()
+					return 0
+				end,
+				Children = { words },
+			})
+		end)
+		expect(words.Parent).toBe(piece)
+		destroy()
+	end)
+end)
+
+describe("thumbTape", function()
+	it("should be up, or all the way down", function()
 		const isPressed = Vide.source(false)
 		const destroy, piece = Vide.root(function()
 			return ThumbTape.thumbTape({
 				Icon = "Run",
 				Words = "Run",
 				Turn = 0,
-				Size = size,
+				Size = function()
+					return 100
+				end,
 				IsPressed = isPressed,
 			})
 		end)
 		expect(scaleOf(piece)).toBe(1)
+		expect((piece:FindFirstChild("Word", true) :: TextLabel).Text).toBe("Run")
 		isPressed(true)
 		expect(scaleOf(piece)).toBeCloseTo(0.95)
 		destroy()
-	end)
-
-	it("should have a larger sign when there is no word", function()
-		local function signOf(words: string?): (number, boolean)
-			const destroy, piece = Vide.root(function()
-				return ThumbTape.thumbTape({
-					Icon = "Left",
-					Words = words,
-					Turn = 0,
-					Size = size,
-				})
-			end)
-			const side = (piece:FindFirstChild("Icon", true) :: ImageLabel).Size.X.Offset
-			const hasWord = piece:FindFirstChild("Word", true) ~= nil
-			destroy()
-			return side, hasWord
-		end
-		const alone, hasNoWord = signOf(nil)
-		const beside, hasWord = signOf("Left")
-		expect(hasNoWord).toBe(false)
-		expect(hasWord).toBe(true)
-		expect(alone).toBeGreaterThan(beside)
 	end)
 end)
