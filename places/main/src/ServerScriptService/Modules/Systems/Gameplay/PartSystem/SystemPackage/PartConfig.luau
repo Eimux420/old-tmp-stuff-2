@@ -38,8 +38,9 @@ Module.Reach = 8
 -- How far the client offers things. It is less than Reach, so walking on
 -- while a message travels does not turn it down.
 Module.OfferReach = 7
--- How near a carried part shows its ghost (file 01, section 5.1).
-Module.GhostReach = 6
+-- How near a carried part shows its ghost. File 01, section 5.1 says 6, but the
+-- bumper and the sill keep a player 5.4 studs away from the battery and the seat.
+Module.GhostReach = 7
 
 -- How many times a player fits a kind of part until its rings show the bolt
 -- sizes, and until Tighten all works on it (file 01, section 5.4).
