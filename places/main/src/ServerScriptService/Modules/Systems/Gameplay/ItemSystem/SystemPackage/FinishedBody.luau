@@ -1,5 +1,6 @@
 --!strict
 
+const Finished = require("@game/ServerScriptService/Modules/Shared/Finished")
 const Models = require("@game/ServerScriptService/Modules/Shared/Models")
 
 --[[
@@ -65,6 +66,7 @@ function Module.new(name: string, at: CFrame): Model
 			piece.CanTouch = false
 			piece.CanQuery = false
 			piece.CastShadow = THROWS_SHADOW[piece.Name] == true
+			Finished.roughen(piece)
 		end
 	end
 	local root = model.PrimaryPart
