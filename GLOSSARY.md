@@ -455,6 +455,15 @@ The measure for everything drawn on the screen: a pixel on a phone and on a 1080
 larger ones.
 _Avoid_: pixel (for a size we write)
 
+**Goal**:
+The one short line at the top that says what to do next.
+_Avoid_: quest, objective, task
+
+**Warning**:
+The one message in big words that tells a player to act, or why something they tried doesn't work. Only
+the most important one shows.
+_Avoid_: toast, notification, popup
+
 ### Driving
 
 **Chassis**:
@@ -508,6 +517,10 @@ _Avoid_: dollars, coins, credits
 **Cash**:
 The dalers a player has on hand. It never goes below zero.
 _Avoid_: balance, wallet
+
+**Counter**:
+Where a shop's samples stand with their prices, and where what you bought is put out for you.
+_Avoid_: desk, till, shop menu
 
 **Slate**:
 What a player owes for tows, lake recovery and fines when their cash runs out, at most 500 D.
