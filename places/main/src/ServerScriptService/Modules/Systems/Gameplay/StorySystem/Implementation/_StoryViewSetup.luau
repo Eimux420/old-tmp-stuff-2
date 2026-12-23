@@ -46,8 +46,11 @@ const CLOSE_HEIGHT, CLOSE_SIGN = 44, 24
 -- What stands at the top while there is a note without a goal
 const NO_GOAL = "Halvor's note"
 
+-- The note of the farm where this player is at home
 const noteId = source(nil :: string?)
 const readId = source(nil :: string?)
+-- The note on the card, when it hangs on another farm and is not the same as at home
+const foreignId = source(nil :: string?)
 const isOpen = source(false)
 const isWalking = source(false)
 -- Seconds that the open card takes no tap and no E, because the second tap of a
@@ -55,14 +58,19 @@ const isWalking = source(false)
 const SETTLE = 0.4
 local openedAt = 0
 
-local function setOpen(isNowOpen: boolean)
-	local opens = isNowOpen and noteId() ~= nil
-	if opens and not isOpen() then
-		openedAt = os.clock()
+-- paperId is the note of the paper that the player read, or nil for the one at home.
+local function setOpen(isNowOpen: boolean, paperId: string?)
+	local isForeign = paperId ~= nil and paperId ~= noteId()
+	local opens = isNowOpen and (isForeign or noteId() ~= nil)
+	if opens then
+		if not isOpen() then
+			openedAt = os.clock()
+		end
+		foreignId(if isForeign then paperId else nil)
 	end
 	isOpen(opens)
 	UseClientService:SetState(WHO, if opens then "Reading" else nil)
-	if opens then
+	if opens and not isForeign then
 		readId(noteId())
 	end
 end
@@ -74,7 +82,7 @@ local function closeByPress()
 end
 
 local function words(): string
-	local id = noteId()
+	local id = foreignId() or noteId()
 	local index = if id then NoteRules.indexOf(id) else nil
 	return if index then table.concat(NoteCatalog.Notes[index].Lines, "\n") else ""
 end
@@ -219,7 +227,8 @@ local function watch(player: Player)
 	player:GetAttributeChangedSignal(StorySharedService.NoteAttribute):Connect(onNote)
 	player:GetAttributeChangedSignal(StorySharedService.LineAttribute):Connect(onLine)
 	player:GetAttributeChangedSignal(StorySharedService.ReadsAttribute):Connect(function()
-		setOpen(true)
+		local paper = player:GetAttribute(StorySharedService.PaperAttribute)
+		setOpen(true, if typeof(paper) == "string" then paper else nil)
 	end)
 	onNote()
 end
