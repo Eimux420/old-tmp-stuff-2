@@ -11,9 +11,10 @@ The finished models of Cold Start, how to use them in the game, and how to build
 | 3, the parts of the first day | `kettu-models-2b` | front corner (left and right), rear axle, rear brakes, steering rack, heater, dashboard, windscreen, wooden block | painted. The shapes, the paint and the upload each wait for the developer's yes. Not in Roblox yet |
 | 4, the Valko van | `van-model` | `van_body`, `van_inside`, `van_wheel` | painted. The shape, the paint and the upload each wait for the developer's yes. Not in Roblox yet |
 | 5, the engine and the seats | `engine-models` | block, pistons, camshaft, oil pump, oil pan, head gasket, cylinder head, engine stand, front seat (left and right) | painted. The shapes, the paint and the upload each wait for the developer's yes. Not in Roblox yet |
+| 6, the farm | `farm-models` | barn, house, gate, all that stands in them, and what an empty farm has. The list is in `docs/specs/farm-models.md` | painted. The shapes, the paint and the upload each wait for the developer's yes. Not in Roblox yet |
 
-What was decided is in `docs/specs/kettu-models-1.md`, `kettu-body.md`, `kettu-models-2b.md`, `van-model.md` and
-`engine-models.md`, and the pictures are in `pictures`.
+What was decided is in `docs/specs/kettu-models-1.md`, `kettu-body.md`, `kettu-models-2b.md`, `van-model.md`,
+`engine-models.md` and `farm-models.md`, and the pictures are in `pictures`.
 
 ## The models
 

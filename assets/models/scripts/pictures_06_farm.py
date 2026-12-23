@@ -129,7 +129,7 @@ def add_barn(files, special):
     if "snow" in special:
         files.add("barn_snow")
     if "kettu" in special:
-        parts, there = Parts(), files.base @ place(0, 1.1, 1)
+        parts, there = Parts(), files.base @ place(0, 0.2, 1)
         parts.add(parts.wanted["car"]["body"], there, FOX)
         for slot in parts.wanted["slots"].values():
             parts.add(slot["model"], there @ fitted(slot), FOX)
@@ -172,10 +172,10 @@ def add_farm(files, special):
         files.base = where
         build(files, special)
     van = Parts()
-    for thing in van.add("van_body", place(8, 0, 78), "#7FA3AD") + van.add("van_inside", place(8, 0, 78), "#7FA3AD"):
+    for thing in van.add("van_body", place(5, 0, 74), "#7FA3AD") + van.add("van_inside", place(5, 0, 74), "#7FA3AD"):
         thing.hide_render = False
     for slot in van.wanted["van"]["slots"].values():
-        van.add(slot["model"], place(8, 0, 78) @ fitted(slot), "#7FA3AD")
+        van.add(slot["model"], place(5, 0, 74) @ fitted(slot), "#7FA3AD")
 
 
 def main():
