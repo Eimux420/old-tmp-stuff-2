@@ -123,6 +123,8 @@ describe("UseServerService:Interact", function()
 	it("takes the same id again once the first thing is destroyed", function()
 		addDoor():Destroy()
 		addDoor()
+		-- Roblox tells of the first one only now. The new one stays.
+		task.wait()
 		service:Interact(newPlayer(3), "door")
 		expect(#used).toBe(1)
 
@@ -133,8 +135,21 @@ describe("UseServerService:Interact", function()
 
 	it("drops a player who is too far away", function()
 		addDoor()
-		service:Interact(newPlayer(10.5), "door")
+		service:Interact(newPlayer(10.6), "door")
 		expect(used).toEqual({})
+	end)
+
+	it("counts from the nearest side of something big", function()
+		local gate = addDoor()
+		gate.Size = Vector3.new(0.4, 14, 8)
+		-- Its middle is far up and far to the side.
+		gate.Position = DOOR + Vector3.new(0, 4, 3.5)
+		local near, far = newPlayer(10), newPlayer(10.6)
+
+		service:Interact(near, "door")
+		service:Interact(far, "door")
+
+		expect(used).toEqual({ near })
 	end)
 
 	it("knows a use with a longer reach", function()
@@ -294,6 +309,17 @@ describe("UseServerService slow-downs", function()
 		expectSpeed(player, 1, true, false)
 	end)
 
+	it("sees a slow-down that its system has changed", function()
+		local player = newPlayer(3)
+		local hunger = { Factor = 0.9 }
+
+		service:SlowDown(player, "Hunger", hunger)
+		hunger.Factor = 0.6
+		service:SlowDown(player, "Hunger", hunger)
+
+		expectSpeed(player, 0.6, false, false)
+	end)
+
 	it("refuses to stop a player or to make them faster", function()
 		local player = newPlayer(3)
 
@@ -312,5 +338,7 @@ describe("UseServerService slow-downs", function()
 		service:SetHands(player, nil)
 
 		expect(service:GetState(player)).toBe("Walking")
+		-- Nothing was written for them any more.
+		expectSpeed(player, 0.8, true, true)
 	end)
 end)

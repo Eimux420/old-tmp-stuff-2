@@ -1,8 +1,10 @@
 --!strict
 
+const GuiService = game:GetService("GuiService")
 const Players = game:GetService("Players")
 const RunService = game:GetService("RunService")
 const StarterPlayer = game:GetService("StarterPlayer")
+const UserInputService = game:GetService("UserInputService")
 
 const PlayerControls = require("@game/ServerScriptService/Modules/Utilities/PlayerControls")
 const SchedulerSharedService = require(
@@ -231,11 +233,11 @@ end
 
 --[[
 	Puts what a system lets the player use right now on the list, in place of
-	what the same system had there. An empty list takes it all away.
+	what the same system had there. An empty list takes it all away. The next look
+	shows it, a tenth of a second later at most.
 ]]
 function Module:Offer(who: string, uses: { Use })
 	offered[who] = uses
-	refresh()
 end
 
 --[[
@@ -273,6 +275,14 @@ local function pressRun()
 	updatePace(0)
 end
 
+-- A key that comes up in another window, or behind Roblox's menu, never comes up
+-- in the game, and the player would run on by themselves.
+local function letGoOfAll()
+	Keys:LetGo()
+	letGo()
+	holdRun(false)
+end
+
 local function connectKeys()
 	local actions = Keys:Actions()
 	actions.Use.Pressed:Connect(press)
@@ -284,6 +294,9 @@ local function connectKeys()
 		holdRun(false)
 	end)
 	actions.RunOn.Pressed:Connect(pressRun)
+	UserInputService.WindowFocusReleased:Connect(letGoOfAll)
+	UserInputService.GamepadDisconnected:Connect(letGoOfAll)
+	GuiService.MenuOpened:Connect(letGoOfAll)
 end
 
 function Module:Start()
