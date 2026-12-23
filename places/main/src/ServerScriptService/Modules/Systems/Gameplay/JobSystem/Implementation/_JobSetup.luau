@@ -31,7 +31,6 @@ const LettersRules = require("../SystemPackage/LettersRules")
 ]]
 local Module = {}
 
-const BOARD_ID = "job-board"
 -- The board is wide, and you stand in front of it.
 const BOARD_REACH = 9
 
@@ -80,7 +79,7 @@ function Module:Start()
 			addMailbox(house, middleOf(village:WaitForChild(`Mailbox{house}`)).Position)
 		end
 		UseServerService:Add({
-			Id = BOARD_ID,
+			Id = JobSharedService.BoardUse,
 			At = middleOf(village:WaitForChild("JobBoard")),
 			Text = `Take {Jobs.Starter.Letters} letters`,
 			Note = `{LettersRules.Pay} D`,

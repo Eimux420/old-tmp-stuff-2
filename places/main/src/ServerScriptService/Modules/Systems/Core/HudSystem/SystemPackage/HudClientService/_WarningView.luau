@@ -33,6 +33,7 @@ const LOOKS: { [WarningRules.Kind]: Look } = {
 	Hunger = WATCH_OUT,
 	PullOver = WATCH_OUT,
 	Frozen = WATCH_OUT,
+	News = { Colour = Theme.Words, Mark = "i" },
 	Refusal = { Colour = Theme.Red, Mark = "X" },
 }
 
