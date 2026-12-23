@@ -22,7 +22,7 @@ from `needs-first`.
 | Outdoors | The air of the clock. There is no wind before the weather comes | |
 | House with a fire | 22 °C | From 8 °C in about a minute |
 | House without | 4 °C above outside | From 22 °C to below 10 °C in about 2 minutes 20 seconds at -20 °C, three times as fast with the door open |
-| Within 6 studs of a burning stove | 15 °C more than the room | At once |
+| Within 6 studs of the front of a burning stove | 15 °C more than the room | At once |
 | Barn | 6 °C above outside | With the big door open it falls to 2 °C above |
 | Van, engine running | 3 °C above outside, and 20 °C once the engine has 60 °C | About 20 seconds |
 | Van, engine off | Outside | From 20 °C to below 0 °C in about 80 seconds at -20 °C |
@@ -62,6 +62,17 @@ The group "Warmth" sets the bar to 100%, 52%, 30% or 1%.
 - **The Kettu has no warm cabin yet.** It has no engine and no right door. Its numbers are one line in `_CabinSetup`.
 - **The stages make no sound yet.** They come with `sounds`.
 - **Running doesn't warm you.** It would be 2% a minute, too little to notice.
+
+## How it was tested
+
+Specs for the house, the barn and the cabin against the plan's own numbers, the woodbox in the morning, a player's bar
+with a real save, frostnip, fainting and coming back. Played in Studio: the frost at 30%, 12% and 1%, shivering, lighting
+the stove with a tap, warming up beside it, the barn, the van's heater, "Leave and come back", and the screen of an
+iPhone 13. Fainting in the village in the driver's seat and in the passenger seat, sitting down again while the screen
+turned white: you wake up beside the stove, and the van stands at the gate.
+
+Not tried: two players, a real phone, what you hold when you faint, and a whole cold start and drive until the heater
+blows warm (only with "Warm engine").
 
 ## Not in this piece
 

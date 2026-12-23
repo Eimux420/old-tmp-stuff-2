@@ -16,13 +16,19 @@ const FAST, SLOW = 61, 23
 -- The joints that shake. The hips stay, or the feet would slide.
 const JOINTS = { "UpperTorso", "Head" }
 
+-- Newer avatars have constraints for joints, and older ones motors.
+local function findJoint(part: Instance): (AnimationConstraint | Motor6D)?
+	return part:FindFirstChildWhichIsA("AnimationConstraint")
+		or part:FindFirstChildWhichIsA("Motor6D")
+end
+
 -- After the animations have set the joints, and before they are used
 local function shiver(character: Model, degrees: number)
 	local now = os.clock()
 	local angle = math.rad(degrees) * math.sin(now * FAST) * (0.6 + 0.4 * math.sin(now * SLOW))
 	for _, name in JOINTS do
 		local part = character:FindFirstChild(name)
-		local joint = part and part:FindFirstChildWhichIsA("Motor6D")
+		local joint = if part then findJoint(part) else nil
 		if joint then
 			joint.Transform *= CFrame.Angles(0, angle, angle / 2)
 		end

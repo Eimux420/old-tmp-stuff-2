@@ -9,8 +9,9 @@ local Module = {}
 -- begin above it.
 const HEIGHT = 12
 
--- Studs from the stove's middle, on the floor
-const BESIDE = 6
+-- Studs from the stove's middle, on the floor. That is 6 from its front, so
+-- whoever can put a log in gets warm there too.
+const BESIDE = 7.5
 
 --[[
 	Whether somebody is inside a building. Its PrimaryPart is its floor.

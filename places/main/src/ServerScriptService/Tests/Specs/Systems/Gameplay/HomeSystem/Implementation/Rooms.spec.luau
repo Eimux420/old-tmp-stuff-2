@@ -35,9 +35,9 @@ describe("Rooms", function()
 		expect(Rooms.isInside(nil, at(0, 3, 0))).toBe(false)
 	end)
 
-	it("is beside the stove within 6 studs of it", function()
+	it("is beside the stove within 6 studs of its front", function()
 		local place = FarmLayout.Stove
-		expect(Rooms.isBeside(stove, at(place.X, 3, place.Z - 5))).toBe(true)
-		expect(Rooms.isBeside(stove, at(place.X, 3, place.Z - 7))).toBe(false)
+		expect(Rooms.isBeside(stove, at(place.X, 3, place.Z - 7))).toBe(true)
+		expect(Rooms.isBeside(stove, at(place.X, 3, place.Z - 8))).toBe(false)
 	end)
 end)
