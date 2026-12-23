@@ -6,9 +6,9 @@ this branch is a try and not finished. **What to do about it is the developer's 
 ## What it looks like
 
 - **Head on, half beside each other, from behind, and into the side of a standing car: good.** The cars stop against each
-  other. In 8 crashes nothing went over 1.6 studs up, and both players saw the cars end within 4 studs of the same place.
-- **At a crossing, both at 50: bad.** The cars go up and roll over. In 6 crashes with two players 4 cars or more went over
-  5 studs up, and the worst one went 15. Nobody fell out of their seat, and the server put no car back.
+  other. In 9 crashes nothing went over 1.6 studs up, and both players saw the cars end within 4 studs of the same place.
+- **At a crossing, both at 50: bad.** The cars go up and roll over. In 4 of 6 crashes with two players a car went over 5
+  studs up, and the worst one went 15. In the two crashes where I looked, both drivers were still in their seats after.
 
 It isn't the network. With both cars moved by one device the same crash threw or rolled the Kettu 6 of 6 times.
 
