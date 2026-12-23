@@ -23,23 +23,10 @@ const PLAIN: { [string]: Color3? } = {
 }
 
 --[[
-	A component, a plain block in the colour of that picture until the sheet has
-	loaded. It is a little smaller, because the picture has a shadow.
+	Gives the colour of that plain block, or nil for a picture without words on it.
 ]]
-function Module.plain(name: Sheet.Name): () -> Instance?
-	const colour = PLAIN[name]
-	return Vide.show(function()
-		return colour ~= nil and not SheetLoad.isLoaded()
-	end, function()
-		return create("Frame")({
-			Name = "Plain",
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromScale(0.5, 0.5),
-			Size = UDim2.fromScale(0.96, 0.96),
-			BackgroundColor3 = colour,
-			BorderSizePixel = 0,
-		} :: any)
-	end) :: any
+function Module.plainColour(name: Sheet.Name): Color3?
+	return PLAIN[name]
 end
 
 --[[
@@ -53,8 +40,10 @@ function Module.picture(name: Sheet.Name): Instance
 		Position = UDim2.fromScale(-x, -y),
 		Size = UDim2.fromScale(1 + 2 * x, 1 + 2 * y),
 		ZIndex = 0,
-		Sheet.show(name) :: any,
-		Module.plain(name),
+		BackgroundColor3 = PLAIN[name],
+		BackgroundTransparency = if PLAIN[name] then SheetLoad.plain else 1,
+		BorderSizePixel = 0,
+		Sheet.show(name),
 	} :: any)
 end
 
