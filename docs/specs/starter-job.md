@@ -8,6 +8,7 @@ van.
 - **At the board:** "Take 6 letters, 80 D".
 - **A mark** with an envelope stands over each mailbox that still waits. It shows from anywhere in the village and
   through houses, and only you see your marks. One that is behind you waits at the edge you have to turn to.
+  It goes away only while you can really post there. Beside a mailbox in the van it says "Get out to post it".
 - **At a mailbox:** "Post letter", with how many are left. It works with something in your hands, but not from a seat.
 - **The last letter** pays 80 D. Whoever is done before 90 seconds sees "All posted. Pay in 20 s" there first.
 - **The next morning** at 07:00 the board has new letters. Until then it says "No more letters today. New ones come at

@@ -1,5 +1,9 @@
 --!strict
 
+const UseServerService = require(
+	"@game/ServerScriptService/Modules/Systems/Core/UseSystem/SystemPackage/UseServerService"
+)
+
 -- The body of a player as the server sees it, for checks of who reaches what.
 local Module = {}
 
@@ -19,10 +23,10 @@ end
 
 -- The root part of a living player who is on their feet. Nobody carries or
 -- works from a seat: a player who asks for a thing as they sit down would drive
--- off with it in their hands.
+-- off with it in their hands. Whoever has fainted isn't on their feet either.
 function Module.standing(player: Player): BasePart?
 	local humanoid = humanoidOf(player)
-	if humanoid == nil or humanoid.Sit then
+	if humanoid == nil or humanoid.Sit or UseServerService:GetState(player) == "Down" then
 		return nil
 	end
 	return Module.living(player)

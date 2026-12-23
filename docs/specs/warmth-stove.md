@@ -33,6 +33,8 @@ from `needs-first`.
 - A house is not in the save. It starts at 8 °C, with the stove out.
 - The bars are in the player's drawer `needs`, with the seconds played. A new player starts with 55%, and somebody who
   comes back has a full bar. For the first 45 minutes of play you lose 30% less warmth.
+- Whoever faints is in the state `Down` until they wake up. No key and no button works behind the white screen, Work mode
+  and the list of a box close, a bolt that turns stops at its last step, and the server drops every request.
 - With frostnip you walk slower and can't run, until you are above 50% again.
 - On the way down the screen says two things in words: when you start to shiver, that a stove or a running van helps, and
   at frostnip, why you can't run. Each comes once, until you were above 50% again.

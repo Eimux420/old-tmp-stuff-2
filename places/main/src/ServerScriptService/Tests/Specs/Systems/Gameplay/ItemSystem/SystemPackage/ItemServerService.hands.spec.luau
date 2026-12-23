@@ -242,6 +242,21 @@ describe("carrying", function()
 		expect(place.Z).toBeLessThan(0)
 	end)
 
+	it("leaves a part with a player who faints, until the server puts it down", function()
+		local first, second = addWheel("w1"), addWheel("w2")
+		local alice = addPlayer(HERE)
+		items:PickUp(alice, "w1")
+
+		uses:SetState(alice, "Survival", "Down")
+		items:Update()
+		expect(at(first)).toBe("hands:1")
+		items:Drop(alice)
+		expect(at(first)).toBe("world")
+
+		items:PickUp(alice, "w2")
+		expect(at(second)).toBe("world")
+	end)
+
 	it("puts a dropped part behind its player when a wall is in front", function()
 		local wheel = addWheel("w1")
 		local alice = addPlayer(FAR_AWAY)
