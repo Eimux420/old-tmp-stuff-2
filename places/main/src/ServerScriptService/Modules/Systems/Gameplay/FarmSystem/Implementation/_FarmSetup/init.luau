@@ -25,6 +25,7 @@ const SaveServerService = require(
 const bringPlayerAsync = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/MapSystem/SystemPackage/bringPlayerAsync"
 )
+const buildOrSendOut = require("@self/buildOrSendOut")
 
 const PLOT = "Farm1"
 -- What the engine still needs that is not in the box MOTOR
@@ -43,12 +44,19 @@ local folder: Folder
 local plot: MapCatalog.Plot
 -- The open farms, in the order they came. The first one has the plot.
 local openFarms: { string } = {}
+local owners: { [string]: Player? } = {}
 local onPlot: string? = nil
 -- Builds the farm on the plot as soon as it can
 local building: thread? = nil
 
 local function isWaiting(): boolean
 	return building ~= nil and coroutine.status(building) == "suspended"
+end
+
+local function build(farmId: string)
+	buildOrSendOut(farmId, owners[farmId], function()
+		FarmBuilder.build(farmId, plot, folder)
+	end)
 end
 
 -- Gives the plot to the farm that came first, unless it has one.
@@ -60,11 +68,12 @@ local function fillPlot()
 	onPlot = farmId
 	building = task.spawn(function()
 		Arrival.waitForGroundAsync(FarmLayout.getFrame(plot))
-		FarmBuilder.build(farmId, plot, folder)
+		build(farmId)
 	end)
 end
 
 local function onFarmClosed(farmId: string)
+	owners[farmId] = nil
 	local index = table.find(openFarms, farmId)
 	if index then
 		table.remove(openFarms, index)
@@ -90,7 +99,7 @@ local function comeBack(farmId: string)
 	end
 	SaveServerService.FarmSaving:Fire(farmId)
 	FarmBuilder.takeAway(farmId)
-	building = task.delay(AWAY, FarmBuilder.build, farmId, plot, folder)
+	building = task.delay(AWAY, build, farmId)
 end
 
 function Module:Init()
@@ -103,7 +112,8 @@ function Module:Init()
 		end
 	end
 	FarmServerService:SetKeeper({ ComeBack = comeBack, BringVanHome = FarmBuilder.bringVanHome })
-	SaveServerService.FarmOpened:Connect(function(farmId: string)
+	SaveServerService.FarmOpened:Connect(function(farmId: string, owner: Player)
+		owners[farmId] = owner
 		table.insert(openFarms, farmId)
 		fillPlot()
 	end)
