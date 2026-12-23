@@ -36,20 +36,29 @@ local function dressJump(button: ImageButton)
 	button.Destroying:Once(destroy)
 end
 
-local function dressStick(ring: ImageLabel)
-	const picture = Sheet.Pictures.StickRing
-	-- Roblox makes its own ring black.
-	ring.ImageColor3 = Color3.new(1, 1, 1)
-	ring.Image = Sheet.Image
-	ring.ImageRectOffset = Vector2.new(picture.X, picture.Y)
-	ring.ImageRectSize = Vector2.new(picture.Width, picture.Height)
+-- The parts of the thumbstick, with the picture that each gets
+const STICK: { [string]: Sheet.Name? } = {
+	ThumbstickStart = "StickRing",
+	ThumbstickEnd = "Roll",
+}
+
+local function dressStick(part: ImageLabel, name: Sheet.Name)
+	const picture = Sheet.Pictures[name]
+	-- Roblox colours its own pictures.
+	part.ImageColor3 = Color3.new(1, 1, 1)
+	part.Image = Sheet.Image
+	part.ImageRectOffset = Vector2.new(picture.X, picture.Y)
+	part.ImageRectSize = Vector2.new(picture.Width, picture.Height)
 end
 
 local function dress(thing: Instance)
 	if thing.Name == "JumpButton" and thing:IsA("ImageButton") then
 		dressJump(thing)
-	elseif thing.Name == "ThumbstickStart" and thing:IsA("ImageLabel") then
-		dressStick(thing)
+		return
+	end
+	local picture = STICK[thing.Name]
+	if picture and thing:IsA("ImageLabel") then
+		dressStick(thing, picture)
 	end
 end
 

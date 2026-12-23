@@ -24,8 +24,9 @@ button does stays as it was in every way: when it shows, what it stands on, taps
 
 ## Roblox's own jump button and thumbstick
 
-They stay Roblox's, and `_RobloxThumbs` only puts our pictures on them: black tape on the jump button, and a ring of
-tape around the thumbstick. It finds them by their names, `JumpButton` and `ThumbstickStart` in `TouchGui`. When Roblox
+They stay Roblox's, and `_RobloxThumbs` only puts our pictures on them: black tape on the jump button, and a roll
+of tape in a ring for the thumbstick. It finds them in `TouchGui` by their names, `JumpButton`, `ThumbstickStart` and
+`ThumbstickEnd`. When Roblox
 builds them another way one day, they look like Roblox's again and still work.
 
 ## What stays in the old look for now
