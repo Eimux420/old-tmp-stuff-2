@@ -34,6 +34,10 @@ The house, barn, shed, sauna, yard and everything on them, saved with its owner 
 free plot.
 _Avoid_: base, home (for the whole farm)
 
+**Farm gate**:
+The opening where the lane comes onto a plot. Players and guests start there.
+_Avoid_: entrance, spawn
+
 **Yard**:
 The cleared ground in the middle of a plot.
 _Avoid_: farmyard, courtyard
@@ -346,6 +350,11 @@ _Avoid_: hitbox, damage area
 **Broken**:
 A part that must be replaced or rebuilt.
 _Avoid_: destroyed, dead
+
+**Start kit**:
+The list of everything that a new farm has of the Kettu and where it lies. It is made from the barn
+states, with what Phase 1 does in its own way.
+_Avoid_: starter pack, loadout
 
 **Barn state**:
 How each of the Kettu's parts is when a farm's barn first opens: good, broken or missing, and where
