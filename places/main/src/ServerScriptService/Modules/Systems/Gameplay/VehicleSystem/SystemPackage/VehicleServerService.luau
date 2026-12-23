@@ -219,6 +219,9 @@ local function watchSeat(car: Car, seat: Seat)
 			occupant = nil
 		end
 		if occupant == seated then
+			-- Roblox gave the car to the device of whoever sat down uninvited, and it
+			-- would keep it.
+			wake(car)
 			return
 		end
 		if seated and guests[seat] == seated then

@@ -208,7 +208,9 @@ local function startDriving(model: Model, vehicle: VehicleTypes.Vehicle)
 		Towed = nil,
 		Rig = WheelRig.new(model),
 		StopMeter = StopMeter.newState(),
-		UprightAt = 0,
+		-- The X of a gamepad sits a player down, and a second one right after it
+		-- must not lift the car.
+		UprightAt = os.clock(),
 		Throttle = 0,
 	}
 	-- A jump throws a seated player out of the seat, and the open chat lies over
