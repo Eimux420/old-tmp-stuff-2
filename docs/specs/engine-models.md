@@ -24,9 +24,11 @@ of bolts come from `Shared/Data/Parts.luau` and file 01.
 
 - A part of the engine on the stand: the slot's place in the car, minus `engine.in_car`, plus the point `Engine` of
   `engine_stand`.
+- The bar with one bolt at the back of the block is its third holder. In the car it is bolted to the wall behind the
+  engine. On the stand it stays free.
 - `Crank` (in the block) and `Camshaft` (in the camshaft part) are meshes of their own. Once the oil pan and the cylinder
   head are on, nobody can see them, so the game can hide them to save triangles.
-- With the parts of this set the Kettu has 11,500 triangles of the about 12,000 in file 04. Lamps, bumpers, exhaust,
+- With the parts of this set the Kettu has 11,644 triangles of the about 12,000 in file 04. Lamps, bumpers, exhaust,
   gearbox and more are still to come, so hiding matters: `Crank`, `Camshaft` and all of `pistons_1300` together are
   900 triangles that nobody sees in a closed engine.
 - **Where the work camera has to stand** so that all bolts of a part show at once, worked out on the finished files at
@@ -38,7 +40,7 @@ of bolts come from `Shared/Data/Parts.luau` and file 01.
   | `pistons` | -15 to 15 | -18, its lowest |
   | `oilpump` | -30 to 30 | -18 to 0 |
   | `oilpan` | 0 | -18 to -10. From elsewhere the drain plug or a corner is hidden |
-  | `cam` | -60 to 30 | -18 to 45 |
+  | `cam` | -75 to 15 | -18 to 45 |
   | `head` | any | 45 to 70 |
 
   The bolts of the first three look down, so the camera has no side to count from. Give it the front of the engine there.
@@ -53,4 +55,8 @@ of bolts come from `Shared/Data/Parts.luau` and file 01.
   engine of the test car is gone.
 - The check for flickering faces gave another answer now and then for the van's mirror. It measured from any corner of a
   triangle, and now it measures from its middle.
+- A helper who had not seen the parts looked at 13 pictures. Mended after that: the end of the camshaft hung in the air,
+  the chain cover reached past the block, two round ends looked like bolts, the bolts of the pistons vanished in grey, the
+  pump looked like a plunger with a coffin on top, the pan had a notch, a pale line under the gasket looked like a gap, the
+  rods that push the valves were missing, and the belt began nowhere. The helper found nothing rude and no real brand.
 - Not tried: Studio, a phone, the upload, and the parts in a player's hands in the game.

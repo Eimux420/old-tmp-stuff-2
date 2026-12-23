@@ -28,6 +28,10 @@ def casting():
     a, b = e.LOW_HALF, e.HIGH_HALF
     outline = [(a, e.BASE), (a, 0.24), (b, 0.36), (b, e.DECK), (-b, e.DECK), (-b, 0.36), (-a, 0.24), (-a, e.BASE)]
     block = Carved(prism("block", [(x, y, e.FRONT) for x, y in outline], (0, 0, e.REAR - e.FRONT), "cast"))
+    # A lug carries the corner of the chain cover that reaches past the side.
+    x, y = e.CAM
+    block.join(prism("lug", [(x + a, y + b, e.FRONT) for a, b in ((-0.06, -0.20), (-0.155, -0.155), (-0.222, 0.0), (-0.155, 0.155), (-0.06, 0.20))],
+                     (0, 0, 0.11), "cast"))
     ends = [e.FRONT + 0.07, *(z + s * WALL for z in e.CAPS for s in (-1, 1)), e.REAR - 0.07]
     block.cut(*(box("room", (-ROOM, -0.4, z0), (ROOM, ROOM_TOP, z1), "inside") for z0, z1 in zip(ends[::2], ends[1::2])))
     block.cut(*(post("bore", (0, 0.1, z), (0, 1, 0), e.BORE, 0.8, 10, "bore") for z in e.CYLINDERS))

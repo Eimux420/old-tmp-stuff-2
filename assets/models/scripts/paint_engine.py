@@ -48,7 +48,7 @@ def oil(coat, some, seed, strong=0.6, size=0.2, low=0.55):
 def alloy(some, code, seed):
     """Light metal out of a mould: a quiet grey, dark where oil and dust stayed."""
     fine, spots = noise(some.place, 0.016, seed), clouds(some.place, 0.22, seed + 1)
-    coat = Coat(some, rgb(code) * (0.80 + 0.16 * fine + 0.18 * spots)[:, None])
+    coat = Coat(some, rgb(code) * (0.79 + 0.17 * fine + 0.18 * spots)[:, None])
     coat.add((1, 1, 1), 0.28 * smooth(0.016, 0.0, some.edge))
     coat.add(rgb("#2E241B"), 0.55 * smooth(0.95, 0.35, some.light + 0.25 * (spots - 0.5)))
     coat.add(rgb("#3B2D20"), 0.28 * smooth(0.50, 0.85, clouds(some.place, 0.13, seed + 2)))
@@ -77,9 +77,12 @@ def paint_cast(some):
     coat = oil(coat, some, 202, 0.45, 0.3)
     # Oil that ran down from the head.
     coat.add(rgb("#1B120B"), 0.35 * smooth(0.58, 0.80, clouds(some.place * (1, 0.15, 1), 0.07, 203)) * (np.abs(n[1]) < 0.7))
+    # Oil and dirt where the gasket lies.
+    coat.add(rgb("#17110D"), 0.85 * smooth(e.DECK - 0.030, e.DECK - 0.012, y) * (np.abs(n[1]) < 0.7))
     # The deck, with the holes for the bolts of the head and for the water.
     deck = (n[1] > 0.9) * (y > e.DECK - 0.01)
     coat.add(machined(some, 204).colour, deck)
+    coat.add(rgb("#2A211A"), 0.8 * deck * smooth(0.016, 0.006, some.edge) * ((np.abs(x) > 0.3) | (np.abs(z) > 0.77)))
     for cz in e.CYLINDERS:
         far = np.hypot(x, z - cz)
         coat.add(rgb("#6E6F6E"), 0.5 * deck * smooth(0.018, 0.006, np.abs(far - e.BORE - 0.022)))
@@ -183,7 +186,7 @@ def paint_side_cover(some):
     coat.add(SOOT, 0.6 * face * inside(text(z + wide / 2 - 0.006, y - 0.452, "NORDIA", high, 0.022)))
     coat.add(rgb("#8FB0C4"), 0.9 * face * inside(text(z + wide / 2, y - 0.458, "NORDIA", high, 0.018)))
     for s in (-1, 1):
-        head_of(coat, z - s * 0.44, y - 0.50, 0.024, face)
+        head_of(coat, z - s * 0.44, y - 0.50, 0.020, face, "#2C485D")
     return coat
 
 
@@ -310,6 +313,13 @@ CAM = {"tin": paint_cover, "hollow": lambda some: oily(some, "#5B564F", 237), "p
 def paint_pump(some):
     x, y, z = engine(some, "oilpump")
     coat = alloy(some, "#9A968C", 241)
+    # The upper face lies on the engine: milled, with the hole through which the oil goes up.
+    face = (some.normal[:, 1] > 0.9) * some.on("plate")
+    coat.add(machined(some, 238).colour, face)
+    coat.add(rgb("#4F3A28"), 0.6 * face * smooth(0.016, 0.008, np.abs(some.edge - 0.022)))
+    disc(coat, x, z - 0.85, 0.045, face, "#0E0B09")
+    for px, pz in ((0.0, 0.36), (0.095, 0.71)):
+        disc(coat, np.abs(x) - px, z - pz, 0.020, face, "#0E0B09")
     under = (some.normal[:, 1] < -0.9) * some.on("pump.top")
     for k in range(4):
         a = k * math.tau / 4 + 0.78
@@ -320,7 +330,7 @@ def paint_pump(some):
 def paint_sieve(some):
     x, _, z = engine(some, "oilpump")
     coat = metal(some, "#A08C62", 243, rust=0.0)
-    mesh = np.maximum(lines(x / 0.024, 0.45), lines((z - 0.85) / 0.024, 0.45))
+    mesh = np.maximum(lines(x / 0.042, 0.62), lines((z - 0.85) / 0.042, 0.62))
     coat.add(rgb("#17120E"), 0.9 * (1 - mesh) * (np.hypot(x, z - 0.85) < 0.100))
     return coat
 
@@ -337,7 +347,7 @@ def paint_pan(some):
     coat.add((1, 1, 1), 0.10 * rib)
     under = (n[1] < -0.9) * (y < -0.2)
     coat.add((1, 1, 1), 0.10 * under * lines(x / 0.13, 0.22) * (some.edge > 0.04))
-    coat.add(rgb("#120C07"), 0.75 * smooth(0.45, 0.70, clouds(some.place * (1, 0.2, 1), 0.10, 246)) * smooth(-0.45, -0.1, y))
+    coat.add(rgb("#120C07"), 0.60 * smooth(0.50, 0.75, clouds(some.place * (1, 0.5, 1), 0.14, 246)) * smooth(-0.45, -0.1, y))
     return coat.add(rgb("#8E8C86"), 0.6 * under * smooth(0.68, 0.76, clouds(some.place, 0.11, 247)))
 
 
@@ -366,7 +376,6 @@ def paint_sheet(some):
     for s in (-1, 1):
         for bz in (-0.69, -0.23, 0.23, 0.69):
             disc(coat, x - s * 0.252, z - bz, 0.030, face, "#15100D")
-    coat.add(rgb("#C98A56"), 0.7 * face * smooth(0.012, 0.008, some.edge) * (np.abs(x) > 0.25))
     return oil(coat, some, 252, 0.35, 0.2, 0.6)
 
 
@@ -459,7 +468,7 @@ def paint_spring(some):
 
 HEAD = {
     "cast": paint_head, "exhaust": paint_exhaust, "intake": paint_intake, "chambers": paint_chambers, "deck": paint_deck,
-    "steel": lambda some: metal(some, "#B3B1AB", 269, rust=0.0), "rocker": paint_rocker, "spring": paint_spring,
+    "steel": lambda some: metal(some, "#B3B1AB", 269, rust=0.0), "dark": lambda some: oily(some, "#3A3734", 270), "rocker": paint_rocker, "spring": paint_spring,
 }
 
 # ---------- the stand ----------

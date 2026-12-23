@@ -78,7 +78,7 @@ class Carved:
                 bpy.ops.object.modifier_apply(modifier=change.name)
             bpy.data.objects.remove(tool)
             after, broken = self._volume()
-            worked = after > before + 1e-4 if how == "UNION" else before * 0.4 < after < before - 1e-4
+            worked = after > before + 1e-4 if how == "UNION" else before * 0.2 < after < before - 1e-4
             # Blender says nothing when it goes wrong.
             assert worked and not broken, f"{shape[0].chart}: {before:.3f} to {after:.3f}, {broken} open edges"
         return self

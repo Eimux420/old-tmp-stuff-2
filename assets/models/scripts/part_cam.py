@@ -47,7 +47,7 @@ def build():
     big = post("nut", (0, 0, FACE - 0.10), (0, 0, -1), 0.058, 0.055, 6, "nut")
     small = [post("bolt", (x, y, FACE + 0.005), (0, 0, -1), 0.036, 0.040, 6, "nut") for x, y in BOLTS]
     chain = prism("chain", around(0.075, BACK - 0.012), (0, 0, -0.042), "chain")
-    shaft = [post("shaft", (*e.CAM, BACK - 0.03), (0, 0, 1), 0.027, 1.38, 6, "shaft")]
+    shaft = [post("shaft", (*e.CAM, BACK - 0.03), (0, 0, 1), 0.027, 1.50, 6, "shaft")]
     shaft += [lobe(z + s * 0.065, 1.3 + n * math.pi / 2 + s * 0.9) for n, z in enumerate(e.CYLINDERS) for s in (-1, 1)]
     made = {"Cover": [cover.faces(mirror=False), pulley, big, *small], "Camshaft": [chain, *shaft]}
     return {

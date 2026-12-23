@@ -99,6 +99,15 @@ def engine_grows(single):
     return sheet
 
 
+def the_seats(single):
+    """Both seats from the front, and in the car behind the open door."""
+    both = [Image.open(os.path.join(single, f"{name}.png")).convert("RGB") for name in ("cabin_in", "cabin_door")]
+    sheet, _ = paper(sum(p.width for p in both) + EDGE, both[0].height)
+    sheet.paste(both[0], (0, 0))
+    sheet.paste(both[1], (both[0].width + EDGE, 0))
+    return sheet
+
+
 def one_picture(name):
     """A picture that needs nothing around it."""
     return lambda single: Image.open(os.path.join(single, name + ".png")).convert("RGB")
@@ -166,7 +175,7 @@ def main():
     sheets = {f"{SET}, all parts": all_parts, f"{SET}, on the car": on_the_car, f"{SET}, each part": each_part}
     if NUMBER == 5:
         sheets |= {f"{SET}, the engine on its stand": one_picture("engine_whole"), f"{SET}, the engine grows": engine_grows,
-                   f"{SET}, the seats": one_picture("cabin_door")}
+                   f"{SET}, the seats": the_seats}
     for name, make in sheets.items():
         sheet = make(single)
         path = os.path.join(out, name + ".jpg")

@@ -12,7 +12,8 @@ from mathutils import Vector
 from paint_seat import BACK, HINGE, SEAT, UP
 from shared import box, loft, mirrored, post, prism
 
-HALF = 0.79
+# Half as wide as the whole seat, and as its flat middle with the cloth.
+HALF, CLOTH = 0.79, 0.56
 # The rails: across, and the ends of their feet, where the bolts are.
 RAIL, FEET = 0.52, (-0.90, 0.93)
 
@@ -25,15 +26,15 @@ def cushion():
     rings = []
     for z, low, high, i in ((-0.80, 0.27, 0.44, 0.06), (-0.70, 0.21, 0.55, 0.0), (0.20, 0.21, 0.50, 0.0), (0.66, 0.21, 0.46, 0.02)):
         w = HALF - i
-        rings.append([(-w, low, z), (w, low, z), (w, high - 0.07, z), (w - 0.13, high, z), (-w + 0.13, high, z), (-w, high - 0.07, z)])
+        rings.append([(-w, low, z), (w, low, z), (w, high - 0.07, z), (CLOTH, high, z), (-CLOTH, high, z), (-w, high - 0.07, z)])
     return loft("cushion", rings, "vinyl")
 
 
 def backrest():
     rings = []
-    for up, i, front, rear in ((-0.02, 0.05, 0.15, 0.15), (0.35, 0.0, 0.20, 0.15), (1.45, 0.03, 0.17, 0.13), (1.78, 0.16, 0.09, 0.10)):
+    for up, i, front, rear in ((-0.02, 0.05, 0.15, 0.15), (0.35, 0.0, 0.20, 0.15), (1.45, 0.03, 0.17, 0.13), (1.78, 0.13, 0.10, 0.10)):
         w = HALF - i
-        rings.append([on_back(-w, up, rear), on_back(-w, up, -front + 0.08), on_back(-w + 0.12, up, -front), on_back(w - 0.12, up, -front),
+        rings.append([on_back(-w, up, rear), on_back(-w, up, -front + 0.08), on_back(-CLOTH, up, -front), on_back(CLOTH, up, -front),
                       on_back(w, up, -front + 0.08), on_back(w, up, rear)])
     return loft("back", rings, "vinyl")
 
@@ -51,8 +52,9 @@ def belt():
     """From the shoulder on the door's side down to the buckle, and from there across the lap back to the rail."""
     out = -BACK
     over = Vector((-0.75, -0.55, 0.0))
-    shoulder = strap([(on_back(-0.50, 1.70, -0.105), over, out), (on_back(-0.36, 1.45, -0.175), over, out),
-                      (on_back(0.62, 0.36, -0.205), over, out)], 0.13)
+    shoulder = strap([(on_back(-0.56, 1.79, 0.06), over, UP), (on_back(-0.535, 1.79, -0.09), over, out + UP),
+                      (on_back(-0.50, 1.70, -0.125), over, out), (on_back(-0.36, 1.45, -0.175), over, out),
+                      (on_back(0.62, 0.36, -0.205), over, out), (Vector((0.70, 0.62, 0.33)), over, (0.0, 0.7, -0.7))], 0.13)
     lap = strap([(Vector((0.60, 0.515, 0.32)), (0, 0, 1), (0, 1, 0)), (Vector((-0.60, 0.515, 0.25)), (0, 0, 1), (0, 1, 0)),
                  (Vector((-0.80, 0.42, 0.25)), (0, 0.5, 1), (-1, 0.4, 0)), (Vector((-0.80, 0.12, 0.36)), (0, 0.5, 1), (-1, 0, 0))], 0.13)
     buckle = box("buckle", (0.66, 0.40, 0.20), (0.75, 0.64, 0.36), "buckle", top=(0.02, 0.02), top_side="button")

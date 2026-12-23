@@ -29,17 +29,19 @@ def build():
     places = [z + s * 0.07 for z in e.CYLINDERS for s in (-1, 1)]
     made = [
         box("head", (-HALF, 0.0, -LONG), (HALF, HIGH, LONG), "cast", left="exhaust", right="intake", bottom_side="chambers", top_side="deck"),
-        post("shaft", (x, y, -0.68), (0, 0, 1), 0.028, 1.36, 6, "steel"),
+        post("shaft", (x, y, -0.68), (0, 0, 1), 0.028, 1.36, 8, "steel", top="dark"),
         *(box("stand", (x - 0.045, HIGH - 0.01, z - 0.035), (x + 0.045, y + 0.045, z + 0.035), "cast", top=(0.012, 0.0)) for z in e.CAPS),
         *map(rocker, places),
         *(post("spring", (VALVE, HIGH - 0.005, z), up, 0.044, y - 0.035 - HIGH, 6, "spring", top="steel") for z in places),
+        # The rods that come up from the camshaft and push the rockers.
+        *(post("rod", (x - 0.112, HIGH - 0.005, z), up, 0.016, y - 0.028 - HIGH, 3, "steel") for z in places),
         *(post("nut", (a, HIGH - 0.005, b), up, 0.064, 0.070, 6, "nut") for a, b in BOLTS),
     ]
     return {
         # Its zero point is the middle of its lower face.
         "meshes": {"Head": made},
         "soft": {"spring"},
-        "sizes": {"nut.foot": 0.15, "spring.foot": 0.15, "shaft.foot": 0.2, "shaft.top": 0.2, "stand.bottom": 0.15, "head.bottom": 0.7},
+        "sizes": {"nut.foot": 0.15, "spring.foot": 0.15, "shaft.foot": 0.2, "shaft.top": 0.2, "stand.bottom": 0.15, "rod.foot": 0.1, "rod.top": 0.1, "head.bottom": 0.7},
         "bolts": [(a, HIGH + 0.065, b) for a, b in BOLTS],
     }
 

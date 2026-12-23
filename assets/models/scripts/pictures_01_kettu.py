@@ -203,12 +203,15 @@ def engine_grows(folder, size=(760, 760)):
 
 
 def in_the_cabin(folder, size=(1300, 900)):
-    """The seats, seen through the open door and from behind the wheel."""
+    """The seats, seen through the open door, and from the front without the car around them."""
     stage, parts = fresh(folder)
     test_car.build(body=False)
     parts.on_car(1.0)
     stage.shoot("cabin_door", size, (-9.6, 5.0, 3.6), (-1.3, 2.45, -0.1))
-    stage.shoot("cabin_in", size, (-0.1, 4.35, 3.4), (-0.15, 2.7, -1.0))
+    stage, parts = fresh(folder, ground=False)
+    for slot in ("seat_d", "seat_p"):
+        parts.add(parts.wanted["slots"][slot]["model"], fitted(parts.wanted["slots"][slot]))
+    stage.shoot("cabin_in", size, (-3.6, 5.6, -10.5), (0.0, 2.05, 0.45))
 
 
 def rude_views(folder, side=560):
