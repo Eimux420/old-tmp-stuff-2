@@ -386,6 +386,14 @@ _Avoid_: unflooding
 An engine stopping by itself, not because the driver turned it off.
 _Avoid_: die, cut out
 
+**Starting set**:
+The controls on the driver's screen while the engine is off and the van stands: choke, Start and gas.
+_Avoid_: start screen, engine menu
+
+**Driving set**:
+The controls on the driver's screen while the engine runs or the van rolls: steering, brake and gas.
+_Avoid_: drive screen
+
 **Start helper**:
 The three lights that show the driver how the battery, the choke and the petrol are.
 _Avoid_: hints, start lights
@@ -395,7 +403,7 @@ The driving assist that pushes the choke in by itself as a running engine warms 
 _Avoid_: automatic choke
 
 **First cold start**:
-A crew's first start of the van, which always works within three tries.
+A player's first start of a van in their life, which always works within three tries.
 _Avoid_: first start, tutorial start
 
 **First spark**:

@@ -215,6 +215,32 @@ function Module.AddSeat(
 	return seat
 end
 
+--[[
+	A part that moves on the car, on a Motor6D with its name. The motor turns and
+	pushes it along the car's own axes, whichever way the part itself lies.
+]]
+function Module.AddMover(
+	self: CarBuilder,
+	name: string,
+	size: Vector3,
+	frame: CFrame,
+	colour: Color3
+): Part
+	local new = Instance.new("Part")
+	new.Size = size
+	new.Material = Enum.Material.SmoothPlastic
+	dress(self, new, name, frame, colour)
+	new.Parent = self.Model
+	local motor = Instance.new("Motor6D")
+	motor.Name = name
+	motor.Part0 = self.Block
+	motor.Part1 = new
+	motor.C0 = self.Block.CFrame:Inverse() * CFrame.new(frame.Position)
+	motor.C1 = frame.Rotation:Inverse()
+	motor.Parent = self.Block
+	return new
+end
+
 -- The tyre of one wheel, in the order of WheelRig.Slots. It hangs on a Motor6D
 -- with the slot's name, right where the chassis has the wheel.
 function Module.AddTyre(self: CarBuilder, index: number, size: Vector3, colour: Color3): Part

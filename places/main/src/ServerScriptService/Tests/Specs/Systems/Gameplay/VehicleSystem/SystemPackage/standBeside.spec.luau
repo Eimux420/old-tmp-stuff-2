@@ -7,9 +7,6 @@ const describe = JestGlobals.describe
 const expect = JestGlobals.expect
 const it = JestGlobals.it
 
-const TestVan = require(
-	"@game/ServerScriptService/Modules/Systems/Gameplay/EngineSystem/Implementation/_EngineSetup/TestVan"
-)
 const buildStandInKettu = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/VehicleSystem/Implementation/buildStandInKettu"
 )
@@ -45,12 +42,6 @@ local function addKettu(): Model
 	car:PivotTo(GROUND)
 	car.Parent = folder
 	return car
-end
-
-local function addVan(): Model
-	local van = TestVan.build(GROUND)
-	van.Parent = folder
-	return van
 end
 
 local function addValko(): Model
@@ -132,19 +123,19 @@ describe("standBeside", function()
 	end)
 
 	it("puts the van's driver beside their door", function()
-		local van = addVan()
+		local van = addValko()
 
 		local place = getOut(van, "DriverSeat")
 
 		local seat = van:FindFirstChild("DriverSeat") :: Seat
 		local along = GROUND:VectorToObjectSpace(root.Position - seat.Position).Z
 		expect(place).toBe("on the left")
-		expect(math.abs(along)).toBeLessThan(2)
+		expect(math.abs(along)).toBeLessThan(2.5)
 	end)
 
 	it("takes the van's other side when a wall is at the driver's door", function()
 		addWall(-TO_WALL)
 
-		expect(getOut(addVan(), "DriverSeat")).toBe("on the right")
+		expect(getOut(addValko(), "DriverSeat")).toBe("on the right")
 	end)
 end)

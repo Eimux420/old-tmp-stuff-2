@@ -26,6 +26,13 @@ function Module.set(model: Model, frame: CFrame)
 end
 
 --[[
+	Whether a car leans so far that it doesn't drive.
+]]
+function Module.isNeeded(model: Model): boolean
+	return model:GetPivot().UpVector.Y <= LEANING_UP
+end
+
+--[[
 	Helps a driver whose car lies on its side or its roof, or is stuck. Answers
 	whether it did.
 ]]

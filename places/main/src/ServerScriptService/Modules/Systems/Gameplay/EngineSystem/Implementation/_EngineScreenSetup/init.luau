@@ -12,10 +12,16 @@ const ColdStartTest = require("./ColdStartTest")
 const Controls = require("@self/Controls")
 const Drag = require("@self/Drag")
 const EngineClientService = require("../SystemPackage/EngineClientService")
+const Headlights = require("./Headlights")
 const Inputs = require("@self/Inputs")
-const Screen = require("@self/Screen")
-const Seating = require("@self/Seating")
+const Screen = require("@game/ServerScriptService/Modules/Utilities/Screen")
+const StartingSet = require("./StartingSet")
 const TestPanel = require("@self/TestPanel")
+const Units =
+	require("@game/ServerScriptService/Modules/Systems/Gameplay/VehicleSystem/SystemPackage/Units")
+const VehicleClientService = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/VehicleSystem/SystemPackage/VehicleClientService"
+)
 
 type Engine = EngineClientService.Engine
 type Follower = EngineClientService.Follower
@@ -24,18 +30,25 @@ type Moment = EngineClientService.Moment
 -- How far one press moves the choke.
 const CHOKE_A_KEY_PRESS = 25
 const CHOKE_A_PAD_PRESS = 10
+const KMH_PER_STUD = Units.MetresPerStud * 3.6
 
 --[[
-	The driver's screen: while this player sits in a van's seat they get its
-	choke, Start and gas, on the screen and on keys.
+	What a driver needs to start a cold engine: its choke, Start and lights, on the
+	driving screen and on keys. The driving asks here whether the engine runs.
 ]]
 local Module = {}
 
 local inputs: Inputs.Inputs
-local isSeated = Vide.source(false)
+-- Whether this player sits at the wheel of a car whose engine can be off
+const isSeated = Vide.source(false)
+const isStarting = Vide.source(false)
+const hasLights = Vide.source(false)
+local set = StartingSet.new(true)
 local isStartDown = false
 local isChokeDragged = false
+local isChokeHeld = false
 local lastMoment: Moment? = nil
+local buzz: HapticEffect
 
 local function setStart(isDown: boolean)
 	if isDown then
@@ -48,8 +61,16 @@ end
 
 local function moveChoke(by: number)
 	local engine = EngineClientService:GetDriven()
-	if engine ~= nil then
+	if engine then
 		EngineClientService:SetChoke(math.clamp(engine.State.Choke + by, 0, 100))
+	end
+end
+
+local function switchLights()
+	local engine = EngineClientService:GetDriven()
+	if engine then
+		local isOn = Headlights.isOn(engine.Model)
+		EngineClientService:SendControl(Headlights.Control, if isOn then 0 else 1)
 	end
 end
 
@@ -64,16 +85,25 @@ local function letGo()
 	Drag.letGo()
 	inputs.Context.Enabled = false
 	setStart(false)
-	EngineClientService:SetThrottle(0)
+end
+
+-- A gamepad picks buttons on the screen with A and the D-pad, which are Start and
+-- the choke here. So the keys rest while it does.
+local function refreshKeys()
+	local isOn = isSeated() and GuiService.SelectedObject == nil
+	if inputs.Context.Enabled and not isOn then
+		letGo()
+	end
+	inputs.Context.Enabled = isOn
 end
 
 -- What comes up in another window, behind Roblox's menu or on a gamepad that
 -- goes away can go unheard here. The starter would turn until the battery is
 -- empty.
 local function letGoInSeat()
-	if inputs.Context.Enabled then
+	if isSeated() then
 		letGo()
-		inputs.Context.Enabled = true
+		refreshKeys()
 	end
 end
 
@@ -94,35 +124,38 @@ local function connectInputs()
 			moveChoke(CHOKE_A_PAD_PRESS * math.sign(direction))
 		end
 	end)
-	inputs.Throttle.StateChanged:Connect(function(throttle: number)
-		EngineClientService:SetThrottle(throttle)
-	end)
-	inputs.GetOut.Pressed:Connect(Seating.getOut)
-	inputs.View.Pressed:Connect(Seating.switchView)
+	inputs.Lights.Pressed:Connect(switchLights)
 
 	UserInputService.WindowFocusReleased:Connect(letGoInSeat)
 	UserInputService.GamepadDisconnected:Connect(letGoInSeat)
 	GuiService.MenuOpened:Connect(letGoInSeat)
+	GuiService:GetPropertyChangedSignal("SelectedObject"):Connect(refreshKeys)
 end
 
 local function sitDown(engine: Engine)
 	isStartDown = false
 	isChokeDragged = false
+	isChokeHeld = false
 	lastMoment = nil
+	set = StartingSet.new(engine.State.Phase == "Running")
 	Controls.Caption(Captions.onSitting(engine, Screen.isTouch()))
-	Seating.sit(engine.Seat)
-	inputs.Context.Enabled = true
 	isSeated(true)
+	refreshKeys()
 end
 
 local function getUp()
 	isSeated(false)
+	isStarting(false)
 	TestPanel.IsOpen(false)
 	letGo()
-	Seating.leave()
 end
 
-local function show(engine: Engine)
+local function getSpeed(model: Model): number
+	local block = model.PrimaryPart
+	return if block then block.AssemblyLinearVelocity.Magnitude * KMH_PER_STUD else 0
+end
+
+local function show(engine: Engine, dt: number)
 	local state, readings = engine.State, engine.Readings
 	if isChokeDragged then
 		-- Dragging to where the slider was last let go changes no state, so the
@@ -133,9 +166,17 @@ local function show(engine: Engine)
 	if isStartDown and state.Phase == "Running" and TestPanel.IsTapStart() then
 		setStart(false)
 	end
+	EngineClientService:SetThrottle(VehicleClientService:GetThrottle())
+
+	set = StartingSet.step(set, {
+		IsRunning = state.Phase == "Running",
+		Speed = getSpeed(engine.Model),
+		IsTouched = isStartDown or isChokeHeld or TestPanel.IsOpen(),
+	}, dt)
+	isStarting(set.IsStarting)
+	hasLights(Headlights.isOn(engine.Model))
 
 	Controls.Choke(state.Choke)
-	Controls.Throttle(engine.Throttle)
 	Controls.CanStop(EngineClientService:CanStop())
 	-- Start springs back once the engine catches.
 	Controls.IsStartHeld(isStartDown and state.Phase ~= "Running")
@@ -150,7 +191,7 @@ end
 local function followEngine(engine: Engine): Follower
 	local wasDriven = false
 	return {
-		Step = function()
+		Step = function(dt: number)
 			if engine.IsDriven ~= wasDriven then
 				wasDriven = engine.IsDriven
 				if wasDriven then
@@ -160,7 +201,7 @@ local function followEngine(engine: Engine): Follower
 				end
 			end
 			if wasDriven then
-				show(engine)
+				show(engine, dt)
 			end
 		end,
 		Happen = function(moment: Moment)
@@ -169,6 +210,8 @@ local function followEngine(engine: Engine): Follower
 			end
 			if moment == "Renew" then
 				isStartDown = false
+			elseif moment == "Catch" then
+				buzz:Play()
 			end
 			local caption = Captions.of(moment, lastMoment, engine, Screen.isTouch())
 			lastMoment = moment
@@ -184,43 +227,127 @@ local function followEngine(engine: Engine): Follower
 	}
 end
 
-local function app(): Instance
-	return Vide.create("ScreenGui")({
+local function holdStart(isHeld: boolean)
+	if inputs.Context.Enabled then
+		inputs.Screen.Crank:Fire(isHeld)
+	else
+		-- A gamepad that picks buttons on the screen
+		setStart(isHeld)
+	end
+end
+
+local function isDriving(): boolean
+	return isSeated() and not isStarting()
+end
+
+local function buttons(): { VehicleClientService.StarterButton }
+	local lightsText = VehicleClientService.WithKey(
+		"Lights",
+		{ Key = "L", Xbox = "D-pad left", PlayStation = "D-pad left" }
+	)
+	local list: { VehicleClientService.StarterButton } = {
+		{
+			-- Start is a big button until the van drives.
+			Name = "Ignition",
+			Text = function()
+				return if Controls.CanStop() then "Stop" else "Start"
+			end,
+			LayoutOrder = -1,
+			IsShown = isDriving,
+			Press = function(input: InputObject)
+				Drag.hold(input, function()
+					holdStart(true)
+				end, function()
+					holdStart(false)
+				end)
+			end,
+		},
+		{
+			Name = "Lights",
+			Text = function()
+				return if hasLights() then `{lightsText()} ●` else lightsText()
+			end,
+			LayoutOrder = 0,
+			IsShown = isSeated,
+			Press = function(input: InputObject)
+				Drag.hold(input, function() end, switchLights)
+			end,
+		},
+	}
+	if ColdStartTest.isTester(Players.LocalPlayer) then
+		table.insert(list, {
+			Name = "Test",
+			Text = function()
+				return "Test"
+			end,
+			LayoutOrder = -2,
+			IsShown = isStarting,
+			Press = function(input: InputObject)
+				Drag.hold(input, function() end, function()
+					TestPanel.IsOpen(not TestPanel.IsOpen())
+				end)
+			end,
+		})
+	end
+	return list
+end
+
+local function build(gas: VehicleClientService.Gas): any
+	return Vide.create("Frame")({
 		Name = "ColdStart",
-		Enabled = isSeated,
-		ResetOnSpawn = false,
-		ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets,
-		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
-		Vide.create("UIScale")({ Scale = Screen.scale }),
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		Visible = isStarting,
+		-- Above the pedals of the driving. Their pad is wider than the gas, and
+		-- would take a thumb that comes down on Start.
+		ZIndex = 2,
 		Controls.new({
 			DragChoke = function(share: number)
 				inputs.Screen.Choke:Fire(share)
 				isChokeDragged = true
 			end,
-			HoldStart = function(isHeld: boolean)
-				inputs.Screen.Crank:Fire(isHeld)
+			HoldChoke = function(isHeld: boolean)
+				isChokeHeld = isHeld
 			end,
+			HoldStart = holdStart,
 			PressGas = function(throttle: number)
-				inputs.Screen.Throttle:Fire(throttle)
+				VehicleClientService:PressGas(throttle)
 			end,
-			GetOut = Seating.getOut,
-			SwitchView = Seating.switchView,
-		}),
+		}, gas),
 		if ColdStartTest.isTester(Players.LocalPlayer) then TestPanel.new() else {},
 	} :: any)
+end
+
+local function keyHint(): string?
+	if not isSeated() then
+		return nil
+	elseif Screen.isPlayStation() then
+		return "Cross engine    D-pad left lights"
+	end
+	return if Screen.isGamepad() then "A engine    D-pad left lights" else "F engine    L lights"
 end
 
 function Module:Init()
 	Vide.strict = RunService:IsStudio()
 	inputs = Inputs.new()
 	connectInputs()
-	EngineClientService:Follow(followEngine)
-end
-
-function Module:Start()
-	task.spawn(function()
-		Vide.mount(app, Players.LocalPlayer:WaitForChild("PlayerGui"))
+	buzz = Instance.new("HapticEffect")
+	buzz.Name = "EngineCatches"
+	buzz.Type = Enum.HapticEffectType.GameplayCollision
+	buzz.Parent = workspace
+	VehicleClientService:SetEngineReader(function(model: Model): boolean?
+		return EngineClientService:IsPulling(model)
 	end)
+	EngineClientService:SetWheelReader(function(model: Model, throttle: number): number?
+		return VehicleClientService:GetEngineRpm(model, throttle)
+	end)
+	VehicleClientService:SetStarter({
+		IsStarting = isStarting,
+		Buttons = buttons(),
+		KeyHint = keyHint,
+		Build = build,
+	})
+	EngineClientService:Follow(followEngine)
 end
 
 return Module

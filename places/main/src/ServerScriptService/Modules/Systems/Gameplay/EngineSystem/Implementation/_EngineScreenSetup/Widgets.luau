@@ -1,9 +1,8 @@
 --!strict
 
+const Screen = require("@game/ServerScriptService/Modules/Utilities/Screen")
+const Theme = require("@game/ServerScriptService/Modules/Shared/Theme")
 const Vide = require("@game/ReplicatedStorage/Packages/vide")
-
-const Screen = require("./Screen")
-const Theme = require("./Theme")
 
 const create = Vide.create
 
@@ -42,8 +41,21 @@ end
 ]]
 function Module.glass(transparency: number): () -> number
 	return function()
-		return transparency * Screen.Transparency()
+		return Screen.seeThrough(transparency)
 	end
+end
+
+--[[
+	The key to show for an action, or nothing on a touch screen, where the control
+	itself is the button.
+]]
+function Module.keyHint(pc: string, gamepad: string, playStation: string?): string
+	if Screen.isTouch() then
+		return ""
+	elseif Screen.isPlayStation() then
+		return playStation or gamepad
+	end
+	return if Screen.isGamepad() then gamepad else pc
 end
 
 --[[
@@ -52,7 +64,7 @@ end
 function Module.words(props: { [string]: any }): Instance
 	return create("TextLabel")({
 		BackgroundTransparency = 1,
-		FontFace = Theme.Bold,
+		Font = Theme.Bold,
 		TextColor3 = Theme.Words,
 		TextSize = Module.textSize(16),
 		props,

@@ -22,7 +22,8 @@ export type Event = "ShiftUp" | "ShiftDown" | "SwitchView" | "PutUpright" | "Lea
 const DRIVER_KEYS: { [string]: { Enum.KeyCode } } = {
 	ShiftUp = { Enum.KeyCode.E, Enum.KeyCode.ButtonR1 },
 	ShiftDown = { Enum.KeyCode.Q, Enum.KeyCode.ButtonL1 },
-	PutUpright = { Enum.KeyCode.R, Enum.KeyCode.DPadDown },
+	-- X uses things on foot, and nothing in a seat.
+	PutUpright = { Enum.KeyCode.R, Enum.KeyCode.ButtonX },
 }
 const SEAT_KEYS: { [string]: { Enum.KeyCode } } = {
 	SwitchView = { Enum.KeyCode.V, Enum.KeyCode.ButtonR3 },

@@ -276,7 +276,8 @@ local function stepEngine(engine: Engine, dt: number)
 		engine.Readings,
 		engine.Throttle,
 		math.clamp(2 * math.noise(os.clock() * 2.3), -1, 1),
-		dt
+		dt,
+		Module:ReadWheels(model, engine.Throttle)
 	)
 
 	if isFresh then
@@ -297,7 +298,9 @@ end
 
 local function waitForSeatAsync(model: Model): Seat?
 	local seat = Module:FindSeat(model)
-	while seat == nil and CollectionService:HasTag(model, Module.Tag) do
+	-- A model that streams out keeps its tag, but it is in no world any more. It
+	-- comes here again when it is back.
+	while seat == nil and model:IsDescendantOf(workspace) do
 		task.wait(SECONDS_BETWEEN_LOOKS)
 		seat = Module:FindSeat(model)
 	end
@@ -306,7 +309,7 @@ end
 
 local function addAsync(model: Model)
 	local seat = waitForSeatAsync(model)
-	if seat == nil or engines[model] ~= nil then
+	if seat == nil or engines[model] ~= nil or not model:IsDescendantOf(workspace) then
 		return
 	end
 	local state = Module:ReadState(model)
@@ -363,12 +366,32 @@ function Module:GetDriven(): Engine?
 end
 
 --[[
+	Whether the engine in a model turns its wheels now, or nil for a model without
+	one. While the driver holds Start their foot is on the clutch, or an engine
+	that catches with the gas down would jump away.
+]]
+function Module:IsPulling(model: Model): boolean?
+	local engine = engines[model]
+	if not engine then
+		local isKnown = CollectionService:HasTag(model, Module.Tag)
+		return if isKnown then Module:ReadState(model).Phase == "Running" else nil
+	end
+	local drive = driving
+	local isHeld = drive ~= nil and drive.Engine == engine and drive.IsStartHeld
+	return engine.State.Phase == "Running" and not isHeld
+end
+
+--[[
 	Whether the ignition is on. It has no key of its own: a driver who touches
 	the choke or Start has turned it.
 ]]
 function Module:IsIgnitionOn(engine: Engine): boolean
-	local isTouched = engine.Seat.Occupant ~= nil and engine.State.Choke > 0
-	return engine.State.Phase ~= "Off" or isTouched
+	local phase = engine.State.Phase
+	if phase == "Off" or phase == "Stalled" then
+		local isTouched = phase == "Stalled" or engine.State.Choke > 0
+		return engine.Seat.Occupant ~= nil and isTouched
+	end
+	return true
 end
 
 --[[

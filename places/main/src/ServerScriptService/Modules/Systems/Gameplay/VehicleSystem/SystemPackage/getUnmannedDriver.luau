@@ -29,6 +29,7 @@ const PARKED: VehicleSim.Driver = {
 	},
 	Settings = DrivingAssists.AllOff,
 	Road = nil,
+	IsEngineRunning = true,
 }
 
 const TOWED_SETTINGS: DrivingAssists.Settings = {
@@ -69,6 +70,7 @@ local function getTowedDriver(
 		},
 		Settings = TOWED_SETTINGS,
 		Road = nil,
+		IsEngineRunning = true,
 	}
 end
 
@@ -96,12 +98,14 @@ local function getRobotDriver(
 		},
 		Settings = ROBOT_SETTINGS,
 		Road = nil,
+		IsEngineRunning = true,
 	}
 end
 
 --[[
 	What a car does that nobody drives, in the gear it is in. It follows its tow
-	rope, goes round a loop by itself, or stands with its brakes on.
+	rope, goes round a loop by itself, or stands with its brakes on. Whether its
+	engine runs makes no difference, except to the one that goes round.
 
 	A robot car has its loop in the RobotLoop attribute, with the loop's middle
 	in X and Z and its radius in Y, in studs, and its speed in m/s in

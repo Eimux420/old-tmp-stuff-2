@@ -1,18 +1,18 @@
 --!strict
 
+const Screen = require("@game/ServerScriptService/Modules/Utilities/Screen")
+const Theme = require("@game/ServerScriptService/Modules/Shared/Theme")
 const Vide = require("@game/ReplicatedStorage/Packages/vide")
 
 const ColdStartTest = require("../ColdStartTest")
 const Controls = require("./Controls")
 const Drag = require("./Drag")
 const EngineClientService = require("../../SystemPackage/EngineClientService")
-const Screen = require("./Screen")
-const Theme = require("./Theme")
 const Widgets = require("./Widgets")
 
 const create, source = Vide.create, Vide.source
 const corner, outline, words = Widgets.corner, Widgets.outline, Widgets.words
-const glass, textSize = Widgets.glass, Widgets.textSize
+const textSize = Widgets.textSize
 
 type Engine = EngineClientService.Engine
 type Morning = ColdStartTest.Morning
@@ -98,7 +98,7 @@ local function rowTitle(text: string): Instance
 		Size = UDim2.new(0.5, 0, 0, Theme.Finger),
 		TextXAlignment = Enum.TextXAlignment.Left,
 		TextWrapped = true,
-		FontFace = Theme.Plain,
+		Font = Theme.Plain,
 		Text = text,
 	})
 end
@@ -113,9 +113,9 @@ local function choice(spec: ChoiceSpec): Instance
 			BackgroundColor3 = function()
 				return if option.IsOn() then Theme.Amber else Theme.Raised
 			end,
-			FontFace = Theme.Bold,
+			Font = Theme.Bold,
 			TextColor3 = function()
-				return if option.IsOn() then Theme.Dark else Theme.Words
+				return if option.IsOn() then Theme.DarkWords else Theme.Words
 			end,
 			TextSize = textSize(16),
 			Text = option.Text,
@@ -233,7 +233,7 @@ local function slider(spec: SliderSpec): Instance
 			Name = "Title",
 			Size = UDim2.new(0.6, 0, 0, 24),
 			TextXAlignment = Enum.TextXAlignment.Left,
-			FontFace = Theme.Plain,
+			Font = Theme.Plain,
 			Text = spec.Title,
 		}),
 		words({
@@ -291,7 +291,7 @@ local function mornings(): Instance
 				Position = UDim2.fromScale(0, 0.08),
 				Size = UDim2.fromScale(1, 0.44),
 				TextColor3 = function()
-					return if isChosen() then Theme.Dark else Theme.Words
+					return if isChosen() then Theme.DarkWords else Theme.Words
 				end,
 				Text = morning.Name,
 			}),
@@ -299,10 +299,10 @@ local function mornings(): Instance
 				Name = "Hint",
 				Position = UDim2.fromScale(0, 0.5),
 				Size = UDim2.fromScale(1, 0.4),
-				FontFace = Theme.Plain,
+				Font = Theme.Plain,
 				TextSize = textSize(14),
 				TextColor3 = function()
-					return if isChosen() then Theme.Dark else Theme.Quiet
+					return if isChosen() then Theme.DarkWords else Theme.Quiet
 				end,
 				Text = `{morning.Air} °C, battery {morning.Charge}%`,
 			}),
@@ -385,7 +385,7 @@ local function rows(): { Instance }
 			Name = "Make it cold again",
 			Size = UDim2.new(1, 0, 0, Theme.Finger),
 			BackgroundColor3 = Theme.Raised,
-			FontFace = Theme.Bold,
+			Font = Theme.Bold,
 			TextColor3 = Theme.Words,
 			TextSize = textSize(16),
 			Text = "Make it cold again",
@@ -441,7 +441,7 @@ local function rows(): { Instance }
 		words({
 			Name = "Numbers",
 			Size = UDim2.new(1, 0, 0, 70),
-			FontFace = Theme.Plain,
+			Font = Theme.Plain,
 			TextColor3 = Theme.Quiet,
 			TextXAlignment = Enum.TextXAlignment.Left,
 			Text = numbers,
@@ -470,27 +470,10 @@ function Module.show(engine: Engine)
 end
 
 --[[
-	The panel and the button that opens it, for a ScreenGui.
+	The panel, for the driving screen. A button there opens it.
 ]]
 function Module.new(): { Instance }
 	return {
-		create("TextButton")({
-			Name = "Test panel button",
-			AnchorPoint = Vector2.new(1, 0),
-			Position = UDim2.new(1, -EDGE, 0, 6),
-			Size = UDim2.fromOffset(104, Theme.Finger),
-			BackgroundColor3 = Theme.Panel,
-			BackgroundTransparency = glass(0.15),
-			FontFace = Theme.Bold,
-			TextColor3 = Theme.Amber,
-			TextSize = textSize(17),
-			Text = "Test panel",
-			Activated = function()
-				Module.IsOpen(not Module.IsOpen())
-			end,
-			corner(12),
-			outline(),
-		} :: any),
 		create("Frame")({
 			Name = "Test panel",
 			AnchorPoint = Vector2.new(1, 0),
@@ -524,7 +507,7 @@ function Module.new(): { Instance }
 				Position = UDim2.new(1, -4, 0, 4),
 				Size = UDim2.fromOffset(Theme.Finger, Theme.Finger),
 				BackgroundTransparency = 1,
-				FontFace = Theme.Bold,
+				Font = Theme.Bold,
 				TextColor3 = Theme.Words,
 				TextSize = 22,
 				Text = "X",

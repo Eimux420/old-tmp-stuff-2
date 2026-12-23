@@ -1,101 +1,125 @@
 --!strict
 
+const Players = game:GetService("Players")
+
 const ColdStart = require("@game/ServerScriptService/Modules/Shared/Sim/ColdStart")
+const SaveServerService = require(
+	"@game/ServerScriptService/Modules/Systems/Core/SaveSystem/SystemPackage/SaveServerService"
+)
+const SchedulerSharedService = require(
+	"@game/ServerScriptService/Modules/Systems/Core/SchedulerSystem/SystemPackage/SchedulerSharedService"
+)
+const VehicleServerService = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/VehicleSystem/SystemPackage/VehicleServerService"
+)
 
 const ColdStartTest = require("./ColdStartTest")
+const EngineDrawer = require("./EngineDrawer")
 const EngineServerService = require("../SystemPackage/EngineServerService")
-const TestVan = require("@self/TestVan")
+const Headlights = require("./Headlights")
+const TestControls = require("@self/TestControls")
 
 type Engine = EngineServerService.Engine
 
--- The middle of the test area, on the ground straight ahead of the spawn.
-const AREA = CFrame.new(0, 0, -60)
-const VAN_UID = "testvan"
+-- The vehicles whose engine has to be started. Every other one just drives.
+const COLD: { [string]: boolean } = { Valko = true }
 
 --[[
-	Builds the cold start test: half a van with its engine out in front, and the
-	panel's controls that make the morning colder or the battery weaker.
+	Puts a cold engine into every van that comes into the world, and gives new
+	players an easy first start.
 ]]
 local Module = {}
 
--- What the panel has set last. A fresh engine starts from it.
-local charge = ColdStartTest.StartCharge
-local isFirstColdStart = false
+-- How often the server looks whether a driver is new to starting engines
+const LOOKS_A_SECOND = 2
 
--- A change of the morning always brings back a cold engine, so every start is
--- a fair one to compare.
-local function makeCold(engine: Engine, change: ((setup: ColdStart.Setup) -> ())?)
-	local setup = table.clone(engine.Setup)
-	if change then
-		change(setup)
-	end
-	local state = ColdStart.new(setup.Air, charge, {
-		Choke = engine.State.Choke,
-		IsFirstColdStart = isFirstColdStart,
-	})
-	EngineServerService:Renew(engine, state, setup)
+local count = 0
+const engines: { [Model]: Engine } = {}
+
+local function getDriver(engine: Engine): Player?
+	local occupant = engine.Seat.Occupant
+	return if occupant then Players:GetPlayerFromCharacter(occupant.Parent) else nil
 end
 
-local function registerControl(name: string, control: (engine: Engine, value: number) -> ())
-	EngineServerService:RegisterControl(
-		name,
-		function(engine: Engine, value: number, driver: Player)
-			if ColdStartTest.isTester(driver) then
-				control(engine, value)
-			end
+local function getDrawer(player: Player): EngineDrawer.Starts?
+	return SaveServerService:PlayerDrawer(player, EngineDrawer)
+end
+
+-- The first start of a new player's life works within three tries (file 01,
+-- section 7.4).
+local function isNewDriver(engine: Engine): boolean
+	local driver = getDriver(engine)
+	local starts = if driver then getDrawer(driver) else nil
+	return starts ~= nil and not starts.hasStarted
+end
+
+-- A new player can sit down before their save is open, or in a van that a friend
+-- left running and that they stop. So the server looks again and again.
+local function helpNewDrivers()
+	for _, engine in engines do
+		local state = engine.State
+		local isResting = state.Phase == "Off" or state.Phase == "Stalled"
+		if isResting and state.FirstTry == 0 and isNewDriver(engine) then
+			state.FirstTry = 1
 		end
-	)
+	end
 end
 
-local function registerPanel()
-	registerControl(ColdStartTest.AirControl, function(engine: Engine, value: number)
-		makeCold(engine, function(setup)
-			setup.Air = math.clamp(value, ColdStartTest.ColdestAir, ColdStartTest.WarmestAir)
-		end)
-	end)
-	registerControl(ColdStartTest.ChargeControl, function(engine: Engine, value: number)
-		charge = math.clamp(value, 0, 100)
-		makeCold(engine)
-	end)
-	registerControl(ColdStartTest.SummerOilControl, function(engine: Engine, value: number)
-		makeCold(engine, function(setup)
-			setup.Oil = if value > 0 then "Summer" else "Winter"
-		end)
-	end)
-	registerControl(ColdStartTest.FirstColdStartControl, function(engine: Engine, value: number)
-		isFirstColdStart = value > 0
-		engine.Model:SetAttribute(ColdStartTest.FirstColdStartControl, isFirstColdStart)
-		makeCold(engine)
-	end)
-	registerControl(ColdStartTest.ChokeHelperControl, function(engine: Engine, value: number)
-		makeCold(engine, function(setup)
-			setup.HasChokeHelper = value > 0
-		end)
-	end)
-	registerControl(ColdStartTest.SoonestCatchControl, function(engine: Engine, value: number)
-		makeCold(engine, function(setup)
-			setup.SoonestCatch = math.clamp(value, 0, 3)
-		end)
-	end)
-	registerControl(ColdStartTest.MakeColdControl, function(engine: Engine)
-		makeCold(engine)
-	end)
+local function onDriverChanged(engine: Engine)
+	if engine.State.Phase ~= "Running" and getDriver(engine) and not isNewDriver(engine) then
+		engine.State.FirstTry = 0
+	end
+	helpNewDrivers()
 end
 
-function Module:Init()
-	registerPanel()
+local function onCaught(engine: Engine)
+	local driver = getDriver(engine)
+	local starts = if driver then getDrawer(driver) else nil
+	if starts then
+		starts.hasStarted = true
+	end
 end
 
-function Module:Start()
-	local van, seat = TestVan.build(AREA)
-	van:SetAttribute("Uid", VAN_UID)
-	van.Parent = workspace
-	EngineServerService:Add(
-		van,
+local function onCarAdded(model: Model)
+	if not COLD[model:GetAttribute(VehicleServerService.NameAttribute) :: string] then
+		return
+	end
+	local seat = model:FindFirstChild(VehicleServerService.DriverSeat)
+	assert(seat and seat:IsA("Seat"), "A van needs a driver's seat")
+	count += 1
+	model:SetAttribute("Uid", `van{count}`)
+	local engine = EngineServerService:Add(
+		model,
 		seat,
 		ColdStart.new(ColdStartTest.StartAir, ColdStartTest.StartCharge),
 		table.clone(ColdStartTest.StartSetup)
 	)
+	engine.LeastCharge = ColdStartTest.LeastCharge
+	engines[model] = engine
+	model.Destroying:Once(function()
+		engines[model] = nil
+	end)
+	Headlights.set(model, false)
+	seat:GetPropertyChangedSignal("Occupant"):Connect(function()
+		onDriverChanged(engine)
+	end)
+end
+
+function Module:Init()
+	SaveServerService:AddDrawer(EngineDrawer)
+	TestControls.register()
+	EngineServerService:RegisterControl(Headlights.Control, function(engine: Engine, value: number)
+		Headlights.set(engine.Model, value > 0)
+	end)
+	EngineServerService:SetWheelReader(function(model: Model, throttle: number): number?
+		return VehicleServerService:GetEngineRpm(model, throttle)
+	end)
+	EngineServerService.Caught:Connect(onCaught)
+	VehicleServerService.CarAdded:Connect(onCarAdded)
+end
+
+function Module:Start()
+	SchedulerSharedService:Every("EngineNewDrivers", LOOKS_A_SECOND, helpNewDrivers)
 end
 
 return Module

@@ -31,6 +31,9 @@ local function nameGear(gear: number): string
 end
 
 local function getShiftHint(readings: VehicleTypes.Readings): string
+	if not readings.IsEngineRunning then
+		return ""
+	end
 	local up, down = "E", "Q"
 	if ScreenFacts.isTouch() then
 		up, down = "GEAR +", "GEAR -"

@@ -100,12 +100,12 @@ end
 	stands near hears what the driver hears.
 ]]
 function Module.new(engine: Engine, group: string): Follower
-	local source = engine.Model:FindFirstChild("Engine") :: Model
+	local place = engine.Model:FindFirstChild("engine", true) or engine.Seat
 	local emitter = Instance.new("AudioEmitter")
 	emitter.Name = "EngineVoice"
 	emitter.AudioInteractionGroup = group
 	emitter:SetDistanceAttenuation(LOUDNESS)
-	emitter.Parent = source.PrimaryPart
+	emitter.Parent = place
 
 	local starter = newLoop(EngineSounds.Starter, emitter)
 	local gurgle = newLoop(EngineSounds.Gurgle, emitter)
@@ -199,7 +199,8 @@ function Module.new(engine: Engine, group: string): Follower
 		if isRunning then
 			local seconds = misfireSeconds()
 			misfireIn = math.min(misfireIn - dt, 1.5 * seconds)
-			if misfireIn <= 0 then
+			-- A warm engine never misfires.
+			if misfireIn <= 0 and seconds < math.huge then
 				misfireIn = seconds * random:NextNumber(0.5, 1.5)
 				cough(if engine.State.LeanTime > 0 then 0.9 else 0.35)
 			end

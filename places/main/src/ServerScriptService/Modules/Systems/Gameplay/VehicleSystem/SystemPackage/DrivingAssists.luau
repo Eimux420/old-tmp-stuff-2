@@ -109,6 +109,7 @@ export type Readings = {
 	-- Radians to the right of the car's nose: where the road goes
 	RoadTurn: number?,
 	Wheels: { Chassis.WheelReading },
+	IsEngineRunning: boolean,
 }
 
 export type State = {
@@ -185,7 +186,8 @@ end
 	With the automatic gearbox, holding the brake backs the car up once it has
 	stopped, and the throttle drives it forwards again. The pedals swap over
 	while it is in reverse. A car that rolls the wrong way down a slope brakes
-	first.
+	first. While the engine is off the brake only brakes, because no gear could
+	hold the car.
 ]]
 local function choosePedals(
 	state: State,
@@ -201,7 +203,9 @@ local function choosePedals(
 
 	local gear = if state.Gear == 0 then 1 else state.Gear
 	local isStopped = math.abs(readings.Speed) < STOPPED_SPEED
-	if gear > 0 then
+	if not readings.IsEngineRunning then
+		gear = math.max(gear, 1)
+	elseif gear > 0 then
 		local wantsBack = controls.Brake > 0 and controls.Throttle == 0
 		if wantsBack and isStopped then
 			gear = -1
@@ -349,6 +353,10 @@ function Module.step(
 	dt: number
 ): State
 	local throttle, brake, gear = choosePedals(state, controls, settings, readings, vehicle)
+	-- A pedal held down since before the engine caught pulls the car away gently.
+	if not readings.IsEngineRunning then
+		throttle = 0
+	end
 	local throttleRate = if controls.IsPedalOnOff then KEY_THROTTLE_RATE else PEDAL_RATE
 	local brakeRate = if controls.IsPedalOnOff then KEY_BRAKE_RATE else PEDAL_RATE
 	if throttle < state.Throttle then

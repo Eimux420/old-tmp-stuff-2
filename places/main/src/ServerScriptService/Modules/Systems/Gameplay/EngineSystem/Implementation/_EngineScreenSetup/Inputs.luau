@@ -15,20 +15,18 @@ export type Inputs = {
 	ChokePad: InputAction,
 	-- Where the slider is, from 0 to 1.
 	ChokeSlider: InputAction,
-	Throttle: InputAction,
-	GetOut: InputAction,
-	View: InputAction,
+	Lights: InputAction,
 	-- What the controls on the screen fire.
 	Screen: {
 		Crank: InputBinding,
 		Choke: InputBinding,
-		Throttle: InputBinding,
 	},
 }
 
 --[[
-	The keys, gamepad buttons and screen controls of the driver's seat, as an
-	Input Action System context that is on while somebody sits there.
+	The keys, gamepad buttons and screen controls of a van's engine and lights, as
+	an Input Action System context that is on while somebody sits at the wheel.
+	Everything else there belongs to the driving, so no key is in both.
 ]]
 local Module = {}
 
@@ -69,11 +67,6 @@ function Module.new(): Inputs
 	local button, axis = Enum.InputActionType.Bool, Enum.InputActionType.Direction1D
 	local crank = newAction(context, "Crank", button, { Enum.KeyCode.F, Enum.KeyCode.ButtonA })
 	local slider = newAction(context, "ChokeSlider", axis, {})
-	local throttle = newAction(context, "Throttle", axis, { Enum.KeyCode.ButtonR2 })
-	local throttleKey = Instance.new("InputBinding")
-	throttleKey.Name = "W"
-	throttleKey.Up = Enum.KeyCode.W
-	throttleKey.Parent = throttle
 	local pad = newAction(context, "ChokePad", axis, {})
 	local padKeys = Instance.new("InputBinding")
 	padKeys.Name = "DPad"
@@ -81,23 +74,16 @@ function Module.new(): Inputs
 	padKeys.Down = Enum.KeyCode.DPadDown
 	padKeys.Parent = pad
 
-	-- Shift goes with C. This context keeps it from Roblox's shift lock, which
-	-- listens to it from a lower one.
-	newAction(context, "Shift", button, { Enum.KeyCode.LeftShift, Enum.KeyCode.RightShift })
-
 	local inputs: Inputs = {
 		Context = context,
 		Crank = crank,
 		ChokeKey = newAction(context, "ChokeKey", button, { Enum.KeyCode.C }),
 		ChokePad = pad,
 		ChokeSlider = slider,
-		Throttle = throttle,
-		GetOut = newAction(context, "GetOut", button, { Enum.KeyCode.X, Enum.KeyCode.ButtonY }),
-		View = newAction(context, "View", button, { Enum.KeyCode.V, Enum.KeyCode.ButtonR3 }),
+		Lights = newAction(context, "Lights", button, { Enum.KeyCode.L, Enum.KeyCode.DPadLeft }),
 		Screen = {
 			Crank = bindScreen(crank),
 			Choke = bindScreen(slider),
-			Throttle = bindScreen(throttle),
 		},
 	}
 	context.Parent = ReplicatedStorage

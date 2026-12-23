@@ -24,8 +24,11 @@ Module.ColdestAir = -35
 -- Seconds of cranking before the engine may catch, for the panel to compare.
 Module.SoonestCatches = { 0, 0.5, 1, 1.5 }
 
-Module.StartAir = -20
+-- °C until the weather comes
+Module.StartAir = -10
 Module.StartCharge = 100
+-- In Phase 1 the battery never gets weaker than this.
+Module.LeastCharge = 50
 Module.StartSetup = {
 	Air = Module.StartAir,
 	Oil = "Winter",
