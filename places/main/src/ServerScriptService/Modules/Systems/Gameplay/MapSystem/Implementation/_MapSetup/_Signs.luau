@@ -3,12 +3,16 @@
 const Directions = require("../../SystemPackage/Directions")
 const Ground = require("./_Ground")
 const MapCatalog = require("../../SystemPackage/MapCatalog")
+const Models = require("@game/ServerScriptService/Modules/Shared/Models")
 const Roads = require("../../SystemPackage/Roads")
 const Shapes = require("../../SystemPackage/Shapes")
 const Yards = require("./_Yards")
 
 const WHITE = Color3.new(1, 1, 1)
 const SNOW = Color3.fromRGB(236, 242, 249)
+const STEEL = Color3.fromRGB(120, 124, 130)
+const YELLOW = Color3.fromRGB(245, 196, 40)
+const BLACK = Color3.fromRGB(30, 30, 32)
 const PIXELS = 24
 
 const LINE_HEIGHT = 2.6
@@ -16,6 +20,8 @@ const SIGN_WIDTH = 21
 const FROM_EDGE = 13
 -- Studs before a lane, so there is time to brake
 const BEFORE_LANE = 80
+-- Studs before a place where a moose crosses
+const BEFORE_MOOSE = 260
 -- Studs from the start of the loop road to the signs that only say how far it is
 const REMINDERS = { MapCatalog.VillageAlong + 372, 2500, 3900 }
 -- The first one, ahead of the car that waits in the village
@@ -26,8 +32,8 @@ const WALL_WIDTH = 150
 
 --[[
 	The signs that show the way: before every lane, where each lane meets the
-	loop road, along the road, at the village and at the gates. And the walls of
-	snow that close both ends of the road.
+	loop road, along the road, at the village and at the gates, and the ones that
+	warn of a moose. And the walls of snow that close both ends of the road.
 ]]
 local Module = {}
 
@@ -149,6 +155,56 @@ local function buildNames(parent: Instance)
 	end
 end
 
+-- The plain shape of the model "sign_moose" (docs/specs/road-models.md): a yellow
+-- triangle on a post, with a moose on it. It looks to -z.
+local function buildMooseSign(): Model
+	local model = Instance.new("Model")
+	Shapes.post(model, "Post", 5.6, 0.3, CFrame.identity, STEEL)
+	for _, side in { -1, 1 } do
+		-- Two halves of a triangle, back to back
+		Shapes.wedge(
+			model,
+			"Triangle",
+			Vector3.new(0.2, 3.5, 2),
+			CFrame.new(side, 7.15, 0) * CFrame.Angles(0, -side * math.pi / 2, 0),
+			YELLOW
+		)
+		Shapes.box(
+			model,
+			"Legs",
+			Vector3.new(0.12, 0.6, 0.3),
+			CFrame.new(side * 0.4, 6.1, 0),
+			BLACK
+		)
+	end
+	Shapes.box(model, "Moose", Vector3.new(1.1, 0.5, 0.3), CFrame.new(0, 6.6, 0), BLACK)
+	Shapes.box(model, "Moose", Vector3.new(0.4, 0.4, 0.3), CFrame.new(-0.6, 7, 0), BLACK)
+	model.WorldPivot = CFrame.identity
+	return model
+end
+
+-- One on each side of a crossing, on the right of whoever comes
+local function buildMooseSigns(parent: Instance)
+	for _, crossing in MapCatalog.MooseCrossings do
+		for _, heading in { -1, 1 } do
+			local spot = Roads.at(crossing.Road, crossing.Along - heading * BEFORE_MOOSE)
+			local place = Ground.beside(spot, heading, spot.Piece.Width / 2 + FROM_EDGE)
+			local look = -heading * Vector3.new(spot.Way.X, 0, spot.Way.Y)
+			local sign = Models:Get("sign_moose", buildMooseSign)
+			for _, part in sign:GetDescendants() do
+				if part:IsA("BasePart") then
+					part.Anchored = true
+					-- It bends away under a car, as the poles do.
+					part.CanCollide = false
+					part.CastShadow = false
+				end
+			end
+			sign:PivotTo(CFrame.lookAlong(place, look))
+			sign.Parent = parent
+		end
+	end
+end
+
 -- Closes one end of the loop road. Heading is the way that players come.
 local function buildSnowWall(parent: Instance, along: number, heading: number)
 	local spot = Roads.at("Loop", along)
@@ -185,6 +241,7 @@ function Module.build(parent: Instance)
 		buildOnLoop(signs, along + 60, -1)
 	end
 	buildNames(signs)
+	buildMooseSigns(signs)
 	buildSnowWall(signs, WALL_FROM_END, -1)
 	buildSnowWall(signs, Roads.getLength("Loop") - WALL_FROM_END, 1)
 end
