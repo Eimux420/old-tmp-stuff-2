@@ -15,6 +15,10 @@ const STEPS = {
 	{ Warmth = 0, Frost = 1 },
 }
 
+-- The change in % a minute from which the edges glow warm, and for how many
+-- seconds
+const GLOW_FROM, GLOW_SECONDS = 15, 3
+
 -- Changes in % a minute. A smaller one than the first shows no arrow.
 const ARROWS = { 0.5, 5, 15 }
 
@@ -42,6 +46,24 @@ function Module.arrows(change: number): number
 		end
 	end
 	return if change < 0 then -count else count
+end
+
+--[[
+	Gives a function that says whether the edges glow warm now. They do so for a
+	moment when a player comes to a really warm place, and not again until they
+	were in the cold. On a long drive in a warm van the glow would hide the sides
+	of the road, and the arrows say it too.
+]]
+function Module.newGlow(): (change: number, now: number) -> boolean
+	local startedAt: number? = nil
+	return function(change: number, now: number): boolean
+		if change < 0 then
+			startedAt = nil
+		elseif change >= GLOW_FROM and startedAt == nil then
+			startedAt = now
+		end
+		return startedAt ~= nil and now - startedAt < GLOW_SECONDS
+	end
 end
 
 return Module

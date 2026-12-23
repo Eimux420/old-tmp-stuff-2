@@ -22,7 +22,8 @@ export type Job = {
 	-- The job table's limit per work day, in words; the numbers are in the
 	-- job's own table.
 	Limit: string,
-	-- A job finished sooner pays nothing (file 03, section 8.5).
+	-- A job finished sooner pays nothing (file 03, section 8.5). Only the
+	-- letters pay then too, once this time is over.
 	MinSeconds: number?,
 }
 
@@ -36,7 +37,9 @@ const LIST: { Job } = {
 		Unlocks = "Every new player's first job",
 		Pay = { 80, 80 },
 		Minutes = { 3, 3 },
-		Limit = "Once per player",
+		-- File 07: after the first time the letters come back every morning, so
+		-- nobody gets stuck without money.
+		Limit = "1 round per in-game day",
 		MinSeconds = 90,
 	},
 	{
@@ -184,6 +187,10 @@ const SNOW = {
 	BlizzardShare = 0.5,
 }
 
+const STARTER = {
+	Letters = 6, -- one for each mailbox in the village
+}
+
 const MAIL = {
 	OnTime = 150, -- finished by 10:00: 120 plus 30 on time
 	Late = 120, -- finished 10:00 to 12:00
@@ -249,6 +256,7 @@ const NEIGHBOURS = {
 Module.List = LIST
 Module.ById = BY_ID
 Module.Rules = RULES
+Module.Starter = STARTER
 Module.Firewood = FIREWOOD
 Module.Snow = SNOW
 Module.Mail = MAIL
@@ -261,12 +269,12 @@ Module.Neighbours = NEIGHBOURS
 --[[
 	A crew's pay for a job that pays one player `pay`: each extra helper adds
 	50%, and the crew splits the total equally. Returns the total and each
-	player's share, unrounded: no design file says yet how cash rounds
-	(docs/specs/setup.md, question 7).
+	player's share, in whole dalers. A share is rounded down, so a crew of three
+	gets 1 D less than the total of a 200 D job.
 ]]
 function Module.crewPay(pay: number, crewSize: number): (number, number)
 	local total = pay * (1 + RULES.HelperShare * (crewSize - 1))
-	return total, total / crewSize
+	return total, total // crewSize
 end
 
 return Module

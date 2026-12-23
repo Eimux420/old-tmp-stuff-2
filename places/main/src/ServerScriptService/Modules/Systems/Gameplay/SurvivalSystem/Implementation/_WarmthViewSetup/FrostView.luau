@@ -1,11 +1,14 @@
 --!strict
 
 const FrostRules = require("../../SystemPackage/FrostRules")
+const SchedulerSharedService = require(
+	"@game/ServerScriptService/Modules/Systems/Core/SchedulerSystem/SystemPackage/SchedulerSharedService"
+)
 const SurvivalClientService = require("../../SystemPackage/SurvivalClientService")
 const Theme = require("@game/ServerScriptService/Modules/Shared/Theme")
 const Vide = require("@game/ReplicatedStorage/Packages/vide")
 
-const create, derive, spring = Vide.create, Vide.derive, Vide.spring
+const create, derive, source, spring = Vide.create, Vide.derive, Vide.source, Vide.spring
 
 const ICE = Color3.fromRGB(226, 243, 255)
 const DEEP_COLD = Color3.fromRGB(96, 156, 214)
@@ -20,8 +23,8 @@ const LONGEST = 0.3
 const HAZE = 0.32
 -- The frost above which the whole screen turns blue
 const BLUE_FROM = 0.75
--- The change in % a minute from which the edges glow warm
-const GLOW_FROM = 15
+const GLOW = 0.35
+const LOOKS_A_SECOND = 4
 -- Seconds that a change takes to show, and the steps between none and all
 const SOFTNESS = 1.5
 const STEPS = 200
@@ -157,15 +160,20 @@ end
 
 --[[
 	What the cold does to the whole screen: frost that creeps in from the edges
-	and melts again, blue in the deepest cold, and a warm glow beside a stove.
+	and melts again, blue in the deepest cold, and for a moment a warm glow when
+	they get warm.
 ]]
 return function(): Instance
 	local frost = soft(function()
 		return FrostRules.frost(SurvivalClientService.Warmth() or 100)
 	end)
+	local isGlowing = source(false)
+	local glowsNow = FrostRules.newGlow()
+	SchedulerSharedService:Every("WarmGlow", LOOKS_A_SECOND, function()
+		isGlowing(glowsNow(SurvivalClientService.Change(), os.clock()))
+	end)
 	local glow = soft(function()
-		local isWarming = SurvivalClientService.Change() >= GLOW_FROM
-		return if isWarming and (SurvivalClientService.Warmth() or 100) < 100 then 0.35 else 0
+		return if isGlowing() then GLOW else 0
 	end)
 	return create("ScreenGui")({
 		Name = "Frost",
