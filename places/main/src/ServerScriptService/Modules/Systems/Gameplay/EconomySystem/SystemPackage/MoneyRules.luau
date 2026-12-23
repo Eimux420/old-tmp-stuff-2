@@ -5,6 +5,11 @@
 ]]
 local Module = {}
 
+-- What a player's save holds of it
+export type Money = {
+	cash: number, -- in daler
+}
+
 local function checkAmount(amount: number)
 	-- NaN fails every comparison, so it ends up here too.
 	if not (amount > 0 and amount < math.huge and amount % 1 == 0) then
