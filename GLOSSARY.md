@@ -154,6 +154,10 @@ _Avoid_: log pile, wood storage
 Halvor Lind, 80, the old Ice Cup winner whose notes guide the crew.
 _Avoid_: the mentor, the old man
 
+**Halvor's note**:
+A paper with the farm's next goal, beside the house door, in the barn or on the job board.
+_Avoid_: quest, mission, task
+
 **Mirja**:
 She runs the village shop, the café and the job board.
 
