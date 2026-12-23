@@ -22,9 +22,7 @@ Module.SmallSize = Sheet.sizeOf("PageSmall")
 -- The printed lines: how far apart they are, how many there are, and where the
 -- writing on the first one starts. The red margin is left of it.
 const LINE, LINES = 24, 5
-const LEFT, TOP, RIGHT = 38, 18, 6
--- How high one line of Theme.Hand is, for each unit of its size
-const HAND_HEIGHT = 1.355
+const LEFT, TOP, RIGHT = 38, 22, 6
 
 --[[
 	A component. It fills its parent, and its shadow reaches a little further.
@@ -45,7 +43,7 @@ function Module.writing(text: () -> string, size: number, from: number?): Instan
 		Size = UDim2.new(1, -LEFT - RIGHT, 0, (LINES - first) * LINE),
 		BackgroundTransparency = 1,
 		Font = Theme.Hand,
-		LineHeight = LINE / (HAND_HEIGHT * size),
+		LineHeight = LINE / size,
 		Text = text,
 		TextColor3 = Theme.PenBlue,
 		TextSize = size,

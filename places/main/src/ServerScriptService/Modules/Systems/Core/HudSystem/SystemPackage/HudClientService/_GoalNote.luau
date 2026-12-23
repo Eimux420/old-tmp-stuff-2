@@ -59,15 +59,19 @@ end
 
 -- What shows that there is a note to open, and with which key
 local function scrap(reading: Reading): Instance
-	return create("Frame")({
+	return create("TextButton")({
 		Name = "Open",
 		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, 4, 1, -14),
+		-- Below the words, so it has to take its own taps.
+		Position = UDim2.new(1, 6, 1, -5),
 		Size = UDim2.fromOffset(0, SCRAP_HEIGHT),
 		AutomaticSize = Enum.AutomaticSize.X,
 		BackgroundTransparency = 1,
 		Rotation = SCRAP_TURN,
+		Text = "",
+		Selectable = false,
 		Visible = reading.CanRead,
+		Activated = reading.Press,
 		Tape.tape({
 			Kind = function()
 				return "Cream" :: Tape.Kind
