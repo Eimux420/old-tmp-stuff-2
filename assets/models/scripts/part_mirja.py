@@ -99,7 +99,7 @@ def glasses():
         line = ((0.338, -0.458), (0.432, -0.25), (0.462, 0.03))
         for (x0, z0), (x1, z1) in zip(line, line[1:]):
             shapes.append(prism("temple", [(s * x0, 4.69, z0), (s * x1, 4.69, z1), (s * (x1 - 0.022), 4.69, z1), (s * (x0 - 0.022), 4.69, z0)], (0, 0.026, 0), "frame"))
-    return [*shapes, box("bridge", (-0.045, 4.685, -0.492), (0.045, 4.71, -0.468), "frame")]
+    return [*shapes, box("bridge", (-0.045, 4.68, -0.512), (0.045, 4.715, -0.445), "frame")]
 
 
 def head():

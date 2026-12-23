@@ -20,7 +20,7 @@ from pictures import Stage, place, put
 from pictures_01_kettu import UPLOAD, Parts
 from pictures_06_farm import Files, lamp
 from set_11_shop import PLACES
-from shared import empty_scene
+from shared import empty_scene, linear
 
 WIDE, PHONE = (1400, 800), (1600, 740)
 VAN = "#7FA3AD"
@@ -28,6 +28,7 @@ FOOD = ("rye_bread", "meat_pie", "cinnamon_bun", "coffee_cup", "coffee_pack", "t
 # View: picture size, eye, target, angle, sun, what is there
 VIEWS = {
     "street": (PHONE, (12, 6.8, -92), (-8, 8.6, 0), 50, 1, "snow,van,player"),
+    "dusk": (PHONE, (12, 6.8, -92), (-8, 8.6, 0), 50, 1, "snow,van,player,lamp,dusk"),
     "summer": (WIDE, (-44, 9.0, -66), (0, 11, 0), 46, -1, "player"),
     "sign": (WIDE, (6, 6.0, -44), (0, 9.2, -20), 40, 1, "snow,player"),
     "counter": (PHONE, (4.5, 6.2, -8.5), (3.6, 5.2, 8), 62, 1, "lamp,food"),
@@ -106,7 +107,7 @@ def main():
             stage.player(5.5, -25, 20)
         if "lamp" in special:
             for x in (-15, 15):
-                lamp((x, 12.0, 0), 3400, 0.4)
+                lamp((x, 12.0, 0), 14000 if "dusk" in special else 3400, 0.4)
             samples()
         if "food" in special:
             # As the game puts it on the board above the samples, `FoodSamples.luau`
@@ -114,6 +115,13 @@ def main():
                 files.add(model, place(5.55 - 3.7 * k, 6.2, 6.85))
         stage.camera.data.angle = math.radians(angle)
         stage.camera.data.clip_start = 0.05
+        if "dusk" in special:
+            stage.sun.data.energy, stage.sun.data.color = 0.25, (0.55, 0.68, 1.0)
+            for node in stage.scene.world.node_tree.nodes:
+                if node.type == "BACKGROUND" and node.inputs["Color"].links:
+                    node.inputs["Strength"].default_value = 0.10
+                elif node.type == "BACKGROUND":
+                    node.inputs["Color"].default_value = linear("#3A4A66")
         stage.shoot(name, size, eye, at, sun=sun)
     print("DONE")
 
