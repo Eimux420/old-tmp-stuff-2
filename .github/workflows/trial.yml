@@ -1,0 +1,58 @@
+name: Trial
+
+# Puts one branch into the trial place, so that real saves, streaming and a
+# phone can be tried before the merge (tools/ci/README.md, "The trial place").
+# It publishes, so it only starts by hand and after the developer's yes:
+#   gh workflow run trial.yml --ref <branch>
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  # To read whether the specs passed.
+  checks: read
+
+env:
+  PESDE_VERSION: 0.7.4+registry.0.2.3
+  ROKIT_VERSION: v1.2.0
+
+jobs:
+  trial:
+    name: Publish to the trial place
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # One branch after the other, so the last one started is the one in there.
+    concurrency:
+      group: publish-trial
+      cancel-in-progress: false
+    steps:
+      - name: Check that this commit passed the specs
+        run: |
+          passed=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/check-runs?check_name=Specs" \
+            --jq '[.check_runs[] | select(.conclusion == "success")] | length')
+          if [ "$passed" -eq 0 ]; then
+            echo "The specs have not passed for $GITHUB_SHA, so nothing is published."
+            echo "Push the branch, wait until CI is green, and start this again."
+            exit 1
+          fi
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: CompeyDev/setup-rokit@1d9390883f7ebce19d48f5b8d006e11d387c92ab # v0.2.1
+        with:
+          version: ${{ env.ROKIT_VERSION }}
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Install pesde
+        run: bash tools/ci/install-pesde.sh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Install packages
+        run: pesde install --locked || { echo "Retrying in 30 seconds"; sleep 30; pesde install --locked; }
+      - name: Build and publish every place
+        run: |
+          lune run tools/ci/build
+          lune run tools/ci/publish trial
+        env:
+          ROBLOX_API_KEY: ${{ secrets.ROBLOX_API_KEY }}

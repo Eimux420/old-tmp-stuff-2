@@ -8,13 +8,15 @@ local OpenCloud = require("./open-cloud")
 local Places = require("./places")
 
 local environment = process.args[1]
-if environment ~= "staging" and environment ~= "production" then
-	error("usage: lune run tools/ci/publish <staging|production>")
+if environment ~= "staging" and environment ~= "production" and environment ~= "trial" then
+	error("usage: lune run tools/ci/publish <staging|production|trial>")
 end
 
-local target = Places.target(environment)
+-- The trial place is the CI experience's place. The specs only save versions
+-- there and publish none, so the trial stays the version that players join.
+local target = Places.target(if environment == "trial" then "ci" else environment)
 if not target then
-	print(`places.json has no {environment} universe yet, so nothing is published`)
+	print(`places.json has no universe for {environment} yet, so nothing is published`)
 	process.exit(0)
 end
 local places = (target :: Places.Target).Places
