@@ -14,6 +14,7 @@ type Clip = SoundRules.Clip
 -- The higher, the more important.
 const HANDS = 3
 const AIR = 2
+const DOORS = 2
 const STEPS = 1
 
 -- Studs from where nobody hears a step any more
@@ -81,6 +82,40 @@ Module.Sounds = {
 		Far = STEP_FAR,
 	},
 	Wind = { Clips = { clip(9113286969, 0.5, 36.5, 0.5) }, Rank = AIR, AtOnce = 1, Seam = 2 },
+	DoorOpen = {
+		Clips = { clip(9120839581, 0, 0.8, 0.6) },
+		Rank = DOORS,
+		AtOnce = 2,
+		Far = 60,
+	},
+	DoorShut = {
+		Clips = { clip(9120839581, 1, 2, 0.8) },
+		Rank = DOORS,
+		AtOnce = 2,
+		Far = 60,
+	},
+	ShopBell = { Clips = { clip(9119081659, 0, 2, 0.5) }, Rank = DOORS, AtOnce = 1, Far = 60 },
+	CarDoorOpen = {
+		Clips = { clip(9112915602, 0, 0.8, 0.6) },
+		Rank = DOORS,
+		AtOnce = 2,
+		Far = 70,
+	},
+	CarDoorShut = {
+		Clips = { clip(9112915602, 1, 2, 0.7) },
+		Rank = DOORS,
+		AtOnce = 2,
+		Far = 70,
+	},
+	StoveLight = { Clips = { clip(9120930385, 0, 2, 0.6) }, Rank = DOORS, AtOnce = 1, Far = 30 },
+	-- Made to go on and on
+	StoveFire = {
+		Clips = { clip(9112780462, 0, 43, 0.5) },
+		Rank = AIR,
+		AtOnce = 2,
+		Far = 32,
+		Seam = 0,
+	},
 } :: { [string]: SoundRules.Sound }
 
 return Module

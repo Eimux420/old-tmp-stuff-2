@@ -40,6 +40,17 @@ and its high tones go. It glides there while the door swings.
 `SoundClientService:SetLoop(key, id, how)` lets a sound go on and on. The wind's recording is not made to be repeated, so it
 gets quieter for 2 seconds at its end and louder again at its start, like a gust.
 
+## Doors, the stove and the shop's bell
+
+- Every door of a house, of the barn and of the shop: the handle when it begins to open, and the latch when it has swung
+  shut. The shop's door also rings its bell when it opens, for everybody near it.
+- The Kettu's door: `SoundSystem` hears of it by the words on its button, "Open door" or "Close door", because the door
+  tells nobody else. If the words change, `_DoorSoundsSetup` has to change with them.
+- The stove: a match when somebody lights it, and the fire for as long as it burns. The fire is heard up to 32 studs, so
+  it fills the house and not the yard.
+
+Nothing in the folders of the other systems changed.
+
 ## Where the recordings come from
 
 All are by Pro Sound Effects (the maker `ProSoundEffects`, number 7462895450). It is the library that Roblox offers to every
@@ -55,6 +66,11 @@ game in its Creator Store. Nothing was uploaded and nothing was bought.
 | `PickUp` | Metal Hatch 6 | 9116643017 | 0.1 to 0.42 |
 | `StepSnow` | Snowball Hits Lands Semi-Deep Snow 8, 2, 7 and 6 | 9119310905, 9119310356, 9119310917, 9119310649 | the hit |
 | `Wind` | Barstow Wind Light Blustery Low Howl 2 | 9113286969 | 0.5 to 36.5 |
+| `DoorOpen`, `DoorShut` | Wood Door Open Soft Close 1 | 9120839581 | its start and its end |
+| `ShopBell` | Shop Door Bell Small Ceramic Teapot 1 | 9119081659 | 0 to 2 |
+| `CarDoorOpen`, `CarDoorShut` | 1934 Packard Car Door Opening Closing 5 | 9112915602 | its start and its end |
+| `StoveLight` | Wood Matches 4 | 9120930385 | 0 to 2 |
+| `StoveFire` | Fireplace Constant Burning Flame 4 | 9112780462 | all of it, again and again |
 | `StepWood`, `StepHard` | Foot Stomp 3, 4, 7 and 2 | 9114523345, 9114523358, 9114523629, 9114523351 | the hit |
 
 ## Chosen while the developer slept
@@ -64,5 +80,6 @@ game in its Creator Store. Nothing was uploaded and nothing was bought.
 
 ## Not done
 
+- The van has no door that opens yet, so getting in makes no sound of a door.
 - There are no sliders for loudness yet.
 
