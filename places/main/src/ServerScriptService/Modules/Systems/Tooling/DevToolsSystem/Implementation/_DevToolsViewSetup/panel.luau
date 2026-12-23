@@ -164,9 +164,8 @@ local function mountPanelAsync(props: Props)
 				Name = "Toggle",
 				AnchorPoint = Vector2.new(1, 0.5),
 				Position = UDim2.new(1, -Theme.Edge, 0.5, 0),
-				Size = function()
-					return UDim2.fromOffset(if hasKeyboard() then 96 else 72, Theme.Finger)
-				end,
+				-- The money stands beside it, so it is as wide with the key as without.
+				Size = UDim2.fromOffset(72, Theme.Finger),
 				BackgroundColor3 = Theme.Panel,
 				BackgroundTransparency = function()
 					return Screen.seeThrough(Theme.PanelTransparency)
@@ -177,7 +176,9 @@ local function mountPanelAsync(props: Props)
 					return if hasKeyboard() then `{word} ({KEY.Name})` else word
 				end,
 				TextColor3 = Theme.Words,
-				TextSize = TEXT_SIZE,
+				TextSize = function()
+					return if hasKeyboard() then 15 else TEXT_SIZE
+				end,
 				-- A visible Modal button frees the mouse in first person.
 				Modal = isOpen,
 				Activated = toggle,
