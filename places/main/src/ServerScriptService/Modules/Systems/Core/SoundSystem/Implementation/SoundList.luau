@@ -13,6 +13,7 @@ type Clip = SoundRules.Clip
 
 -- The higher, the more important.
 const HANDS = 3
+const AIR = 2
 const STEPS = 1
 
 -- Studs from where nobody hears a step any more
@@ -79,6 +80,7 @@ Module.Sounds = {
 		AtOnce = 3,
 		Far = STEP_FAR,
 	},
+	Wind = { Clips = { clip(9113286969, 0.5, 36.5, 0.5) }, Rank = AIR, AtOnce = 1, Seam = 2 },
 } :: { [string]: SoundRules.Sound }
 
 return Module

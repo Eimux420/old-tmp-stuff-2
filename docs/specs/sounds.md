@@ -25,6 +25,21 @@ landing stay.
 
 A field is made of grass with snow painted on it, so the step asks `SeasonGround` first and the material second.
 
+## Wind outside, quiet inside
+
+The wind blows all the time outdoors, at 0.7 of its loudness and at 1 while it snows. Walls keep it out: it gets quieter,
+and its high tones go. It glides there while the door swings.
+
+| Where you are | Loudness | High tones up to |
+|---|---|---|
+| Outdoors | 0.7 | all |
+| In a room with its door open | 0.35 | 2,500 Hz |
+| In a car outdoors | 0.25 | 900 Hz |
+| In a room with its door shut | 0.08 | 450 Hz |
+
+`SoundClientService:SetLoop(key, id, how)` lets a sound go on and on. The wind's recording is not made to be repeated, so it
+gets quieter for 2 seconds at its end and louder again at its start, like a gust.
+
 ## Where the recordings come from
 
 All are by Pro Sound Effects (the maker `ProSoundEffects`, number 7462895450). It is the library that Roblox offers to every
@@ -39,6 +54,7 @@ game in its Creator Store. Nothing was uploaded and nothing was bought.
 | `Denied`, `PutDown` | Chair Drop 2 | 9113767320 | from 0.13 |
 | `PickUp` | Metal Hatch 6 | 9116643017 | 0.1 to 0.42 |
 | `StepSnow` | Snowball Hits Lands Semi-Deep Snow 8, 2, 7 and 6 | 9119310905, 9119310356, 9119310917, 9119310649 | the hit |
+| `Wind` | Barstow Wind Light Blustery Low Howl 2 | 9113286969 | 0.5 to 36.5 |
 | `StepWood`, `StepHard` | Foot Stomp 3, 4, 7 and 2 | 9114523345, 9114523358, 9114523629, 9114523351 | the hit |
 
 ## Chosen while the developer slept

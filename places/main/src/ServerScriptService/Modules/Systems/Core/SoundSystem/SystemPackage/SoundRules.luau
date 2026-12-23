@@ -25,6 +25,10 @@ export type Sound = {
 	-- Studs from where it is silent. A sound without it has no place in the
 	-- world, and is always as loud.
 	Far: number?,
+	-- For one that goes on and on: seconds of getting quieter at its end and
+	-- louder at its start, so nobody hears where it begins again. 0 for a
+	-- recording that is made for it.
+	Seam: number?,
 }
 
 -- One that plays now, or wants to
@@ -47,6 +51,17 @@ function Module.loudnessAt(far: number, distance: number): number
 	return if share < MIDDLE
 		then 1 - (1 - LEFT) * share / MIDDLE
 		else LEFT * (1 - (share - MIDDLE) / (1 - MIDDLE))
+end
+
+--[[
+	The loudness, from 0 to 1, of a clip that goes on and on, at this second of
+	its recording.
+]]
+function Module.seamAt(clip: Clip, seam: number, at: number): number
+	if seam <= 0 then
+		return 1
+	end
+	return math.clamp(math.min(at - clip.From, clip.To - at) / seam, 0, 1)
 end
 
 -- Whether a has to go before b does.

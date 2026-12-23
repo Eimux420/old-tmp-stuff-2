@@ -17,6 +17,8 @@ export type Speaker = {
 	Player: AudioPlayer,
 	-- Where it is heard from. A sound without a place has none.
 	Place: Attachment?,
+	-- Takes the high tones away, as a wall does. Only what goes on and on has one.
+	Wall: AudioFilter?,
 	IsBusy: boolean,
 }
 
@@ -52,29 +54,39 @@ local function addListener(to: AudioDeviceOutput)
 	workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(place)
 end
 
-local function newSpeaker(clip: Clip, far: number?): Speaker
+local function newWall(player: AudioPlayer): AudioFilter
+	local wall = Instance.new("AudioFilter")
+	wall.FilterType = Enum.AudioFilterType.Lowpass12dB
+	wall.Parent = player
+	wire(player, wall)
+	return wall
+end
+
+local function newSpeaker(clip: Clip, sound: SoundRules.Sound): Speaker
 	assert(output and folder, "SoundClientService has no list yet")
 	local player = Instance.new("AudioPlayer")
 	player.Asset = clip.Asset
 	player.PlaybackRegion = NumberRange.new(clip.From, clip.To)
 	player.LoopRegion = NumberRange.new(clip.From, clip.To)
+	local wall = if sound.Seam then newWall(player) else nil
+	local last: Instance = wall or player
 	local place: Attachment? = nil
-	if far then
+	if sound.Far then
 		local attachment = Instance.new("Attachment")
 		attachment.Name = "Sound"
 		local emitter = Instance.new("AudioEmitter")
 		emitter.AudioInteractionGroup = GROUP
-		emitter:SetDistanceAttenuation(SoundRules.curve(far))
+		emitter:SetDistanceAttenuation(SoundRules.curve(sound.Far))
 		emitter.Parent = attachment
 		player.Parent = attachment
-		wire(player, emitter)
+		wire(last, emitter)
 		attachment.Parent = workspace.Terrain
 		place = attachment
 	else
 		player.Parent = folder
-		wire(player, output)
+		wire(last, output)
 	end
-	return { Clip = clip, Player = player, Place = place, IsBusy = false }
+	return { Clip = clip, Player = player, Place = place, Wall = wall, IsBusy = false }
 end
 
 --[[
@@ -90,7 +102,7 @@ function Module:SetUp(list: { [string]: SoundRules.Sound })
 	addListener(newOutput)
 	for _, sound in list do
 		for _, clip in sound.Clips do
-			speakers[clip] = { newSpeaker(clip, sound.Far) }
+			speakers[clip] = { newSpeaker(clip, sound) }
 		end
 	end
 end
@@ -99,7 +111,7 @@ end
 	A player of this clip that nothing uses now. It is busy until it is given
 	back.
 ]]
-function Module:Take(clip: Clip, far: number?): Speaker
+function Module:Take(clip: Clip, sound: SoundRules.Sound): Speaker
 	local own: { Speaker } = speakers[clip] or {}
 	speakers[clip] = own
 	for _, speaker in own :: { Speaker } do
@@ -108,7 +120,7 @@ function Module:Take(clip: Clip, far: number?): Speaker
 			return speaker
 		end
 	end
-	local new = newSpeaker(clip, far)
+	local new = newSpeaker(clip, sound)
 	new.IsBusy = true
 	table.insert(own, new)
 	return new
