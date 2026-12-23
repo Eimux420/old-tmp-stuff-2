@@ -82,7 +82,9 @@ function Module.add(warnings: { Warning }, new: Warning, now: number): { Warning
 			table.insert(list, warning)
 		end
 	end
-	table.insert(list, new)
+	-- A Vide source tells everybody again about a table that it has already, unless
+	-- the table is frozen. The warning would be pressed on again at every look.
+	table.insert(list, table.freeze(new))
 	return list
 end
 

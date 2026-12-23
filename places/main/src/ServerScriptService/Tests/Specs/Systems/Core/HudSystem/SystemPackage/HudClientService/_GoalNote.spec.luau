@@ -19,7 +19,7 @@ describe("goalNote", function()
 				return "Light the stove"
 			end, note)
 		end)
-		const button = page:FindFirstChild("Note", true) :: TextButton
+		const button = page:FindFirstChild("Tap") :: TextButton
 		expect(button.Interactable).toBe(false)
 		expect(page:FindFirstChild("Open", true)).toBeNil()
 
@@ -39,6 +39,20 @@ describe("goalNote", function()
 		expect(button.Interactable).toBe(false)
 		expect(scrap.Visible).toBe(false)
 		destroy()
+	end)
+end)
+
+describe("tapSize", function()
+	it("should never be smaller than a finger", function()
+		const size = GoalNote.tapSize(0.5, 44)
+		expect(size.Y).toBeGreaterThanOrEqual(44)
+		expect(size.X).toBeGreaterThanOrEqual(44)
+	end)
+
+	it("should cover the page and the scrap that hangs from it", function()
+		const small, large = GoalNote.tapSize(1, 44), GoalNote.tapSize(2, 44)
+		expect(small.Y).toBeGreaterThan(44)
+		expect(large).toEqual(2 * small)
 	end)
 end)
 

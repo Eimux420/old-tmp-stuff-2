@@ -28,6 +28,9 @@ const SMALL_HEIGHT, SMALL_BREAD = 54, 42
 -- The strip under it, with arrows for how fast the player gets warmer or colder
 const STRIP_HEIGHT, STRIP_TURN = 28, -2
 const ARROW = 14
+-- The small one stands on end between the two, with a flake for the word "cold".
+const SMALL_STRIP, SMALL_ARROW = 20, 12
+const SMALL_LEFT, SMALL_BREAD_LEFT = 2, 48
 const MOST_ARROWS = 3
 
 local function isShown(value: () -> number?): () -> boolean
@@ -47,16 +50,8 @@ local function arrows(): number
 	return if (count > 0 and warmth >= 100) or (count < 0 and warmth <= 0) then 0 else count
 end
 
-local function strip(stage: () -> Needs.WarmthStage): Instance
-	local function word(): string?
-		return NeedLooks.word(stage(), SurvivalClientService.Change())
-	end
-	local function tape(): Tape.Kind
-		return if word() then "Red" else "Cream"
-	end
-	local function colour(): Color3
-		return Tape.wordsOn(tape())
-	end
+-- As many arrows as it goes fast, each this large
+local function arrowRow(size: number, colour: () -> Color3): { Instance }
 	local row: { Instance } = {}
 	for number = 1, MOST_ARROWS do
 		table.insert(
@@ -66,13 +61,26 @@ local function strip(stage: () -> Needs.WarmthStage): Instance
 					return if arrows() > 0 then "Up" else "Down"
 				end,
 				Colour = colour,
-				Size = ARROW,
+				Size = size,
 				LayoutOrder = number,
 				IsShown = function()
 					return math.abs(arrows()) >= number
 				end,
 			})
 		)
+	end
+	return row
+end
+
+local function strip(stage: () -> Needs.WarmthStage): Instance
+	local function word(): string?
+		return NeedLooks.word(stage(), SurvivalClientService.Change())
+	end
+	local function tape(): Tape.Kind
+		return if word() then "Red" else "Cream"
+	end
+	local function colour(): Color3
+		return Tape.wordsOn(tape())
 	end
 	return create("Frame")({
 		Name = "Change",
@@ -100,7 +108,7 @@ local function strip(stage: () -> Needs.WarmthStage): Instance
 				PaddingLeft = UDim.new(0, 14),
 				PaddingRight = UDim.new(0, 14),
 			}),
-			row,
+			arrowRow(ARROW, colour),
 			create("TextLabel")({
 				Name = "Word",
 				LayoutOrder = MOST_ARROWS + 1,
@@ -117,6 +125,55 @@ local function strip(stage: () -> Needs.WarmthStage): Instance
 					return word() ~= nil
 				end,
 			} :: any),
+		} :: any),
+	} :: any)
+end
+
+local function smallStrip(stage: () -> Needs.WarmthStage): Instance
+	local function isCold(): boolean
+		return NeedLooks.word(stage(), SurvivalClientService.Change()) ~= nil
+	end
+	local function tape(): Tape.Kind
+		return if isCold() then "Red" else "Cream"
+	end
+	local function colour(): Color3
+		return Tape.wordsOn(tape())
+	end
+	return create("Frame")({
+		Name = "Change",
+		AnchorPoint = Vector2.new(0, 0.5),
+		Position = UDim2.new(1, 3, 0.5, 0),
+		Size = UDim2.fromOffset(SMALL_STRIP, 0),
+		AutomaticSize = Enum.AutomaticSize.Y,
+		BackgroundTransparency = 1,
+		Rotation = STRIP_TURN,
+		Visible = function()
+			return arrows() ~= 0 or isCold()
+		end,
+		Tape.tape({ Kind = tape, IsSquare = true }),
+		create("Frame")({
+			Name = "Column",
+			Size = UDim2.fromScale(1, 0),
+			AutomaticSize = Enum.AutomaticSize.Y,
+			BackgroundTransparency = 1,
+			create("UIListLayout")({
+				HorizontalAlignment = Enum.HorizontalAlignment.Center,
+				SortOrder = Enum.SortOrder.LayoutOrder,
+			}),
+			create("UIPadding")({
+				PaddingTop = UDim.new(0, 3),
+				PaddingBottom = UDim.new(0, 3),
+			}),
+			arrowRow(SMALL_ARROW, colour),
+			Icon.icon({
+				Icon = function()
+					return "Snow"
+				end,
+				Colour = colour,
+				Size = SMALL_ARROW,
+				LayoutOrder = MOST_ARROWS + 1,
+				IsShown = isCold,
+			}),
 		} :: any),
 	} :: any)
 end
@@ -165,7 +222,7 @@ end
 --[[
 	A component, the small ones for the place at the top.
 ]]
-function Module.small(state: () -> StateRules.State): Instance
+function Module.small(state: () -> StateRules.State, stage: () -> Needs.WarmthStage): Instance
 	return create("Frame")({
 		Name = "Needs",
 		Size = UDim2.fromScale(1, 1),
@@ -176,16 +233,17 @@ function Module.small(state: () -> StateRules.State): Instance
 		create("Frame")({
 			Name = "Warmth",
 			AnchorPoint = Vector2.new(0, 0.5),
-			Position = UDim2.new(0, 8, 0.5, 0),
+			Position = UDim2.new(0, SMALL_LEFT, 0.5, 0),
 			Size = UDim2.fromOffset(Thermometer.widthAt(SMALL_HEIGHT), SMALL_HEIGHT),
 			BackgroundTransparency = 1,
 			Visible = isShown(SurvivalClientService.Warmth),
 			Thermometer.thermometer(),
+			smallStrip(stage),
 		} :: any),
 		create("Frame")({
 			Name = "Hunger",
 			AnchorPoint = Vector2.new(0, 0.5),
-			Position = UDim2.new(0, 40, 0.5, 0),
+			Position = UDim2.new(0, SMALL_BREAD_LEFT, 0.5, 0),
 			Size = UDim2.fromOffset(SMALL_BREAD, SMALL_BREAD),
 			BackgroundTransparency = 1,
 			Visible = isShown(SurvivalClientService.Hunger),
