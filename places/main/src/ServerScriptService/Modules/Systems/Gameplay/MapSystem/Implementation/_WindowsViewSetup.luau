@@ -12,7 +12,7 @@ const SchedulerSharedService = require(
 const WindowRules = require("../SystemPackage/WindowRules")
 
 const LOOKS_A_SECOND = 1
-const GLOW = Color3.fromRGB(255, 214, 128)
+const GLOW = Color3.fromRGB(255, 190, 96)
 
 --[[
 	Lights the windows of the houses at dusk, on every player's device.
