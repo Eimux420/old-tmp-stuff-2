@@ -8,6 +8,7 @@ const Vide = require("@game/ReplicatedStorage/Packages/vide")
 
 const HudState = require("./_HudState")
 const Inputs = require("./_Inputs")
+const NoteCard = require("./_NoteCard")
 const PartConfig = require("../PartConfig")
 
 const create = Vide.create
@@ -563,6 +564,7 @@ function Module:Mount(playerGui: Instance, handlers: Handlers)
 			create("UIScale")({ Scale = Screen.scale }),
 			titlePanel(),
 			message(),
+			NoteCard.view(),
 			plainLine({
 				Name = "Blocked",
 				At = 0,
