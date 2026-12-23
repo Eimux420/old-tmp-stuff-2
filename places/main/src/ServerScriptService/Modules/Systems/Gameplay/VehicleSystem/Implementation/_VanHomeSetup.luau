@@ -36,7 +36,13 @@ type Bell = { FarmId: string, Model: Model, Sign: Part, IsOn: boolean }
 
 const bells: { [string]: Bell? } = {}
 
-local function newPart(model: Model, name: string, size: Vector3, frame: CFrame, colour: Color3): Part
+local function newPart(
+	model: Model,
+	name: string,
+	size: Vector3,
+	frame: CFrame,
+	colour: Color3
+): Part
 	local part = Instance.new("Part")
 	part.Name = name
 	part.Size = size
@@ -52,7 +58,8 @@ local function findGround(place: Vector3): Vector3
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Include
 	params.FilterDescendantsInstances = { workspace.Terrain }
-	local hit = workspace:Raycast(place + SEARCH * Vector3.yAxis, -2 * SEARCH * Vector3.yAxis, params)
+	local hit =
+		workspace:Raycast(place + SEARCH * Vector3.yAxis, -2 * SEARCH * Vector3.yAxis, params)
 	return if hit then hit.Position else place
 end
 
@@ -99,8 +106,7 @@ end
 
 local function lookAt(bell: Bell)
 	local van = findVan(bell.FarmId)
-	local isAway = van ~= nil
-		and (van:GetPivot().Position - bell.Sign.Position).Magnitude > AWAY
+	local isAway = van ~= nil and (van:GetPivot().Position - bell.Sign.Position).Magnitude > AWAY
 	local id = ID .. bell.FarmId
 	if isAway and not bell.IsOn then
 		UseServerService:Add({

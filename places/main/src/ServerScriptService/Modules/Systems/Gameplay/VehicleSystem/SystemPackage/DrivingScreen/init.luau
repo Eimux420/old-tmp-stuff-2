@@ -121,16 +121,18 @@ function Module.withKey(
 	end
 end
 
-local function topButton(props: {
-	Name: string,
-	Text: string | () -> string,
-	LayoutOrder: number,
-	Visible: (() -> boolean)?,
-	-- Whether it does nothing now
-	IsDim: (() -> boolean)?,
-	Activated: (() -> ())?,
-	InputBegan: ((input: InputObject) -> ())?,
-}): TextButton
+local function topButton(
+	props: {
+		Name: string,
+		Text: string | () -> string,
+		LayoutOrder: number,
+		Visible: (() -> boolean)?,
+		-- Whether it does nothing now
+		IsDim: (() -> boolean)?,
+		Activated: (() -> ())?,
+		InputBegan: ((input: InputObject) -> ())?,
+	}
+): TextButton
 	return create("TextButton")({
 		Name = props.Name,
 		LayoutOrder = props.LayoutOrder,

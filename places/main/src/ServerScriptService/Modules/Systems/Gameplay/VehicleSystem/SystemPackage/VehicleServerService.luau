@@ -175,7 +175,7 @@ local function newSeatUse(
 	end
 	return {
 		Id = id,
-		At = seat,
+		At = seat :: BasePart,
 		Text = action,
 		Note = if typeof(thing) == "string" then thing else nil,
 		Reach = SEAT_REACH,
