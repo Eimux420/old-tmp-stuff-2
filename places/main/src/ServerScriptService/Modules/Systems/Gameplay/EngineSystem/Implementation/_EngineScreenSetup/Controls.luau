@@ -61,10 +61,14 @@ Module.Choke = source(0)
 Module.IsStartHeld = source(false)
 Module.CanStop = source(false)
 Module.HasHelper = source(true)
+-- A tester's other way to start: one press turns the engine until it catches.
+Module.IsTapStart = source(false)
 Module.BatteryLight = source("Green" :: ColdStart.BatteryLight)
 Module.ChokeArrow = source("OK" :: ColdStart.ChokeArrow)
 Module.FuelLight = source("Dry" :: ColdStart.FuelLight)
 Module.Caption = source("")
+-- For a first start, or nil
+Module.BigPrompt = source(nil :: string?)
 
 local function batteryLook(light: ColdStart.BatteryLight): Light
 	if light == "Green" then
@@ -375,15 +379,19 @@ local function light(spec: LightSpec): Instance
 	} :: any)
 end
 
+-- On a phone and a tablet the row of buttons needs the right half of the top.
+local function isHelperAtLeft(): boolean
+	return Screen.isPhone() or Screen.isTouch()
+end
+
 local function helper(): Instance
 	return create("Frame")({
 		Name = "Start helper",
-		-- On a phone the row of buttons takes the right half of the top.
 		AnchorPoint = function()
-			return Vector2.new(if Screen.isPhone() then 0 else 0.5, 0)
+			return Vector2.new(if isHelperAtLeft() then 0 else 0.5, 0)
 		end,
 		Position = function()
-			return if Screen.isPhone() then UDim2.fromOffset(EDGE, 8) else UDim2.new(0.5, 0, 0, 8)
+			return if isHelperAtLeft() then UDim2.fromOffset(EDGE, 8) else UDim2.new(0.5, 0, 0, 8)
 		end,
 		AutomaticSize = Enum.AutomaticSize.XY,
 		BackgroundTransparency = 1,
@@ -391,7 +399,7 @@ local function helper(): Instance
 			Padding = UDim.new(0, 6),
 			SortOrder = Enum.SortOrder.LayoutOrder,
 			HorizontalAlignment = function()
-				return if Screen.isPhone()
+				return if isHelperAtLeft()
 					then Enum.HorizontalAlignment.Left
 					else Enum.HorizontalAlignment.Center
 			end,
@@ -453,7 +461,7 @@ local function helper(): Instance
 				TextWrapped = true,
 				Text = Module.Caption,
 				Visible = function()
-					return Module.Caption() ~= ""
+					return Module.Caption() ~= "" and Module.BigPrompt() == nil
 				end,
 				create("UISizeConstraint")({
 					MaxSize = function()
@@ -472,6 +480,35 @@ local function helper(): Instance
 	} :: any)
 end
 
+local function bigPrompt(): Instance
+	return create("TextLabel")({
+		Name = "Big prompt",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		AutomaticSize = Enum.AutomaticSize.XY,
+		BackgroundColor3 = Theme.Panel,
+		BackgroundTransparency = glass(0.25),
+		Font = Theme.Bold,
+		TextColor3 = Theme.Amber,
+		TextSize = function()
+			return if Screen.isPhone() then 30 else 44
+		end,
+		Text = function()
+			return Module.BigPrompt() or ""
+		end,
+		Visible = function()
+			return Module.BigPrompt() ~= nil
+		end,
+		corner(14),
+		create("UIPadding")({
+			PaddingLeft = UDim.new(0, 20),
+			PaddingRight = UDim.new(0, 20),
+			PaddingTop = UDim.new(0, 10),
+			PaddingBottom = UDim.new(0, 10),
+		}),
+	} :: any)
+end
+
 --[[
 	All the controls, for the driving screen.
 ]]
@@ -480,6 +517,7 @@ function Module.new(actions: Actions, gas: Gas): { Instance }
 		chokeSlider(actions),
 		startButton({ Actions = actions, Gas = gas }),
 		helper(),
+		bigPrompt(),
 	}
 end
 

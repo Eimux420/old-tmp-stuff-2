@@ -58,7 +58,7 @@ In Studio, alone, on 23 December 2026:
 | What | What came out |
 |---|---|
 | The map builds | 7 to 8 seconds after the start: 149 pieces of land, 5,496 trees, 10,195 things |
-| From the test car to the yard of farm 1 | 99 seconds at 60 km/h. The lane begins after 82 |
+| From the middle of the village to the yard of farm 1 | 99 seconds at 60 km/h. The lane begins after 82 |
 | From lane to lane | 24 seconds |
 | From the snow wall back into the village | 111 seconds |
 | Flat out | On packed snow the car leaves the road in the first bends from 70 km/h on |
