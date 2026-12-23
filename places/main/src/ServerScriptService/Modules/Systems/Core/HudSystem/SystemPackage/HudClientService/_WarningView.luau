@@ -9,14 +9,15 @@ const WarningRules = require("../WarningRules")
 const create = Vide.create
 
 --[[
-	The one warning. On foot it stands right under the row at the top, because
-	the button on a thing floats lower. In a car it stands under the lights of a
-	cold engine and the driver's buttons. It takes no taps.
+	The one warning. On foot it stands a little below the middle, because the
+	button of UseSystem floats above the thing that the player looks at. In a car
+	it stands higher, between the row of buttons and the dashboard. It takes no
+	taps.
 ]]
 local Module = {}
 
 const ON_TOP = 40
-const ON_FOOT = UDim2.new(0.5, 0, 0, Theme.Gap)
+const ON_FOOT = UDim2.fromScale(0.5, 0.55)
 const IN_CAR = UDim2.fromScale(0.5, 0.33)
 const MARK = 32
 const WIDEST = 420
