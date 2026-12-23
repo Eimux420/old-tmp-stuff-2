@@ -78,3 +78,17 @@ For the owner of `EngineSystem` and `VehicleSystem`, then:
   second picture for each sheet, and that is the model maker's.
 - Parts that have no finished model yet, such as the sport ones, stay plain blocks.
 - The finished door of the Kettu opens 65 degrees and not 85, because its hinge is made for that.
+
+## Tried in Studio
+
+One player, on 23 December, with the stand-ins of all 62 models in `ReplicatedStorage.Models` and no real file:
+
+- The battery and all four wheels went from the barn's floor and wall into the hands and onto the Kettu, each exactly
+  on its slot. The see-through battery lay on its slot too. The rims looked outwards on both sides.
+- The left door opened on its hinge.
+- The van started with the key, drove at 21 km/h, and body and wheels stayed in place. The pedal, the dials and the
+  headlights worked.
+- A wheel lay flat on the floor of the cargo bay, and both back doors turned see-through.
+
+Not tried: the real shapes, a second player, a phone, turning bolts, lowering the car, and a corner that changes sides
+in play (a spec does that). The game without any files was not played again. The specs for the plain blocks pass.
