@@ -60,9 +60,7 @@ local function putOut(buyer: Player, id: string, spot: CFrame)
 	})
 end
 
-local function open(counter: Attachment)
-	local block = counter.Parent
-	assert(block, "the counter is on a block")
+local function open(block: Instance, counter: Attachment)
 	local top = counter.WorldCFrame
 	local folder = Shapes.folder(block, "MirjasGoods")
 	Shapes.box(
@@ -104,32 +102,12 @@ local function open(counter: Attachment)
 	})
 end
 
--- The shop still is a solid block. This counter stands in the street until it
--- has a room with a counter of its own.
-local function buildStreetCounter(shop: Model): Attachment
-	local start = workspace:FindFirstChildOfClass("SpawnLocation")
-	assert(start, "players start somewhere")
-	local from = start.Position
-	local to = shop:GetPivot().Position
-	local away = Vector3.new(to.X - from.X, 0, to.Z - from.Z).Unit
-	local size = Vector3.new(16, 3.2, 3)
-	local middle = from + away * 14 + Vector3.yAxis * size.Y / 2
-	local place = CFrame.lookAlong(middle, -away)
-	local block = Shapes.box(shop, "CounterBlock", size, place, WOOD, Enum.Material.Wood)
-	local counter = Instance.new("Attachment")
-	counter.Name = "Counter"
-	counter.Position = Vector3.new(0, size.Y / 2, 0)
-	counter.Parent = block
-	return counter
-end
-
 function Module:Start()
 	task.spawn(function()
 		-- The map builds the whole shop in one go, a moment after the start.
 		local village = workspace:WaitForChild("Map"):WaitForChild("Village")
-		local shop = village:WaitForChild("Shop") :: Model
-		local counter = shop:FindFirstChild("Counter", true)
-		open(if counter then counter :: Attachment else buildStreetCounter(shop))
+		local block = village:WaitForChild("Shop"):WaitForChild("CounterBlock")
+		open(block, block:WaitForChild("Counter") :: Attachment)
 	end)
 end
 

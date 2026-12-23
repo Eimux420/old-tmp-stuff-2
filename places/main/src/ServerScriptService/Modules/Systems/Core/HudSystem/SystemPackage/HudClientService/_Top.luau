@@ -27,7 +27,7 @@ const GOAL_SIZE, LEAST_GOAL_SIZE = 18, 12
 const LEFT = Theme.Edge + BARS_WIDTH + Theme.Gap
 const RIGHT = Theme.Edge + TEST_WIDTH + MONEY_WIDTH + Theme.Gap
 
-local function newPlace(name: Place, across: UDim, anchor: number, width: number): Frame
+local function newPlace(name: string, across: UDim, anchor: number, width: number): Frame
 	return create("Frame")({
 		Name = name,
 		AnchorPoint = Vector2.new(anchor, 0.5),
