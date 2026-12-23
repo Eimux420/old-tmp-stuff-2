@@ -9,7 +9,7 @@ const ItemWorld = require("../ItemWorld")
 
 --[[
 	What a player on foot can do with the things right here: pick one up, take
-	one out of a van, or load the one in their hands. It only finds that out, and
+	one out of a van, open a box, or load the one in their hands. It only finds that out, and
 	does none of it.
 ]]
 local Module = {}
@@ -19,19 +19,22 @@ export type Kind =
 	| "Take" -- out of a cargo place
 	| "Store" -- in a cargo place
 	| "Full" -- no cargo place is free
+	| "Open" -- the list of what is in a box
+	| "Empty" -- nothing is in the box
 
 export type Offer = {
 	Kind: Kind,
 	Key: string, -- stays the same while it is about the same thing
-	Uid: string, -- of the thing
-	At: string, -- the cargo place, or "" for a loose thing
+	Uid: string, -- of the thing, or "" for a box
+	At: string, -- the cargo place or the box, or "" for a loose thing
 	Place: BasePart | Attachment,
 	Text: string,
 	Look: UseLooks.Look,
 }
 
 local function nameOf(thing: ItemWorld.Thing): string
-	return string.lower(ItemSharedService:NameOf(thing.Type))
+	local name = string.lower(ItemSharedService:NameOf(thing.Type))
+	return if thing.IsBroken then `broken {name}` else name
 end
 
 local function isInReach(position: Vector3, from: Vector3): boolean
@@ -107,6 +110,32 @@ function Module.onFoot(
 				Look = "Action",
 			})
 		end
+	end
+	return offers
+end
+
+--[[
+	What a player with empty hands can do with the boxes.
+]]
+function Module.atBoxes(boxes: { ItemWorld.Box }, from: Vector3): { Offer }
+	local offers: { Offer } = {}
+	for _, box in boxes do
+		if not isInReach(box.Root.Position, from) then
+			continue
+		end
+		local isEmpty = #box.Inside == 0
+		table.insert(
+			offers,
+			{
+				Kind = if isEmpty then "Empty" else "Open",
+				Key = `{box.Id}:Open`,
+				Uid = "",
+				At = Places.inBox(box.Id),
+				Place = box.Root,
+				Text = if isEmpty then "Nothing left in here" else "Open box",
+				Look = if isEmpty then "Refused" else "Action",
+			} :: Offer
+		)
 	end
 	return offers
 end
