@@ -1,6 +1,7 @@
 --!strict
 
 const Arrival = require("./Arrival")
+const DoorColours = require("./DoorColours")
 const FarmLayout = require("../FarmLayout")
 const FarmServerService = require("../../SystemPackage/FarmServerService")
 const FarmKettu = require("./FarmKettu")
@@ -36,8 +37,6 @@ type VehicleRecord = Types.VehicleRecord
 
 const VAN = "Valko"
 const WHEEL = "wheel_steel"
-const HOUSE_DOOR = Color3.fromRGB(74, 92, 84)
-const BARN_DOOR = Color3.fromRGB(104, 38, 32)
 
 --[[
 	The one place that puts a farm into the world and takes it out again. The
@@ -109,14 +108,14 @@ local function buildHouses(farmId: string, model: Folder, house: CFrame, barn: C
 		FarmId = farmId,
 		Name = "House",
 		Leaves = { buildHouse.Leaf },
-		Colour = HOUSE_DOOR,
+		Colour = DoorColours.House,
 	})
 	local barnModel = buildBarn.build(model, barn)
 	addDoor(barnModel, barn, {
 		FarmId = farmId,
 		Name = "Barn",
 		Leaves = buildBarn.Leaves,
-		Colour = BARN_DOOR,
+		Colour = DoorColours.Barn,
 		-- A barn door is for work and for cars, so it stays as somebody left it.
 		ShutAfter = math.huge,
 	})
