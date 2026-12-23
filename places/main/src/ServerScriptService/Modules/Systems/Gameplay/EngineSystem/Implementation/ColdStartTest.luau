@@ -1,28 +1,12 @@
 --!strict
 
-const RunService = game:GetService("RunService")
-
 const ColdStart = require("@game/ServerScriptService/Modules/Shared/Sim/ColdStart")
 
 --[[
-	What the cold start test can be set to, for the panel on the screen and for
-	the server that obeys it.
+	The van's engine as it comes into the world, and what the test panel can
+	change about it.
 ]]
 local Module = {}
-
--- The panel's own CarControl controls. Flags are 0 or 1.
-Module.AirControl = "testAir"
-Module.ChargeControl = "testCharge"
-Module.SummerOilControl = "testSummerOil"
-Module.FirstColdStartControl = "testFirstCold"
-Module.ChokeHelperControl = "testHelper"
-Module.SoonestCatchControl = "testSoonest"
-Module.MakeColdControl = "testCold"
-
-Module.WarmestAir = 0
-Module.ColdestAir = -35
--- Seconds of cranking before the engine may catch, for the panel to compare.
-Module.SoonestCatches = { 0, 0.5, 1, 1.5 }
 
 -- °C until the weather comes
 Module.StartAir = -10
@@ -37,31 +21,76 @@ Module.StartSetup = {
 	SoonestCatch = 1,
 } :: ColdStart.Setup
 
-export type Morning = {
-	Name: string,
-	Air: number,
-	Charge: number,
-	Oil: ColdStart.Oil,
-	Choke: number,
+export type Morning = { Air: number, Charge: number }
+
+-- One button for each kind of start that has to feel different
+Module.Mornings = {
+	Easy = { Air = -5, Charge = 100 },
+	Normal = { Air = -20, Charge = 100 },
+	Hard = { Air = -30, Charge = 65 },
+	["Too slow"] = { Air = -20, Charge = 30 },
+	["Dead battery"] = { Air = -30, Charge = 25 },
+	Floods = { Air = 0, Charge = 100 },
+} :: { [string]: Morning? }
+
+Module.WarmEngine = "Warm engine"
+Module.ColdEngine = "Cold engine"
+Module.FirstStart = "First start"
+Module.ChokeHelper = "Choke helper"
+
+-- The command of the test panel. Its argument is one of the changes.
+Module.Command = "Engine"
+Module.Changes = {
+	Module.WarmEngine,
+	Module.ColdEngine,
+	"Easy",
+	"Normal",
+	"Hard",
+	"Too slow",
+	"Dead battery",
+	"Floods",
+	Module.FirstStart,
+	Module.ChokeHelper,
 }
 
--- One press on the panel for each kind of start that has to feel different.
-Module.Mornings = {
-	{ Name = "Easy", Air = -5, Charge = 100, Oil = "Winter", Choke = 50 },
-	{ Name = "Normal", Air = -20, Charge = 100, Oil = "Winter", Choke = 80 },
-	{ Name = "Hard", Air = -30, Charge = 65, Oil = "Winter", Choke = 100 },
-	{ Name = "Too slow", Air = -20, Charge = 30, Oil = "Winter", Choke = 80 },
-	{ Name = "Dead battery", Air = -30, Charge = 25, Oil = "Winter", Choke = 100 },
-	{ Name = "Floods", Air = 0, Charge = 100, Oil = "Winter", Choke = 100 },
-} :: { Morning }
+-- °C of an engine that has been driven for a while
+const WARM = 80
 
 --[[
-	Whether a player may use the panel: anybody in Studio, and only the owner of
-	the game outside it.
+	The engine that this change makes of an old one, with its setup, or nil when
+	there is no such change. It is always switched off, so every start is a fair
+	one to compare.
 ]]
-function Module.isTester(player: Player): boolean
-	local isOwner = game.CreatorType == Enum.CreatorType.User and game.CreatorId == player.UserId
-	return isOwner or RunService:IsStudio()
+function Module.change(
+	change: string,
+	state: ColdStart.State,
+	setup: ColdStart.Setup
+): (ColdStart.State?, ColdStart.Setup?)
+	local newSetup = table.clone(setup)
+	local charge = state.Charge
+	local isFirst = false
+	local temperature: number? = nil
+	local morning = Module.Mornings[change]
+	if morning then
+		newSetup.Air = morning.Air
+		charge = morning.Charge
+	elseif change == Module.WarmEngine then
+		temperature = WARM
+		charge = Module.StartCharge
+	elseif change == Module.ColdEngine then
+		charge = Module.StartCharge
+	elseif change == Module.FirstStart then
+		isFirst = true
+	elseif change == Module.ChokeHelper then
+		newSetup.HasChokeHelper = not setup.HasChokeHelper
+	else
+		return nil, nil
+	end
+	local new = ColdStart.new(temperature or newSetup.Air, charge, {
+		Choke = if temperature then 0 else state.Choke,
+		IsFirstColdStart = isFirst,
+	})
+	return new, newSetup
 end
 
 return Module

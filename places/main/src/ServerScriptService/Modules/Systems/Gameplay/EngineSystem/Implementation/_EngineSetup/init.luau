@@ -86,8 +86,11 @@ local function onCarAdded(model: Model)
 	end
 	local seat = model:FindFirstChild(VehicleServerService.DriverSeat)
 	assert(seat and seat:IsA("Seat"), "A van needs a driver's seat")
-	count += 1
-	model:SetAttribute("Uid", `van{count}`)
+	-- One that belongs to a farm brings its own.
+	if EngineServerService:GetUid(model) == "" then
+		count += 1
+		model:SetAttribute("Uid", `van{count}`)
+	end
 	local engine = EngineServerService:Add(
 		model,
 		seat,

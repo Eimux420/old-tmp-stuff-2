@@ -173,6 +173,15 @@ function Module:Renew(engine: Engine, state: ColdStart.State, setup: ColdStart.S
 	Module:WriteVersion(engine.Model, Module:ReadVersion(engine.Model) + 1)
 end
 
+-- Every engine in the world.
+function Module:GetEngines(): { Engine }
+	local list: { Engine } = {}
+	for _, engine in engines :: { [string]: Engine } do
+		table.insert(list, engine)
+	end
+	return list
+end
+
 function Module:Init()
 	Module:RegisterControl(Module.ChokeControl, function(engine: Engine, value: number)
 		engine.State.Choke = math.clamp(value, 0, 100)

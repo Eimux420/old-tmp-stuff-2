@@ -50,6 +50,12 @@ const leavers: { [SeatedBody.SeatedBody]: number } = {}
 const guests: { [Seat]: Humanoid? } = {}
 local isHoldingCars = false
 
+-- A car that Put brought, by its uid
+type Placed = { Name: string, Place: CFrame, Model: Model? }
+
+const builders: { [string]: (() -> Model)? } = {}
+const placed: { [string]: Placed? } = {}
+
 local function setOwner(car: Car)
 	local owner = ServerCar.getOwner(car)
 	-- Even when it is the same player: a passenger's body is part of the car
@@ -255,6 +261,63 @@ function Module:AddCar(model: Model)
 		end
 	end)
 	Module.CarAdded:Fire(model)
+end
+
+--[[
+	Sets who builds the cars of this name, for Put.
+]]
+function Module:SetModel(name: string, build: () -> Model)
+	builders[name] = build
+end
+
+local function putBack(uid: string)
+	local parked = placed[uid]
+	if parked == nil then
+		return
+	end
+	local build = builders[parked.Name] :: () -> Model
+	local model = build()
+	model:SetAttribute("Uid", uid)
+	model:PivotTo(parked.Place)
+	parked.Model = model
+	model.Parent = workspace
+	Module:AddCar(model)
+	model.Destroying:Once(function()
+		-- Later, because others still take leave of the old one
+		task.defer(function()
+			if placed[uid] == parked and parked.Model == model then
+				putBack(uid)
+			end
+		end)
+	end)
+end
+
+--[[
+	Puts a new car into the world and takes it into use. uid is its id in the
+	farm's record, and the model has it in the attribute Uid. place is on the
+	ground under the car's middle. A car that falls off the world comes back
+	there.
+
+		VehicleServerService:Put("Valko", vanId, place)
+]]
+function Module:Put(name: string, uid: string, place: CFrame): Model
+	assert(builders[name], `nobody builds a {name}`)
+	assert(placed[uid] == nil, `the car {uid} is there already`)
+	local parked: Placed = { Name = name, Place = place, Model = nil }
+	placed[uid] = parked
+	putBack(uid)
+	return parked.Model :: Model
+end
+
+--[[
+	Takes a car that Put brought out of the world for good.
+]]
+function Module:TakeAway(uid: string)
+	local parked = placed[uid]
+	placed[uid] = nil
+	if parked and parked.Model then
+		parked.Model:Destroy()
+	end
 end
 
 -- Every car in the world that was taken into use.
