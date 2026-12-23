@@ -1,5 +1,8 @@
 --!strict
 
+const SeasonSharedService = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/SeasonSystem/SystemPackage/SeasonSharedService"
+)
 const Shapes =
 	require("@game/ServerScriptService/Modules/Systems/Gameplay/MapSystem/SystemPackage/Shapes")
 
@@ -165,6 +168,18 @@ local function buildWall(model: Model, hall: Hall, place: CFrame, which: Wall)
 	end
 end
 
+-- Nobody sees or feels it. It keeps the rain and the snow out.
+local function fillRoom(model: Model, size: Vector3, place: CFrame)
+	local room =
+		Shapes.box(model, "Room", size, place * CFrame.new(0, size.Y / 2, 0), Color3.new(1, 1, 1))
+	room.Transparency = 1
+	room.CanCollide = false
+	room.CanTouch = false
+	room.CanQuery = false
+	room.CastShadow = false
+	room:AddTag(SeasonSharedService.RoomTag)
+end
+
 --[[
 	Builds a building with one big room into model, with its front (-Z) and its
 	zero point on the ground at place. The gables are whole, so their lower side
@@ -204,6 +219,7 @@ local function buildHall(model: Model, hall: Hall, place: CFrame)
 			Material.WoodPlanks
 		)
 	end
+	fillRoom(model, size, place)
 	coverRoof(model, "Roof", hall, place, 0, ROOF_THICKNESS, ROOF, Material.Slate)
 
 	local snow = Instance.new("Model")
