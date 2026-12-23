@@ -1,13 +1,14 @@
 --!strict
 
+const KeyHint =
+	require("@game/ServerScriptService/Modules/Systems/Core/UseSystem/SystemPackage/KeyHint")
+const Screen = require("@game/ServerScriptService/Modules/Utilities/Screen")
+const Theme = require("@game/ServerScriptService/Modules/Shared/Theme")
 const Vide = require("@game/ReplicatedStorage/Packages/vide")
 
 const HudState = require("./_HudState")
 const Inputs = require("./_Inputs")
-const KeyHint = require("./_KeyHint")
-const Palette = require("./_Palette")
 const PartConfig = require("../PartConfig")
-const Screen = require("./_Screen")
 
 const create = Vide.create
 
@@ -40,7 +41,11 @@ const VIEW_KEYS: KeyHint.Keys = { Key = Key.V, PadKey = Key.DPadUp }
 const TOOL_KEYS: { KeyHint.Keys } = { { Key = Key.One }, { Key = Key.Two }, { Key = Key.Three } }
 
 const WIDTH, WIDE = 124, 190
-const EDGE, GAP = Screen.Edge, Screen.Gap
+-- Under a finger a button is as high as Roblox's jump button on a phone (file
+-- 04, section 10.3), or as four of them in a column allow.
+const LEAST_HEIGHT, FINGER_HEIGHT = 48, 70
+const BUTTONS_IN_COLUMN = 4
+const EDGE, GAP = Theme.Edge, Theme.Gap
 const TITLE_HEIGHT, WIDEST_TITLE = 48, 320
 -- What the two columns take from the screen's width.
 const COLUMNS = 2 * (EDGE + WIDTH + GAP)
@@ -51,6 +56,15 @@ end
 
 local function panelTransparency(): number
 	return Screen.seeThrough(0.1)
+end
+
+local function buttonHeight(): number
+	if not Screen.isTouch() then
+		return LEAST_HEIGHT
+	end
+	local free = (Screen.view().Y - Screen.topBar()) / Screen.scale()
+	local gaps = 2 * EDGE + (BUTTONS_IN_COLUMN - 1) * GAP
+	return math.clamp(math.floor((free - gaps) / BUTTONS_IN_COLUMN), LEAST_HEIGHT, FINGER_HEIGHT)
 end
 
 local function corner(radius: number): Instance
@@ -94,10 +108,10 @@ local function buttonLine(spec: ButtonSpec): Instance
 			AutomaticSize = Enum.AutomaticSize.X,
 			Size = UDim2.fromScale(0, 1),
 			BackgroundTransparency = 1,
-			Font = Palette.Bold,
+			Font = Theme.Bold,
 			TextSize = 16,
 			TextColor3 = function()
-				return if isQuiet and isQuiet() then Palette.Quiet else Palette.Words
+				return if isQuiet and isQuiet() then Theme.Quiet else Theme.Words
 			end,
 			Text = spec.Text,
 		}),
@@ -121,9 +135,9 @@ local function button(spec: ButtonSpec): Instance
 				LayoutOrder = 2,
 				Size = UDim2.new(1, 0, 0, 16),
 				BackgroundTransparency = 1,
-				Font = Palette.Plain,
+				Font = Theme.Plain,
 				TextSize = 13,
-				TextColor3 = Palette.Words,
+				TextColor3 = Theme.Words,
 				Text = note,
 			})
 		)
@@ -146,7 +160,7 @@ local function button(spec: ButtonSpec): Instance
 				Size = function()
 					return UDim2.fromScale(filled(), 1)
 				end,
-				BackgroundColor3 = Palette.Green,
+				BackgroundColor3 = Theme.Green,
 				BackgroundTransparency = 0.35,
 				corner(12),
 			})
@@ -155,7 +169,7 @@ local function button(spec: ButtonSpec): Instance
 	return create("TextButton")({
 		Name = spec.Name,
 		Size = function()
-			return UDim2.fromOffset(spec.Width or WIDTH, Screen.buttonHeight())
+			return UDim2.fromOffset(spec.Width or WIDTH, buttonHeight())
 		end,
 		AutoButtonColor = true,
 		BackgroundColor3 = spec.Colour,
@@ -205,7 +219,7 @@ local function backButton(handlers: Handlers): Instance
 		end,
 		Keys = PUT_AWAY_KEYS,
 		Colour = function()
-			return Palette.Raised
+			return Theme.Raised
 		end,
 		IsShown = isWorking,
 		Tap = handlers.Back,
@@ -221,7 +235,7 @@ local function undoButton(handlers: Handlers, isHere: () -> boolean): Instance
 		end,
 		Keys = UNDO_KEYS,
 		Colour = function()
-			return Palette.Red
+			return Theme.TakeBack
 		end,
 		IsShown = function()
 			return isHere() and HudState.UndoLeft() > 0
@@ -243,7 +257,7 @@ local function liftOffButton(handlers: Handlers): Instance
 		end,
 		Keys = LIFT_OFF_KEYS,
 		Colour = function()
-			return if HudState.CanLiftOff() then Palette.Blue else Palette.Panel
+			return if HudState.CanLiftOff() then Theme.Main else Theme.Panel
 		end,
 		IsQuiet = function()
 			return not HudState.CanLiftOff()
@@ -265,7 +279,7 @@ local function wayButton(way: HudState.Way, order: number): Instance
 		end,
 		Keys = {},
 		Colour = function()
-			return if HudState.Way() == way then Palette.Blue else Palette.Panel
+			return if HudState.Way() == way then Theme.Main else Theme.Panel
 		end,
 		IsShown = function()
 			return isWorking() and Screen.isTouch()
@@ -293,7 +307,7 @@ local function toolButtons(handlers: Handlers): { Instance }
 				end,
 				Keys = TOOL_KEYS[order],
 				Colour = function()
-					return if HudState.Tool() == tool.Id then Palette.Blue else Palette.Panel
+					return if HudState.Tool() == tool.Id then Theme.Main else Theme.Panel
 				end,
 				IsShown = isWorking,
 				Tap = function()
@@ -322,7 +336,7 @@ local function allButton(handlers: Handlers): Instance
 		end,
 		Keys = ALL_KEYS,
 		Colour = function()
-			return if HudState.CanTightenAll() then Palette.Blue else Palette.Panel
+			return if HudState.CanTightenAll() then Theme.Main else Theme.Panel
 		end,
 		IsQuiet = function()
 			return not HudState.CanTightenAll()
@@ -343,7 +357,7 @@ local function viewButton(handlers: Handlers): Instance
 		end,
 		Keys = VIEW_KEYS,
 		Colour = function()
-			return Palette.Panel
+			return Theme.Panel
 		end,
 		IsShown = function()
 			return not isWorking()
@@ -362,7 +376,7 @@ local function dropButton(handlers: Handlers): Instance
 		end,
 		Keys = PUT_AWAY_KEYS,
 		Colour = function()
-			return Palette.Raised
+			return Theme.Raised
 		end,
 		IsShown = function()
 			return HudState.Mode() == "Carrying"
@@ -374,9 +388,9 @@ end
 local function scoreColour(): Color3
 	local score = HudState.Score()
 	if score >= 1 then
-		return Palette.Green
+		return Theme.Green
 	end
-	return if score > 0 then Palette.Yellow else Palette.Quiet
+	return if score > 0 then Theme.Yellow else Theme.Quiet
 end
 
 -- The name of the part and its bolt score. In a narrow window the name gives
@@ -396,9 +410,9 @@ local function titleLine(): Instance
 			LayoutOrder = 1,
 			Size = UDim2.fromScale(0, 1),
 			BackgroundTransparency = 1,
-			Font = Palette.Bold,
+			Font = Theme.Bold,
 			TextSize = 16,
-			TextColor3 = Palette.Words,
+			TextColor3 = Theme.Words,
 			TextTruncate = Enum.TextTruncate.AtEnd,
 			TextXAlignment = Enum.TextXAlignment.Left,
 			Text = HudState.Title,
@@ -410,7 +424,7 @@ local function titleLine(): Instance
 			AutomaticSize = Enum.AutomaticSize.X,
 			Size = UDim2.fromScale(0, 1),
 			BackgroundTransparency = 1,
-			Font = Palette.Bold,
+			Font = Theme.Bold,
 			TextSize = 16,
 			TextColor3 = scoreColour,
 			Text = function()
@@ -426,7 +440,7 @@ local function titlePanel(): Instance
 		AnchorPoint = Vector2.new(0.5, 0),
 		Position = UDim2.new(0.5, 0, 0, EDGE),
 		Size = UDim2.new(1, -COLUMNS, 0, TITLE_HEIGHT),
-		BackgroundColor3 = Palette.Panel,
+		BackgroundColor3 = Theme.Panel,
 		BackgroundTransparency = panelTransparency,
 		Visible = function()
 			return isWorking() and HudState.Message() == ""
@@ -438,7 +452,7 @@ local function titlePanel(): Instance
 			Name = "Bar",
 			Position = UDim2.new(0, 14, 1, -16),
 			Size = UDim2.new(1, -28, 0, 8),
-			BackgroundColor3 = Palette.Raised,
+			BackgroundColor3 = Theme.Raised,
 			corner(4),
 			create("Frame")({
 				Name = "Fill",
@@ -461,11 +475,11 @@ local function message(): Instance
 		Position = UDim2.new(0.5, 0, 0, EDGE),
 		AutomaticSize = Enum.AutomaticSize.Y,
 		Size = UDim2.new(1, -COLUMNS, 0, TITLE_HEIGHT),
-		BackgroundColor3 = Palette.Raised,
+		BackgroundColor3 = Theme.Raised,
 		BackgroundTransparency = panelTransparency,
-		Font = Palette.Bold,
+		Font = Theme.Bold,
 		TextSize = 16,
-		TextColor3 = Palette.Words,
+		TextColor3 = Theme.Words,
 		TextWrapped = true,
 		Visible = function()
 			return HudState.Message() ~= ""
@@ -499,9 +513,9 @@ local function plainLine(spec: LineSpec): Instance
 		AutomaticSize = Enum.AutomaticSize.Y,
 		Size = UDim2.new(1, -COLUMNS, 0, 34),
 		BackgroundTransparency = 1,
-		Font = Palette.Plain,
+		Font = Theme.Plain,
 		TextSize = 14,
-		TextColor3 = Palette.Words,
+		TextColor3 = Theme.Words,
 		TextStrokeTransparency = 0.5,
 		TextWrapped = true,
 		TextYAlignment = if spec.At == 0

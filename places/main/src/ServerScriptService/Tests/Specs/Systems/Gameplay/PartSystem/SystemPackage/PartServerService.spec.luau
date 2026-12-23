@@ -19,6 +19,9 @@ const PartSharedService = require(
 type Service = typeof(require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/PartSystem/SystemPackage/PartServerService"
 ))
+type Uses = typeof(require(
+	"@game/ServerScriptService/Modules/Systems/Core/UseSystem/SystemPackage/UseServerService"
+))
 
 const TIGHTEN, LOOSEN = PartSharedService.Tighten, PartSharedService.Loosen
 
@@ -28,6 +31,7 @@ const NEAR_CAR = CAR + Vector3.new(0, 0, 4)
 const FAR_AWAY = CAR + Vector3.new(0, 0, 40)
 
 local service: Service
+local uses: Uses
 -- What a test made, to destroy after it.
 local made: { Instance } = {}
 local playerCount = 0
@@ -38,6 +42,9 @@ beforeEach(function()
 	jest.resetModules()
 	service = require(
 		"@game/ServerScriptService/Modules/Systems/Gameplay/PartSystem/SystemPackage/PartServerService"
+	)
+	uses = require(
+		"@game/ServerScriptService/Modules/Systems/Core/UseSystem/SystemPackage/UseServerService"
 	)
 	playerCount = 0
 end)
@@ -288,6 +295,22 @@ describe("PartServerService carrying", function()
 		expect(at(wheel)).toBe("world")
 	end)
 
+	it("says that a player carries, and makes them slower with a wheel", function()
+		require("@game/ServerScriptService/Modules/Systems/Core/UseSystem/Implementation/_UseSetup"):Init()
+		addLooseWheel("w1")
+		local alice = addPlayer(NEAR_CAR)
+
+		service:PickUp(alice, "w1")
+		expect(uses:GetState(alice)).toBe("Carrying")
+		expect(alice:GetAttribute("SpeedFactor")).toBeCloseTo(0.8)
+		expect(alice:GetAttribute("NoRun")).toBe(true)
+
+		service:Drop(alice)
+		expect(uses:GetState(alice)).toBe("Walking")
+		expect(alice:GetAttribute("SpeedFactor")).toBe(1)
+		expect(alice:GetAttribute("NoRun")).toBe(false)
+	end)
+
 	it("makes a part again that Roblox destroyed below the world", function()
 		local wheel = addLooseWheel("w1")
 		local alice = addPlayer(NEAR_CAR)
@@ -458,6 +481,23 @@ describe("PartServerService bolts", function()
 		pass(2)
 
 		expect(bolts(wheel)).toBe("1000")
+	end)
+
+	it("says that a player bolts, until the last turn is over", function()
+		addFittedWheel("6000")
+		local alice = addPlayer(NEAR_CAR)
+
+		turn(alice, 1, TIGHTEN)
+		expect(uses:GetState(alice)).toBe("Bolting")
+		pass(0.35)
+		expect(uses:GetState(alice)).toBe("Bolting")
+		pass(0.35)
+		expect(uses:GetState(alice)).toBe("Walking")
+
+		turn(alice, 2, TIGHTEN)
+		moveTo(alice, FAR_AWAY)
+		pass(0.1)
+		expect(uses:GetState(alice)).toBe("Walking")
 	end)
 
 	it("keeps a bolt for the player who turns it", function()

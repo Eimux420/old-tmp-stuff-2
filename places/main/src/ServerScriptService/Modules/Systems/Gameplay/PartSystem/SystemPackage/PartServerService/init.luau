@@ -7,10 +7,14 @@ const Bolting = require("@game/ServerScriptService/Modules/Shared/Sim/Bolting")
 const NetServerService = require(
 	"@game/ServerScriptService/Modules/Systems/Core/NetSystem/SystemPackage/NetServerService"
 )
+const Parts = require("@game/ServerScriptService/Modules/Shared/Data/Parts")
 const SchedulerSharedService = require(
 	"@game/ServerScriptService/Modules/Systems/Core/SchedulerSystem/SystemPackage/SchedulerSharedService"
 )
 const Types = require("@game/ServerScriptService/Modules/Shared/Types")
+const UseServerService = require(
+	"@game/ServerScriptService/Modules/Systems/Core/UseSystem/SystemPackage/UseServerService"
+)
 
 const CarPart = require("@self/_CarPart")
 const FitRules = require("./FitRules")
@@ -29,6 +33,8 @@ local Module = setmetatable({}, PartSharedService)
 -- Times a second the server counts bolt steps. The quickest step, with the
 -- ratchet, takes a tenth of a second.
 const UPDATE_HZ = 30
+-- Who tells UseSystem that a player turns a bolt
+const BOLTS = "Bolts"
 
 type Slot = {
 	Point: Attachment,
@@ -80,15 +86,26 @@ local function reaches(player: Player, position: Vector3): boolean
 	return body ~= nil and (body.Position - position).Magnitude <= PartConfig.Reach
 end
 
-local function putInHands(player: Player, carPart: CarPart.CarPart, body: BasePart)
+-- Changes what a player has in their hands. A heavy part makes them slower.
+local function setCarried(player: Player, carPart: CarPart.CarPart?)
 	carried[player] = carPart
+	if carPart then
+		local partType = Parts.Types[carPart.Record.t]
+		UseServerService:SetHands(player, if partType then partType.Mass else 0)
+	else
+		UseServerService:SetHands(player, nil)
+	end
+end
+
+local function putInHands(player: Player, carPart: CarPart.CarPart, body: BasePart)
+	setCarried(player, carPart)
 	carPart:PutInHands(player, body)
 end
 
 local function putDown(player: Player)
 	local carPart = carried[player]
 	if carPart then
-		carried[player] = nil
+		setCarried(player, nil)
 		carPart:PutDown(bodyOf(player))
 	end
 end
@@ -143,6 +160,7 @@ local function stopTurning(player: Player)
 		local job = table.remove(queue, 1) :: Bolting.Job
 		onEnded(job, queue)
 	end
+	UseServerService:SetState(player, BOLTS, nil)
 end
 
 -- The part in a slot, when it is there and the player is near it.
@@ -222,6 +240,7 @@ local function startTurn(
 	local seconds = PartConfig.boltSeconds(tool, sign)
 	if Bolting.push(queue, carPart.Record.u, bolt, step, sign, seconds, now) then
 		carPart:SetTurner(bolt, player)
+		UseServerService:SetState(player, BOLTS, "Bolting")
 	end
 end
 
@@ -266,7 +285,7 @@ end
 local function makeAgain(carPart: CarPart.CarPart)
 	for player, held in carried do
 		if held == carPart then
-			carried[player] = nil
+			setCarried(player, nil)
 		end
 	end
 	carPart.Model:Destroy()
@@ -404,7 +423,7 @@ function Module:Fit(player: Player, partUid: string, slotId: string)
 	end
 	local car, slot = findSlotNear(player, slotId)
 	if car and slot and FitRules.check(carPart.Record.t, slotId, car.IsFilled) == "Fits" then
-		carried[player] = nil
+		setCarried(player, nil)
 		slot.CarPart = carPart
 		carPart.FittedBy = player
 		carPart.FittedAt = os.clock()
@@ -471,9 +490,11 @@ function Module:Update()
 		local job = if queue then queue[1] else nil
 		if queue and job then
 			local carPart = carParts[job.Uid]
-			if carPart and reaches(player, carPart.Root.Position) then
+			local isNear = carPart ~= nil and reaches(player, carPart.Root.Position)
+			if isNear then
 				Bolting.run(queue, now, onMoved, onEnded)
-			else
+			end
+			if not isNear or #queue == 0 then
 				stopTurning(player)
 			end
 		end

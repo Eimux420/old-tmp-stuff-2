@@ -1,0 +1,346 @@
+--!strict
+
+const RunService = game:GetService("RunService")
+
+const Screen = require("@game/ServerScriptService/Modules/Utilities/Screen")
+const Theme = require("@game/ServerScriptService/Modules/Shared/Theme")
+const Vide = require("@game/ReplicatedStorage/Packages/vide")
+
+const KeyHint = require("../KeyHint")
+const UseLooks = require("../UseLooks")
+const UseSharedService = require("../UseSharedService")
+const Uses = require("./_Uses")
+
+const create, source = Vide.create, Vide.source
+
+--[[
+	The one button. It floats over the best use in reach and says what it does.
+	Everything else in reach has a small dot without words. A place that says no
+	has an X on it.
+]]
+local Module = {}
+
+export type Mark = {
+	Use: Uses.Use,
+	-- The one that has the button. The others have a dot.
+	IsBest: boolean,
+	Tap: () -> (),
+}
+
+type Shown = {
+	Mark: Vide.Source<Mark>,
+	Button: TextButton,
+	Cross: Frame?,
+	Destroy: () -> (),
+}
+
+const RENDER_STEP = "UseButton"
+const USE_KEYS: KeyHint.Keys = { Key = Enum.KeyCode.E, PadKey = Enum.KeyCode.ButtonX }
+
+-- How high the button is. Under a finger it is as high as Roblox's jump button
+-- on a phone (file 04, section 10.3).
+const HEIGHT, FINGER_HEIGHT = 48, 70
+const DOT = 16
+const CROSS_SIZE = 84
+-- How far over the thing the button is, in studs.
+const LIFT = Vector3.new(0, 1.5, 0)
+-- Kept free at the bottom of the screen, for jumping, running and putting down.
+const BOTTOM = 96
+
+const shown: { [string]: Shown? } = {}
+local gui: ScreenGui? = nil
+
+local function lookOf(mark: Mark): UseLooks.Look
+	return mark.Use.Look or "Action"
+end
+
+local function colourOf(mark: Mark): Color3
+	return UseLooks.Colours[lookOf(mark)]
+end
+
+local function height(): number
+	return if Screen.isTouch() then FINGER_HEIGHT else HEIGHT
+end
+
+-- Two crossed bars on wider dark ones, so the X shows on any paint. Roblox's
+-- fonts have no sign for it.
+local function newCross(colour: Color3): Frame
+	local looks = {
+		{ Colour = Theme.Panel, Width = 0.32 },
+		{ Colour = colour, Width = 0.18 },
+	}
+	local bars: { Instance } = {}
+	for layer, look in looks do
+		for _, turn in { -45, 45 } do
+			table.insert(
+				bars,
+				create("Frame")({
+					Name = "Bar",
+					AnchorPoint = Vector2.new(0.5, 0.5),
+					Position = UDim2.fromScale(0.5, 0.5),
+					Size = UDim2.fromScale(0.86 + look.Width, look.Width),
+					Rotation = turn,
+					BackgroundColor3 = look.Colour,
+					ZIndex = layer,
+				})
+			)
+		end
+	end
+	return create("Frame")({
+		Name = "Cross",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Size = UDim2.fromOffset(CROSS_SIZE, CROSS_SIZE),
+		BackgroundTransparency = 1,
+		Visible = false,
+		Parent = gui,
+		bars,
+	}) :: Frame
+end
+
+local function newDot(mark: Vide.Source<Mark>): Instance
+	return create("Frame")({
+		Name = "Dot",
+		Size = UDim2.fromOffset(DOT, DOT),
+		BackgroundColor3 = function()
+			return colourOf(mark())
+		end,
+		Visible = function()
+			return not mark().IsBest
+		end,
+		create("UICorner")({ CornerRadius = UDim.new(0.5, 0) }),
+		create("UIStroke")({ Thickness = 3, Color = Theme.Panel, Transparency = 0.2 }),
+	} :: any)
+end
+
+type WordsSpec = {
+	Name: string,
+	Order: number,
+	Font: Enum.Font,
+	Size: number,
+	Colour: Color3,
+	Text: () -> string,
+	IsShown: () -> boolean,
+}
+
+local function words(spec: WordsSpec): Instance
+	return create("TextLabel")({
+		Name = spec.Name,
+		LayoutOrder = spec.Order,
+		AutomaticSize = Enum.AutomaticSize.X,
+		Size = UDim2.fromScale(0, 1),
+		BackgroundTransparency = 1,
+		Font = spec.Font,
+		TextSize = spec.Size,
+		TextColor3 = spec.Colour,
+		Text = spec.Text,
+		Visible = spec.IsShown,
+	} :: any)
+end
+
+local function newButton(mark: Vide.Source<Mark>): TextButton
+	local function isBest(): boolean
+		return mark().IsBest
+	end
+	-- Nothing to press on a place that only says why not.
+	local function hasKey(): boolean
+		local look = lookOf(mark())
+		return isBest() and (look == "Action" or look == "Fits")
+	end
+	local function side(): UDim
+		return UDim.new(0, if isBest() then 16 else 0)
+	end
+	return create("TextButton")({
+		Name = "Use",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		AutomaticSize = Enum.AutomaticSize.X,
+		Size = function()
+			local size = if isBest() then height() else Theme.Finger
+			return UDim2.fromOffset(size, size)
+		end,
+		AutoButtonColor = true,
+		BackgroundColor3 = Theme.Panel,
+		BackgroundTransparency = function()
+			return if isBest() then Screen.seeThrough(0.15) else 1
+		end,
+		Selectable = false,
+		Text = "",
+		Visible = false,
+		ZIndex = function()
+			return if isBest() then 2 else 1
+		end,
+		Activated = function()
+			mark().Tap()
+		end,
+		newDot(mark),
+		KeyHint.keyHint(USE_KEYS, hasKey),
+		words({
+			Name = "Words",
+			Order = 2,
+			Font = Theme.Bold,
+			Size = 20,
+			Colour = Theme.Words,
+			Text = function()
+				return mark().Use.Text
+			end,
+			IsShown = isBest,
+		}),
+		words({
+			Name = "Note",
+			Order = 3,
+			Font = Theme.Plain,
+			Size = 16,
+			Colour = Theme.Quiet,
+			Text = function()
+				return mark().Use.Note or ""
+			end,
+			IsShown = function()
+				return isBest() and mark().Use.Note ~= nil
+			end,
+		}),
+		create("UIStroke")({
+			ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+			Thickness = 2,
+			Color = function()
+				return colourOf(mark())
+			end,
+			Enabled = isBest,
+		}),
+		create("UIScale")({ Scale = Screen.scale }),
+		create("UICorner")({ CornerRadius = UDim.new(0.5, 0) }),
+		create("UIListLayout")({
+			FillDirection = Enum.FillDirection.Horizontal,
+			HorizontalAlignment = Enum.HorizontalAlignment.Center,
+			VerticalAlignment = Enum.VerticalAlignment.Center,
+			Padding = UDim.new(0, 8),
+		}),
+		create("UIPadding")({ PaddingLeft = side, PaddingRight = side }),
+		Parent = gui,
+	} :: any) :: TextButton
+end
+
+local function newShown(mark: Mark): Shown
+	local current = source(mark)
+	local destroy, button = Vide.root(function(): TextButton
+		return newButton(current)
+	end)
+	return {
+		Mark = current,
+		Button = button,
+		Cross = nil,
+		Destroy = function()
+			destroy()
+			button:Destroy()
+		end,
+	}
+end
+
+local function setCross(current: Shown, mark: Mark)
+	local isRefused = mark.Use.Look == "Refused"
+	if isRefused and current.Cross == nil then
+		current.Cross = newCross(colourOf(mark))
+	elseif not isRefused and current.Cross then
+		current.Cross:Destroy()
+		current.Cross = nil
+	end
+end
+
+-- Keeps the middle of something this long between the edges, or in the middle
+-- between them where there is no room.
+local function keepInside(at: number, low: number, high: number): number
+	local middle = (low + high) / 2
+	return math.clamp(at, math.min(low, middle), math.max(high, middle))
+end
+
+-- The button stays on the screen, because its key works also while the player
+-- looks past the thing.
+local function placeButton(button: TextButton, point: Vector3)
+	local view, half = Screen.view(), button.AbsoluteSize / 2
+	local edge, bottom = Theme.Edge * Screen.scale(), BOTTOM * Screen.scale()
+	button.Position = UDim2.fromOffset(
+		keepInside(point.X, half.X + edge, view.X - half.X - edge),
+		keepInside(point.Y, Screen.topBar() + half.Y + edge, view.Y - half.Y - bottom)
+	)
+end
+
+-- Follows the things, once the camera has moved.
+local function place()
+	local camera = workspace.CurrentCamera
+	for _, current in shown do
+		if current == nil then
+			continue
+		end
+		local mark, button, cross = current.Mark(), current.Button, current.Cross
+		local at = UseSharedService.positionOf(mark.Use.Place)
+		local middle, isOnScreen = camera:WorldToViewportPoint(at)
+		if cross then
+			cross.Visible = isOnScreen
+			cross.Position = UDim2.fromOffset(middle.X, middle.Y)
+		end
+		if mark.IsBest then
+			button.Visible = middle.Z > 0
+			local over = camera:WorldToViewportPoint(at + LIFT)
+			-- The point over it can be behind the camera of a player who looks
+			-- straight down at it.
+			placeButton(button, if over.Z > 0 then over else middle)
+		else
+			button.Visible = isOnScreen
+			button.Position = UDim2.fromOffset(middle.X, middle.Y)
+		end
+	end
+end
+
+--[[
+	Makes room for the button, once, in this PlayerGui.
+]]
+function Module:SetUp(playerGui: Instance)
+	gui = create("ScreenGui")({
+		Name = "UseButton",
+		DisplayOrder = 3,
+		ResetOnSpawn = false,
+		-- The space WorldToViewportPoint answers in.
+		ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets,
+		Parent = playerGui,
+	}) :: ScreenGui
+end
+
+--[[
+	Shows exactly these.
+]]
+function Module:Show(marks: { Mark })
+	if gui == nil then
+		return
+	end
+	local wasEmpty = next(shown) == nil
+	local wanted: { [string]: boolean? } = {}
+	for _, mark in marks do
+		local key = mark.Use.Key
+		wanted[key] = true
+		local current = shown[key]
+		if current == nil then
+			current = newShown(mark)
+			shown[key] = current
+		else
+			current.Mark(mark)
+		end
+		setCross(current :: Shown, mark)
+	end
+	for key, current in shown do
+		if current and not wanted[key] then
+			if current.Cross then
+				current.Cross:Destroy()
+			end
+			current.Destroy()
+			shown[key] = nil
+		end
+	end
+	local isEmpty = next(shown) == nil
+	if wasEmpty and not isEmpty then
+		-- Not one of the scheduler's loops: the button has to follow the camera
+		-- within the same frame.
+		RunService:BindToRenderStep(RENDER_STEP, Enum.RenderPriority.Camera.Value + 1, place)
+	elseif isEmpty and not wasEmpty then
+		RunService:UnbindFromRenderStep(RENDER_STEP)
+	end
+end
+
+return Module

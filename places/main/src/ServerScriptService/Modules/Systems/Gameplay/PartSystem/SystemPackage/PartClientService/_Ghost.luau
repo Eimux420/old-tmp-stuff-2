@@ -3,8 +3,9 @@
 const CollectionService = game:GetService("CollectionService")
 const TweenService = game:GetService("TweenService")
 
+const Screen = require("@game/ServerScriptService/Modules/Utilities/Screen")
+
 const PartSharedService = require("../PartSharedService")
-const Screen = require("./_Screen")
 
 --[[
 	The see-through copy of a carried part that shows where it goes on the car.

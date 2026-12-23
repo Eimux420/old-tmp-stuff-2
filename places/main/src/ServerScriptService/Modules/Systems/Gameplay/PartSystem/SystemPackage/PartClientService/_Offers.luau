@@ -1,13 +1,15 @@
 --!strict
 
+const UseLooks =
+	require("@game/ServerScriptService/Modules/Systems/Core/UseSystem/SystemPackage/UseLooks")
+const UseRules =
+	require("@game/ServerScriptService/Modules/Systems/Core/UseSystem/SystemPackage/UseRules")
 const exhaustiveMatch = require("@game/ServerScriptService/Modules/Utilities/exhaustiveMatch")
 
 const FitRules = require("../FitRules")
-const Palette = require("./_Palette")
 const PartConfig = require("../PartConfig")
 const PartSharedService = require("../PartSharedService")
 const PartWorld = require("./_PartWorld")
-const WalkView = require("./_WalkView")
 
 --[[
 	What a player on foot can do right here: with the parts in reach, or with
@@ -15,10 +17,6 @@ const WalkView = require("./_WalkView")
 ]]
 local Module = {}
 
--- How much looking a quarter turn away from a thing counts against it, in
--- studs. At 10, the nearer of two parts side by side won while the player
--- looked straight at the other one.
-const LOOK_WEIGHT = 30
 -- How near a slot must be to say that a part does not go there.
 const WRONG_REACH = 5
 -- How much an answer counts against its slot, in studs. So a slot where the
@@ -28,8 +26,8 @@ const WRONG_REACH = 5
 const ANSWER_WEIGHTS: { [FitRules.Answer]: number } = {
 	Fits = 0,
 	Blocked = 0,
-	Taken = 3,
-	Wrong = 4,
+	Taken = 9,
+	Wrong = 10,
 }
 
 export type Kind =
@@ -45,36 +43,16 @@ export type Offer = {
 	SlotId: string, -- "" for a loose part
 	Place: Attachment | BasePart,
 	Text: string,
-	Look: Palette.Look,
+	Look: UseLooks.Look,
+	Weight: number, -- studs that count against it
 }
 
-const LOOKS: { [FitRules.Answer]: Palette.Look } = {
+const LOOKS: { [FitRules.Answer]: UseLooks.Look } = {
 	Fits = "Fits",
 	Blocked = "Blocked",
 	Taken = "Refused",
 	Wrong = "Refused",
 }
-
-local function positionOf(place: Attachment | BasePart): Vector3
-	return if place:IsA("Attachment") then place.WorldPosition else place.Position
-end
-
--- How far something is, as if things the player does not look at were
--- farther away.
-local function weigh(at: Vector3, from: Vector3): number
-	local view = workspace.CurrentCamera.CFrame
-	local way, look = at - view.Position, view.LookVector
-	if WalkView:IsBehind() then
-		-- From behind, the player looks along the ground.
-		way = (at - from) * Vector3.new(1, 0, 1)
-		look *= Vector3.new(1, 0, 1)
-	end
-	local distance = (at - from).Magnitude
-	if way.Magnitude < 0.1 or look.Magnitude < 0.1 then
-		return distance
-	end
-	return distance + (1 - way.Unit:Dot(look.Unit)) * LOOK_WEIGHT
-end
 
 local function newOffer(carPart: PartWorld.CarPart, kind: Kind, text: string): Offer
 	return {
@@ -85,6 +63,7 @@ local function newOffer(carPart: PartWorld.CarPart, kind: Kind, text: string): O
 		Place = carPart.Root,
 		Text = text,
 		Look = "Action",
+		Weight = 0,
 	}
 end
 
@@ -162,6 +141,7 @@ local function newSlotOffer(
 		Place = point,
 		Text = slotText(carPart.Type, slotId, answer, first),
 		Look = LOOKS[answer],
+		Weight = ANSWER_WEIGHTS[answer],
 	}
 end
 
@@ -169,6 +149,7 @@ end
 	What the best slot near the player says to the part in their hands.
 ]]
 function Module.carrying(carPart: PartWorld.CarPart, cars: { PartWorld.Car }, from: Vector3): Offer?
+	local view = workspace.CurrentCamera.CFrame
 	local best: Offer? = nil
 	local lightest = math.huge
 	for _, car in cars do
@@ -185,27 +166,11 @@ function Module.carrying(carPart: PartWorld.CarPart, cars: { PartWorld.Car }, fr
 			if answer == "Wrong" and distance > WRONG_REACH then
 				continue
 			end
-			local weight = weigh(point.WorldPosition, from) + ANSWER_WEIGHTS[answer]
+			local weight = UseRules.weigh(point.WorldPosition, from, view) + ANSWER_WEIGHTS[answer]
 			if weight < lightest then
 				best = newSlotOffer(carPart, car, point, answer, first)
 				lightest = weight
 			end
-		end
-	end
-	return best
-end
-
---[[
-	The offer the player means: the nearest one they look at.
-]]
-function Module.best(offers: { Offer }, from: Vector3): Offer?
-	local best: Offer? = nil
-	local lightest = math.huge
-	for _, offer in offers do
-		local weight = weigh(positionOf(offer.Place), from)
-		if weight < lightest then
-			best = offer
-			lightest = weight
 		end
 	end
 	return best

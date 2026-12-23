@@ -1,10 +1,11 @@
 --!strict
 
-const Screen = require("./_Screen")
+const Screen = require("@game/ServerScriptService/Modules/Utilities/Screen")
 
 --[[
 	The close camera of Work mode. It looks at one point and moves around it on
-	a ball, always from the side the bolts face.
+	a ball, always from the side the bolts face. UseSystem has taken the camera
+	from Roblox meanwhile.
 ]]
 local Module = {}
 Module.__index = Module
@@ -37,14 +38,13 @@ export type WorkCamera = typeof(setmetatable(
 		-- The view to come from and to go back to.
 		StartPlace: CFrame,
 		StartFieldOfView: number,
-		StartType: Enum.CameraType,
 	},
 	Module
 ))
 
 --[[
-	Takes over the camera. target is the point to look at, out the way the
-	bolts face, and distance how far away to start.
+	Starts from where the camera is. target is the point to look at, out the way
+	the bolts face, and distance how far away to start.
 ]]
 function Module.new(target: Vector3, out: Vector3, distance: number): WorkCamera
 	local camera = workspace.CurrentCamera
@@ -59,8 +59,6 @@ function Module.new(target: Vector3, out: Vector3, distance: number): WorkCamera
 		level = Vector3.zAxis
 	end
 	local start = math.clamp(distance, NEAREST, FARTHEST)
-	local startType = camera.CameraType
-	camera.CameraType = Enum.CameraType.Scriptable
 	return setmetatable({
 		Target = target,
 		Ahead = CFrame.lookAlong(target, level),
@@ -73,7 +71,6 @@ function Module.new(target: Vector3, out: Vector3, distance: number): WorkCamera
 		OpenedAt = os.clock(),
 		StartPlace = camera.CFrame,
 		StartFieldOfView = camera.FieldOfView,
-		StartType = startType,
 	}, Module)
 end
 
@@ -112,13 +109,11 @@ function Module.Step(self: WorkCamera, dt: number, lower: number)
 end
 
 --[[
-	Puts the camera back the way it was.
+	Looks again the way the player looked before. Roblox's camera goes on from
+	there.
 ]]
 function Module.Close(self: WorkCamera)
-	local camera = workspace.CurrentCamera
-	camera.FieldOfView = self.StartFieldOfView
-	camera.CFrame = self.StartPlace
-	camera.CameraType = self.StartType
+	workspace.CurrentCamera.CFrame = self.StartPlace
 end
 
 return Module
