@@ -119,6 +119,7 @@ const isDriving = source(false)
 const isRiding = source(false)
 const readings = source(NO_READINGS)
 const isTipped = source(false)
+const hasTestTools = source(false)
 local askedAt = -math.huge
 const help = source({ Text = "Unstuck", IsReady = false, IsWaiting = false } :: DrivingScreen.Help)
 -- Metres that the last stop from 50 km/h took
@@ -149,6 +150,11 @@ end
 ]]
 function Module:SetStarter(new: DrivingScreen.Starter)
 	starter = new
+end
+
+-- Shows the grips, the setup and the last stop on the driving screen, or hides them.
+function Module:SwitchTestTools()
+	hasTestTools(not hasTestTools())
 end
 
 -- How far down the gas is in the car this player drives, from 0 to 1. Backing up
@@ -408,6 +414,7 @@ function Module:Start()
 		Help = help,
 		Readings = readings,
 		LastStop = lastStop,
+		HasTestTools = hasTestTools,
 		Tyre = tyre,
 		Settings = getSettings,
 		Starter = starter,

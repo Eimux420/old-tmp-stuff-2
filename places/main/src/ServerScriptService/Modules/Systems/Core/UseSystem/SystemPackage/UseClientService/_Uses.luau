@@ -46,8 +46,8 @@ local function textOf(thing: Instance, name: string): string?
 	return if typeof(value) == "string" and value ~= "" then value else nil
 end
 
-local function secondsOf(thing: Instance): number?
-	local value = thing:GetAttribute(USE.Hold)
+local function numberOf(thing: Instance, name: string): number?
+	local value = thing:GetAttribute(name)
 	return if typeof(value) == "number" then value else nil
 end
 
@@ -61,9 +61,8 @@ function Module.ofServer(from: Vector3): { Use }
 		if not (id and text and (thing:IsA("BasePart") or thing:IsA("Attachment"))) then
 			continue
 		end
-		local reach = thing:GetAttribute(USE.Reach)
-		local most = if typeof(reach) == "number" then reach else UseSharedService.Reach
-		if not UseSharedService.isInReach(thing, from, most) then
+		local reach = numberOf(thing, USE.Reach) or UseSharedService.Reach
+		if not UseSharedService.isInReach(thing, from, reach) then
 			continue
 		end
 		table.insert(uses, {
@@ -71,8 +70,9 @@ function Module.ofServer(from: Vector3): { Use }
 			Place = thing,
 			Text = text,
 			Note = textOf(thing, USE.Note),
+			Weight = numberOf(thing, USE.Weight),
 			WithFullHands = thing:GetAttribute(USE.WithFullHands) == true,
-			Hold = secondsOf(thing),
+			Hold = numberOf(thing, USE.Hold),
 			Press = function()
 				NetClientService:Fire("Interact", id)
 			end,
@@ -109,6 +109,14 @@ function Module.ofPrompts(): { Use }
 		})
 	end
 	return uses
+end
+
+--[[
+	The car that this is a seat of, or nil for anything else.
+]]
+function Module.carOf(place: BasePart | Attachment): Model?
+	local isSeat = place:IsA("Seat") or place:IsA("VehicleSeat")
+	return if isSeat then place:FindFirstAncestorOfClass("Model") else nil
 end
 
 --[[

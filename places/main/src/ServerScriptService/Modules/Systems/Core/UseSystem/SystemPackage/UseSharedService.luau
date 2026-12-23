@@ -21,6 +21,7 @@ Module.UseAttributes = {
 	Reach = "UseReach",
 	WithFullHands = "UseWithFullHands",
 	Hold = "UseHold",
+	Weight = "UseWeight",
 }
 
 Module.PlayerAttributes = {
@@ -53,6 +54,9 @@ export type Use = {
 	-- against slips and not against cheats: the server hears only of the end, so
 	-- work that has to take its time needs a clock of its own.
 	Hold: number?,
+	-- Studs that count against it when several are in reach, for one that is meant
+	-- less often. Less than 0 counts for it.
+	Weight: number?,
 	-- The farm it belongs to, for Permissions.
 	FarmId: string?,
 	-- What happens on the server. The player is near enough and may do it.
