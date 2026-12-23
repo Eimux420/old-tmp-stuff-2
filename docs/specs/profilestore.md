@@ -62,6 +62,8 @@ the sign to take the fault out of `FakeCloud` as well.
 
 ## What Phase 1 still has to do
 
+`live-save` did the first one (docs/specs/live-save.md). The second one stays a rule.
+
 - Tell the player when saving stops working. A write that fails only gives a line in the server's log
   today. `ProfileStore.OnError` says which key it was. The game goes on, and what the player does is only
   saved once a later write gets through.

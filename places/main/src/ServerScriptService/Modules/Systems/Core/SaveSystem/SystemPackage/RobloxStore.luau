@@ -48,6 +48,11 @@ ProfileStore.OnOverwrite:Connect(function(storeName: string, key: string)
 	overwritten[`{storeName}/{key}`] = true
 end)
 
+-- The player whose save is under a key, or nil. SaveServerService makes the keys.
+local function ownerOf(key: string): number?
+	return tonumber(string.match(key, "^User_(%d+)$"))
+end
+
 -- Who has a save, by the store's name and the key, until its last write is
 -- through. ProfileStore only says for a key that it could not write it.
 const holders: { [string]: Holder? } = {}
@@ -74,6 +79,13 @@ local function claim(profiles: Profiles, key: string, holder: Holder): (Session?
 		-- An empty save is a new player's. No schema can read this one, now or
 		-- the next time.
 		profile.Data = { overwritten = true }
+	end
+
+	-- Roblox shows it beside the key, so a player's data is found when they ask to
+	-- have it deleted.
+	local owner = ownerOf(key)
+	if owner then
+		profile:AddUserId(owner)
 	end
 
 	-- ProfileStore says when a write is through, but not which one. So each
