@@ -8,7 +8,7 @@ const ColdStart = require("@game/ServerScriptService/Modules/Shared/Sim/ColdStar
 ]]
 local Module = {}
 
--- °C until the weather comes
+-- °C in the specs. In the game the clock tells the air.
 Module.StartAir = -10
 Module.StartCharge = 100
 -- In Phase 1 the battery never gets weaker than this.
@@ -56,6 +56,10 @@ Module.Changes = {
 -- On an engine's model while a developer tries the first start with it, which
 -- they had long ago
 Module.FirstStartAttribute = "TriesFirstStart"
+
+-- On an engine's model while the air of a test morning is around it, and not the
+-- clock's
+Module.TestAirAttribute = "HasTestAir"
 
 -- °C of an engine that has been driven for a while
 const WARM = 80

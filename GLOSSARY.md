@@ -55,6 +55,14 @@ A stretch of road with an id, such as V1, W5 or F1. Each knows its name, its sur
 it goes, and will have a snow level of its own.
 _Avoid_: section (of a road)
 
+**Room**:
+The inside of a building that players can walk into, such as Mirja's shop. No rain or snow falls there.
+_Avoid_: interior
+
+**Leaf**:
+The part of a door that turns. A gate has two.
+_Avoid_: door (for the part alone), panel, wing
+
 **Snow wall**:
 The high bank of snow that closes a road where the built land ends.
 _Avoid_: snowbank (the low ones beside a road), barrier
@@ -222,7 +230,8 @@ What a player has learned about one part type, at level 0, 1 or 2.
 _Avoid_: skill, XP, experience
 
 **State**:
-What a player is doing: walking, carrying, bolting, reading or sitting. It decides which keys work.
+What a player is doing: walking, carrying, sitting, bolting, reading, or nothing because they are down.
+It decides which keys work.
 _Avoid_: mode (Work mode is a camera)
 
 **Slow-down**:
@@ -238,6 +247,14 @@ _Avoid_: the car (when another vehicle could be meant)
 **Valko**:
 The Valko 1800, the farm's work van.
 _Avoid_: truck, car
+
+**Unstuck**:
+The button that sets a stuck vehicle upright, or back on a road close by. The server decides when it is stuck.
+_Avoid_: reset, flip, respawn
+
+**Van post**:
+The post at a farm's gate that brings the farm's van home while it is away.
+_Avoid_: bell, recall
 
 **Cargo bay**:
 The space behind the Valko's front seats, where cargo and the box are.
@@ -479,6 +496,15 @@ The measure for everything drawn on the screen: a pixel on a phone and on a 1080
 larger ones.
 _Avoid_: pixel (for a size we write)
 
+**Goal**:
+The one short line at the top that says what to do next.
+_Avoid_: quest, objective, task
+
+**Warning**:
+The one message in big words that tells a player to act, or why something they tried doesn't work. Only
+the most important one shows.
+_Avoid_: toast, notification, popup
+
 ### Driving
 
 **Chassis**:
@@ -532,6 +558,10 @@ _Avoid_: dollars, coins, credits
 **Cash**:
 The dalers a player has on hand. It never goes below zero.
 _Avoid_: balance, wallet
+
+**Counter**:
+Where a shop's samples stand with their prices, and where what you bought is put out for you.
+_Avoid_: desk, till, shop menu
 
 **Slate**:
 What a player owes for tows, lake recovery and fines when their cash runs out, at most 500 D.
