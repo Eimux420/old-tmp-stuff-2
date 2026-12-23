@@ -6,6 +6,7 @@ const Screen = require("@game/ServerScriptService/Modules/Utilities/Screen")
 const Theme = require("@game/ServerScriptService/Modules/Shared/Theme")
 const Vide = require("@game/ReplicatedStorage/Packages/vide")
 
+const JumpButton = require("./_JumpButton")
 const KeyHint = require("../KeyHint")
 const UseLooks = require("../UseLooks")
 const UseSharedService = require("../UseSharedService")
@@ -44,7 +45,8 @@ const DOT = 16
 const CROSS_SIZE = 84
 -- How far over the thing the button is, in studs.
 const LIFT = Vector3.new(0, 1.5, 0)
--- Kept free at the bottom of the screen, for jumping, running and putting down.
+-- Kept free at the bottom of the screen, for putting down. On a touch screen the
+-- buttons for jumping and running are there too.
 const BOTTOM = 96
 
 const shown: { [string]: Shown? } = {}
@@ -244,6 +246,12 @@ local function setCross(current: Shown, mark: Mark)
 	end
 end
 
+local function roomBelow(): number
+	return if Screen.isTouch()
+		then JumpButton.find().Up + JumpButton.Gap
+		else BOTTOM * Screen.scale()
+end
+
 -- Keeps the middle of something this long between the edges, or in the middle
 -- between them where there is no room.
 local function keepInside(at: number, low: number, high: number): number
@@ -255,10 +263,10 @@ end
 -- looks past the thing.
 local function placeButton(button: TextButton, point: Vector3)
 	local view, half = Screen.view(), button.AbsoluteSize / 2
-	local edge, bottom = Theme.Edge * Screen.scale(), BOTTOM * Screen.scale()
+	local edge = Theme.Edge * Screen.scale()
 	button.Position = UDim2.fromOffset(
 		keepInside(point.X, half.X + edge, view.X - half.X - edge),
-		keepInside(point.Y, Screen.topBar() + half.Y + edge, view.Y - half.Y - bottom)
+		keepInside(point.Y, Screen.topBar() + half.Y + edge, view.Y - half.Y - roomBelow())
 	)
 end
 

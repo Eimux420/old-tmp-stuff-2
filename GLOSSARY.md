@@ -144,6 +144,10 @@ _Avoid_: shift, day
 07:00 on the next in-game morning, when orders arrive at the farm's mailbox.
 _Avoid_: shipping, mail time
 
+**Woodbox**:
+The box beside the stove with the farm's logs, full again every morning.
+_Avoid_: log pile, wood storage
+
 ### People
 
 **Halvor**:
@@ -206,6 +210,10 @@ _Avoid_: temperature, heat (for the player)
 How cold or warm the place is that a body meets, in °C: the air, made colder by the wind, or the air
 of a room or a cabin.
 _Avoid_: feels like, outside temperature
+
+**Shelter**:
+A place with an air of its own that a player can be in: the house, the barn or a car's cabin.
+_Avoid_: zone, warm place (the barn isn't warm)
 
 **Frostnip**:
 What 10 seconds of nearly empty warmth bring: slow walking, no running and slow hands, until the
