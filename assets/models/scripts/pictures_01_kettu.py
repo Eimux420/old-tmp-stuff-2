@@ -189,7 +189,7 @@ def engine_grows(folder, size=(760, 760)):
     here = Matrix.Translation(Vector(spot) - Vector(engine["in_car"]))
     parts.add(engine["stand"])
     # From below for the parts that are bolted on from below.
-    low = {"pistons": (-4.4, 0.55, -4.2), "oilpump": (3.6, 0.55, 2.9), "oilpan": (3.9, 0.9, 3.2)}
+    low = {"pistons": (-0.9, 0.75, -5.0), "oilpump": (1.0, 0.75, -5.0), "oilpan": (1.3, 0.75, -5.0)}
     made = []
     for number, name in enumerate(engine["order"]):
         made += parts.add(slots[name]["model"], here @ fitted(slots[name]))

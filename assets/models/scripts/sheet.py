@@ -25,7 +25,7 @@ NAMES = {
     "corner_front_r": "Front corner, left and right", "axle_rear": "Rear axle", "brakes_rear": "Rear brakes",
     "rack": "Steering rack with column", "heater": "Heater", "dash": "Dashboard", "windscreen": "Windscreen",
     "block_wood": "Wooden block, four of them",
-    "block_1300": "Engine block", "pistons_1300": "Pistons", "cam_stock": "Camshaft with chain and cover", "oilpump": "Oil pump",
+    "block_1300": "Engine block", "pistons_1300": "Pistons", "cam_stock": "Camshaft, with chain and cover", "oilpump": "Oil pump",
     "oilpan": "Oil pan", "headgasket": "Head gasket", "head_1300": "Cylinder head", "seat_front": "Seat, for driver and passenger",
     "engine_stand": "Engine stand",
 }

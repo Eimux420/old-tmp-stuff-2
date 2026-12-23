@@ -39,7 +39,8 @@ def crank():
     """The shaft with its four pins, and a round plate at the back for the clutch."""
     # Between two webs there is only a pin, so that the rod of a piston has room.
     ends = [e.FRONT - 0.015, *(z + s * 0.07 for z in e.CYLINDERS for s in (-1, 1)), 0.89]
-    made = [*(post("shaft", (0, 0, a), (0, 0, 1), 0.055, b - a, 6, "crank") for a, b in zip(ends[::2], ends[1::2])),
+    made = [*(post("shaft", (0, 0, a), (0, 0, 1), 0.055, b - a, 6 if n else 10, "crank")
+              for n, (a, b) in enumerate(zip(ends[::2], ends[1::2]))),
             post("flange", (0, 0, 0.85), (0, 0, 1), 0.15, 0.07, 10, "crank", top="hub")]
     for z, s in zip(e.CYLINDERS, e.PINS):
         made.append(post("pin", (s * e.THROW, 0, z - 0.07), (0, 0, 1), 0.050, 0.14, 6, "crank"))

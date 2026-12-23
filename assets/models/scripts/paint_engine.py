@@ -62,6 +62,11 @@ def machined(some, seed, code="#A3A29D"):
     return coat.add((1, 1, 1), 0.10 * lines((x + 0.4 * z) / 0.018, 0.4))
 
 
+def clean_nut(some):
+    """A bolt inside the engine. It never rusted, and its yellow coat tells it from the metal around it."""
+    return metal(some, "#C09A50", 200, rust=0.0, shine=0.4)
+
+
 # ---------- the block ----------
 
 
@@ -133,9 +138,13 @@ def paint_bore(some):
 
 def paint_crank(some):
     x, y, z = engine(some, "block")
-    coat = metal(some, "#9B9A97", 211, rust=0.0, shine=0.4)
+    coat = metal(some, "#7E7D7A", 211, rust=0.0, shine=0.4)
     round_ = some.on("pin") | some.on("shaft")
-    coat.add(rgb("#D8D7D2"), 0.55 * round_)
+    coat.add(rgb("#C4C3BE"), 0.55 * round_)
+    # The end in front has the slot of the pulley, and no bolt yet.
+    front = (some.normal[:, 2] < -0.9) * (z < e.FRONT)
+    coat.add(rgb("#5B5A57"), 0.7 * front)
+    disc(coat, x, y, 0.022, front, "#0E0B09")
     return oil(coat, some, 212, 0.55, 0.12, 0.5)
 
 
@@ -228,7 +237,8 @@ def paint_rod(some):
     return oil(coat, some, 226, 0.4, 0.1)
 
 
-PISTONS = {"piston": paint_piston, "crown": paint_crown, "hollow": lambda some: oily(some, "#7A766E", 227), "rod": paint_rod}
+PISTONS = {"piston": paint_piston, "crown": paint_crown, "hollow": lambda some: oily(some, "#7A766E", 227), "rod": paint_rod,
+           "nut": clean_nut}
 
 # ---------- the camshaft, its chain and its cover ----------
 
@@ -315,7 +325,7 @@ def paint_sieve(some):
     return coat
 
 
-PUMP = {"cast": paint_pump, "steel": lambda some: metal(some, "#85837E", 244, rust=0.1), "sieve": paint_sieve}
+PUMP = {"cast": paint_pump, "steel": lambda some: metal(some, "#85837E", 244, rust=0.1), "sieve": paint_sieve, "nut": clean_nut}
 
 
 def paint_pan(some):
