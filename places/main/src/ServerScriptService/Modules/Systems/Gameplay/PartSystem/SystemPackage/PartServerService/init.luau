@@ -4,10 +4,15 @@ const CollectionService = game:GetService("CollectionService")
 const Players = game:GetService("Players")
 
 const Bolting = require("@game/ServerScriptService/Modules/Shared/Sim/Bolting")
+const ItemServerService = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/ItemSystem/SystemPackage/ItemServerService"
+)
 const NetServerService = require(
 	"@game/ServerScriptService/Modules/Systems/Core/NetSystem/SystemPackage/NetServerService"
 )
-const Parts = require("@game/ServerScriptService/Modules/Shared/Data/Parts")
+const PlayerBody = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/ItemSystem/SystemPackage/PlayerBody"
+)
 const SchedulerSharedService = require(
 	"@game/ServerScriptService/Modules/Systems/Core/SchedulerSystem/SystemPackage/SchedulerSharedService"
 )
@@ -22,11 +27,12 @@ const PartConfig = require("./PartConfig")
 const PartSharedService = require("./PartSharedService")
 
 --[[
-	Owns every part and every car's slots: who carries what, what is fitted
-	where, and how far each bolt is turned. Clients only ask, through the five
-	remotes in Init, and see the answer in the attributes PartSharedService
-	describes. Everything a player asks for is checked here again, and a
-	request that is not possible is dropped without an answer.
+	Owns every car's slots and the parts in them: what is fitted where, and how
+	far each bolt is turned. A part that is on no car belongs to ItemSystem, which
+	also does the carrying. Clients only ask, through the three remotes in Init,
+	and see the answer in the attributes PartSharedService describes. Everything
+	a player asks for is checked here again, and a request that is not possible
+	is dropped without an answer.
 ]]
 local Module = setmetatable({}, PartSharedService)
 
@@ -48,66 +54,14 @@ type Car = {
 	IsFilled: FitRules.IsFilled,
 }
 
+-- The fitted ones, by their id
 const carParts: { [string]: CarPart.CarPart? } = {}
 const cars: { [string]: Car? } = {}
-const carried: { [Player]: CarPart.CarPart? } = {}
 const queues: { [Player]: Bolting.Queue? } = {}
 const tools: { [Player]: string? } = {}
 
-local folder: Folder? = nil
-
-local function humanoidOf(player: Player): Humanoid?
-	local character = player.Character
-	return if character then character:FindFirstChildOfClass("Humanoid") else nil
-end
-
--- A living player's root part.
-local function bodyOf(player: Player): BasePart?
-	local humanoid = humanoidOf(player)
-	if humanoid == nil or humanoid.Health <= 0 then
-		return nil
-	end
-	return humanoid.RootPart
-end
-
--- The root part of a living player who is on their feet. Nobody works on a car
--- from a seat: a player who asks for a part as they sit down would drive off
--- with it in their hands.
-local function standingBodyOf(player: Player): BasePart?
-	local humanoid = humanoidOf(player)
-	if humanoid == nil or humanoid.Sit then
-		return nil
-	end
-	return bodyOf(player)
-end
-
 local function reaches(player: Player, position: Vector3): boolean
-	local body = standingBodyOf(player)
-	return body ~= nil and (body.Position - position).Magnitude <= PartConfig.Reach
-end
-
--- Changes what a player has in their hands. A heavy part makes them slower.
-local function setCarried(player: Player, carPart: CarPart.CarPart?)
-	carried[player] = carPart
-	if carPart then
-		local partType = Parts.Types[carPart.Record.t]
-		UseServerService:SetHands(player, if partType then partType.Mass else 0)
-	else
-		UseServerService:SetHands(player, nil)
-	end
-end
-
-local function putInHands(player: Player, carPart: CarPart.CarPart, body: BasePart)
-	setCarried(player, carPart)
-	carPart:PutInHands(player, body)
-end
-
-local function putDown(player: Player)
-	local carPart = carried[player]
-	if carPart then
-		setCarried(player, nil)
-		carPart:PutDown(bodyOf(player))
-	end
+	return PlayerBody.reaches(player, position, PartConfig.Reach)
 end
 
 -- A part that is tight for the first time since it was fitted counts for
@@ -119,7 +73,7 @@ local function countFit(carPart: CarPart.CarPart)
 		return
 	end
 	carPart.Helpers = nil
-	local partType = carPart.Record.t
+	local partType = carPart.Item.Record.t
 	for player in helpers do
 		local fits = PartSharedService:FitsOf(player, partType) + 1
 		player:SetAttribute(PartSharedService:FitsAttribute(partType), fits)
@@ -183,7 +137,7 @@ end
 -- The nearest car whose slot of this kind is in reach. FitPart names no car,
 -- and two cars may stand side by side.
 local function findSlotNear(player: Player, slotId: string): (Car?, Slot?)
-	local body = standingBodyOf(player)
+	local body = PlayerBody.standing(player)
 	if body == nil then
 		return nil, nil
 	end
@@ -238,7 +192,7 @@ local function startTurn(
 	end
 	local step = Bolting.stepOf(carPart:Bolts(), bolt)
 	local seconds = PartConfig.boltSeconds(tool, sign)
-	if Bolting.push(queue, carPart.Record.u, bolt, step, sign, seconds, now) then
+	if Bolting.push(queue, carPart.Item.Record.u, bolt, step, sign, seconds, now) then
 		carPart:SetTurner(bolt, player)
 		UseServerService:SetState(player, BOLTS, "Bolting")
 	end
@@ -247,7 +201,7 @@ end
 local function stopTurn(player: Player, carPart: CarPart.CarPart, bolt: number, steps: number)
 	local queue = queues[player]
 	local last = if queue then queue[#queue] else nil
-	if last and last.Uid == carPart.Record.u and last.Bolt == bolt then
+	if last and last.Uid == carPart.Item.Record.u and last.Bolt == bolt then
 		Bolting.stopAfter(last.Turn, steps, os.clock())
 	end
 end
@@ -268,38 +222,36 @@ local function freeCrewNumber(): number
 	return number
 end
 
-local function emptySlotOf(car: Car, carPart: CarPart.CarPart)
-	for _, slot in car.Slots do
-		if slot and slot.CarPart == carPart then
-			slot.CarPart = nil
-		end
-	end
+-- Puts a thing in the slot that this place names. The slot has to be free.
+local function fitAt(item: ItemServerService.Item, at: string): CarPart.CarPart
+	local carUid, slotId = PartSharedService:ReadSlot(at)
+	local car = if carUid then cars[carUid] else nil
+	local slot = if car and slotId then car.Slots[slotId] else nil
+	assert(car and slot and slot.CarPart == nil, `there is no free slot {at}`)
+	local carPart = CarPart.new(item, car.Uid, car.Root, slot.Point)
+	slot.CarPart = carPart
+	carParts[item.Record.u] = carPart
+	return carPart
 end
 
-local function partFolder(): Folder
-	local current = folder
-	if current then
-		return current
+-- Empties the slot of a thing that is fitted.
+local function takeOff(item: ItemServerService.Item)
+	local uid = item.Record.u
+	local carPart = carParts[uid]
+	if carPart == nil then
+		return
 	end
-	local new = Instance.new("Folder")
-	new.Name = "CarParts"
-	new.Parent = workspace
-	folder = new
-	return new
-end
-
--- Makes a part again whose model Roblox destroyed. A hacked client can take
--- one that deep out of the world before BringBackLost sees it.
-local function makeAgain(carPart: CarPart.CarPart)
-	for player, held in carried do
-		if held == carPart then
-			setCarried(player, nil)
+	carParts[uid] = nil
+	for _, car in cars do
+		if car == nil then
+			continue
+		end
+		for _, slot in car.Slots do
+			if slot and slot.CarPart == carPart then
+				slot.CarPart = nil
+			end
 		end
 	end
-	carPart.Model:Destroy()
-	carPart.Record.at = PartSharedService.InWorld
-	carPart.Record.b = nil
-	Module:AddPart(carPart.Record, carPart.Spare)
 end
 
 --[[
@@ -333,23 +285,13 @@ end
 --[[
 	Takes over a part: its record, and the model that stands for it, as
 	_CarPart describes it. It lies where the model is, or goes on the car when
-	the record says so. Where the model is now is also where the part comes
-	back to when it gets lost.
+	the record says so.
 ]]
 function Module:AddPart(record: Types.PartRecord, model: Model)
-	local carPart = CarPart.new(record, model, partFolder())
-	carParts[record.u] = carPart
-	local carUid, slotId = PartSharedService:ReadSlot(record.at)
-	local car = if carUid then cars[carUid] else nil
-	local slot = if car and slotId then car.Slots[slotId] else nil
-	if car and slot then
-		slot.CarPart = carPart
-		carPart:PutInSlot(car.Uid, car.Root, slot.Point)
-	elseif record.at == PartSharedService.InWorld then
-		-- The server owns a loose part from the start. If it only took over from
-		-- the nearest player at the first drop, the push that makes it fall
-		-- would get lost.
-		carPart:GoHome()
+	CarPart.check(record.t, model)
+	local item = ItemServerService:Adopt(record, model)
+	if PartSharedService:ReadSlot(record.at) then
+		fitAt(item, record.at)
 	end
 end
 
@@ -364,42 +306,6 @@ function Module:HasRoomAt(at: string): boolean
 end
 
 --[[
-	Where a part is in the world, or nil when this system doesn't have it. For a
-	lost one that is where it comes back to.
-]]
-function Module:FindPart(uid: string): CFrame?
-	local carPart = carParts[uid]
-	if carPart == nil then
-		return nil
-	end
-	local isGone = carPart:IsDestroyed() or carPart:HasFallen()
-	return if isGone then carPart.Home else carPart.Model:GetPivot()
-end
-
---[[
-	Takes a part away for good, also out of somebody's hands or off a car.
-]]
-function Module:RemovePart(uid: string)
-	local carPart = carParts[uid]
-	if carPart == nil then
-		return
-	end
-	for player, held in carried do
-		if held == carPart then
-			setCarried(player, nil)
-		end
-	end
-	for _, car in cars do
-		if car then
-			emptySlotOf(car, carPart)
-		end
-	end
-	carParts[uid] = nil
-	carPart.Model:Destroy()
-	carPart.Spare:Destroy()
-end
-
---[[
 	Lets a player join in, with the first tool in hand.
 ]]
 function Module:AddPlayer(player: Player)
@@ -409,16 +315,14 @@ function Module:AddPlayer(player: Player)
 	player:SetAttribute("CrewNumber", freeCrewNumber())
 	player.CharacterRemoving:Connect(function()
 		stopTurning(player)
-		putDown(player)
 	end)
 end
 
 --[[
-	Puts down what a leaving player carries, and forgets them.
+	Forgets a leaving player.
 ]]
 function Module:RemovePlayer(player: Player)
 	stopTurning(player)
-	putDown(player)
 	for _, carPart in carParts do
 		if carPart and carPart.FittedBy == player then
 			carPart.FittedBy = nil
@@ -436,34 +340,31 @@ end
 	them.
 ]]
 function Module:IsCarrying(player: Player): boolean
-	return carried[player] ~= nil
+	return ItemServerService:GetCarried(player) ~= nil
 end
 
---[[
-	Takes a loose part in the hands, or a tool. Every player has all the tools
-	in this test, and picking one up is how they switch. The real game uses
-	your fastest one by itself.
-]]
-function Module:PickUp(player: Player, itemUid: string)
-	if PartConfig.ToolById[itemUid] then
-		tools[player] = itemUid
-		player:SetAttribute("Tool", itemUid)
-		return
-	end
-	local carPart = carParts[itemUid]
-	if carPart == nil or carPart.Record.at ~= PartSharedService.InWorld or carried[player] then
-		return
-	end
-	local body = bodyOf(player)
-	if body and not carPart:IsDestroyed() and reaches(player, carPart.Root.Position) then
-		putInHands(player, carPart, body)
-	end
+-- VehicleSystem still asks here. ItemServerService has the hands now, so these
+-- two and IsCarrying go once it asks there.
+function Module:PickUp(player: Player, uid: string)
+	ItemServerService:PickUp(player, uid)
 end
 
 function Module:Drop(player: Player)
-	if bodyOf(player) then
-		putDown(player)
+	ItemServerService:Drop(player)
+end
+
+--[[
+	Gives a player a tool, and answers whether there is one with this id. Every
+	player has all the tools in this test. The real game uses your fastest one by
+	itself.
+]]
+function Module:PickTool(player: Player, toolId: string): boolean
+	if PartConfig.ToolById[toolId] == nil then
+		return false
 	end
+	tools[player] = toolId
+	player:SetAttribute("Tool", toolId)
+	return true
 end
 
 --[[
@@ -471,18 +372,18 @@ end
 	loose.
 ]]
 function Module:Fit(player: Player, partUid: string, slotId: string)
-	local carPart = carried[player]
-	if carPart == nil or carPart.Record.u ~= partUid then
+	local item = ItemServerService:GetCarried(player)
+	if item == nil or item.Record.u ~= partUid or item:IsDestroyed() then
 		return
 	end
 	local car, slot = findSlotNear(player, slotId)
-	if car and slot and FitRules.check(carPart.Record.t, slotId, car.IsFilled) == "Fits" then
-		setCarried(player, nil)
-		slot.CarPart = carPart
+	if car and slot and FitRules.check(item.Record.t, slotId, car.IsFilled) == "Fits" then
+		ItemServerService:TakeFromHands(player)
+		local carPart = fitAt(item, PartSharedService:AtSlot(car.Uid, slotId))
 		carPart.FittedBy = player
 		carPart.FittedAt = os.clock()
 		carPart.Helpers = {}
-		carPart:PutInSlot(car.Uid, car.Root, slot.Point)
+		ItemServerService.Moved:Fire(partUid, item.Record.at, player)
 	end
 end
 
@@ -491,9 +392,8 @@ end
 	unless the same player only just fitted it.
 ]]
 function Module:LiftOff(player: Player, carUid: string, slotId: string)
-	local body = bodyOf(player)
 	local car, slot, carPart = findFitted(player, carUid, slotId)
-	if body == nil or car == nil or slot == nil or carPart == nil or carried[player] then
+	if car == nil or slot == nil or carPart == nil or ItemServerService:GetCarried(player) then
 		return
 	end
 	if #FitRules.sitsOn(slotId, car.IsFilled) > 0 then
@@ -510,9 +410,8 @@ function Module:LiftOff(player: Player, carUid: string, slotId: string)
 		return
 	end
 	stopTurning(player)
-	slot.CarPart = nil
-	carPart.FittedBy = nil
-	putInHands(player, carPart, body)
+	takeOff(carPart.Item)
+	ItemServerService:PutInHands(player, carPart.Item)
 end
 
 --[[
@@ -535,8 +434,7 @@ end
 
 --[[
 	Brings everything up to now: it counts the bolt steps everyone has done,
-	stops a player who is no longer near their bolt or sits down, and puts down
-	what a dead player carries.
+	and stops a player who is no longer near their bolt or sits down.
 ]]
 function Module:Update()
 	local now = os.clock()
@@ -544,7 +442,7 @@ function Module:Update()
 		local job = if queue then queue[1] else nil
 		if queue and job then
 			local carPart = carParts[job.Uid]
-			local isNear = carPart ~= nil and reaches(player, carPart.Root.Position)
+			local isNear = carPart ~= nil and reaches(player, carPart.Item.Root.Position)
 			if isNear then
 				Bolting.run(queue, now, onMoved, onEnded)
 			end
@@ -553,73 +451,47 @@ function Module:Update()
 			end
 		end
 	end
-	for player in carried do
-		if bodyOf(player) == nil then
-			putDown(player)
-		end
-	end
-end
-
---[[
-	Puts every part that fell off the world, or is too far away, back where it
-	started: parts are never lost (file 01, section 5.7).
-]]
-function Module:BringBackLost()
-	-- Before the ground far below takes the player, and what they carry.
-	for player, carPart in carried do
-		if carPart and carPart:HasFallen() then
-			putDown(player)
-		end
-	end
-	for _, carPart in carParts do
-		if carPart == nil or PartSharedService:ReadSlot(carPart.Record.at) then
-			continue
-		end
-		if carPart:IsDestroyed() then
-			makeAgain(carPart)
-		elseif carPart.Record.at == PartSharedService.InWorld and carPart:IsLost() then
-			carPart:GoHome()
-		end
-	end
 end
 
 function Module:Init()
-	NetServerService:On("PickUp", function(player: Player, itemUid: string)
-		self:PickUp(player, itemUid)
-	end)
-	-- The remote can also ask for a throw, which this test leaves out.
-	NetServerService:On("Drop", function(player: Player)
-		self:Drop(player)
+	ItemServerService:SetFitter({
+		HasRoomAt = function(at: string): boolean
+			return Module:HasRoomAt(at)
+		end,
+		Fit = function(item: ItemServerService.Item)
+			fitAt(item, item.Record.at)
+		end,
+		TakeOff = takeOff,
+	})
+	ItemServerService:SetToolPicker(function(player: Player, id: string): boolean
+		return Module:PickTool(player, id)
 	end)
 	NetServerService:On("FitPart", function(player: Player, partUid: string, slotId: string)
-		self:Fit(player, partUid, slotId)
+		Module:Fit(player, partUid, slotId)
 	end)
 	NetServerService:On("RemovePart", function(player: Player, carUid: string, slotId: string)
-		self:LiftOff(player, carUid, slotId)
+		Module:LiftOff(player, carUid, slotId)
 	end)
 	NetServerService:On(
 		"Bolt",
 		function(player: Player, carUid: string, slotId: string, bolt: number, mode: string)
-			self:Bolt(player, carUid, slotId, bolt, mode)
+			Module:Bolt(player, carUid, slotId, bolt, mode)
 		end
 	)
 	Players.PlayerAdded:Connect(function(player: Player)
-		self:AddPlayer(player)
+		Module:AddPlayer(player)
 	end)
 	Players.PlayerRemoving:Connect(function(player: Player)
-		self:RemovePlayer(player)
+		Module:RemovePlayer(player)
 	end)
 	for _, player in Players:GetPlayers() do
-		self:AddPlayer(player)
+		Module:AddPlayer(player)
 	end
 end
 
 function Module:Start()
 	SchedulerSharedService:Every("PartUpdate", UPDATE_HZ, function()
-		self:Update()
-	end)
-	SchedulerSharedService:Every("PartLost", 1, function()
-		self:BringBackLost()
+		Module:Update()
 	end)
 end
 
