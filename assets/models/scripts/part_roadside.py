@@ -60,5 +60,24 @@ def pole():
     return {"Pole": post, "GlowBand": tube([up(4.6), up(5.4)], [0.23, 0.23], 6, "band")}
 
 
+def wall():
+    """The snow that closes the road, for the place and the turn of the grey `SnowWall`: it begins in the zero point and goes
+    on to -z. The road is 30 wide, and the wall 150."""
+    chance = random.Random(9)
+    line = ((1.5, -0.4), (-0.5, 5.5), (-3.5, 11.0), (-9.5, 17.0), (-18, 19.0), (-28, 15.0), (-36, -0.4))
+    columns = [-75 + 12.5 * k for k in range(13)]
+    grid = [[Vector((x + (chance.uniform(-2.5, 2.5) if 0 < k < 12 else 0), y * (0.72 + 0.28 * math.sin(math.pi * k / 12) + chance.uniform(-0.09, 0.09)) if 0 < n < 6 else y, z + chance.uniform(-1.3, 1.3) * (0 < n < 6)))
+             for n, (z, y) in enumerate(line)] for k, x in enumerate(columns)]
+    shapes = []
+    for one, two in zip(grid, grid[1:]):
+        for n in range(6):
+            p, up = (one[n], two[n], two[n + 1], one[n + 1]), (n % 2 * 4, n % 2 * 4, 4 - n % 2 * 4, 4 - n % 2 * 4)
+            for part in ((0, 1, 2), (0, 2, 3)):
+                shapes.append(facing([p[i] for i in part], [(p[i].x * 0.5, up[i]) for i in part], (0, 1.0, 1.5 - 0.7 * n), "drift"))
+    for column, way in ((grid[0], -1), (grid[-1], 1)):
+        shapes.append(facing(list(column), [(p.z * 0.4, max(0, min(4, p.y * 0.25))) for p in column], (way, 0, 0), "drift"))
+    return shapes
+
+
 def build():
-    return {"snow_bank_a": {"meshes": {"Bank": bank(1)}}, "snow_bank_b": {"meshes": {"Bank": bank(5)}}, "marker_pole": {"meshes": pole()}}
+    return {"snow_wall": {"meshes": {"Snow": wall()}}, "snow_bank_a": {"meshes": {"Bank": bank(1)}}, "snow_bank_b": {"meshes": {"Bank": bank(5)}}, "marker_pole": {"meshes": pole()}}

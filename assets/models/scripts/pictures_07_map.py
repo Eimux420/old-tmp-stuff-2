@@ -24,6 +24,8 @@ from shared import empty_scene
 # View: picture size, eye, target, angle, sun
 VIEWS = {
     "first": (PHONE, (0, 7.0, 68), (1, 12.0, 0), 62, -1),
+    "signs": (WIDE, (2, 6.5, 48), (0, 7.5, 0), 62, -1),
+    "moose": (WIDE, (-13, 6.0, 15), (0.5, 5.2, 0), 46, -1),
     "trees": (WIDE, (0, 6, 62), (0, 17, 0), 58, -1),
 }
 
@@ -70,7 +72,19 @@ def trees(files, stage):
     stage.player(-8, 12)
 
 
-SCENES = {"first": first, "trees": trees}
+def signs(files, stage):
+    for name, x, z, turn in (("signpost_3", -24, -4, 0), ("sign_frostvik", 1, -8, 0), ("sign_closed", 24, -6, 0), ("sign_moose", -7, 12, 0), ("signpost_1", 14, 10, 160)):
+        files.add(name, place(x, 0, z, turn + 180))
+    files.add("snow_wall", place(0, 0, -30))
+    stage.player(3, 14, 180)
+
+
+def moose(files, stage):
+    files.add("moose", place())
+    stage.player(4.5, 3, 90)
+
+
+SCENES = {"signs": signs, "moose": moose, "first": first, "trees": trees}
 
 
 def main():
