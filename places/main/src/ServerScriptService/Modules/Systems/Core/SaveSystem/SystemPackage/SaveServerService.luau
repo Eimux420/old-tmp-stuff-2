@@ -7,6 +7,7 @@ const SaveKeeper = require("./SaveKeeper")
 const SaveTypes = require("./SaveTypes")
 const Signal = require("@game/ServerScriptService/Modules/Utilities/Signal")
 const ThingId = require("@game/ServerScriptService/Modules/Shared/ThingId")
+const deepCopy = require("@game/ServerScriptService/Modules/Utilities/deepCopy")
 
 type Drawer<T> = SaveTypes.Drawer<T>
 type Save = SaveTypes.Save
@@ -41,8 +42,13 @@ local Module = {
 	-- A farm is about to be saved. A system writes into its drawer what only
 	-- the world knows, such as where a loose part lies. It must not wait.
 	FarmSaving = Signal.new() :: Signal.Signal<string>,
+	-- The owner of a farm has gone, and it stays for a while (SetStay). It is saved
+	-- already. Its drawers are copies from now on, and nothing that happens to them is
+	-- saved.
+	FarmLeft = Signal.new() :: Signal.Signal<string, Player>,
 	-- A farm is gone from this server, though its last write may still be on its
-	-- way. Now each system takes away what belongs to it.
+	-- way. Now each system takes away what belongs to it. When its owner is back
+	-- before it was gone, this comes right before FarmOpened.
 	FarmClosed = Signal.new() :: Signal.Signal<string>,
 	-- The save of a player who is here can't be written, with true, or it can be
 	-- again, with false.
@@ -57,6 +63,10 @@ local keeper: SaveKeeper.SaveKeeper? = nil
 
 local opens: { [string]: Open? } = {}
 local openOfFarm: { [string]: Open? } = {}
+-- The farms whose owner has gone, each with the thread that will close it
+local leaving: { [string]: thread? } = {}
+-- Seconds that a farm stays after its owner has gone
+local stay = 0
 -- The newest player who asked for each save.
 local visitors: { [string]: Player? } = {}
 
@@ -64,10 +74,24 @@ local function keyOf(player: Player): string
 	return `User_{player.UserId}`
 end
 
+local function closeFarm(farmId: string)
+	leaving[farmId] = nil
+	openOfFarm[farmId] = nil
+	Module.FarmClosed:Fire(farmId)
+end
+
 local function forget(key: string, open: Open)
 	opens[key] = nil
-	openOfFarm[open.FarmId] = nil
-	Module.FarmClosed:Fire(open.FarmId)
+	closeFarm(open.FarmId)
+end
+
+-- The last write may still be on its way, so what goes on here gets a copy.
+local function letStay(key: string, open: Open)
+	const farmId = open.FarmId
+	opens[key] = nil
+	openOfFarm[farmId] = { Owner = open.Owner, FarmId = farmId, Save = deepCopy(open.Save) }
+	leaving[farmId] = task.delay(stay, closeFarm, farmId)
+	Module.FarmLeft:Fire(farmId, open.Owner)
 end
 
 local function keeperOf(): SaveKeeper.SaveKeeper
@@ -132,6 +156,21 @@ function Module:SetSwitch(isOn: () -> boolean)
 end
 
 --[[
+	Sets for how many seconds a farm stays on this server after its owner has gone,
+	so that friends can get out of its cars. Without it a farm closes at once.
+]]
+function Module:SetStay(seconds: number)
+	stay = seconds
+end
+
+--[[
+	Whether the owner of a farm has gone, while it still stays.
+]]
+function Module:HasLeft(farmId: string): boolean
+	return leaving[farmId] ~= nil
+end
+
+--[[
 	Gives a system a drawer in every player's or every farm's record.
 ]]
 function Module:AddDrawer<T>(drawer: Drawer<T>)
@@ -169,6 +208,12 @@ function Module:OpenAsync(player: Player)
 		FarmId = ThingId.farmOfPlayer(player.UserId),
 		Save = save,
 	}
+	-- Somebody who is back early gets their farm from its record, like everybody.
+	local closing = leaving[open.FarmId]
+	if closing then
+		task.cancel(closing)
+		closeFarm(open.FarmId)
+	end
 	opens[key] = open
 	openOfFarm[open.FarmId] = open
 	Module.FarmOpened:Fire(open.FarmId, player)
@@ -186,7 +231,8 @@ end
 
 --[[
 	Saves a player and their farm a last time and lets go of them, when the
-	player leaves.
+	player leaves. The farm may stay for a while (SetStay), but nobody saves it any
+	more, so its owner can open it on another server at once.
 ]]
 function Module:Close(player: Player)
 	local key = keyOf(player)
@@ -194,7 +240,11 @@ function Module:Close(player: Player)
 	-- The same player may be back already, and that visit goes on.
 	if open and open.Owner == player then
 		keeperOf():Close(key)
-		forget(key, open)
+		if stay > 0 then
+			letStay(key, open)
+		else
+			forget(key, open)
+		end
 	elseif open == nil and visitors[key] == player then
 		keeperOf():Close(key)
 	end
