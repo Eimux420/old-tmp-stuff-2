@@ -9,6 +9,8 @@ const HudClientService = require(
 const NoteCatalog = require("../SystemPackage/NoteCatalog")
 const NoteRules = require("../SystemPackage/NoteRules")
 const Screen = require("@game/ServerScriptService/Modules/Utilities/Screen")
+const StateRules =
+	require("@game/ServerScriptService/Modules/Systems/Core/UseSystem/SystemPackage/StateRules")
 const StorySharedService = require("../SystemPackage/StorySharedService")
 const Theme = require("@game/ServerScriptService/Modules/Shared/Theme")
 const UseClientService = require(
@@ -26,6 +28,8 @@ const create, source = Vide.create, Vide.source
 local Module = {}
 
 const WHO = "Notes"
+-- The keys of UseSystem's button
+const USE_KEYS = { Enum.KeyCode.E, Enum.KeyCode.ButtonX }
 const PAPER = Color3.fromRGB(240, 232, 208)
 const INK = Color3.fromRGB(38, 44, 72)
 const CARD = Vector2.new(400, 220)
@@ -37,13 +41,26 @@ const noteId = source(nil :: string?)
 const readId = source(nil :: string?)
 const isOpen = source(false)
 const isWalking = source(false)
+-- Seconds that the open card takes no tap and no E, because the second tap of a
+-- double one was for the button Read
+const SETTLE = 0.4
+local openedAt = 0
 
 local function setOpen(isNowOpen: boolean)
 	local opens = isNowOpen and noteId() ~= nil
+	if opens and not isOpen() then
+		openedAt = os.clock()
+	end
 	isOpen(opens)
 	UseClientService:SetState(WHO, if opens then "Reading" else nil)
 	if opens then
 		readId(noteId())
+	end
+end
+
+local function closeByPress()
+	if isOpen() and os.clock() - openedAt >= SETTLE then
+		setOpen(false)
 	end
 end
 
@@ -57,7 +74,7 @@ local function closeWords(): string
 	if Screen.isTouch() then
 		return "Close"
 	end
-	return if Screen.isGamepad() then "Close  ▶" else "Close  N"
+	return if Screen.isGamepad() then "Close  ▶" else "Close  E"
 end
 
 local function card(): Instance
@@ -70,9 +87,7 @@ local function card(): Instance
 		BackgroundColor3 = PAPER,
 		Text = "",
 		Visible = isOpen,
-		Activated = function()
-			setOpen(false)
-		end,
+		Activated = closeByPress,
 		create("UICorner")({ CornerRadius = Theme.Corner }),
 		create("TextLabel")({
 			Name = "Words",
@@ -148,24 +163,42 @@ local function noteButton(): Instance
 	} :: any)
 end
 
-local function addKeys()
+local function newKeys(
+	name: string,
+	keys: { Enum.KeyCode },
+	states: { StateRules.State },
+	press: () -> ()
+)
 	local context = Instance.new("InputContext")
-	context.Name = WHO
+	context.Name = name
 	context.Priority = 500
 	context.Parent = ReplicatedStorage
 	local action = Instance.new("InputAction")
-	action.Name = "ReadNote"
+	action.Name = name
 	action.Type = Enum.InputActionType.Bool
-	for _, key in { Enum.KeyCode.N, Enum.KeyCode.DPadRight } do
+	for _, key in keys do
 		local binding = Instance.new("InputBinding")
 		binding.KeyCode = key
 		binding.Parent = action
 	end
 	action.Parent = context
-	action.Pressed:Connect(function()
-		setOpen(not isOpen())
+	action.Pressed:Connect(press)
+	UseClientService:AddKeys(context, states)
+end
+
+local function addKeys()
+	newKeys("ReadNote", { Enum.KeyCode.N, Enum.KeyCode.DPadRight }, {
+		"Walking",
+		"Carrying",
+		"Reading",
+	}, function()
+		-- Something else can be on the screen to read, such as the list of a box.
+		if isOpen() or isWalking() then
+			setOpen(not isOpen())
+		end
 	end)
-	UseClientService:AddKeys(context, { "Walking", "Carrying", "Reading" })
+	-- The key that opened the card, because everybody presses it again
+	newKeys("CloseNote", USE_KEYS, { "Reading" }, closeByPress)
 end
 
 local function watch(player: Player)

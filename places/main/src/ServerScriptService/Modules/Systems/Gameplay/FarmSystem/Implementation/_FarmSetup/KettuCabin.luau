@@ -1,17 +1,14 @@
 --!strict
 
-const ItemServerService = require(
-	"@game/ServerScriptService/Modules/Systems/Gameplay/ItemSystem/SystemPackage/ItemServerService"
-)
 const KettuSeatSharedService = require("../../SystemPackage/KettuSeatSharedService")
 const PartServerService = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/PartSystem/SystemPackage/PartServerService"
 )
-const PartValues = require("@game/ServerScriptService/Modules/Shared/Data/PartValues")
 const UseServerService = require(
 	"@game/ServerScriptService/Modules/Systems/Core/UseSystem/SystemPackage/UseServerService"
 )
 const buildKettu = require("../buildKettu")
+const hasPower = require("../../SystemPackage/hasPower")
 
 --[[
 	The inside of a farm's Kettu: the left door, the seat to sit in, and the
@@ -19,10 +16,15 @@ const buildKettu = require("../buildKettu")
 ]]
 local Module = {}
 
-const SEAT, BATTERY = "seat_d", "battery"
-const CHARGE = "chg"
+const SEAT = "seat_d"
 -- Seconds until a loose seat is gone, for a slow device to hear of it
 const GET_UP_TIME = 2
+-- Above the seat, at its back. The button for its bolts is on the cushion, so a
+-- player at the door can mean either.
+const SIT_DOWN = Vector3.new(0, 1.5, 0)
+-- Studs that count for it, because people get in more often than they take the
+-- seat out
+const SIT_DOWN_WEIGHT = -3
 
 export type Cabin = {
 	FarmId: string,
@@ -121,10 +123,15 @@ local function updateSeat(cabin: Cabin)
 		local seat = buildKettu.addSeat(cabin.Model)
 		seat:AddTag(KettuSeatSharedService.Tag)
 		cabin.Seat = seat
+		local back = Instance.new("Attachment")
+		back.Name = "SitDown"
+		back.Position = SIT_DOWN
+		back.Parent = seat
 		UseServerService:Add({
 			Id = seatId(cabin),
-			At = seat,
+			At = back,
 			Text = "Sit down",
+			Weight = SIT_DOWN_WEIGHT,
 			FarmId = cabin.FarmId,
 			OnUse = function(player: Player)
 				sitDown(player, seat)
@@ -133,27 +140,13 @@ local function updateSeat(cabin: Cabin)
 	end
 end
 
--- Whether the battery in the car gives any current.
-local function hasPower(cabin: Cabin): boolean
-	local uid = PartServerService:PartIn(cabin.CarUid, BATTERY)
-	local record = if uid then ItemServerService:Read(uid) else nil
-	if record == nil or not PartServerService:IsTight(cabin.CarUid, BATTERY) then
-		return false
-	end
-	local ofType = PartValues.ByType[record.t]
-	local value = if ofType then ofType[CHARGE] else nil
-	local saved = if record.x then record.x[CHARGE] else nil
-	local charge = saved or (if value then value.Default else nil) or 0
-	return record.c > 0 and charge > 0
-end
-
 --[[
 	Brings the cabin up to date with the parts that are in the car.
 ]]
 function Module.update(cabin: Cabin)
 	updateDoor(cabin)
 	updateSeat(cabin)
-	buildKettu.setGlow(cabin.Model, hasPower(cabin))
+	buildKettu.setGlow(cabin.Model, hasPower(cabin.CarUid))
 end
 
 --[[

@@ -8,16 +8,27 @@ const FarmBuilder = require("@self/FarmBuilder")
 const FarmLayout = require("./FarmLayout")
 const FarmServerService = require("../SystemPackage/FarmServerService")
 const FarmTest = require("./FarmTest")
+const ItemServerService = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/ItemSystem/SystemPackage/ItemServerService"
+)
 const MapCatalog =
 	require("@game/ServerScriptService/Modules/Systems/Gameplay/MapSystem/SystemPackage/MapCatalog")
 const MapSharedService = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/MapSystem/SystemPackage/MapSharedService"
 )
+const PlayerBody = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/ItemSystem/SystemPackage/PlayerBody"
+)
 const SaveServerService = require(
 	"@game/ServerScriptService/Modules/Systems/Core/SaveSystem/SystemPackage/SaveServerService"
 )
+const bringPlayerAsync = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/MapSystem/SystemPackage/bringPlayerAsync"
+)
 
 const PLOT = "Farm1"
+-- What the engine still needs that is not in the box MOTOR
+const MIRJAS_ENGINE_PARTS = { "oilpump", "headgasket" }
 -- Seconds that a farm is gone when it leaves and comes back
 const AWAY = 2
 
@@ -106,6 +117,23 @@ function Module:Init()
 	DevToolsServerService:On(FarmTest.VanHome, function()
 		if onPlot then
 			FarmServerService:BringVanHome(onPlot)
+		end
+	end)
+	DevToolsServerService:On(FarmTest.ToBarn, function(player: Player)
+		if onPlot then
+			local barn = FarmLayout.getFrame(plot) * FarmLayout.Barn
+			bringPlayerAsync(player, barn * FarmLayout.InBarn)
+		end
+	end)
+	DevToolsServerService:On(FarmTest.EngineParts, function(player: Player)
+		local root = PlayerBody.living(player)
+		local farm = if onPlot then FarmServerService:GetFarm(onPlot) else nil
+		if root == nil or farm == nil then
+			return
+		end
+		for number, partType in MIRJAS_ENGINE_PARTS do
+			local before = root.CFrame * CFrame.new(number * 1.6 - 2.4, -1, -3)
+			ItemServerService:Add(farm.Id, { Type = partType, At = before })
 		end
 	end)
 end

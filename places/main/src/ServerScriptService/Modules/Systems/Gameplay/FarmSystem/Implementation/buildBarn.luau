@@ -19,8 +19,6 @@ const RED = rgb(122, 44, 36)
 const WOOD = rgb(150, 112, 74)
 const CRATE = rgb(172, 134, 88)
 const IRON = rgb(66, 68, 74)
-const CAST_IRON = rgb(96, 98, 104)
-const YELLOW = rgb(214, 160, 40)
 const PAPER = rgb(232, 222, 196)
 const LAMPLIGHT = rgb(255, 226, 178)
 
@@ -100,45 +98,6 @@ local function buildBox(parent: Instance, info: FarmLayout.Box, place: CFrame)
 	box.Parent = parent
 end
 
-local function buildEngineStand(parent: Instance, place: CFrame)
-	local stand = Instance.new("Model")
-	stand.Name = "EngineStand"
-	local foot = place * CFrame.new(0, FLOOR, 0)
-	stand.PrimaryPart = Shapes.box(
-		stand,
-		"Base",
-		Vector3.new(3, 0.3, 0.4),
-		foot * CFrame.new(0, 0.2, 1.4),
-		YELLOW,
-		Material.Metal
-	)
-	Shapes.box(
-		stand,
-		"Base",
-		Vector3.new(0.4, 0.3, 4),
-		foot * CFrame.new(0, 0.2, 0),
-		YELLOW,
-		Material.Metal
-	)
-	Shapes.box(
-		stand,
-		"Post",
-		Vector3.new(0.4, 3, 0.4),
-		foot * CFrame.new(0, 1.7, 1.4),
-		YELLOW,
-		Material.Metal
-	)
-	Shapes.box(
-		stand,
-		"Arm",
-		Vector3.new(1, 0.3, 0.6),
-		foot * CFrame.new(0, 2.9, 1.1),
-		YELLOW,
-		Material.Metal
-	)
-	stand.Parent = parent
-end
-
 -- A lamp on a stand that shines on the car, and one under the ceiling that lets
 -- you see every box at night
 local function buildLamps(parent: Instance, place: CFrame)
@@ -190,8 +149,8 @@ local function buildLamps(parent: Instance, place: CFrame)
 end
 
 --[[
-	Builds the barn of a farm with the boxes, the engine stand and the lamps. The
-	Kettu, its wheels, its battery and its engine are not part of it.
+	Builds the barn of a farm with the boxes and the lamps. The Kettu, its wheels,
+	its battery and its engine on the stand are not part of it.
 ]]
 function Module.build(parent: Instance, place: CFrame): Model
 	local model = Instance.new("Model")
@@ -220,7 +179,6 @@ function Module.build(parent: Instance, place: CFrame): Model
 	for _, box in FarmLayout.Boxes do
 		buildBox(model, box, place * box.Place)
 	end
-	buildEngineStand(model, place * FarmLayout.EngineStand)
 	buildLamps(model, place)
 
 	local bench = place * CFrame.new(10, FLOOR, 17.6)
@@ -247,22 +205,6 @@ function Module.findBox(barn: Model, id: string): BasePart
 	local crate = if box and box:IsA("Model") then box.PrimaryPart else nil
 	assert(crate, `the barn has no box {id}`)
 	return crate
-end
-
---[[
-	Puts the bare engine block of the Kettu on the stand of a barn at place.
-]]
-function Module.addBlock(barn: Model, place: CFrame)
-	local block = Instance.new("Model")
-	block.Name = "EngineBlock"
-	local middle = place * FarmLayout.EngineStand * CFrame.new(0, FLOOR + 2.9, -0.3)
-	block.PrimaryPart =
-		Shapes.box(block, "Block", Vector3.new(1.6, 1.5, 2), middle, CAST_IRON, Material.Metal)
-	for index = -1.5, 1.5 do
-		local bore = middle * CFrame.new(0, 0.74, index * 0.45) * CFrame.Angles(0, 0, math.pi / 2)
-		Shapes.bar(block, "Bore", 0.06, 0.38, bore, rgb(26, 26, 28), Material.Metal)
-	end
-	block.Parent = barn
 end
 
 return Module

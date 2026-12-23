@@ -40,6 +40,9 @@ export type Spot = {
 }
 
 local spot: Spot = { CarUid = "", SlotIds = {} }
+-- Whether everything in this spot was tight when the player came, so they are
+-- here to take it apart and want to know what comes off first
+local wasTight = false
 local camera: WorkCamera.WorkCamera? = nil
 local onClose: () -> () = function() end
 local gui: ScreenGui? = nil
@@ -125,6 +128,18 @@ local function onStep(key: string, step: number)
 	end
 end
 
+local function isAllTight(carParts: { PartWorld.CarPart }): boolean
+	for _, carPart in carParts do
+		local isHere = carPart.CarUid == spot.CarUid
+			and carPart.SlotId ~= nil
+			and table.find(spot.SlotIds, carPart.SlotId) ~= nil
+		if isHere and Bolting.score(carPart.Bolts) < 1 then
+			return false
+		end
+	end
+	return true
+end
+
 -- The parts in this spot that nothing sits on, whose bolts are free. The
 -- second value says which part here is under another one, or "".
 local function findOpen(
@@ -145,7 +160,9 @@ local function findOpen(
 				blocked = `{name}: the car stands on it`
 			elseif onTop then
 				local first = string.lower(PartSharedService:ShortSlotName(onTop))
-				blocked = `{name}: the {first} comes off first`
+				if wasTight then
+					blocked = `{name}: the {first} comes off first`
+				end
 			else
 				table.insert(open, carPart)
 			end
@@ -287,6 +304,7 @@ function Module:Open(
 ): boolean
 	self:Close()
 	spot = newSpot
+	wasTight = isAllTight(carParts)
 	self:Refresh(carParts, cars)
 	local middle, out, widest = Targets:Measure()
 	if middle == nil then

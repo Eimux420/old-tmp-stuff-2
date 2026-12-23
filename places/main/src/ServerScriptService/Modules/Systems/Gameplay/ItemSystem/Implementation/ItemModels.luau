@@ -3,6 +3,7 @@
 const Models = require("@game/ServerScriptService/Modules/Shared/Models")
 const Parts = require("@game/ServerScriptService/Modules/Shared/Data/Parts")
 
+const PlainEngine = require("./PlainEngine")
 const PlainParts = require("./PlainParts")
 
 --[[
@@ -25,6 +26,12 @@ const SHAPED: { [string]: (() -> Model)? } = {
 	corner_front = PlainParts.corner,
 	seat_front = PlainParts.seat,
 	battery_std = PlainParts.battery,
+	pistons_1300 = PlainEngine.pistons,
+	cam_stock = PlainEngine.camshaft,
+	oilpump = PlainEngine.oilPump,
+	oilpan = PlainEngine.oilPan,
+	headgasket = PlainEngine.gasket,
+	head_1300 = PlainEngine.cylinderHead,
 }
 
 const DARK = Color3.fromRGB(58, 60, 66)
@@ -36,10 +43,7 @@ const SHAPED_LIES: { [string]: CFrame? } = { wheel_steel = FLAT, corner_front = 
 
 -- In studs: right, up, back.
 const LOOKS: { [string]: Look? } = {
-	oilpump = { Size = Vector3.new(0.5, 0.5, 0.7), Color = Color3.fromRGB(150, 154, 162) },
-	headgasket = { Size = Vector3.new(1.5, 0.08, 0.7), Color = Color3.fromRGB(176, 98, 52) },
 	block_1300 = { Size = Vector3.new(1.6, 1.5, 2), Color = Color3.fromRGB(96, 98, 104) },
-	head_1300 = { Size = Vector3.new(1.4, 0.6, 1.8), Color = Color3.fromRGB(164, 168, 176) },
 	door = {
 		Size = Vector3.new(0.4, 3.69, 4.14),
 		Color = Color3.fromRGB(206, 104, 40),

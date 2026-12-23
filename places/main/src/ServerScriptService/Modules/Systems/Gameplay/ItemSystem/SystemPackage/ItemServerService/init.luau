@@ -48,6 +48,9 @@ export type NewThing = {
 	Values: { [string]: number }?,
 }
 
+-- A thing this close to a turned place of its yard was in it, in studs.
+const SAME_PLACE = 1
+
 -- A farm's yard, where it is on this server. What lies in it moves along when
 -- the farm loads on another plot.
 export type Yard = {
@@ -57,7 +60,12 @@ export type Yard = {
 	-- Where a thing goes that somebody holds when the farm is saved or its
 	-- carrier leaves. The middle without a word.
 	Return: Vector3?,
+	-- Places where a thing stands turned, such as a wheel against a wall. A save
+	-- only knows where it was, and one of this type that was here stands so again.
+	Turned: { TurnedPlace }?,
 }
+
+export type TurnedPlace = { Type: string, At: CFrame }
 
 export type Item = Item.Item
 export type Box = Boxes.Box
@@ -161,6 +169,17 @@ local function readPosition(farm: Farm, record: Record): Vector3?
 	return if farm.Yard then farm.Yard.Middle:PointToWorldSpace(position) else nil
 end
 
+-- The turned place of the yard that a thing was in, if it was in one.
+local function findTurned(farm: Farm, partType: string, position: Vector3): CFrame?
+	local places: { TurnedPlace } = (farm.Yard and farm.Yard.Turned) or {}
+	for _, place in places do
+		if place.Type == partType and (place.At.Position - position).Magnitude < SAME_PLACE then
+			return place.At
+		end
+	end
+	return nil
+end
+
 local function newModel(partType: string): Model
 	assert(buildModel, "ItemServerService:SetModels comes before the first thing")
 	return buildModel(partType)
@@ -187,7 +206,7 @@ end
 -- Puts the thing of a record into the world, and answers whether it could.
 local function show(farm: Farm, record: Record): boolean
 	local place = Places.read(record.at)
-	if place and place.Kind == "car" then
+	if place and (place.Kind == "car" or place.Kind == "stand") then
 		if fitter == nil or not fitter.HasRoomAt(record.at) then
 			return false
 		end
@@ -209,7 +228,13 @@ local function show(farm: Farm, record: Record): boolean
 		return false
 	end
 	record.p = nil
-	adopt(record, newModel(record.t)):LayAt(position)
+	local item = adopt(record, newModel(record.t))
+	local turned = findTurned(farm, record.t, position)
+	if turned then
+		item:StandAt(turned)
+	else
+		item:LayAt(position)
+	end
 	return true
 end
 
@@ -294,7 +319,7 @@ end
 
 local function isFitted(item: Item.Item): boolean
 	local place = Places.read(item.Record.at)
-	return place ~= nil and place.Kind == "car"
+	return place ~= nil and (place.Kind == "car" or place.Kind == "stand")
 end
 
 -- Takes a thing out of its slot or its cargo place.
@@ -347,7 +372,7 @@ local function layDownLeft(replacedId: string?)
 	end
 end
 
--- Whether a place is on a vehicle of this farm.
+-- Whether a place is on a vehicle or a stand of this farm.
 local function isOf(farmId: string, place: Places.Place?): boolean
 	return place ~= nil and place.Holder ~= nil and ThingId.farmOf(place.Holder) == farmId
 end
@@ -358,16 +383,16 @@ local function toSaved(farmId: string, farm: Farm, thing: Thing): Record
 	local item = if thing.HasBody then items[record.u] else nil
 	local place = Places.read(record.at)
 	local kind = if place then place.Kind else "world"
-	const isOnVehicle = kind == "car" or kind == "cargo"
-	if item == nil or (isOnVehicle and isOf(farmId, place)) then
+	const isFastened = kind == "car" or kind == "stand" or kind == "cargo"
+	if item == nil or (isFastened and isOf(farmId, place)) then
 		return record
 	end
 	local spot = if item:IsDestroyed() or item:HasFallen()
 		then item.Rest.Position
 		else item.Model:GetPivot().Position
-	-- A car or van that isn't the farm's own may never come back. A part that is
-	-- on one goes home, and cargo counts as lying behind the van.
-	if kind == "hands" or kind == "car" then
+	-- A car, a stand or a van that isn't the farm's own may never come back. A part
+	-- that is on one goes home, and cargo counts as lying behind the van.
+	if kind == "hands" or kind == "car" or kind == "stand" then
 		spot = returnPlace(item) or spot
 	elseif kind == "cargo" then
 		spot = Cargo.behind(record.at) or spot
@@ -716,7 +741,7 @@ end
 -- Whoever reaches one place can push things to the others and pull them out.
 local function reachesCargo(player: Player, at: string): boolean
 	for _, point in Cargo.pointsAt(at) do
-		if PlayerBody.reaches(player, point.WorldPosition, ItemSharedService.Reach) then
+		if PlayerBody.reaches(player, point.WorldPosition, ItemSharedService.CargoReach) then
 			return true
 		end
 	end
