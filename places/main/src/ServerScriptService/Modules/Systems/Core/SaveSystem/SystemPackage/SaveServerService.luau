@@ -44,10 +44,14 @@ local Module = {
 	-- A farm is gone from this server, though its last write may still be on its
 	-- way. Now each system takes away what belongs to it.
 	FarmClosed = Signal.new() :: Signal.Signal<string>,
+	-- The save of a player who is here can't be written, with true, or it can be
+	-- again, with false.
+	SavingFailed = Signal.new() :: Signal.Signal<Player, boolean>,
 }
 
 local store: SaveTypes.Store? = nil
 local schema: SaveTypes.Schema? = nil
+local mayWrite: (() -> boolean)? = nil
 -- Made with the first save that opens. From then on no drawer may come.
 local keeper: SaveKeeper.SaveKeeper? = nil
 
@@ -87,6 +91,15 @@ local function keeperOf(): SaveKeeper.SaveKeeper
 				open.Owner:Kick(NO_LONGER_OPEN)
 			end
 		end,
+		OnTrouble = function(key: string, isInTrouble: boolean)
+			local open = opens[key]
+			if open then
+				Module.SavingFailed:Fire(open.Owner, isInTrouble)
+			end
+		end,
+		MayWrite = function(): boolean
+			return mayWrite == nil or mayWrite()
+		end,
 	})
 	keeper = new
 	return new
@@ -99,10 +112,23 @@ end
 function Module:Use(newStore: SaveTypes.Store, newSchema: SaveTypes.Schema)
 	store = newStore
 	local drawers = if schema then schema.Drawers else {}
-	schema = { Current = newSchema.Current, Steps = newSchema.Steps, Drawers = drawers }
+	schema = {
+		Current = newSchema.Current,
+		Steps = newSchema.Steps,
+		Drawers = drawers,
+		MustHave = newSchema.MustHave,
+	}
 	for _, drawer in newSchema.Drawers do
 		self:AddDrawer(drawer)
 	end
+end
+
+--[[
+	Sets who says whether saves may be written at all. It is asked before every
+	write, and must not wait.
+]]
+function Module:SetSwitch(isOn: () -> boolean)
+	mayWrite = isOn
 end
 
 --[[

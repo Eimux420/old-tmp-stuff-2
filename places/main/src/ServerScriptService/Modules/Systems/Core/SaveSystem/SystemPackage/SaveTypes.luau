@@ -74,6 +74,9 @@ export type Schema = {
 	-- Steps[n] turns a save of schema n into one of schema n + 1.
 	Steps: { [number]: (save: RawSave) -> () },
 	Drawers: { Drawer<any> },
+	-- The drawers without which no save may open here, such as "Farm.parts". One
+	-- of them is missing when its system failed to load.
+	MustHave: { string }?,
 }
 
 -- What a store calls on the one who claimed a save.
@@ -90,6 +93,10 @@ export type Holder = {
 	Lost: () -> (),
 	-- The session has ended, and its last write is through.
 	Over: () -> (),
+	-- A write is through.
+	Written: (() -> ())?,
+	-- The store could not write. It tries again by itself.
+	Failed: (() -> ())?,
 }
 
 -- One server's hold on one save. No other server can write it meanwhile.

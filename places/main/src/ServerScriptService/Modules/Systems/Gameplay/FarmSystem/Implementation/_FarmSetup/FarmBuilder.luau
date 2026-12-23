@@ -17,6 +17,8 @@ const SaveServerService = require(
 	"@game/ServerScriptService/Modules/Systems/Core/SaveSystem/SystemPackage/SaveServerService"
 )
 const StartKit = require("../StartKit")
+const PartsDrawer =
+	require("@game/ServerScriptService/Modules/Systems/Core/SaveSystem/Implementation/PartsDrawer")
 const Types = require("@game/ServerScriptService/Modules/Shared/Types")
 const VehicleServerService = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/VehicleSystem/SystemPackage/VehicleServerService"
@@ -25,6 +27,7 @@ const VehiclesDrawer = require(
 	"@game/ServerScriptService/Modules/Systems/Core/SaveSystem/Implementation/VehiclesDrawer"
 )
 const addDoor = require("./addDoor")
+const bringHome = require("./bringHome")
 const buildBarn = require("../buildBarn")
 const buildEngine = require("../buildEngine")
 const buildHouse = require("../buildHouse")
@@ -147,6 +150,10 @@ function Module.build(farmId: string, plot: MapCatalog.Plot, parent: Instance)
 		table.insert(turned, { Type = WHEEL, At = barn * place })
 	end
 	yard.Turned = turned
+	local saved: { Types.PartRecord }? = SaveServerService:FarmDrawer(farmId, PartsDrawer)
+	if saved then
+		bringHome(saved, yard)
+	end
 	ItemServerService:PutBack(farmId, yard)
 	for _, box in FarmLayout.Boxes do
 		if box.Nailed == nil then

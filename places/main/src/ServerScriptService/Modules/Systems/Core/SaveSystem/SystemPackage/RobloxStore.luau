@@ -48,6 +48,16 @@ ProfileStore.OnOverwrite:Connect(function(storeName: string, key: string)
 	overwritten[`{storeName}/{key}`] = true
 end)
 
+-- Who has a save, by the store's name and the key, until its last write is
+-- through. ProfileStore only says for a key that it could not write it.
+const holders: { [string]: Holder? } = {}
+ProfileStore.OnError:Connect(function(_message: string, storeName: string, key: string)
+	local holder = holders[`{storeName}/{key}`]
+	if holder and holder.Failed then
+		holder.Failed()
+	end
+end)
+
 local function claim(profiles: Profiles, key: string, holder: Holder): (Session?, RawSave?)
 	local profile = profiles:StartSessionAsync(key, {
 		Cancel = function()
@@ -57,8 +67,10 @@ local function claim(profiles: Profiles, key: string, holder: Holder): (Session?
 	if profile == nil then
 		return nil, nil
 	end
-	if overwritten[`{profiles.Name}/{key}`] then
-		overwritten[`{profiles.Name}/{key}`] = nil
+	local fullKey = `{profiles.Name}/{key}`
+	holders[fullKey] = holder
+	if overwritten[fullKey] then
+		overwritten[fullKey] = nil
 		-- An empty save is a new player's. No schema can read this one, now or
 		-- the next time.
 		profile.Data = { overwritten = true }
@@ -78,6 +90,9 @@ local function claim(profiles: Profiles, key: string, holder: Holder): (Session?
 	local function finish()
 		if not isOver then
 			isOver = true
+			if holders[fullKey] == holder then
+				holders[fullKey] = nil
+			end
 			holder.Over()
 		end
 	end
@@ -106,6 +121,9 @@ local function claim(profiles: Profiles, key: string, holder: Holder): (Session?
 		local isNew = stored.Session == profile.SessionLoadCount and stored.Write > seen
 		if isNew then
 			seen = stored.Write
+			if holder.Written then
+				holder.Written()
+			end
 		end
 		if last == nil then
 			-- A write that waits for its turn takes the stamp it finds then, so
