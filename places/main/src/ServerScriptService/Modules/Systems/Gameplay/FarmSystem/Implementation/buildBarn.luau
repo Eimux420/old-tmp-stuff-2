@@ -27,15 +27,16 @@ const BOX_SIZE = Vector3.new(5, 2.6, 3.2)
 
 local Module = {}
 
-local function leaf(side: number): Leaf
+local function leaf(side: number, finished: string): Leaf
 	return {
 		Foot = Vector3.new(side * DOORWAY.Width / 2, FLOOR, -FarmLayout.BarnSize.Y / 2 + 0.4),
 		Size = Vector3.new(DOORWAY.Width / 2, DOORWAY.Top - FLOOR, 0.4),
+		Finished = finished,
 	}
 end
 
 -- The two leaves of the big door, seen from the barn. The first hangs at -X.
-Module.Leaves = { leaf(-1), leaf(1) }
+Module.Leaves = { leaf(-1, "barn_door_l"), leaf(1, "barn_door_r") }
 
 local function write(part: Part, face: Enum.NormalId, text: string)
 	local screen = Instance.new("SurfaceGui")
@@ -175,6 +176,7 @@ function Module.build(parent: Instance, place: CFrame): Model
 			{ Side = "Left", Kind = "Window", At = 0, Width = 6, Bottom = 6, Top = 10 },
 			{ Side = "Right", Kind = "Window", At = 0, Width = 6, Bottom = 6, Top = 10 },
 		},
+		Finished = "barn",
 	}, place)
 	for _, box in FarmLayout.Boxes do
 		buildBox(model, box, place * box.Place)

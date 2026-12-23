@@ -6,6 +6,7 @@ const SeasonSharedService = require(
 const Shapes =
 	require("@game/ServerScriptService/Modules/Systems/Gameplay/MapSystem/SystemPackage/Shapes")
 
+const dress = require("@game/ServerScriptService/Modules/Shared/dress")
 const wallPieces = require("./wallPieces")
 
 const Material = Enum.Material
@@ -50,6 +51,9 @@ export type Hall = {
 	-- The walls inside, or nil for bare planks
 	Inside: Color3?,
 	Openings: { Opening },
+	-- The name of the finished model that hides all this, such as "house". The snow
+	-- on its roof is "house_snow".
+	Finished: string?,
 }
 
 type Wall = { Side: Side, Turn: number }
@@ -225,6 +229,20 @@ local function buildHall(model: Model, hall: Hall, place: CFrame)
 	local snow = Instance.new("Model")
 	snow.Name = `SnowOn{model.Name}`
 	coverRoof(snow, "Snow", hall, place, ROOF_THICKNESS, SNOW_THICKNESS, SNOW, Material.Snow)
+	if hall.Finished then
+		dress({
+			Name = hall.Finished,
+			At = place,
+			Parent = model,
+			Blocks = { model } :: { Instance },
+		})
+		dress({
+			Name = `{hall.Finished}_snow`,
+			At = place,
+			Parent = snow,
+			Blocks = { snow } :: { Instance },
+		})
+	end
 	snow.Parent = model.Parent
 end
 
