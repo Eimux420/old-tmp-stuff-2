@@ -34,19 +34,35 @@ describe("PlotBook", function()
 		expect(book:Come("anna")).toBe("near")
 	end)
 
-	it("makes the third one a guest on the farm that is here longest", function()
+	it("makes the third one a guest on the farm that has stood longest", function()
 		book:Come("anna")
 		book:Come("ben")
+		book:Build("ben")
+		book:Build("anna")
 
 		expect(book:Come("cem")).toBeNil()
 
-		expect(book:HomeOf("cem")).toBe("anna")
-		expect(book:HomeOf("ben")).toBe("ben")
+		expect(book:HomeOf("cem")).toBe("ben")
+		expect(book:HomeOf("anna")).toBe("anna")
+	end)
+
+	it("ties a guest to no farm that doesn't stand yet", function()
+		for _, farm in { "anna", "ben", "cem" } do
+			book:Come(farm)
+		end
+		expect(book:HomeOf("cem")).toBe("cem")
+
+		-- Anna's save is still opening.
+		book:Build("ben")
+		expect(book:HomeOf("cem")).toBe("ben")
+		book:Build("anna")
+		expect(book:HomeOf("cem")).toBe("ben")
 	end)
 
 	it("gives a plot that gets free to the first one in the line", function()
 		for _, farm in { "anna", "ben", "cem", "dora" } do
 			book:Come(farm)
+			book:Build(farm)
 		end
 
 		local plot, nextFarm = book:Leave("ben")
@@ -61,6 +77,7 @@ describe("PlotBook", function()
 	it("moves a guest to another farm only when their host leaves", function()
 		for _, farm in { "anna", "ben", "cem", "dora" } do
 			book:Come(farm)
+			book:Build(farm)
 		end
 		expect(book:HomeOf("dora")).toBe("anna")
 

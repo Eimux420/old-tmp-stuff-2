@@ -81,6 +81,13 @@ function Module:Leave(player: Player)
 end
 
 --[[
+	A farm stands on its plot. FarmServerService says so.
+]]
+function Module:Build(farmId: string)
+	book:Build(farmId)
+end
+
+--[[
 	The plot of a farm, or nil while it waits for one.
 ]]
 function Module:PlotOf(farmId: string): Plot?

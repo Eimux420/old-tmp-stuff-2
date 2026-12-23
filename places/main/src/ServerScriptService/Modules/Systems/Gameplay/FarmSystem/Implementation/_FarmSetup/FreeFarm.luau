@@ -1,5 +1,6 @@
 --!strict
 
+const CollectionService = game:GetService("CollectionService")
 const Players = game:GetService("Players")
 
 const Arrival = require("./Arrival")
@@ -9,12 +10,18 @@ const ArrivalSigns = require(
 const DoorColours = require("./DoorColours")
 const FarmLayout = require("../FarmLayout")
 const Finished = require("@game/ServerScriptService/Modules/Shared/Finished")
+const ItemSharedService = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/ItemSystem/SystemPackage/ItemSharedService"
+)
 const MapCatalog =
 	require("@game/ServerScriptService/Modules/Systems/Gameplay/MapSystem/SystemPackage/MapCatalog")
 const Rooms =
 	require("@game/ServerScriptService/Modules/Systems/Gameplay/HomeSystem/Implementation/Rooms")
 const Shapes =
 	require("@game/ServerScriptService/Modules/Systems/Gameplay/MapSystem/SystemPackage/Shapes")
+const VehicleServerService = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/VehicleSystem/SystemPackage/VehicleServerService"
+)
 const bringPlayerAsync = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/MapSystem/SystemPackage/bringPlayerAsync"
 )
@@ -30,6 +37,15 @@ const SIGN = CFrame.new(-8.5, 0, 137) * CFrame.Angles(0, math.rad(194), 0)
 const SIGN_SIZE = Vector2.new(7, 2.9)
 -- From the floor to the middle of a standing body
 const STANDING = 3
+-- Where things from inside are laid down: beside the lane, in rows of so many
+const THINGS = CFrame.new(-11, 0, 128)
+const ROW = 5
+const GAP = 3.5
+-- Studs that they fall there, so none is stuck in the ground
+const DROP = 0.5
+const CAR_HEIGHT = 10
+const CAR_TRIES = 20
+const CAR_WAIT = 0.5
 
 type Boards = {
 	-- The finished model
@@ -70,6 +86,15 @@ const BARN_BOARDS: Boards = {
 local Module = {}
 
 const standing: { [string]: Folder? } = {}
+
+local function isInOne(buildings: { Model }, place: Vector3): boolean
+	for _, building in buildings do
+		if Rooms.isInside(building, place) then
+			return true
+		end
+	end
+	return false
+end
 
 local function nailShut(building: Model, place: CFrame, boards: Boards)
 	for _, at in boards.Windows do
@@ -116,8 +141,7 @@ local function putSign(parent: Instance, place: CFrame)
 	})
 end
 
--- Whoever is still in there comes out to the gate, before the doors shut.
-local function clear(buildings: { Model }, frame: CFrame)
+local function clearPlayers(buildings: { Model }, frame: CFrame)
 	local gate = Arrival.standOnGround(frame, FarmLayout.Spawn) + STANDING * Vector3.yAxis
 	for _, player in Players:GetPlayers() do
 		local character = player.Character
@@ -125,13 +149,76 @@ local function clear(buildings: { Model }, frame: CFrame)
 		if character == nil or player:GetAttribute(ArrivalSigns.Place) == nil then
 			continue
 		end
-		local body = character:GetPivot().Position
-		for _, building in buildings do
-			if Rooms.isInside(building, body) then
-				-- It fails for a player who leaves meanwhile.
-				task.spawn(pcall, bringPlayerAsync, player, gate)
-				break
-			end
+		if isInOne(buildings, character:GetPivot().Position) then
+			-- It fails for a player who leaves meanwhile.
+			task.spawn(pcall, bringPlayerAsync, player, gate)
+		end
+	end
+end
+
+-- What lies in there belongs to a farm that is still lived in: what was this
+-- farm's own is gone already.
+local function clearThings(buildings: { Model }, frame: CFrame)
+	local number = 0
+	for _, thing in CollectionService:GetTagged(ItemSharedService.Tag) do
+		if
+			not thing:IsA("Model")
+			or thing.PrimaryPart == nil
+			or thing:GetAttribute("At") ~= ItemSharedService.InWorld
+			or not isInOne(buildings, thing:GetPivot().Position)
+		then
+			continue
+		end
+		local row = CFrame.new(-(number // ROW) * GAP, 0, -(number % ROW) * GAP)
+		local place = Arrival.standOnGround(frame, THINGS * row)
+		thing:PivotTo(place + (thing:GetExtentsSize().Y / 2 + DROP) * Vector3.yAxis)
+		-- With no speed at all it would stay asleep and hang in the air.
+		thing.PrimaryPart.AssemblyLinearVelocity = -Vector3.yAxis
+		number += 1
+	end
+end
+
+-- Also one that only stands in the doorway, where the door shuts now
+local function isCarInOne(buildings: { Model }, car: Model): boolean
+	local params = OverlapParams.new()
+	params.FilterType = Enum.RaycastFilterType.Include
+	params.FilterDescendantsInstances = { car }
+	for _, building in buildings do
+		local floor = building.PrimaryPart :: BasePart
+		local size = Vector3.new(floor.Size.X, CAR_HEIGHT, floor.Size.Z)
+		local middle = floor.CFrame * CFrame.new(0, CAR_HEIGHT / 2, 0)
+		if #workspace:GetPartBoundsInBox(middle, size, params) > 0 then
+			return true
+		end
+	end
+	return false
+end
+
+-- Nobody can move a car that somebody sits in, and whoever does is getting up.
+local function clearCarAsync(car: Model, model: Folder, buildings: { Model }, frame: CFrame)
+	local uid = car:GetAttribute("Uid")
+	if typeof(uid) ~= "string" then
+		return
+	end
+	for _ = 1, CAR_TRIES do
+		if model.Parent == nil or not isCarInOne(buildings, car) then
+			return
+		elseif VehicleServerService:Move(uid, Arrival.findVanPlace(frame, uid)) then
+			return
+		end
+		task.wait(CAR_WAIT)
+	end
+	warn(`[Farm] The car {uid} is shut in on a free farm`)
+end
+
+-- Whoever and whatever is still in there comes out to the gate, or it would be
+-- behind doors that nobody can open.
+local function clear(model: Folder, buildings: { Model }, frame: CFrame)
+	clearPlayers(buildings, frame)
+	clearThings(buildings, frame)
+	for _, car in VehicleServerService:GetCars() do
+		if isCarInOne(buildings, car) then
+			task.spawn(clearCarAsync, car, model, buildings, frame)
 		end
 	end
 end
@@ -160,7 +247,7 @@ function Module.put(plot: MapCatalog.Plot, parent: Instance)
 	putLightsOut(model)
 	putSign(model, Arrival.standOnGround(frame, SIGN))
 	model.Parent = parent
-	clear({ houseModel, barnModel }, frame)
+	clear(model, { houseModel, barnModel }, frame)
 end
 
 --[[

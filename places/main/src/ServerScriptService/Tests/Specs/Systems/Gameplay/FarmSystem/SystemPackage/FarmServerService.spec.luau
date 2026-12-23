@@ -97,14 +97,15 @@ describe("FarmServerService", function()
 		expect(service:GetFarmOf(ben)).toBe(own)
 	end)
 
-	it("puts a guest on the farm of the one who came first", function()
+	it("puts a guest on the farm that has stood longest", function()
 		local guest = newPlayer(3)
 		for _, player in { newPlayer(1), newPlayer(2), guest } do
 			plots:Come(player)
 		end
 		local farm = newFarm(ThingId.farmOfPlayer(1))
-		service:Add(newFarm(ThingId.farmOfPlayer(2)))
+		expect(service:GetFarmOf(guest)).toBeNil()
 		service:Add(farm)
+		service:Add(newFarm(ThingId.farmOfPlayer(2)))
 		expect(service:GetFarmOf(guest)).toBe(farm)
 	end)
 

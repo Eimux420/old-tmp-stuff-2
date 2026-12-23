@@ -12,9 +12,9 @@ export type PlotBook = typeof(setmetatable(
 	{} :: {
 		-- The best one first
 		Plots: { string },
-		-- The farms that have a plot, in the order they got it
-		Holders: { string },
 		PlotOf: { [string]: string? },
+		-- The farms on a plot that have been built, in the order they were
+		Built: { string },
 		-- The farms without a plot, in the order they came
 		Line: { string },
 		-- Where the player of a farm in the line is a guest
@@ -24,7 +24,7 @@ export type PlotBook = typeof(setmetatable(
 ))
 
 function Module.new(plots: { string }): PlotBook
-	return setmetatable({ Plots = plots, Holders = {}, PlotOf = {}, Line = {}, Hosts = {} }, Module)
+	return setmetatable({ Plots = plots, PlotOf = {}, Built = {}, Line = {}, Hosts = {} }, Module)
 end
 
 local function removeFrom(list: { string }, farmId: string): boolean
@@ -40,8 +40,8 @@ end
 ]]
 function Module.GetFree(self: PlotBook): { string }
 	local isTaken: { [string]: boolean? } = {}
-	for _, farmId in self.Holders do
-		isTaken[self.PlotOf[farmId] :: string] = true
+	for _, plot in self.PlotOf :: { [string]: string } do
+		isTaken[plot] = true
 	end
 	local free: { string } = {}
 	for _, plot in self.Plots do
@@ -55,7 +55,6 @@ end
 local function give(self: PlotBook, farmId: string, plot: string)
 	self.PlotOf[farmId] = plot
 	self.Hosts[farmId] = nil
-	table.insert(self.Holders, farmId)
 end
 
 --[[
@@ -77,6 +76,15 @@ function Module.Come(self: PlotBook, farmId: string): string?
 end
 
 --[[
+	A farm has been built on its plot, so guests can come to it.
+]]
+function Module.Build(self: PlotBook, farmId: string)
+	if self.PlotOf[farmId] and not table.find(self.Built, farmId) then
+		table.insert(self.Built, farmId)
+	end
+end
+
+--[[
 	A farm leaves. Gives the plot it had, and the farm that has it now: the first
 	one in the line, or nil when nobody waits.
 ]]
@@ -84,7 +92,7 @@ function Module.Leave(self: PlotBook, farmId: string): (string?, string?)
 	local plot = self.PlotOf[farmId]
 	self.PlotOf[farmId] = nil
 	self.Hosts[farmId] = nil
-	removeFrom(self.Holders, farmId)
+	removeFrom(self.Built, farmId)
 	removeFrom(self.Line, farmId)
 	local nextFarm = self.Line[1]
 	if plot and nextFarm then
@@ -97,8 +105,9 @@ end
 
 --[[
 	The farm where the player of this one is at home: their own, if it has a plot.
-	A guest is on the farm that has been here longest, and stays there for as long as
-	it is here. A farm that never came is at home on its own.
+	A guest is on the farm that has stood longest, and stays there for as long as it
+	is here. They have no host while none stands yet, and then this gives their own
+	farm, which doesn't stand either.
 ]]
 function Module.HomeOf(self: PlotBook, farmId: string): string
 	if self.PlotOf[farmId] or not table.find(self.Line, farmId) then
@@ -106,7 +115,7 @@ function Module.HomeOf(self: PlotBook, farmId: string): string
 	end
 	local host = self.Hosts[farmId]
 	if host == nil or self.PlotOf[host] == nil then
-		host = self.Holders[1]
+		host = self.Built[1]
 		self.Hosts[farmId] = host
 	end
 	return host or farmId

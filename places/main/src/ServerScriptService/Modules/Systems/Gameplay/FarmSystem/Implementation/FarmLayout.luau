@@ -32,6 +32,14 @@ const TO_RIGHT = CFrame.Angles(0, -math.pi / 2, 0)
 
 Module.Spawn = CFrame.new(-4, 0, 138)
 Module.Van = CFrame.new(4.6, 0, 124)
+-- Where the van goes, the best place first: farther in along the lane when another
+-- car stands there
+Module.VanPlaces = {
+	Module.Van,
+	CFrame.new(4.6, 0, 100),
+	CFrame.new(4.6, 0, 76),
+	CFrame.new(4.6, 0, 52),
+}
 Module.House = CFrame.new(-42, 0, 5) * TO_RIGHT
 Module.Barn = CFrame.new(0, 0, -58) * TO_GATE
 -- Beside the barn door, for a thing that somebody held when they left, and for

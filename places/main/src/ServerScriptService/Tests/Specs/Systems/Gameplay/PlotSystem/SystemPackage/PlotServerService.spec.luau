@@ -54,6 +54,7 @@ describe("PlotServerService", function()
 		service:Come(anna)
 		service:Come(ben)
 		service:Come(cem)
+		service:Build(ThingId.farmOfPlayer(1))
 		expect(service:HomeOf(cem)).toBe(ThingId.farmOfPlayer(1))
 
 		service:Leave(anna)
