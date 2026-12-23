@@ -320,6 +320,10 @@ describe("carrying", function()
 		moveTo(alice, HERE - Vector3.new(0, 50, 0))
 		wheel:PivotTo(CFrame.new(HERE - Vector3.new(0, 50, 0)))
 
+		local body = (alice.Character :: Model).PrimaryPart :: BasePart
+		body.AssemblyLinearVelocity = Vector3.new(0, -60, 0);
+		(wheel.PrimaryPart :: BasePart).AssemblyLinearVelocity = Vector3.new(0, -60, 0)
+
 		items:BringBackLost()
 
 		expect(at(wheel)).toBe("world")
@@ -502,12 +506,13 @@ describe("the save of a farm", function()
 	end)
 
 	it("brings what was in the van as soon as the van is there", function()
-		addVan(VAN, HERE)
+		local van = addVan(VAN, HERE)
 		local uid = add()
 		items:PickUp(alice, uid)
 		items:Store(alice, uid, "cargo:a.van:3")
 		saves.FarmSaving:Fire(FARM)
 		items:TakeAway(FARM)
+		van:Destroy()
 		expect(items:Find(uid)).toBeNil()
 
 		items:PutBack(FARM, YARD)
