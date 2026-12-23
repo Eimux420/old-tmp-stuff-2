@@ -3,6 +3,8 @@
 const Models = require("@game/ServerScriptService/Modules/Shared/Models")
 const Parts = require("@game/ServerScriptService/Modules/Shared/Data/Parts")
 
+const PlainParts = require("./PlainParts")
+
 --[[
 	The model of a loose part, by its part type: the finished one, or a plain
 	block of about its size. Its outer side is +X, as on the finished ones
@@ -13,22 +15,24 @@ local Module = {}
 type Look = {
 	Size: Vector3,
 	Color: Color3,
-	Shape: Enum.PartType?,
 	-- How it lies on the ground, when that is not upright
 	Lies: CFrame?,
+}
+
+-- Those with a shape of their own
+const SHAPED: { [string]: (() -> Model)? } = {
+	wheel_steel = PlainParts.wheel,
+	corner_front = PlainParts.corner,
 }
 
 const DARK = Color3.fromRGB(58, 60, 66)
 const FLAT = CFrame.Angles(0, 0, math.pi / 2)
 
+-- How the ones in SHAPED lie on the ground: on their inner side
+const SHAPED_LIES = FLAT
+
 -- In studs: right, up, back.
 const LOOKS: { [string]: Look? } = {
-	wheel_steel = {
-		Size = Vector3.new(0.58, 2.07, 2.07),
-		Color = Color3.fromRGB(32, 32, 35),
-		Shape = Enum.PartType.Cylinder,
-		Lies = FLAT,
-	},
 	battery_std = { Size = Vector3.new(0.76, 0.67, 0.64), Color = Color3.fromRGB(38, 74, 132) },
 	oilpump = { Size = Vector3.new(0.5, 0.5, 0.7), Color = Color3.fromRGB(150, 154, 162) },
 	headgasket = { Size = Vector3.new(1.5, 0.08, 0.7), Color = Color3.fromRGB(176, 98, 52) },
@@ -95,8 +99,7 @@ end
 local function buildPlain(partType: Parts.PartType): Model
 	local look = lookOf(partType)
 	local model = Models.block(look.Size, look.Color, Vector3.zero)
-	local root = model.PrimaryPart :: Part
-	root.Shape = look.Shape or Enum.PartType.Block
+	local root = model.PrimaryPart :: BasePart
 	addPoint(root, "Mount", CFrame.identity)
 	addBolts(root, boltCount(partType))
 	-- Low in the hands and with the outer side to the player, so it hides
@@ -106,22 +109,28 @@ local function buildPlain(partType: Parts.PartType): Model
 	return model
 end
 
+local function build(partType: Parts.PartType): Model
+	local shape = SHAPED[partType.Id]
+	return if shape then shape() else buildPlain(partType)
+end
+
 function Module.build(id: string): Model
 	local partType = Parts.Types[id]
 	assert(partType, `there is no part type {id}`)
 	local model = Models:Get(id, function(): Model
-		return buildPlain(partType)
+		return build(partType)
 	end)
 	if not isWhole(model, boltCount(partType)) then
 		warn(
 			`[Items] The model {id} lacks its Mount or a bolt point, so a plain block stands for it`
 		)
 		model:Destroy()
-		model = buildPlain(partType)
+		model = build(partType)
 	end
 	local look = LOOKS[id]
-	if look and look.Lies then
-		model:SetAttribute("Lies", look.Lies)
+	local lies = if SHAPED[id] then SHAPED_LIES elseif look then look.Lies else nil
+	if lies then
+		model:SetAttribute("Lies", lies)
 	end
 	return model
 end

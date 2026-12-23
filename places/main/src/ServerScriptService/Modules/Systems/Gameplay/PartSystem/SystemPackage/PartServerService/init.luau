@@ -10,13 +10,20 @@ const ItemServerService = require(
 const NetServerService = require(
 	"@game/ServerScriptService/Modules/Systems/Core/NetSystem/SystemPackage/NetServerService"
 )
+const Parts = require("@game/ServerScriptService/Modules/Shared/Data/Parts")
 const Permissions = require("@game/ServerScriptService/Modules/Utilities/Permissions")
 const PlayerBody = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/ItemSystem/SystemPackage/PlayerBody"
 )
+const SaveServerService = require(
+	"@game/ServerScriptService/Modules/Systems/Core/SaveSystem/SystemPackage/SaveServerService"
+)
+const SaveTypes =
+	require("@game/ServerScriptService/Modules/Systems/Core/SaveSystem/SystemPackage/SaveTypes")
 const SchedulerSharedService = require(
 	"@game/ServerScriptService/Modules/Systems/Core/SchedulerSystem/SystemPackage/SchedulerSharedService"
 )
+const Signal = require("@game/ServerScriptService/Modules/Utilities/Signal")
 const ThingId = require("@game/ServerScriptService/Modules/Shared/ThingId")
 const Types = require("@game/ServerScriptService/Modules/Shared/Types")
 const UseServerService = require(
@@ -25,6 +32,7 @@ const UseServerService = require(
 
 const CarPart = require("@self/_CarPart")
 const FitRules = require("./FitRules")
+const KnowHow = require("@self/_KnowHow")
 const PartConfig = require("./PartConfig")
 const PartSharedService = require("./PartSharedService")
 
@@ -37,6 +45,10 @@ const PartSharedService = require("./PartSharedService")
 	is dropped without an answer.
 ]]
 local Module = setmetatable({}, PartSharedService)
+
+-- With a car's id and a slot's: a part went on it or came off, or its bolts
+-- became tight, or are not tight any more.
+Module.SlotChanged = Signal.new() :: Signal.Signal<string, string>
 
 -- Times a second the server counts bolt steps. The quickest step, with the
 -- ratchet, takes a tenth of a second.
@@ -51,9 +63,11 @@ type Slot = {
 
 type Car = {
 	Uid: string,
-	Root: BasePart,
+	Model: Model,
 	Slots: { [string]: Slot? },
 	IsFilled: FitRules.IsFilled,
+	-- The slots whose parts carry the car
+	Held: { string },
 }
 
 -- The fitted ones, by their id
@@ -67,30 +81,39 @@ local function reaches(player: Player, position: Vector3): boolean
 end
 
 -- A part that is tight for the first time since it was fitted counts for
--- everyone who helped (file 01, section 5.4). In this test the same part
--- counts again every time, without the hour in between.
+-- everyone who helped (file 01, section 5.4).
 local function countFit(carPart: CarPart.CarPart)
 	local helpers = carPart.Helpers
-	if helpers == nil or Bolting.score(carPart:Bolts()) < 1 then
+	if helpers == nil or not carPart:IsTight() then
 		return
 	end
 	carPart.Helpers = nil
-	local partType = carPart.Item.Record.t
+	local record = carPart.Item.Record
 	for player in helpers do
-		local fits = PartSharedService:FitsOf(player, partType) + 1
-		player:SetAttribute(PartSharedService:FitsAttribute(partType), fits)
+		KnowHow:Count(player, record.t, record.u)
+	end
+end
+
+local function sayChanged(at: string)
+	local carUid, slotId = PartSharedService:ReadSlot(at)
+	if carUid and slotId then
+		Module.SlotChanged:Fire(carUid, slotId)
 	end
 end
 
 local function onMoved(job: Bolting.Job, step: number)
 	local carPart = carParts[job.Uid]
 	if carPart then
+		local wasTight = carPart:IsTight()
 		carPart:SetStep(job.Bolt, step)
 		local turner = carPart.TurnedBy[job.Bolt]
 		if turner and carPart.Helpers then
 			carPart.Helpers[turner] = true
 		end
 		countFit(carPart)
+		if carPart:IsTight() ~= wasTight then
+			sayChanged(carPart.Item.Record.at)
+		end
 	end
 end
 
@@ -157,6 +180,11 @@ local function findSlotNear(player: Player, slotId: string): (Car?, Slot?)
 	return best, bestSlot
 end
 
+-- A part that others sit on, or that carries the car, stays put.
+local function isStuck(car: Car, slotId: string): boolean
+	return #FitRules.sitsOn(slotId, car.IsFilled) > 0 or table.find(car.Held, slotId) ~= nil
+end
+
 -- Whether the player just fitted this part, so they may take it back.
 local function canUndo(player: Player, carPart: CarPart.CarPart): boolean
 	local since = os.clock() - carPart.FittedAt
@@ -188,8 +216,8 @@ local function startTurn(
 	if turner ~= nil and turner ~= player then
 		return
 	end
-	-- A part with others on it stays put, so its bolts only go tighter.
-	if sign < 0 and #FitRules.sitsOn(slotId, car.IsFilled) > 0 then
+	-- The bolts of a part that stays put only go tighter.
+	if sign < 0 and isStuck(car, slotId) then
 		return
 	end
 	local step = Bolting.stepOf(carPart:Bolts(), bolt)
@@ -230,9 +258,10 @@ local function fitAt(item: ItemServerService.Item, at: string): CarPart.CarPart
 	local car = if carUid then cars[carUid] else nil
 	local slot = if car and slotId then car.Slots[slotId] else nil
 	assert(car and slot and slot.CarPart == nil, `there is no free slot {at}`)
-	local carPart = CarPart.new(item, car.Uid, car.Root, slot.Point)
+	local carPart = CarPart.new(item, car.Uid, slot.Point)
 	slot.CarPart = carPart
 	carParts[item.Record.u] = carPart
+	sayChanged(at)
 	return carPart
 end
 
@@ -251,6 +280,7 @@ local function takeOff(item: ItemServerService.Item)
 		for _, slot in car.Slots do
 			if slot and slot.CarPart == carPart then
 				slot.CarPart = nil
+				Module.SlotChanged:Fire(car.Uid, slot.Point.Name)
 			end
 		end
 	end
@@ -271,32 +301,39 @@ local function removeCar(car: Car)
 	end
 end
 
+-- The slots on any part of a model, by their id
+local function findSlots(model: Model): { [string]: Slot? }
+	local slots: { [string]: Slot? } = {}
+	for _, point in model:GetDescendants() do
+		if point:IsA("Attachment") and Parts.Slots[point.Name] then
+			assert(slots[point.Name] == nil, `{model.Name} has two places for {point.Name}`)
+			slots[point.Name] = { Point = point, CarPart = nil }
+		end
+	end
+	return slots
+end
+
 local function mayWork(player: Player, action: Permissions.Action, carUid: string): boolean
 	return Permissions:May(player, action, ThingId.farmOf(carUid))
 end
 
 --[[
-	Takes over a car: a model whose PrimaryPart has one attachment for each
-	slot. The slots in builtIn count as filled from the start, by parts this
-	system does not have.
+	Takes over a car, or anything else that parts go on: a model that has an
+	attachment with the slot's id as its name for each slot, on any of its parts.
+	The slots in builtIn count as filled from the start, by parts this system
+	does not have.
 ]]
 function Module:AddCar(carUid: string, model: Model, builtIn: { string })
-	local root = model.PrimaryPart
-	assert(root, "a car needs a PrimaryPart with its slots")
-	local slots: { [string]: Slot? } = {}
-	for _, child in root:GetChildren() do
-		if child:IsA("Attachment") then
-			slots[child.Name] = { Point = child, CarPart = nil }
-		end
-	end
+	local slots = findSlots(model)
 	local old = cars[carUid]
 	if old then
 		removeCar(old)
 	end
 	local car: Car = {
 		Uid = carUid,
-		Root = root,
+		Model = model,
 		Slots = slots,
+		Held = {},
 		IsFilled = function(slotId: string): boolean
 			local slot = slots[slotId]
 			return (slot ~= nil and slot.CarPart ~= nil) or table.find(builtIn, slotId) ~= nil
@@ -305,13 +342,57 @@ function Module:AddCar(carUid: string, model: Model, builtIn: { string })
 	cars[carUid] = car
 	model:SetAttribute("Uid", carUid)
 	model:SetAttribute("BuiltIn", table.concat(builtIn, ","))
+	model:SetAttribute("Held", "")
+	for _, slot in slots :: { [string]: Slot } do
+		slot.Point:SetAttribute("Car", carUid)
+		CollectionService:AddTag(slot.Point, PartSharedService.SlotTag)
+	end
 	CollectionService:AddTag(model, PartSharedService.CarTag)
-	root.AncestryChanged:Connect(function()
-		if not root:IsDescendantOf(workspace) then
+	model.AncestryChanged:Connect(function()
+		if not model:IsDescendantOf(workspace) then
 			removeCar(car)
 		end
 	end)
 	ItemServerService:ShowWaiting()
+end
+
+--[[
+	Forgets a car, and nothing of any other one. Call it before the model goes.
+	Parts of an open farm that are still on it wait until it comes back.
+]]
+function Module:RemoveCar(carUid: string)
+	local car = cars[carUid]
+	if car then
+		removeCar(car)
+	end
+end
+
+--[[
+	Says which slots' parts carry the car now. They can't come off, and their
+	bolts only go tighter.
+]]
+function Module:HoldParts(carUid: string, slotIds: { string })
+	local car = cars[carUid]
+	assert(car, `there is no car {carUid}`)
+	car.Held = table.clone(slotIds)
+	car.Model:SetAttribute("Held", table.concat(slotIds, ","))
+end
+
+--[[
+	Whether a part is in this slot with all its bolts tight.
+]]
+function Module:IsTight(carUid: string, slotId: string): boolean
+	local car = cars[carUid]
+	local slot = if car then car.Slots[slotId] else nil
+	local carPart = if slot then slot.CarPart else nil
+	return carPart ~= nil and carPart:IsTight()
+end
+
+--[[
+	Sets which drawer of a player's record keeps their Know-how.
+]]
+function Module:UseKnowHow(drawer: SaveTypes.Drawer<{ [string]: number }>)
+	KnowHow:Use(drawer)
 end
 
 --[[
@@ -334,7 +415,10 @@ function Module:HasRoomAt(at: string): boolean
 	local carUid, slotId = PartSharedService:ReadSlot(at)
 	local car = if carUid then cars[carUid] else nil
 	local slot = if car and slotId then car.Slots[slotId] else nil
-	return car ~= nil and slot ~= nil and slot.CarPart == nil and car.Root:IsDescendantOf(workspace)
+	return car ~= nil
+		and slot ~= nil
+		and slot.CarPart == nil
+		and car.Model:IsDescendantOf(workspace)
 end
 
 --[[
@@ -365,6 +449,7 @@ function Module:RemovePlayer(player: Player)
 	end
 	queues[player] = nil
 	tools[player] = nil
+	KnowHow:Forget(player)
 end
 
 --[[
@@ -433,7 +518,7 @@ function Module:LiftOff(player: Player, carUid: string, slotId: string)
 	if car == nil or slot == nil or carPart == nil or ItemServerService:GetCarried(player) then
 		return
 	end
-	if #FitRules.sitsOn(slotId, car.IsFilled) > 0 or not mayWork(player, "Loosen", carUid) then
+	if isStuck(car, slotId) or not mayWork(player, "Loosen", carUid) then
 		return
 	end
 	for _, turner in carPart.TurnedBy do
@@ -518,6 +603,9 @@ function Module:Init()
 			Module:Bolt(player, carUid, slotId, bolt, mode)
 		end
 	)
+	SaveServerService.FarmOpened:Connect(function(_farmId: string, owner: Player)
+		KnowHow:Open(owner)
+	end)
 	Players.PlayerAdded:Connect(function(player: Player)
 		Module:AddPlayer(player)
 	end)
