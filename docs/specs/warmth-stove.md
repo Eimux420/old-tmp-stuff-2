@@ -79,6 +79,10 @@ iPhone 13. Fainting in the village in the driver's seat and in the passenger sea
 turned white: you wake up beside the stove, and the van stands at the gate. Fainting on foot with a battery in the
 hands: it lies three studs from you beside the stove, and the save has it there.
 
+In the barn with the door open for a minute, at -13 °C outside: 2% a minute at the Kettu and at the wheels, 7% beside the
+boxes, 8% in the yard. After fainting twice in the yard, looking away from the house, the camera looks at the stove.
+The ceiling around the chimney is still while the camera moves.
+
 Not tried: two players, a real phone, and a whole cold start and drive until the heater blows warm (only with "Warm
 engine").
 
