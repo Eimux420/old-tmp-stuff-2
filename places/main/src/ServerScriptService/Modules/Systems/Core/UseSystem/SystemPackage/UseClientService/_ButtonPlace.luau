@@ -70,7 +70,9 @@ function Module.find(at: Vector2, size: Vector2, free: Free): Vector2
 		return place
 	end
 	local beside = put(at, size, free, card.Max.X)
-	return if touches(beside, size, card) then place else beside
+	-- Without room there it would end up between the card and the thumbs.
+	local isBeside = beside.X - size.X / 2 >= card.Max.X
+	return if isBeside then beside else place
 end
 
 --[[
