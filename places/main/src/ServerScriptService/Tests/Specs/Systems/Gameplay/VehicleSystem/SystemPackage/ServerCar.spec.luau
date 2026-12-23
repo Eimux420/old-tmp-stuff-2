@@ -75,6 +75,30 @@ local function newMovingCar(speed: number, isAnchored: boolean?): Car
 	return car
 end
 
+describe("loseDriver", function()
+	it("gives the car of a driver who leaves the game to the server", function()
+		local car = newCar(anna)
+
+		expect(ServerCar.loseDriver(car, anna)).toBe(true)
+		expect(ServerCar.getOwner(car)).toBeNil()
+	end)
+
+	it("leaves the car of anybody else alone", function()
+		local car = newCar(anna)
+
+		expect(ServerCar.loseDriver(car, ben)).toBe(false)
+		expect(ServerCar.getOwner(car)).toBe(anna)
+	end)
+
+	it("gives a towed car to the server too when the driver in front leaves", function()
+		local front = newCar(anna)
+		local towed = newCar(nil, front)
+		ServerCar.loseDriver(front, anna)
+
+		expect(ServerCar.getOwner(towed)).toBeNil()
+	end)
+end)
+
 describe("isComing", function()
 	it("says that a car comes to a place close by", function()
 		expect(ServerCar.isComing(newMovingCar(5), Vector3.new(20, 0, 0))).toBe(true)

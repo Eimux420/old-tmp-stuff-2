@@ -670,7 +670,17 @@ local function letGoOfLeavers(dt: number)
 	end
 end
 
+-- Before their body goes and the seat notices it
+local function onPlayerRemoving(player: Player)
+	for _, car in cars do
+		if ServerCar.loseDriver(car, player) then
+			wake(car)
+		end
+	end
+end
+
 function Module:Init()
+	Players.PlayerRemoving:Connect(onPlayerRemoving)
 	NetServerService:On("Unstuck", function(player: Player, uid: string)
 		self:Help(player, uid)
 	end)
