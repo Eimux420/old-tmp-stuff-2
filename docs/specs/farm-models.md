@@ -39,7 +39,7 @@ Branch `farm-models`, on top of `engine-models`. Order 6 of Phase 1.
 | Which colour has the house? | Yellow with a green door. The grey house was red | "Go to the yellow house" is easy to say, and nobody takes it for the barn |
 | What is in the room that the blocks did not have? | Curtains, a rug and a kettle on the stove | It should look like a home. Nobody bumps into them |
 | Where are the crosses of boards on doors and windows? | None. The barn door has slanting boards, and the window boards lie side by side | The rule for our models |
-| How high is the chimney? | 23 studs. The grey one has 19 | It hid behind the ridge. Now you see it and its smoke from the yard. The house has the point `Smoke` |
+| How high is the chimney? | 26 studs. The grey one has 19 | It hid behind the snow on the ridge. Now its top and its smoke show from the gate and from the yard. The house has the point `Smoke` |
 | Do the lids open? | They can: each lid is a mesh of its own | Opening the boxes comes in a later piece |
 
 ## Weight

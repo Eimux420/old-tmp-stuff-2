@@ -72,8 +72,8 @@ def outside():
     # The chimney stands where the pipe of the stove goes up. It is higher than the grey one, so that it and its smoke
     # can be seen over the snow on the ridge from the yard.
     c = STOVE + Vector((0, 0, 0.8))
-    shapes += block((c.x - 1.1, 11.0, c.z - 1.1), (c.x + 1.1, 22.2, c.z + 1.1), "brick", ("left", "right", "front", "back"))
-    shapes += block((c.x - 1.35, 22.2, c.z - 1.35), (c.x + 1.35, 23.0, c.z + 1.35), "brick", ("left", "right", "front", "back", "top", "bottom"))
+    shapes += block((c.x - 1.1, 11.0, c.z - 1.1), (c.x + 1.1, 25.2, c.z + 1.1), "brick", ("left", "right", "front", "back"))
+    shapes += block((c.x - 1.35, 25.2, c.z - 1.35), (c.x + 1.35, 26.0, c.z + 1.35), "brick", ("left", "right", "front", "back", "top", "bottom"))
     # A small window under the ridge. It is dark, because there is no room behind it.
     for end in (-1, 1):
         x = end * 20.0
@@ -90,6 +90,6 @@ def build():
     room = HALL.level(FLOOR, "floor", 1) + HALL.level(HALL.high, "ceiling", -1, 6.0)
     return {
         "house": {"meshes": {"House": outside(), "Inside": room, "Glass": HALL.panes()},
-                  "points": {"Smoke": ((STOVE.x, 23.0, STOVE.z + 0.8), (0.0, 1.0, 0.0))}},
+                  "points": {"Smoke": ((STOVE.x, 26.0, STOVE.z + 0.8), (0.0, 1.0, 0.0))}},
         "house_snow": {"meshes": {"Snow": HALL.snow() + porch_top(0.3, 0.6, "snow", None, "snow")}},
     }
