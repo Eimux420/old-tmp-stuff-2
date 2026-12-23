@@ -123,9 +123,11 @@ local function update(kettu: Kettu)
 		Id = useId(kettu),
 		At = handle,
 		Text = "Lower the car",
+		-- Seconds, because it can't be taken back.
+		Hold = 3,
 		FarmId = farmId,
 		OnUse = function(player: Player)
-			-- It can't be taken back, so it needs more than the right to use things.
+			-- For the same reason it needs more than the right to use things.
 			if Permissions:May(player, "Fit", farmId) then
 				lower(kettu)
 			end
