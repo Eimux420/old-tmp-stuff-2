@@ -119,6 +119,36 @@ describe("DrivingAssists", function()
 		expect(slowest).toBeLessThan(2)
 	end)
 
+	it("stops a car soon that backs up once the driver lets go of the brake", function()
+		local car = TestCar.new({
+			Surface = "PackedSnow",
+			Tyre = "Winter",
+			Settings = withAssists({ HasAutomaticGearbox = true }),
+		})
+		car.Controls.Brake = 1
+		car:Drive(5, 60)
+		expect(car.State.Engine.Gear).toBe(-1)
+		expect(car:GetSpeed()).toBeLessThan(-10)
+
+		car.Controls.Brake = 0
+		car:Drive(5, 60)
+
+		expect(math.abs(car:GetSpeed())).toBeLessThan(1)
+	end)
+
+	it("lets a car that goes forward roll on when the driver lets go of the gas", function()
+		local car = TestCar.new({
+			Surface = "PackedSnow",
+			Tyre = "Winter",
+			Speed = 40,
+			Settings = withAssists({ HasAutomaticGearbox = true }),
+		})
+
+		car:Drive(1, 60)
+
+		expect(car.State.Assists.Brake).toBe(0)
+	end)
+
 	-- The brakes hold on this slope, with 0.18 of grip on all four wheels. The
 	-- engine can't: it only turns the rear ones.
 	it("keeps braking when reverse gear can't hold the car on an icy slope", function()

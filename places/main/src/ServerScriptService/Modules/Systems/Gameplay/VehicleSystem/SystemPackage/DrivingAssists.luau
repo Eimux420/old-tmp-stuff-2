@@ -52,6 +52,8 @@ const SHIFT_DOWN_PART = 0.32
 const SHIFT_MARGIN = 1.15
 -- m/s. Slower than this counts as stopped, so the car may change direction.
 const STOPPED_SPEED = 0.5
+-- How far the brake goes down by itself in reverse while no pedal is pressed
+const BACKING_BRAKE = 0.3
 
 -- How far the driven tyres may slip before the grip helper eases the throttle,
 -- as a part of the car's speed, and at least in m/s.
@@ -185,7 +187,8 @@ end
 --[[
 	With the automatic gearbox, holding the brake backs the car up once it has
 	stopped, and the throttle drives it forwards again. The pedals swap over
-	while it is in reverse. A car that rolls the wrong way down a slope brakes
+	while it is in reverse, and with neither pressed the car brakes gently: nobody
+	wants to roll on backwards. A car that rolls the wrong way down a slope brakes
 	first. While the engine is off the brake only brakes, because no gear could
 	hold the car.
 ]]
@@ -215,7 +218,8 @@ local function choosePedals(
 	end
 
 	if gear < 0 then
-		return controls.Brake, controls.Throttle, gear
+		local isLetGo = controls.Brake == 0 and controls.Throttle == 0
+		return controls.Brake, if isLetGo then BACKING_BRAKE else controls.Throttle, gear
 	end
 	return controls.Throttle, controls.Brake, shiftBySpeed(gear, readings, vehicle)
 end

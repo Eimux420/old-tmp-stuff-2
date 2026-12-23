@@ -38,16 +38,19 @@ const XBOX_KEYS = {
 	"LT brake    B handbrake",
 	"RS view    Y get out",
 	"X unstuck",
-	"View button setup",
 }
 const PLAYSTATION_KEYS = {
 	"R2 gas    Left stick steer",
 	"L2 brake    Circle handbrake",
 	"R3 view    Triangle get out",
 	"Square unstuck",
-	"Create button setup",
 }
+const XBOX_SETUP_KEY = "View button setup"
+const PLAYSTATION_SETUP_KEY = "Create button setup"
 const HINT_TEXT_SIZE = 16
+const BUTTON_SIZE = Vector2.new(78, 72)
+-- On a phone every bit of the windscreen counts. A thumb needs 44.
+const TOUCH_BUTTON_SIZE = Vector2.new(68, 46)
 
 export type StarterButton = {
 	Name: string,
@@ -99,6 +102,8 @@ export type Props = {
 	Settings: () -> DrivingAssists.Settings,
 	OnPickTyre: (tyre: GripCatalog.Tyre) -> (),
 	OnPickSettings: (settings: DrivingAssists.Settings) -> (),
+	-- Whether the grips, the setup and the last stop show, for testing the driving
+	HasTestTools: () -> boolean,
 	Starter: Starter?,
 }
 
@@ -138,7 +143,10 @@ local function topButton(
 	return create("TextButton")({
 		Name = props.Name,
 		LayoutOrder = props.LayoutOrder,
-		Size = UDim2.fromOffset(78, 72),
+		Size = function()
+			local size = if ScreenFacts.isTouch() then TOUCH_BUTTON_SIZE else BUTTON_SIZE
+			return UDim2.fromOffset(size.X, size.Y)
+		end,
 		Visible = props.Visible or true,
 		BackgroundColor3 = Theme.Button,
 		BackgroundTransparency = 0.25,
@@ -197,10 +205,14 @@ local function topButtons(
 			return not props.Help().IsReady
 		end,
 		LayoutOrder = 1,
-		-- A van on its roof can't start its engine first.
+		-- A van on its roof can't start its engine first. On a phone the button
+		-- is only there while it does something.
 		Visible = function()
 			local help = props.Help()
-			return props.IsMoving() or props.IsTipped() or help.IsWaiting or help.IsReady
+			return (props.IsMoving() and not ScreenFacts.isTouch())
+				or props.IsTipped()
+				or help.IsWaiting
+				or help.IsReady
 		end,
 	})
 	cleanup(props.Controls:BindButton("PutUpright", upright))
@@ -324,6 +336,7 @@ local function drivingScreen(props: Props): ScreenGui
 	-- The panel would hide the road on a small screen, so there it opens on a
 	-- tap.
 	local isSetupOpen = source(false)
+	local hasTestTools = props.HasTestTools
 	local function isSetupFixed(): boolean
 		return ScreenFacts.isRoomy() and not ScreenFacts.isTouch()
 	end
@@ -347,19 +360,20 @@ local function drivingScreen(props: Props): ScreenGui
 				speedometer({
 					Readings = props.Readings,
 					LastStop = props.LastStop,
+					HasTestTools = hasTestTools,
 					HasAutomaticGearbox = hasAutomaticGearbox,
 				}),
 			}
 		end),
 		show(function()
-			return isMoving() and ScreenFacts.hasRoomForWheels()
+			return isMoving() and hasTestTools() and ScreenFacts.hasRoomForWheels()
 		end, function()
 			return wheelPanel({ Readings = props.Readings })
 		end),
 		topButtons({
 			Controls = props.Controls,
 			HasSetupButton = function()
-				return isMoving() and not isSetupFixed()
+				return isMoving() and hasTestTools() and not isSetupFixed()
 			end,
 			IsMoving = isMoving,
 			IsTipped = props.IsTipped,
@@ -371,7 +385,7 @@ local function drivingScreen(props: Props): ScreenGui
 		}),
 		setupPanel({
 			IsShown = function()
-				return isMoving() and (isSetupFixed() or isSetupOpen())
+				return isMoving() and hasTestTools() and (isSetupFixed() or isSetupOpen())
 			end,
 			Tyre = props.Tyre,
 			Settings = props.Settings,
@@ -395,6 +409,13 @@ local function drivingScreen(props: Props): ScreenGui
 				end
 				if not hasAutomaticGearbox() then
 					table.insert(more, getGearKeys())
+				end
+				if hasTestTools() and ScreenFacts.isGamepad() then
+					local isPlayStation = ScreenFacts.isPlayStation()
+					table.insert(
+						more,
+						if isPlayStation then PLAYSTATION_SETUP_KEY else XBOX_SETUP_KEY
+					)
 				end
 				return more
 			end)

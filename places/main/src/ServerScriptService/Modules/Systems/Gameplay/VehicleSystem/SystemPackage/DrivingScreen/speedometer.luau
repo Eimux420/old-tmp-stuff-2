@@ -20,6 +20,9 @@ const NARROW_SCALE = 0.84
 export type Props = {
 	Readings: () -> VehicleTypes.Readings,
 	LastStop: () -> number?,
+	-- With them it stands at the bottom and tells the last stop. Without them it is
+	-- small and at the top left, off the dials and the road.
+	HasTestTools: () -> boolean,
 	HasAutomaticGearbox: () -> boolean,
 }
 
@@ -68,9 +71,17 @@ local function speedometer(props: Props): Frame
 
 	return create("Frame")({
 		Name = "Speedometer",
-		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 1, -12),
-		Size = UDim2.fromOffset(212, 108),
+		AnchorPoint = function()
+			return if props.HasTestTools() then Vector2.new(0.5, 1) else Vector2.zero
+		end,
+		Position = function()
+			return if props.HasTestTools()
+				then UDim2.new(0.5, 0, 1, -12)
+				else UDim2.fromOffset(16, 8)
+		end,
+		Size = function()
+			return UDim2.fromOffset(212, if props.HasTestTools() then 108 else 80)
+		end,
 		BackgroundColor3 = Theme.Plate,
 		BackgroundTransparency = Theme.PlateTransparency,
 
@@ -122,7 +133,9 @@ local function speedometer(props: Props): Frame
 		create("Frame")({
 			Name = "Revs",
 			AnchorPoint = Vector2.new(0.5, 1),
-			Position = UDim2.new(0.5, 0, 1, -34),
+			Position = function()
+				return UDim2.new(0.5, 0, 1, if props.HasTestTools() then -34 else -8)
+			end,
 			Size = UDim2.new(1, -20, 0, 8),
 			BackgroundColor3 = Theme.Button,
 
@@ -142,6 +155,7 @@ local function speedometer(props: Props): Frame
 		}),
 		create("TextLabel")({
 			Name = "LastStop",
+			Visible = props.HasTestTools,
 			AnchorPoint = Vector2.new(0.5, 1),
 			Position = UDim2.new(0.5, 0, 1, -6),
 			Size = UDim2.new(1, -20, 0, 22),
@@ -158,8 +172,14 @@ local function speedometer(props: Props): Frame
 		}),
 		create("TextLabel")({
 			Name = "ShiftHint",
-			AnchorPoint = Vector2.new(0.5, 1),
-			Position = UDim2.new(0.5, 0, 0, -6),
+			AnchorPoint = function()
+				return if props.HasTestTools() then Vector2.new(0.5, 1) else Vector2.zero
+			end,
+			Position = function()
+				return if props.HasTestTools()
+					then UDim2.new(0.5, 0, 0, -6)
+					else UDim2.new(0, 0, 1, 6)
+			end,
 			Size = UDim2.fromOffset(280, 32),
 			Visible = function()
 				return getHint() ~= ""
