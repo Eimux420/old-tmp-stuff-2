@@ -1,6 +1,9 @@
 --!strict
 
 const Chassis = require("@game/ServerScriptService/Modules/Shared/Sim/Chassis")
+const FinishedBody = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/ItemSystem/SystemPackage/FinishedBody"
+)
 const Units = require("../SystemPackage/Units")
 const VehicleSharedService = require("../SystemPackage/VehicleSharedService")
 const VehicleTypes = require("../SystemPackage/VehicleTypes")
@@ -257,6 +260,102 @@ function Module.AddTyre(self: CarBuilder, index: number, size: Vector3, colour: 
 	motor.C0 = block.CFrame:Inverse() * CFrame.new(place)
 	motor.Parent = block
 	return tyre
+end
+
+-- Takes a block away, with everything that hangs on it.
+local function takeAway(self: CarBuilder, block: BasePart)
+	for _, other in self.Model:GetDescendants() do
+		if other:IsA("WeldConstraint") and other.Part0 == block and other.Part1 then
+			other.Part1:Destroy()
+		end
+	end
+	block:Destroy()
+end
+
+-- Moves a block of the car to another place in the world.
+function Module.MoveTo(self: CarBuilder, block: BasePart, at: CFrame)
+	local weld = block:FindFirstChildOfClass("WeldConstraint")
+	if weld then
+		weld:Destroy()
+	end
+	block.CFrame = at
+	join(block, self.Block)
+end
+
+--[[
+	Puts finished models in the place of everything a player sees of the body, and
+	answers with them by their names. The hulls, the seats, the wheels, the points
+	and what moves stay. Each model's zero point goes to at, counted from the car's.
+]]
+function Module.DressBody(
+	self: CarBuilder,
+	parts: { { Name: string, At: CFrame } }
+): { [string]: Model }
+	local old = self.Model:FindFirstChild("Body")
+	if old then
+		old:Destroy()
+	end
+	local body = Instance.new("Model")
+	body.Name = "Body"
+	local dressed: { [string]: Model } = {}
+	for _, part in parts do
+		local model = FinishedBody.new(part.Name, self.Model:GetPivot() * part.At)
+		dressed[part.Name] = model
+		model.Parent = body
+	end
+	body.Parent = self.Model
+	return dressed
+end
+
+--[[
+	Hangs a piece of a finished model on a motor of the car, in the place of its
+	block. at is where it turns or slides in the world: along +Z, or around its own
+	axes as the block did.
+]]
+function Module.SwapMover(self: CarBuilder, name: string, model: Model, mesh: string, at: CFrame)
+	local motor = self.Block:FindFirstChild(name)
+	assert(motor and motor:IsA("Motor6D"), `the car has no motor {name}`)
+	local piece = FinishedBody.free(model, mesh)
+	local old = motor.Part1
+	motor.C0 = self.Block.CFrame:ToObjectSpace(at)
+	motor.C1 = piece.CFrame:ToObjectSpace(at)
+	motor.Part1 = piece
+	piece.Parent = self.Model
+	if old then
+		takeAway(self, old)
+	end
+end
+
+--[[
+	Hangs a finished wheel on each of the four motors. Its outer side is +X, so
+	those on the left are turned round. The motor's C0 stays, because the wheels
+	turn and steer by it.
+]]
+function Module.SwapWheels(self: CarBuilder, name: string)
+	for _, slot in WheelRig.Slots do
+		local motor = self.Block:FindFirstChild(slot)
+		assert(motor and motor:IsA("Motor6D"), `the car has no motor {slot}`)
+		local hub = self.Block.CFrame * motor.C0
+		local isLeft = motor.C0.Position.X < 0
+		local place = if isLeft then hub * CFrame.Angles(0, math.pi, 0) else hub
+		local wheel = FinishedBody.new(name, place)
+		wheel.Name = "Wheel"
+		local root = wheel.PrimaryPart :: BasePart
+		local old = motor.Part1
+		motor.C1 = root.CFrame:ToObjectSpace(hub)
+		motor.Part1 = root
+		wheel.Parent = self.Model
+		if old then
+			takeAway(self, old)
+		end
+	end
+end
+
+-- Holds the finished body fast, once everything that moves is out of it.
+function Module.JoinBody(self: CarBuilder, dressed: { [string]: Model })
+	for _, model in dressed do
+		FinishedBody.join(model, self.Block, model.Parent :: Instance)
+	end
 end
 
 return Module
