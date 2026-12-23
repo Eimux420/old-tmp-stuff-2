@@ -44,8 +44,7 @@ function Module.pick(warnings: { Warning }, now: number): Warning?
 	local best: Warning? = nil
 	for _, warning in warnings do
 		if
-			not isOver(warning, now)
-			and (best == nil or RANKS[warning.Kind] >= RANKS[best.Kind])
+			not isOver(warning, now) and (best == nil or RANKS[warning.Kind] >= RANKS[best.Kind])
 		then
 			best = warning
 		end

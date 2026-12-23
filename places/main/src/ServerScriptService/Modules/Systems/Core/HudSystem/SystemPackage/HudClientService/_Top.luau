@@ -38,10 +38,9 @@ local function newPlace(name: Place, across: UDim, anchor: number, width: number
 end
 
 -- They are there from the start, so a system can fill its place at any time.
-Module.Places = {
-	Bars = newPlace("Bars", UDim.new(0, Theme.Edge), 0, BARS_WIDTH),
-	Money = newPlace("Money", UDim.new(1, -Theme.Edge - TEST_WIDTH), 1, MONEY_WIDTH),
-} :: { [Place]: Frame }
+const barsPlace = newPlace("Bars", UDim.new(0, Theme.Edge), 0, BARS_WIDTH)
+const moneyPlace = newPlace("Money", UDim.new(1, -Theme.Edge - TEST_WIDTH), 1, MONEY_WIDTH)
+Module.Places = { Bars = barsPlace, Money = moneyPlace }
 
 local function goalLine(goal: () -> string?): Instance
 	return create("Frame")({
@@ -93,9 +92,9 @@ function Module:Mount(playerGui: Instance, goal: () -> string?)
 			ScreenInsets = Enum.ScreenInsets.TopbarSafeInsets,
 			ResetOnSpawn = false,
 			DisplayOrder = 1,
-			Module.Places.Bars,
+			barsPlace,
 			goalLine(goal),
-			Module.Places.Money,
+			moneyPlace,
 		} :: any)
 	end, playerGui)
 end

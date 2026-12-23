@@ -15,7 +15,7 @@ local Module = {}
 
 local function onMoneyTest(player: Player, args: string?)
 	local amount = tonumber(args)
-	if amount == MoneyTest.Gift then
+	if amount and amount == MoneyTest.Gift then
 		EconomyServerService:Earn(player, amount)
 	elseif amount == 0 then
 		local cash = EconomyServerService:GetCash(player)

@@ -17,7 +17,7 @@ const Vide = require("@game/ReplicatedStorage/Packages/vide")
 
 const Sounds = require("@self/_Sounds")
 const Top = require("@self/_Top")
-const WarningRules = require("../WarningRules")
+const WarningRules = require("./WarningRules")
 const WarningView = require("@self/_WarningView")
 
 const source = Vide.source

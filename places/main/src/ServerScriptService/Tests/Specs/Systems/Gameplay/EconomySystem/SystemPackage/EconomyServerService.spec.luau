@@ -15,9 +15,10 @@ const MoneyDrawer = require(
 const SaveSchema =
 	require("@game/ServerScriptService/Modules/Systems/Core/SaveSystem/Implementation/SaveSchema")
 
-type Economy = typeof(require(
-	"@game/ServerScriptService/Modules/Systems/Gameplay/EconomySystem/SystemPackage/EconomyServerService"
-))
+type Economy =
+	typeof(require(
+		"@game/ServerScriptService/Modules/Systems/Gameplay/EconomySystem/SystemPackage/EconomyServerService"
+	))
 
 local economy: Economy
 local anna: Player

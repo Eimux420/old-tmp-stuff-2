@@ -83,14 +83,7 @@ local function findGoods(shop: Shop, id: string): Goods?
 	return nil
 end
 
---[[
-	Sells one thing to a player who stands at the counter, and answers with what
-	came of it.
-]]
-function Module:Buy(player: Player, shopId: string, goodsId: string): ShopRules.Answer
-	local shop = shops[shopId]
-	local goods = if shop then findGoods(shop, goodsId) else nil
-	assert(shop and goods, `[Shop] {shopId} sells no {goodsId}`)
+local function sell(player: Player, shop: Shop, goods: Goods): ShopRules.Answer
 	local spots = spotsFor(shop, goods)
 	local taken = table.create(#spots, false)
 	for index, spot in spots do
@@ -100,10 +93,21 @@ function Module:Buy(player: Player, shopId: string, goodsId: string): ShopRules.
 	if answer.Spot then
 		-- The thing first: when that fails, the player still has the money.
 		-- Nothing here waits, so the money can't be gone in between.
-		shop.PutOut(player, goodsId, spots[answer.Spot])
+		shop.PutOut(player, goods.Id, spots[answer.Spot])
 		assert(EconomyServerService:TryPay(player, goods.Price), "the money was there just now")
 	end
 	return answer
+end
+
+--[[
+	Sells one thing to a player who stands at the counter, and answers with what
+	came of it.
+]]
+function Module:Buy(player: Player, shopId: string, goodsId: string): ShopRules.Answer
+	local shop = shops[shopId]
+	local goods = if shop then findGoods(shop, goodsId) else nil
+	assert(shop and goods, `[Shop] {shopId} sells no {goodsId}`)
+	return sell(player, shop, goods)
 end
 
 --[[
@@ -120,7 +124,7 @@ function Module:AddShop(shop: Shop)
 			Text = `Buy {goods.Name}`,
 			Note = MoneyRules.words(goods.Price),
 			OnUse = function(player: Player)
-				local answer = self:Buy(player, shop.Id, goods.Id)
+				local answer = sell(player, shop, goods)
 				if answer.No then
 					HudServerService:Refuse(player, answer.No)
 				end

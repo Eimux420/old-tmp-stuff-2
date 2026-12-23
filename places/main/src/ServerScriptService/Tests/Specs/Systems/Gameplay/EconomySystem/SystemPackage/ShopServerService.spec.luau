@@ -16,9 +16,10 @@ const MoneyDrawer = require(
 const SaveSchema =
 	require("@game/ServerScriptService/Modules/Systems/Core/SaveSystem/Implementation/SaveSchema")
 
-type Economy = typeof(require(
-	"@game/ServerScriptService/Modules/Systems/Gameplay/EconomySystem/SystemPackage/EconomyServerService"
-))
+type Economy =
+	typeof(require(
+		"@game/ServerScriptService/Modules/Systems/Gameplay/EconomySystem/SystemPackage/EconomyServerService"
+	))
 type Shops = typeof(require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/EconomySystem/SystemPackage/ShopServerService"
 ))
@@ -69,8 +70,18 @@ local function openShop(put: typeof(putOut))
 		Id = "test",
 		Counter = counter,
 		Goods = {
-			{ Id = "big", Name = "big thing", Price = 140, At = newPart(LEFT * CFrame.new(0, 0, 3)) },
-			{ Id = "small", Name = "small thing", Price = 45, At = newPart(RIGHT * CFrame.new(0, 0, 3)) },
+			{
+				Id = "big",
+				Name = "big thing",
+				Price = 140,
+				At = newPart(LEFT * CFrame.new(0, 0, 3)),
+			},
+			{
+				Id = "small",
+				Name = "small thing",
+				Price = 45,
+				At = newPart(RIGHT * CFrame.new(0, 0, 3)),
+			},
 		},
 		Spots = { LEFT, RIGHT },
 		PutOut = put,

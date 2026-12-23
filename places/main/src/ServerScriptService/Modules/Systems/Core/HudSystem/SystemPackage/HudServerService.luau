@@ -14,6 +14,16 @@ local Module = {}
 
 const REFUSAL_SECONDS = 4
 
+local function warnPlayer(
+	player: Player,
+	id: string,
+	kind: WarningRules.Kind,
+	words: string,
+	seconds: number?
+)
+	NetServerService:Send("Notify", player, id, kind, words, seconds)
+end
+
 --[[
 	Shows a warning to this player, for so many seconds, or until EndWarning.
 ]]
@@ -24,7 +34,7 @@ function Module:Warn(
 	words: string,
 	seconds: number?
 )
-	NetServerService:Send("Notify", player, id, kind, words, seconds)
+	warnPlayer(player, id, kind, words, seconds)
 end
 
 --[[
@@ -38,7 +48,7 @@ end
 	Tells a player why what they just tried doesn't work.
 ]]
 function Module:Refuse(player: Player, why: string)
-	self:Warn(player, "refusal", "Refusal", why, REFUSAL_SECONDS)
+	warnPlayer(player, "refusal", "Refusal", why, REFUSAL_SECONDS)
 end
 
 return Module
