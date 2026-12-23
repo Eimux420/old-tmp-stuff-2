@@ -54,6 +54,16 @@ describe("Needs in the cold", function()
 		end
 	end)
 
+	it("empties the bar in twice the time at 50 percent, and not at all at 0", function()
+		local situation = standingIn(-15)
+		situation.ColdPercent = 50
+		expect(Needs.emptyBar(stepFor(barsAt(10), situation, 95))).toBeNil()
+		expect(Needs.emptyBar(stepFor(barsAt(10), situation, 97))).toBe("Warmth")
+
+		situation.ColdPercent = 0
+		expect(stepFor(barsAt(10), situation, 600).Warmth).toBe(10)
+	end)
+
 	it("takes 8 minutes at -15 °C in the starter clothes, second by second", function()
 		-- Hunger stays above 40% all the time, so it doesn't make it faster.
 		const nearlyFrozen = stepFor(barsAt(100), standingIn(-15), 8 * 60 - 2)

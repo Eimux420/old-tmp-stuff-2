@@ -38,6 +38,10 @@ export type Situation = {
 	-- In their first 45 minutes of all play.
 	IsRookie: boolean?,
 	Buffs: { Buff }?,
+	-- How fast warmth and hunger are lost, in percent of the plan. 100 without
+	-- them.
+	ColdPercent: number?,
+	HungerPercent: number?,
 }
 
 export type WarmthStage = "Warm" | "Chilly" | "Shivering" | "Frostnip"
@@ -168,7 +172,8 @@ function Module.warmthChange(bars: Bars, situation: Situation): number
 	end
 	local bodyHeat = (if situation.IsWorkingHard then HARD_WORK_HEAT else 0)
 		+ (if situation.IsSprinting then SPRINT_HEAT else 0)
-	return math.min(gain, MOST_GAIN) - loss + bodyHeat
+	local change = math.min(gain, MOST_GAIN) - loss + bodyHeat
+	return if change < 0 then change * (situation.ColdPercent or FULL) / FULL else change
 end
 
 --[[
@@ -185,7 +190,7 @@ function Module.hungerChange(bars: Bars, situation: Situation): number
 	if bars.Warmth < SHIVERING then
 		change *= SHIVERING_HUNGER
 	end
-	return change
+	return change * (situation.HungerPercent or FULL) / FULL
 end
 
 -- Frostnip comes after some seconds of deep cold, and goes only when the

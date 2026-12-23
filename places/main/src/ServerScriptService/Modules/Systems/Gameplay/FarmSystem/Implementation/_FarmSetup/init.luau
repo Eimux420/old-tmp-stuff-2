@@ -21,6 +21,7 @@ const MapCatalog =
 const MapSharedService = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/MapSystem/SystemPackage/MapSharedService"
 )
+const OnceHere = require("@self/OnceHere")
 const PlayerBody = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/ItemSystem/SystemPackage/PlayerBody"
 )
@@ -42,7 +43,7 @@ const MIRJAS_ENGINE_PARTS = { "oilpump", "headgasket" }
 const SHOP = "mirja"
 -- Seconds that a farm is gone when it leaves and comes back
 const AWAY = 2
--- Long enough to read it after the screen was dark
+-- Long enough to read it once the screen is light again
 const NEWS_SECONDS = 10
 
 --[[
@@ -84,19 +85,22 @@ local function fillPlot()
 	end)
 end
 
--- Tells everybody who stays why they are on another farm now.
+-- Tells everybody who stays why they are on another farm, once they are there.
+-- Whose it is shows only then: the next save may still be opening.
 local function sayFarewell(leaver: Player)
-	local farmId = openFarms[1]
-	local owner = if farmId then owners[farmId] else nil
-	if owner == nil then
-		return
-	end
+	local name = leaver.DisplayName
 	for _, player in Players:GetPlayers() do
-		if player ~= leaver then
-			local other = if player == owner then nil else owner.DisplayName
-			local words = farewell(leaver.DisplayName, other)
-			HudServerService:Warn(player, "farm-gone", "News", words, NEWS_SECONDS)
+		if player == leaver then
+			continue
 		end
+		OnceHere.tell(player, function()
+			local owner = if onPlot then owners[onPlot] else nil
+			if owner then
+				local other = if player == owner then nil else owner.DisplayName
+				local words = farewell(name, other)
+				HudServerService:Warn(player, "farm-gone", "News", words, NEWS_SECONDS)
+			end
+		end)
 	end
 end
 
@@ -150,6 +154,7 @@ function Module:Init()
 		fillPlot()
 	end)
 	SaveServerService.FarmClosed:Connect(onFarmClosed)
+	Players.PlayerRemoving:Connect(OnceHere.forget)
 
 	DevToolsServerService:On(FarmTest.ComeBack, function()
 		if onPlot then
