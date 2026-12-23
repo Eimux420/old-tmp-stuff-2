@@ -17,10 +17,17 @@ describe("PartSharedService", function()
 		expect({ PartSharedService:ReadSlot(at) }).toEqual({ "v1", "wheel_fl" })
 	end)
 
+	it("does the same for a slot on an engine stand", function()
+		local at = PartSharedService:AtStand("a.engine", "pistons")
+
+		expect(at).toBe("stand:a.engine:pistons")
+		expect({ PartSharedService:ReadSlot(at) }).toEqual({ "a.engine", "pistons" })
+	end)
+
 	it.each({
 		{ At = "world" },
 		{ At = "hands:12345" },
-		{ At = "stand:s1:carb" },
+		{ At = "box:a.motor" },
 	})("finds no car for a part at $At", function(row)
 		expect(PartSharedService:ReadSlot(row.At)).toBeNil()
 	end)

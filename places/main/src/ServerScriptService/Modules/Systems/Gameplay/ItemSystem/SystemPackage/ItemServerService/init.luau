@@ -187,7 +187,7 @@ end
 -- Puts the thing of a record into the world, and answers whether it could.
 local function show(farm: Farm, record: Record): boolean
 	local place = Places.read(record.at)
-	if place and place.Kind == "car" then
+	if place and (place.Kind == "car" or place.Kind == "stand") then
 		if fitter == nil or not fitter.HasRoomAt(record.at) then
 			return false
 		end
@@ -294,7 +294,7 @@ end
 
 local function isFitted(item: Item.Item): boolean
 	local place = Places.read(item.Record.at)
-	return place ~= nil and place.Kind == "car"
+	return place ~= nil and (place.Kind == "car" or place.Kind == "stand")
 end
 
 -- Takes a thing out of its slot or its cargo place.
@@ -347,7 +347,7 @@ local function layDownLeft(replacedId: string?)
 	end
 end
 
--- Whether a place is on a vehicle of this farm.
+-- Whether a place is on a vehicle or a stand of this farm.
 local function isOf(farmId: string, place: Places.Place?): boolean
 	return place ~= nil and place.Holder ~= nil and ThingId.farmOf(place.Holder) == farmId
 end
@@ -358,16 +358,16 @@ local function toSaved(farmId: string, farm: Farm, thing: Thing): Record
 	local item = if thing.HasBody then items[record.u] else nil
 	local place = Places.read(record.at)
 	local kind = if place then place.Kind else "world"
-	const isOnVehicle = kind == "car" or kind == "cargo"
-	if item == nil or (isOnVehicle and isOf(farmId, place)) then
+	const isFastened = kind == "car" or kind == "stand" or kind == "cargo"
+	if item == nil or (isFastened and isOf(farmId, place)) then
 		return record
 	end
 	local spot = if item:IsDestroyed() or item:HasFallen()
 		then item.Rest.Position
 		else item.Model:GetPivot().Position
-	-- A car or van that isn't the farm's own may never come back. A part that is
-	-- on one goes home, and cargo counts as lying behind the van.
-	if kind == "hands" or kind == "car" then
+	-- A car, a stand or a van that isn't the farm's own may never come back. A part
+	-- that is on one goes home, and cargo counts as lying behind the van.
+	if kind == "hands" or kind == "car" or kind == "stand" then
 		spot = returnPlace(item) or spot
 	elseif kind == "cargo" then
 		spot = Cargo.behind(record.at) or spot

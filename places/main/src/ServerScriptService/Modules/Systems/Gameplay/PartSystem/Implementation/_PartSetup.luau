@@ -28,6 +28,13 @@ const VIEWS: { [string]: Vector3? } = {
 	seat_d = Vector3.new(-1, 0.21, 0.1),
 	-- Over the nose
 	battery = Vector3.new(0.15, 0.75, -1),
+	-- From the front of the engine. The bolts of the first three look down, so
+	-- the camera goes as low as it can.
+	pistons = Vector3.new(0, -0.32, -1),
+	oilpump = Vector3.new(0.2, -0.3, -1),
+	oilpan = Vector3.new(0, -0.3, -1),
+	cam = Vector3.new(-0.3, 0.15, -1),
+	head = Vector3.new(0.3, 1.2, -1),
 }
 
 function Module:Init()

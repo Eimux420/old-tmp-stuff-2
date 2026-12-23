@@ -45,6 +45,8 @@ Module.Kettu = CFrame.new(0, 0, 1)
 Module.StandId = "engine"
 -- Beside the workbench, and out of the way from the wheels to the car
 Module.EngineStand = CFrame.new(20, 0, 12)
+-- Where a developer's button brings them: inside the door, before the stand
+Module.InBarn = CFrame.lookAt(Vector3.new(16, 3.6, -11), Vector3.new(20, 3.6, 12))
 Module.WorkLamp = CFrame.new(9, 0, -9)
 Module.Boxes = {
 	{ Id = "motor", Text = "MOTOR", Place = CFrame.new(-24, 0, -8) * TO_RIGHT },
