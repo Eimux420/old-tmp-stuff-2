@@ -190,6 +190,16 @@ _Avoid_: stat, meter
 The need for body heat, the bar the cold drains.
 _Avoid_: temperature, heat (for the player)
 
+**Exposure**:
+How cold or warm the place is that a body meets, in °C: the air, made colder by the wind, or the air
+of a room or a cabin.
+_Avoid_: feels like, outside temperature
+
+**Frostnip**:
+What 10 seconds of nearly empty warmth bring: slow walking, no running and slow hands, until the
+player is warm again.
+_Avoid_: frostbite, freezing
+
 **Hot**:
 Too warm, so thirst drains faster. A player is Hot or not; it has no bar.
 _Avoid_: too hot (the sauna), overheated (for engines), heatstroke
@@ -197,6 +207,11 @@ _Avoid_: too hot (the sauna), overheated (for engines), heatstroke
 **KO**:
 Knocked out: a bar ran out and the player is downed for 90 seconds until someone revives them.
 _Avoid_: death, dead, dying
+
+**Faint**:
+What an empty bar does in Phase 1, before there are KOs: the screen fades and the player wakes up at
+home, with no bill.
+_Avoid_: pass out, KO (until Phase 2)
 
 **Know-how**:
 What a player has learned about one part type, at level 0, 1 or 2.
@@ -455,6 +470,15 @@ The measure for everything drawn on the screen: a pixel on a phone and on a 1080
 larger ones.
 _Avoid_: pixel (for a size we write)
 
+**Goal**:
+The one short line at the top that says what to do next.
+_Avoid_: quest, objective, task
+
+**Warning**:
+The one message in big words that tells a player to act, or why something they tried doesn't work. Only
+the most important one shows.
+_Avoid_: toast, notification, popup
+
 ### Driving
 
 **Chassis**:
@@ -508,6 +532,10 @@ _Avoid_: dollars, coins, credits
 **Cash**:
 The dalers a player has on hand. It never goes below zero.
 _Avoid_: balance, wallet
+
+**Counter**:
+Where a shop's samples stand with their prices, and where what you bought is put out for you.
+_Avoid_: desk, till, shop menu
 
 **Slate**:
 What a player owes for tows, lake recovery and fines when their cash runs out, at most 500 D.
