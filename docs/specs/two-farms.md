@@ -49,10 +49,13 @@ They read who has left. Everybody else notices nothing.
 ## Nothing is shared
 
 All systems were read for places that still think there is only one farm. Stoves, doors, buttons, boxes, stands, cars and
-things carry the id of their farm, and so do the notes and the goal. One place mixed two farms up:
+things carry the id of their farm, and so do the notes and the goal. Two places mixed two farms up:
 
 - What a guest buys or earns while the farm's owner has gone now counts for the guest's own farm, the thing and the note
   alike. Before, the note of the farm that goes away heard of it (`FarmServerService:GetKeeperOf`).
+
+- "Read" on the paper of the other farm opened the card with the reader's own note, and that one counted as read. Now the card
+  shows what is on the paper, and the ring at the goal stays until the reader's own note is read.
 
 `twoFarms.spec` builds two whole farms next to each other. It looks at every button, thing, box and car, lights one stove,
 opens one door, and takes one farm away.

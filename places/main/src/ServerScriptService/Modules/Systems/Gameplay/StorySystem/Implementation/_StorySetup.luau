@@ -79,7 +79,9 @@ local function factOf(goodsId: string): string?
 	return if food and not food.IsDrink then NoteCatalog.Food else BOUGHT[goodsId]
 end
 
-local function countRead(player: Player)
+-- Opens the card of a player with the note that they read on a paper.
+local function openCard(player: Player, note: string)
+	player:SetAttribute(StorySharedService.PaperAttribute, note)
 	local reads = player:GetAttribute(StorySharedService.ReadsAttribute)
 	player:SetAttribute(
 		StorySharedService.ReadsAttribute,
@@ -138,8 +140,12 @@ local function hangUp(farmId: string)
 	if story == nil or hung[farmId] == story.note then
 		return
 	end
-	if NotePapers.hang(farmId, NoteRules.current(story), countRead) then
-		hung[farmId] = story.note
+	local note = story.note
+	local function onRead(player: Player)
+		openCard(player, note)
+	end
+	if NotePapers.hang(farmId, NoteRules.current(story), onRead) then
+		hung[farmId] = note
 	end
 end
 
