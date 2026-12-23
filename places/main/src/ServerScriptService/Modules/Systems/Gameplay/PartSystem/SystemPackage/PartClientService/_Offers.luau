@@ -31,8 +31,7 @@ const ANSWER_WEIGHTS: { [FitRules.Answer]: number } = {
 }
 
 export type Kind =
-	"PickUp"
-	| "Work" -- opens Work mode
+	"Work" -- opens Work mode
 	| "LiftOff" -- for a fitted part without bolts
 	| FitRules.Answer -- what a slot says to the part in the hands
 
@@ -40,7 +39,7 @@ export type Offer = {
 	Key: string, -- stays the same while it is about the same thing
 	Kind: Kind,
 	CarPart: PartWorld.CarPart,
-	SlotId: string, -- "" for a loose part
+	SlotId: string,
 	Place: Attachment | BasePart,
 	Text: string,
 	Look: UseLooks.Look,
@@ -91,9 +90,12 @@ function Module.onFoot(
 		end
 		local name = string.lower(PartSharedService:PartName(carPart.Type))
 		local slotId, car = carPart.SlotId, carOf(carPart, cars)
-		if carPart.At == PartSharedService.InWorld then
-			table.insert(offers, newOffer(carPart, "PickUp", `Pick up {name}`))
-		elseif slotId and car and #FitRules.sitsOn(slotId, car.IsFilled) == 0 then
+		local isFree = slotId ~= nil
+			and car ~= nil
+			and #FitRules.sitsOn(slotId, car.IsFilled) == 0
+			and not car.IsHeld(slotId)
+			and not car.IsCovered(slotId)
+		if slotId and isFree then
 			local slotName = string.lower(PartSharedService:SlotName(slotId))
 			table.insert(
 				offers,
@@ -116,7 +118,7 @@ local function slotText(
 	if answer == "Fits" then
 		return `Fit {string.lower(name)}`
 	elseif answer == "Blocked" then
-		return `{PartSharedService:SlotName(first or slotId)} goes on first`
+		return `First fit {string.lower(PartSharedService:SlotName(first or slotId))}`
 	elseif answer == "Taken" then
 		return "This spot is taken"
 	elseif answer == "Wrong" then
@@ -153,10 +155,7 @@ function Module.carrying(carPart: PartWorld.CarPart, cars: { PartWorld.Car }, fr
 	local best: Offer? = nil
 	local lightest = math.huge
 	for _, car in cars do
-		for _, point in car.Root:GetChildren() do
-			if not point:IsA("Attachment") then
-				continue
-			end
+		for _, point in car.Slots do
 			local distance = (point.WorldPosition - from).Magnitude
 			if distance > PartConfig.GhostReach then
 				continue

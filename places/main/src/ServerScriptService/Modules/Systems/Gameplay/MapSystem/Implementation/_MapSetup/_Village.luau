@@ -5,6 +5,7 @@ const Houses = require("../../SystemPackage/Houses")
 const MapCatalog = require("../../SystemPackage/MapCatalog")
 const MapSharedService = require("../../SystemPackage/MapSharedService")
 const Roads = require("../../SystemPackage/Roads")
+const Rooms = require("../../SystemPackage/Rooms")
 const Shapes = require("../../SystemPackage/Shapes")
 
 const Material = Enum.Material
@@ -30,8 +31,17 @@ const SHOP: Place & { House: Houses.House } = {
 	West = -14,
 	Side = RIGHT,
 	Off = 58,
-	House = { Size = Vector3.new(60, 15, 40), Rise = 11, Colour = rgb(178, 142, 84) },
+	House = {
+		Size = Vector3.new(60, 15, 40),
+		Rise = 11,
+		Colour = rgb(178, 142, 84),
+		DoorId = "shop-door",
+	},
 }
+-- Where Mirja sells
+const COUNTER = Vector3.new(16, 3.2, 3)
+-- Studs from the middle of the shop to the back
+const COUNTER_BACK = 6
 -- Beside the shop's door
 const JOB_BOARD = { West = 28, Side = RIGHT, Off = 34 }
 const CHURCH = { West = 214, Side = RIGHT, Off = 84 }
@@ -54,13 +64,23 @@ const HOUSES: { Place & { House: Houses.House } } = {
 		West = -120,
 		Side = LEFT,
 		Off = 48,
-		House = { Size = Vector3.new(32, 11, 22), Rise = 8, Colour = rgb(112, 132, 144) },
+		House = {
+			Size = Vector3.new(32, 11, 22),
+			Rise = 8,
+			Colour = rgb(112, 132, 144),
+			DoorId = "house3-door",
+		},
 	},
 	{
 		West = 112,
 		Side = LEFT,
 		Off = 50,
-		House = { Size = Vector3.new(28, 12, 24), Rise = 10, Colour = rgb(198, 166, 96) },
+		House = {
+			Size = Vector3.new(28, 12, 24),
+			Rise = 10,
+			Colour = rgb(198, 166, 96),
+			DoorId = "house4-door",
+		},
 	},
 	{
 		West = 236,
@@ -75,6 +95,11 @@ const HOUSES: { Place & { House: Houses.House } } = {
 		House = { Size = Vector3.new(28, 11, 22), Rise = 9, Colour = rgb(160, 92, 66) },
 	},
 }
+
+-- Studs of trodden snow around a house that players go into, and the width of
+-- the way to its door. The land is made of cells of 4 studs.
+const TRODDEN = 3
+const WAY = 10
 
 const MAILBOX_OFF = 21
 -- The mailbox stands beside the way to the door.
@@ -98,10 +123,45 @@ local function beside(place: Place): CFrame
 	return CFrame.lookAlong(ground, place.Side * Vector3.new(spot.Way.Y, 0, -spot.Way.X))
 end
 
+-- Grass grows on the land beside the street, and would grow through a floor.
+local function tread(place: Place & { House: Houses.House })
+	if place.House.DoorId then
+		local size = place.House.Size
+		local around = 2 * TRODDEN
+		Ground.tread(beside(place), Vector2.new(size.X + around, size.Z + around))
+		-- From the middle of the street to the middle of the house
+		local way = { West = place.West, Side = place.Side, Off = place.Off / 2 }
+		Ground.tread(beside(way), Vector2.new(WAY, place.Off))
+	end
+end
+
+tread(SHOP)
+for _, place in HOUSES do
+	tread(place)
+end
+
+-- An empty counter. The shop's own system puts things on it, at the attachment
+-- in the middle of its top, which looks at the customer.
+local function buildCounter(shop: Model, place: CFrame)
+	local block = Shapes.box(
+		shop,
+		"CounterBlock",
+		COUNTER,
+		place * CFrame.new(0, Rooms.FloorHeight + COUNTER.Y / 2, COUNTER_BACK),
+		WOOD,
+		Material.Wood
+	)
+	local top = Instance.new("Attachment")
+	top.Name = "Counter"
+	top.Position = Vector3.new(0, COUNTER.Y / 2, 0)
+	top.Parent = block
+end
+
 local function buildShop(parent: Instance)
 	local place = beside(SHOP)
 	local size = SHOP.House.Size
 	local shop = Houses.build(parent, "Shop", SHOP.House, place)
+	buildCounter(shop, place)
 	local front = place * CFrame.new(0, 0, -size.Z / 2)
 	Shapes.board(
 		shop,

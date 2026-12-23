@@ -1,14 +1,13 @@
 --!strict
 
 const GuiService = game:GetService("GuiService")
-const Players = game:GetService("Players")
 const RunService = game:GetService("RunService")
 const UserInputService = game:GetService("UserInputService")
 
 const Vide = require("@game/ReplicatedStorage/Packages/vide")
 
+const BigPrompt = require("@self/BigPrompt")
 const Captions = require("@self/Captions")
-const ColdStartTest = require("./ColdStartTest")
 const Controls = require("@self/Controls")
 const Drag = require("@self/Drag")
 const EngineClientService = require("../SystemPackage/EngineClientService")
@@ -16,12 +15,13 @@ const Headlights = require("./Headlights")
 const Inputs = require("@self/Inputs")
 const Screen = require("@game/ServerScriptService/Modules/Utilities/Screen")
 const StartingSet = require("./StartingSet")
-const TestPanel = require("@self/TestPanel")
 const Units =
 	require("@game/ServerScriptService/Modules/Systems/Gameplay/VehicleSystem/SystemPackage/Units")
+const Widgets = require("@self/Widgets")
 const VehicleClientService = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/VehicleSystem/SystemPackage/VehicleClientService"
 )
+const addTestButtons = require("@self/addTestButtons")
 
 type Engine = EngineClientService.Engine
 type Follower = EngineClientService.Follower
@@ -109,10 +109,10 @@ end
 
 local function connectInputs()
 	inputs.Crank.Pressed:Connect(function()
-		setStart(not (TestPanel.IsTapStart() and isStartDown))
+		setStart(not (Controls.IsTapStart() and isStartDown))
 	end)
 	inputs.Crank.Released:Connect(function()
-		if not TestPanel.IsTapStart() then
+		if not Controls.IsTapStart() then
 			setStart(false)
 		end
 	end)
@@ -146,7 +146,6 @@ end
 local function getUp()
 	isSeated(false)
 	isStarting(false)
-	TestPanel.IsOpen(false)
 	letGo()
 end
 
@@ -163,7 +162,7 @@ local function show(engine: Engine, dt: number)
 		isChokeDragged = false
 		EngineClientService:SetChoke(math.round(100 * inputs.ChokeSlider:GetState()))
 	end
-	if isStartDown and state.Phase == "Running" and TestPanel.IsTapStart() then
+	if isStartDown and state.Phase == "Running" and Controls.IsTapStart() then
 		setStart(false)
 	end
 	EngineClientService:SetThrottle(VehicleClientService:GetThrottle())
@@ -171,7 +170,7 @@ local function show(engine: Engine, dt: number)
 	set = StartingSet.step(set, {
 		IsRunning = state.Phase == "Running",
 		Speed = getSpeed(engine.Model),
-		IsTouched = isStartDown or isChokeHeld or TestPanel.IsOpen(),
+		IsTouched = isStartDown or isChokeHeld,
 	}, dt)
 	isStarting(set.IsStarting)
 	hasLights(Headlights.isOn(engine.Model))
@@ -183,9 +182,10 @@ local function show(engine: Engine, dt: number)
 	Controls.BatteryLight(readings.BatteryLight)
 	Controls.ChokeArrow(readings.ChokeArrow)
 	Controls.FuelLight(readings.FuelLight)
-	if TestPanel.IsOpen() then
-		TestPanel.show(engine)
-	end
+	Controls.BigPrompt(BigPrompt.write(engine, {
+		Choke = Widgets.keyHint("C", "D-pad"),
+		Start = Widgets.keyHint("F", "A", "Cross"),
+	}))
 end
 
 local function followEngine(engine: Engine): Follower
@@ -274,21 +274,6 @@ local function buttons(): { VehicleClientService.StarterButton }
 			end,
 		},
 	}
-	if ColdStartTest.isTester(Players.LocalPlayer) then
-		table.insert(list, {
-			Name = "Test",
-			Text = function()
-				return "Test"
-			end,
-			LayoutOrder = -2,
-			IsShown = isStarting,
-			Press = function(input: InputObject)
-				Drag.hold(input, function() end, function()
-					TestPanel.IsOpen(not TestPanel.IsOpen())
-				end)
-			end,
-		})
-	end
 	return list
 end
 
@@ -314,7 +299,6 @@ local function build(gas: VehicleClientService.Gas): any
 				VehicleClientService:PressGas(throttle)
 			end,
 		}, gas),
-		if ColdStartTest.isTester(Players.LocalPlayer) then TestPanel.new() else {},
 	} :: any)
 end
 
@@ -329,6 +313,7 @@ end
 
 function Module:Init()
 	Vide.strict = RunService:IsStudio()
+	addTestButtons()
 	inputs = Inputs.new()
 	connectInputs()
 	buzz = Instance.new("HapticEffect")
