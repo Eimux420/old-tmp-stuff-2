@@ -1,6 +1,10 @@
 --!strict
 
+const CollectionService = game:GetService("CollectionService")
+
 const Chassis = require("@game/ServerScriptService/Modules/Shared/Sim/Chassis")
+const CarHull = require("./CarHull")
+const CrashLimit = require("./CrashLimit")
 const GripCatalog = require("./GripCatalog")
 const Units = require("./Units")
 const VehicleSharedService = require("./VehicleSharedService")
@@ -19,6 +23,8 @@ const RAY_ABOVE = 0.6
 -- Roblox units of force and of torque. The car weighs about 7,500 of them, so a
 -- smaller change does nothing. The server would still send it to every player.
 const LEAST_CHANGE = 0.5
+-- Studs below a car in a crash where the ground is looked for
+const GROUND_REACH = 30
 
 --[[
 	Drives one car model: casts its wheel rays, works out the vehicle, and puts
@@ -27,6 +33,8 @@ const LEAST_CHANGE = 0.5
 ]]
 local Module = {}
 Module.__index = Module
+
+type Box = { Place: CFrame, Size: Vector3 }
 
 export type ChassisRunner = typeof(setmetatable(
 	{} :: {
@@ -44,6 +52,9 @@ export type ChassisRunner = typeof(setmetatable(
 		_Materials: { string },
 		_Surfaces: { GripCatalog.Surface? },
 		_Speed: number,
+		_Crash: CrashLimit.State,
+		-- Around what can touch another car, seen from the block
+		_Box: Box?,
 	},
 	Module
 ))
@@ -92,6 +103,8 @@ function Module.new(model: Model, vehicle: VehicleTypes.Vehicle): ChassisRunner
 		_Materials = table.create(4, "Air"),
 		_Surfaces = {},
 		_Speed = 0,
+		_Crash = CrashLimit.newState(),
+		_Box = nil,
 	}, Module)
 end
 
@@ -128,6 +141,45 @@ local function castWheel(self: ChassisRunner, index: number, tyre: GripCatalog.T
 	self._Surfaces[index] = surface
 end
 
+local function measure(self: ChassisRunner): Box
+	local place, size = CarHull.getBox(self._Model, self._Block)
+	const box: Box = { Place = place, Size = size }
+	self._Box = box
+	return box
+end
+
+-- The ground under the car, however many cars lie between them
+local function findGround(box: Box, middle: CFrame): CrashLimit.Ground?
+	local params = RaycastParams.new()
+	params.FilterDescendantsInstances = CollectionService:GetTagged(VehicleSharedService.Tag)
+	params.IgnoreWater = true
+	params.RespectCanCollide = true
+	local hit = workspace:Raycast(middle.Position, -GROUND_REACH * Vector3.yAxis, params)
+	return if hit then { Normal = hit.Normal, Lift = hit.Distance - box.Size.Y / 2 } else nil
+end
+
+-- Keeps the car on its wheels when another car touches it.
+local function limitCrash(self: ChassisRunner, dt: number)
+	local block = self._Block
+	if block.Anchored then
+		return
+	end
+	const box = self._Box or measure(self)
+	local middle = block.CFrame * box.Place
+	const body: CrashLimit.Body = {
+		Rotation = block.CFrame.Rotation,
+		Velocity = block.AssemblyLinearVelocity,
+		Spin = block.AssemblyAngularVelocity,
+	}
+	local isTouching = CarHull.touchesCar(self._Model, middle, box.Size)
+	if not CrashLimit.step(self._Crash, isTouching, body, dt) then
+		return
+	end
+	local velocity, spin = CrashLimit.limit(self._Crash, body, findGround(box, middle))
+	block.AssemblyLinearVelocity = velocity
+	block.AssemblyAngularVelocity = spin
+end
+
 -- Drives the car for a frame of dt seconds.
 function Module.Step(
 	self: ChassisRunner,
@@ -135,6 +187,7 @@ function Module.Step(
 	tyre: GripCatalog.Tyre,
 	dt: number
 )
+	limitCrash(self, dt)
 	for index = 1, 4 do
 		castWheel(self, index, tyre)
 	end
