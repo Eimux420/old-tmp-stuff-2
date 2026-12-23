@@ -30,7 +30,7 @@ gone. A Valko waits in the village street, right where players start.
 | Brake and steering | As in `van-body` | As in `van-body` | As in `van-body` |
 | Headlights | Small button at the top | L | D-pad left |
 | Get out, view | Buttons at the top | X, V | Y, R3 |
-| Test panel, for a tester only | "Test" at the top, while the engine is off | The same button | The same button |
+| Test panel, for the developer only | "Test" at the top right, group "Engine" (since `farm-yard`) | The same button | The same button |
 | Put the car back on its wheels | Its button, as now | R | **X, no longer D-pad down** |
 
 - **One set of keys.** The cold start loses its own gas, get out and view, and asks the driving for
@@ -152,7 +152,8 @@ parts. So the model maker should read this table before the van's inside is made
 `VehicleSharedService:SetRoadFinder` asks `MapSharedService:GetWay` of `grey-map`. The old test lanes
 answer where the map has no road.
 
-`_VillageVan` puts the van into the street. The blue test Kettu of `grey-map` is parked 45 studs
+`_VillageVan` puts the van into the street. (Since `farm-yard` the van waits at the farm's gate, and
+`VehicleServerService:Put` brings it.) The blue test Kettu of `grey-map` is parked 45 studs
 further on in the same lane. So the van stands a little before the start place and is turned 15 degrees
 towards the road, and full gas takes it past the Kettu.
 
