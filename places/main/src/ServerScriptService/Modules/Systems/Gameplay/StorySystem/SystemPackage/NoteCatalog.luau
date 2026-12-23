@@ -107,4 +107,18 @@ Module.Notes = {
 	},
 } :: { Note }
 
+const facts: { [string]: boolean? } = {}
+for _, note in Module.Notes do
+	for _, fact in note.Facts do
+		facts[fact] = true
+	end
+end
+
+--[[
+	Whether some note asks for this. A farm saves no other facts.
+]]
+function Module.isFact(fact: string): boolean
+	return facts[fact] == true
+end
+
 return Module

@@ -30,6 +30,8 @@ const PAPER = Color3.fromRGB(240, 232, 208)
 const INK = Color3.fromRGB(38, 44, 72)
 const CARD = Vector2.new(400, 220)
 const BUTTON = Vector2.new(92, Theme.Finger)
+-- How high the button View is at most, which stands above: under a finger, and else
+const VIEW_FINGER, VIEW = 70, 48
 
 const noteId = source(nil :: string?)
 const readId = source(nil :: string?)
@@ -116,7 +118,10 @@ local function noteButton(): Instance
 	return create("TextButton")({
 		Name = "Note",
 		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -Theme.Edge, 0, Theme.Edge + Theme.Finger + Theme.Gap),
+		Position = function()
+			local above = if Screen.isTouch() then VIEW_FINGER else VIEW
+			return UDim2.new(1, -Theme.Edge, 0, Theme.Edge + above + Theme.Gap)
+		end,
 		Size = UDim2.fromOffset(BUTTON.X, BUTTON.Y),
 		BackgroundColor3 = function()
 			return if noteId() ~= readId() then Theme.Main else Theme.Panel

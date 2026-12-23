@@ -1,5 +1,6 @@
 --!strict
 
+const NoteCatalog = require("./NoteCatalog")
 const NoteRules = require("./NoteRules")
 const Signal = require("@game/ServerScriptService/Modules/Utilities/Signal")
 
@@ -35,6 +36,8 @@ end
 ]]
 function Module:AddFacts(facts: { string })
 	for _, fact in facts do
+		-- A farm with an unknown fact could not be saved.
+		assert(NoteCatalog.isFact(fact), `no note asks for {fact}`)
 		built[fact] = true
 	end
 end

@@ -32,8 +32,10 @@ const EYES = 5.4
 const LONGEST_BARN = 100
 
 const papers: { [string]: Part? } = {}
+-- Where the notes of a farm hang on its own walls
+const walls: { [string]: { House: CFrame?, Barn: CFrame? }? } = {}
 
--- The leaves of a building's door, while it is shut. Their front is the
+-- The leaves of a building's door. While they are shut, their front is the
 -- building's.
 local function findLeaves(building: Model): { BasePart }
 	local leaves: { BasePart } = {}
@@ -45,11 +47,11 @@ local function findLeaves(building: Model): { BasePart }
 	return leaves
 end
 
--- Outside, beside the handle of the door
+-- Outside, beside the handle of the door, because the leaf swings to its hinge
 local function besideHouseDoor(farmId: string): CFrame?
 	local house = FarmServerService:Find(farmId, "House")
 	local leaf = if house then findLeaves(house)[1] else nil
-	return leaf and leaf.CFrame * CFrame.new(-leaf.Size.X / 2 - SIZE.X / 2 - 0.4, 0.6, -0.5)
+	return leaf and leaf.CFrame * CFrame.new(leaf.Size.X / 2 + SIZE.X / 2 + 0.4, 0.6, -0.5)
 end
 
 -- Inside on the back wall, where somebody looks who opens the doors
@@ -98,8 +100,14 @@ local function onJobBoard(farmId: string): CFrame?
 end
 
 const PLACES: { [NoteCatalog.Place]: (farmId: string) -> CFrame? } = {
-	HouseDoor = besideHouseDoor,
-	BarnWall = onBarnWall,
+	HouseDoor = function(farmId: string): CFrame?
+		local wall = walls[farmId]
+		return wall and wall.House
+	end,
+	BarnWall = function(farmId: string): CFrame?
+		local wall = walls[farmId]
+		return wall and wall.Barn
+	end,
 	JobBoard = onJobBoard,
 }
 
@@ -124,6 +132,19 @@ local function write(paper: Part, note: Note)
 	surface.Parent = paper
 end
 
+--[[
+	Measures the walls of a farm that was just built. Its doors are still shut then,
+	and later they may stand open.
+]]
+function Module.measure(farmId: string)
+	walls[farmId] = { House = besideHouseDoor(farmId), Barn = onBarnWall(farmId) }
+end
+
+function Module.forget(farmId: string)
+	Module.take(farmId)
+	walls[farmId] = nil
+end
+
 function Module.take(farmId: string)
 	local paper = papers[farmId]
 	if paper then
@@ -135,14 +156,14 @@ end
 
 --[[
 	Hangs up a farm's note, and takes the one before away. onRead hears who reads
-	it.
+	it. Answers whether it hangs: the village with its job board can come later than
+	the farm.
 ]]
-function Module.hang(farmId: string, note: Note, onRead: (player: Player) -> ())
+function Module.hang(farmId: string, note: Note, onRead: (player: Player) -> ()): boolean
 	Module.take(farmId)
 	local place = PLACES[note.Place](farmId)
 	if place == nil then
-		warn(`There is no place for the note {note.Id} of the farm {farmId}`)
-		return
+		return false
 	end
 	local paper = Shapes.box(workspace, "HalvorsNote", SIZE, place, PAPER)
 	paper.CanCollide = false
@@ -157,6 +178,7 @@ function Module.hang(farmId: string, note: Note, onRead: (player: Player) -> ())
 		FarmId = farmId,
 		OnUse = onRead,
 	})
+	return true
 end
 
 return Module

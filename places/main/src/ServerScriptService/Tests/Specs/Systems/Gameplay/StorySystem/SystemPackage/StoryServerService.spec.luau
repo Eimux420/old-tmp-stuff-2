@@ -64,6 +64,12 @@ describe("StoryServerService", function()
 		end).toThrow("AddFacts comes before the news about letters")
 	end)
 
+	it("takes no fact that no note asks for, because no farm could save it", function()
+		expect(function()
+			service:AddFacts({ "carb" })
+		end).toThrow("no note asks for carb")
+	end)
+
 	it("settles a farm that comes back", function()
 		story.facts.stove = true
 

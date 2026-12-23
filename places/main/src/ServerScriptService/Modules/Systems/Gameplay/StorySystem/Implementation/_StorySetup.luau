@@ -17,6 +17,9 @@ const NoteRules = require("../SystemPackage/NoteRules")
 const SaveServerService = require(
 	"@game/ServerScriptService/Modules/Systems/Core/SaveSystem/SystemPackage/SaveServerService"
 )
+const SchedulerSharedService = require(
+	"@game/ServerScriptService/Modules/Systems/Core/SchedulerSystem/SystemPackage/SchedulerSharedService"
+)
 const ShopServerService = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/EconomySystem/SystemPackage/ShopServerService"
 )
@@ -40,6 +43,8 @@ const BOUGHT: { [string]: string? } = {
 	headgasket = NoteCatalog.bought("headgasket"),
 }
 
+const LOOKS_HZ = 1
+
 -- The note that hangs on each farm now
 const hung: { [string]: string? } = {}
 
@@ -51,21 +56,47 @@ local function countRead(player: Player)
 	)
 end
 
-local function show(farmId: string)
+-- The farm whose goal a player sees: their own, or else the one where they are a
+-- guest. Phase 1 has no crews yet, so that is the one that stands.
+local function farmFor(player: Player): string?
+	local own = ThingId.farmOfPlayer(player.UserId)
+	if FarmServerService:GetFarm(own) then
+		return own
+	end
+	local first = FarmServerService:GetFarms()[1]
+	return if first then first.Id else nil
+end
+
+local function tellPlayer(player: Player)
+	local farmId = farmFor(player)
+	local story = if farmId then StoryServerService:GetStory(farmId) else nil
+	player:SetAttribute(
+		StorySharedService.LineAttribute,
+		if farmId then StoryServerService:GetLine(farmId) else nil
+	)
+	player:SetAttribute(StorySharedService.NoteAttribute, if story then story.note else nil)
+end
+
+local function tellEverybody()
+	for _, player in Players:GetPlayers() do
+		tellPlayer(player)
+	end
+end
+
+local function hangUp(farmId: string)
 	local story = StoryServerService:GetStory(farmId)
-	if story == nil or FarmServerService:GetFarm(farmId) == nil then
+	if story == nil or hung[farmId] == story.note then
 		return
 	end
-	if hung[farmId] ~= story.note then
+	if NotePapers.hang(farmId, NoteRules.current(story), countRead) then
 		hung[farmId] = story.note
-		NotePapers.hang(farmId, NoteRules.current(story), countRead)
 	end
-	local line = StoryServerService:GetLine(farmId)
-	for _, player in Players:GetPlayers() do
-		if ThingId.farmOfPlayer(player.UserId) == farmId then
-			player:SetAttribute(StorySharedService.LineAttribute, line)
-			player:SetAttribute(StorySharedService.NoteAttribute, story.note)
-		end
+end
+
+local function show(farmId: string)
+	if FarmServerService:GetFarm(farmId) then
+		hangUp(farmId)
+		tellEverybody()
 	end
 end
 
@@ -84,19 +115,35 @@ function Module:Init()
 	end)
 	ShopServerService.Bought:Connect(function(player: Player, _shopId: string, goodsId: string)
 		local fact = BOUGHT[goodsId]
-		if fact then
-			StoryServerService:Tell(ThingId.farmOfPlayer(player.UserId), fact, true)
+		local farmId = farmFor(player)
+		if fact and farmId then
+			StoryServerService:Tell(farmId, fact, true)
 		end
 	end)
 	DevToolsServerService:On(StoryTest.NextNote, function(player: Player)
-		StoryServerService:Skip(ThingId.farmOfPlayer(player.UserId))
+		local farmId = farmFor(player)
+		if farmId then
+			StoryServerService:Skip(farmId)
+		end
 	end)
 	FarmServerService.Ready:Connect(function(farmId: string)
+		NotePapers.measure(farmId)
 		StoryServerService:Open(farmId)
 	end)
 	FarmServerService.Gone:Connect(function(farmId: string)
 		hung[farmId] = nil
-		NotePapers.take(farmId)
+		NotePapers.forget(farmId)
+		tellEverybody()
+	end)
+	Players.PlayerAdded:Connect(tellPlayer)
+end
+
+function Module:Start()
+	-- The job board can come later than the farm.
+	SchedulerSharedService:Every("NotePapers", LOOKS_HZ, function()
+		for _, farm in FarmServerService:GetFarms() do
+			hangUp(farm.Id)
+		end
 	end)
 end
 

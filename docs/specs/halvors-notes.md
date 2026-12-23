@@ -28,7 +28,7 @@ You don't have to call anything. This piece listens to the signals you have alre
 | Fact | Signal | Branch |
 | --- | --- | --- |
 | `stove` | `HomeServerService.StoveLit` | `order-1`, connected |
-| `wheel_fl` and every other slot | `PartServerService.SlotChanged`, then `IsTight` | `kettu-on-blocks` |
+| `wheel_fl` and the other slots that a note names | `PartServerService.SlotChanged`, then `IsTight` | `kettu-on-blocks` |
 | `bought_battery_std`, `bought_oilpump`, `bought_headgasket` | `ShopServerService.Bought` | `order-1`, connected |
 | `letters` | needed from `starter-job`: a signal with the player once the last letter is delivered | not there yet |
 | `motor` | needed from `seat-and-battery`: a signal with the farm once the box MOTOR is opened | not there yet |
@@ -58,6 +58,7 @@ The test panel has **Next note** under "Notes". It goes on to the next note, wha
   others on the barn wall.
 - **The barn's paper hangs inside on the back wall**, because somebody looks there who opens the doors, and an open door
   would cover a paper beside it.
+- **A guest sees the goal of the farm that stands**, and what they buy counts there. Crews come later.
 - **The card stops the player**, as everything does that is read. N, a tap on the card or the button closes it.
 - **Buying counts for good.** Whoever loses the battery on the way home doesn't go back to the note about the shop.
 

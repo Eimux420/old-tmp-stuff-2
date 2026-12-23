@@ -8,13 +8,6 @@ const NoteRules = require("./NoteRules")
 
 type Story = NoteRules.Story
 
-const known: { [string]: boolean } = {}
-for _, note in NoteCatalog.Notes do
-	for _, fact in note.Facts do
-		known[fact] = true
-	end
-end
-
 --[[
 	What a farm's record holds of Halvor's notes. The story belongs to the farm, so
 	a friend sees the same goal.
@@ -30,7 +23,7 @@ local Module: SaveTypes.Drawer<Story> = {
 			return `its facts are {story.facts}`
 		end
 		for fact, isTrue in story.facts do
-			if not known[fact] or isTrue ~= true then
+			if not NoteCatalog.isFact(fact) or isTrue ~= true then
 				return `its fact {fact} is {isTrue}`
 			end
 		end
@@ -47,7 +40,7 @@ local Module: SaveTypes.Drawer<Story> = {
 		end
 		if typeof(story.facts) == "table" then
 			for fact, isTrue in story.facts do
-				if known[fact] and isTrue == true then
+				if NoteCatalog.isFact(fact) and isTrue == true then
 					mended.facts[fact] = true
 				else
 					table.insert(notes, `the fact {fact} = {isTrue} is left out`)
