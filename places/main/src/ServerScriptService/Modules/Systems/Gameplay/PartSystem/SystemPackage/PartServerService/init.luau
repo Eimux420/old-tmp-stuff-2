@@ -218,6 +218,10 @@ local function startTurn(
 	-- What is done by now makes room for the next bolt.
 	local now = os.clock()
 	Bolting.run(queue, now, onMoved, onEnded)
+	if #queue == 0 then
+		-- The new turn can be refused below, and Update skips an empty queue.
+		UseServerService:SetState(player, BOLTS, nil)
+	end
 	-- One more waits here than at the client. Messages do not all take the same
 	-- time, so a turn can be over there and not here yet.
 	if #queue > Bolting.MostTurns then

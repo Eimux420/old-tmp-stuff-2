@@ -364,6 +364,18 @@ describe("PartServerService bolts", function()
 		expect(uses:GetState(alice)).toBe("Walking")
 	end)
 
+	it("stops saying that a player bolts when the next bolt is a friend's", function()
+		addFittedWheel("7000")
+		local alice, bob = addPlayer(NEAR_CAR), addPlayer(NEAR_CAR)
+		turn(bob, 1, TIGHTEN)
+		turn(alice, 2, TIGHTEN)
+		-- Bob's last step is over, and no Update has counted it yet.
+		jest.advanceTimersByTime(310)
+		turn(bob, 2, TIGHTEN)
+		pass(0.1)
+		expect(uses:GetState(bob)).toBe("Walking")
+	end)
+
 	it("keeps a bolt for the player who turns it", function()
 		local wheel = addFittedWheel("4000")
 		local alice, bob = addPlayer(NEAR_CAR), addPlayer(NEAR_CAR)
