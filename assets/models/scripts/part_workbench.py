@@ -82,8 +82,8 @@ def toolboard(some):
         (stroke(x, y, ((-0.95, 5.2), (-0.92, 5.8), (-0.72, 6.35)), 0.12), "#B0402E"), (stroke(x, y, ((-0.45, 5.2), (-0.50, 5.8), (-0.70, 6.35)), 0.12), "#B0402E"),
         (stroke(x, y, ((-0.71, 6.35), (-0.71, 6.75)), 0.20), "#7C8086"),
         # A saw
-        (np.minimum(np.minimum(6.72 - y, y - 5.35 - 0.55 * (x + 0.05)), np.minimum(x + 0.05, 1.55 - x)), "#B9BCBF"),
-        (stroke(x, y, ((-0.02, 5.45), (-0.02, 6.6)), 0.24), "#A87B43"),
+        (np.minimum(np.minimum(6.62 - y, y - 5.80 - 0.26 * (x - 0.3) - 0.05 * np.abs((x / 0.09) % 2 - 1)), np.minimum(x - 0.28, 1.62 - x)), "#B9BCBF"),
+        (np.minimum(stroke(x, y, ((0.12, 5.86), (0.12, 6.46)), 0.62), -stroke(x, y, ((0.08, 6.02), (0.08, 6.30)), 0.24)), "#A87B43"),
     ]
     for inside, code in done:
         coat.add(rgb("#1E2628"), 0.45 * front * smooth(-0.10, 0.03, inside))
@@ -100,7 +100,7 @@ def pot(some):
     coat = coats.enamel(some, "#C9C4B6", 342, 0.5)
     side = np.abs(some.normal[:, 1]) < 0.5
     high = np.where(y > 2.5, y - TOP, y - 0.82)
-    coat.add(rgb("#8C2F25"), side * smooth(0.0, 0.02, high - 0.42 + 0.30 * coats.noise(np.stack([x, z, 0 * x], 1), 0.10, 343)))
+    coat.add(rgb("#C6933F"), side * smooth(0.0, 0.02, high - 0.42 + 0.30 * coats.noise(np.stack([x, z, 0 * x], 1), 0.10, 343)))
     return coat
 
 

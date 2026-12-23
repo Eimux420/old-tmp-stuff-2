@@ -129,7 +129,7 @@ def raw(f):
         side = 0.2 + 0.43 * chance(number, k, 62)
         d = np.hypot((left - side) / 0.07, (f.v - high) / 0.11)
         colour = mix(colour, rgb("#46301F"), 0.8 * smooth(1.25, 0.6, d))
-    return nails(f, colour, left, right, (1.2, 3.7), 0.15)
+    return mix(nails(f, colour, left, right, (1.2, 3.7), 0.15), colour, np.full(len(f.u), 0.45))
 
 
 def lying(f, base, seed, rows, gap=0.7, spread=0.22, joint=6.7):
@@ -152,7 +152,7 @@ def worn(f):
         colour = mix(colour, rgb("#2E2722"), 0.8 * smooth(0.035, 0.02, np.hypot(end - 0.14, y - 0.18)))
     # Dust, and old oil from many years of tractors.
     colour = mix(colour, rgb("#A79A86"), 0.35 * smooth(0.45, 0.75, f.clouds(3.0, 2.5, 76)))
-    colour = mix(colour, rgb("#2C241D"), 0.55 * smooth(0.60, 0.74, f.clouds(2.2, 1.7, 80)))
+    colour = mix(colour, rgb("#2C241D"), 0.28 * smooth(0.55, 0.80, f.clouds(2.2, 1.7, 80)))
     return shade(colour, 0.92 + 0.08 * f.photo("grain", 3))
 
 
@@ -208,7 +208,7 @@ def tar(f):
     colour = shade(colour, (0.94 + 0.12 * chance(row % 2, np.floor(shift / (20.0 / 3)), 141)) * (0.88 + 0.24 * f.clouds(2.5, 1.6, 142)))
     colour = shade(colour, 1 - 0.55 * smooth(0.10, 0.0, low) - 0.35 * smooth(0.08, 0.0, left))
     colour = shade(colour, 1 + 0.35 * smooth(0.04, 0.0, np.abs(low - 0.14)))
-    return mix(colour, rgb("#66694A"), 0.55 * smooth(0.62, 0.78, f.clouds(1.4, 0.9, 146) + 0.10 * smooth(0.5, 0.0, low)))
+    return mix(colour, rgb("#5C5E4C"), 0.35 * smooth(0.58, 0.85, f.clouds(1.4, 0.9, 146) + 0.10 * smooth(0.5, 0.0, low)))
 
 
 def snow(f):
@@ -228,7 +228,7 @@ def ochre(f):
     colour, row, low, top, end = lying(f, "#C6933F", 170, 8, gap=0.0, spread=0.12, joint=10.0)
     colour = shade(colour, 0.90 + 0.10 * f.photo("grain", 4))
     gone = f.clouds(1.6, 0.3, 175) + 0.14 * smooth(0.16, 0.0, low)
-    colour = mix(colour, shade(rgb("#96866F"), grain(f, "u", 176)), smooth(0.66, 0.78, gone))
+    colour = mix(colour, shade(rgb("#96866F"), grain(f, "u", 176)), 0.65 * smooth(0.68, 0.84, gone))
     colour = shade(colour, (1 - 0.55 * smooth(0.11, 0.0, top)) * (1 + 0.16 * smooth(0.06, 0.0, low)))
     return shade(colour, 1 - 0.5 * smooth(0.03, 0.01, end))
 

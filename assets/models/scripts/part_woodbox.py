@@ -24,6 +24,9 @@ def build():
     r = 0.38
     round_ = [(math.sin(a) * r, math.cos(a) * r - 0.05) for a in (math.radians(d) for d in range(-105, 106, 35))]
     outline = [*round_, (0.0, -0.33)]
+    # It lies on its bark, so that a pale split side looks up.
+    a = math.radians(140)
+    outline = [(z * math.cos(a) - y * math.sin(a), z * math.sin(a) + y * math.cos(a)) for z, y in outline]
     log = loft("log", [[(x, y, z) for z, y in outline] for x in (-1.0, 1.0)], "log", ends=("ends", "ends"))
     return {"meshes": {"Woodbox": crate, "Log": [log]}, "models": {"woodbox": ("Woodbox",), "log": ("Log",)},
             "sizes": {"bottom": 0.4, "post": 0.7, "long.back": 0.6, "log": 0.9}}
@@ -31,10 +34,12 @@ def build():
 
 def log(some):
     x, y, z = some.place.T
-    flat = some.normal[:, 1] < -0.2
+    turn = math.radians(140)
+    # The two split sides look away from the bark.
+    flat = -some.normal[:, 2] * math.sin(turn) + some.normal[:, 1] * math.cos(turn) < -0.2
     bark = coats.grained(some, "#6B5644", 0, 380, 0.10)
     inside = coats.grained(some, "#D2AA72", 0, 382, 0.05)
-    bark.add(rgb("#CFC8BA"), 0.5 * smooth(0.55, 0.75, coats.clouds(some.place * (0.5, 1, 1), 0.16, 384)))
+    bark.add(rgb("#CFC8BA"), 0.3 * smooth(0.55, 0.75, coats.clouds(some.place * (0.5, 1, 1), 0.16, 384)))
     bark.add(inside.colour, flat)
     bark.add(rgb("#4A3524"), 0.5 * smooth(0.03, 0.0, some.edge) * flat)
     return bark.shade(0.6 + 0.4 * some.light)
@@ -42,6 +47,9 @@ def log(some):
 
 def ends(some):
     x, y, z = some.place.T
+    turn = math.radians(140)
+    # The heart of the tree was where the two split sides meet.
+    z, y = z * math.cos(turn) + y * math.sin(turn), -z * math.sin(turn) + y * math.cos(turn)
     r = np.hypot(z, y + 0.33)
     coat = coats.grained(some, "#DDB87F", 0, 386, 0.05)
     coat.add(rgb("#9A6E3C"), 0.45 * coats.lines(r / 0.075, 0.30))

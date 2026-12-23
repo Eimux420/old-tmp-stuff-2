@@ -38,7 +38,7 @@ MODELS_WANTED = {
     "work_lamp": (("GlowHead", "Head", "Stand"), 600, (-1.6, -0.01, -1.6), (1.6, 7.1, 1.61)),
     "barn_lamp": (("GlowBulb", "Shade"), 300, (-0.9, -1.4, -0.9), (0.9, 0.01, 0.9)),
     "house_lamp": (("GlowHouse", "ShadeHouse"), 300, (-0.9, -2.7, -0.9), (0.9, 0.01, 0.9)),
-    "house": (("Glass", "House", "Inside"), 1000, (-21.5, -2, -18.6), (21.5, 20, 16.52)),
+    "house": (("Glass", "House", "Inside"), 1000, (-21.5, -2, -18.6), (21.5, 23.1, 16.52)),
     "house_door": (("Glass", "Leaf"), 250, (-0.05, -0.01, -0.31), (4.41, 7.41, 0.31)),
     "house_snow": (("Snow",), 120, (-21.5, 8, -19), (21.5, 22, 17.5)),
     "stove": (("Door", "GlowDoor", "GlowFire", "Pipe", "Stove"), 800, (-1.51, -0.01, -1.7), (1.51, 9.81, 1.51)),

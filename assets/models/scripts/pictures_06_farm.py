@@ -189,8 +189,8 @@ def main():
         if "lamp" in special and building == "house":
             lamp((0, 7.5, 0), 1500, 0.2)
         elif "lamp" in special:
-            for spot in ((-15, 13, 0), (15, 13, 0)):
-                lamp(spot, 2600)
+            for spot in ((-15, 12.6, 0), (15, 12.6, 0)):
+                lamp(spot, 2200)
             lamp((8.2, 6.3, -8.2), 1200)
         if "player" in special:
             stage.player(*{"barn": (-6, -25, 20), "house": (5, -20, 20), "gate": (4, -4, 20), "farm": (-9, 104, 170)}[building])

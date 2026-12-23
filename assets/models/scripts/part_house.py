@@ -69,10 +69,11 @@ def outside():
         shapes += bar((x, 5.6, -15.12), (x, 9.2, -15.12), 0.4, 0.26, "trim", (0, 0, -1), hide=("back",))
         shapes += bar((x, 6.0, -15.2), (x, 8.35, -17.7), 0.3, 0.24, "trim", (s, 0, 0), hide=("start", "end"))
         shapes += bar((x, 8.95, -15.1), (x, 8.15, -18.1), 0.3, 0.3, "trim", (s, 0, 0), hide=("start",))
-    # The chimney stands where the pipe of the stove goes up.
+    # The chimney stands where the pipe of the stove goes up. It is higher than the grey one, so that it and its smoke
+    # can be seen over the snow on the ridge from the yard.
     c = STOVE + Vector((0, 0, 0.8))
-    shapes += block((c.x - 1.1, 11.0, c.z - 1.1), (c.x + 1.1, 18.2, c.z + 1.1), "brick", ("left", "right", "front", "back"))
-    shapes += block((c.x - 1.35, 18.2, c.z - 1.35), (c.x + 1.35, 19.0, c.z + 1.35), "brick", ("left", "right", "front", "back", "top", "bottom"))
+    shapes += block((c.x - 1.1, 11.0, c.z - 1.1), (c.x + 1.1, 22.2, c.z + 1.1), "brick", ("left", "right", "front", "back"))
+    shapes += block((c.x - 1.35, 22.2, c.z - 1.35), (c.x + 1.35, 23.0, c.z + 1.35), "brick", ("left", "right", "front", "back", "top", "bottom"))
     # A small window under the ridge. It is dark, because there is no room behind it.
     for end in (-1, 1):
         x = end * 20.0
@@ -88,6 +89,7 @@ def outside():
 def build():
     room = HALL.level(FLOOR, "floor", 1) + HALL.level(HALL.high, "ceiling", -1, 6.0)
     return {
-        "house": {"meshes": {"House": outside(), "Inside": room, "Glass": HALL.panes()}},
+        "house": {"meshes": {"House": outside(), "Inside": room, "Glass": HALL.panes()},
+                  "points": {"Smoke": ((STOVE.x, 23.0, STOVE.z + 0.8), (0.0, 1.0, 0.0))}},
         "house_snow": {"meshes": {"Snow": HALL.snow() + porch_top(0.3, 0.6, "snow", None, "snow")}},
     }

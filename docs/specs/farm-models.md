@@ -39,6 +39,7 @@ Branch `farm-models`, on top of `engine-models`. Order 6 of Phase 1.
 | Which colour has the house? | Yellow with a green door. The grey house was red | "Go to the yellow house" is easy to say, and nobody takes it for the barn |
 | What is in the room that the blocks did not have? | Curtains, a rug and a kettle on the stove | It should look like a home. Nobody bumps into them |
 | Where are the crosses of boards on doors and windows? | None. The barn door has slanting boards, and the window boards lie side by side | The rule for our models |
+| How high is the chimney? | 23 studs. The grey one has 19 | It hid behind the ridge. Now you see it and its smoke from the yard. The house has the point `Smoke` |
 | Do the lids open? | They can: each lid is a mesh of its own | Opening the boxes comes in a later piece |
 
 ## Weight
@@ -51,4 +52,6 @@ One farm with everything in it has about 8,200 triangles and four sheets: `farm_
 - `check_farm.py` compares the finished files with the numbers of the grey farm. It sends rays through both doors and the gate,
   swings the barn doors, puts everything in its place and looks for faces that would flicker.
 - Pictures from outside and inside, with a player of 5 studs, the van and the Kettu.
+- A helper who had not seen the farm looked at the pictures. Mended after that: the chimney nobody saw, logs like stones, a saw
+  like a cleaver, and repeats that caught the eye.
 - Not tried: Studio, a phone, the upload, and the doors in the game.
