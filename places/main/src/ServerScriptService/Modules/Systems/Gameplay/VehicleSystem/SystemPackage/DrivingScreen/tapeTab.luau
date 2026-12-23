@@ -21,7 +21,7 @@ const PRESSED_SCALE, PRESSED_DARK = 0.96, 0.18
 
 export type Props = {
 	Name: string,
-	Icon: Icon.Name,
+	Icon: Icon.Name | () -> Icon.Name,
 	Text: string | () -> string,
 	LayoutOrder: number,
 	Keys: KeyHint.Keys?,
@@ -46,6 +46,10 @@ local function tapeTab(props: Props): TextButton
 	local isPressed = source(false)
 	local function isLocked(): boolean
 		return props.IsLocked ~= nil and props.IsLocked()
+	end
+	local function sign(): Icon.Name
+		local icon = props.Icon
+		return if type(icon) == "function" then icon() else icon :: Icon.Name
 	end
 	local function kind(): Tape.Kind
 		return if isLocked() then "Grey" else "Cream"
@@ -102,7 +106,7 @@ local function tapeTab(props: Props): TextButton
 				}),
 				Icon.icon({
 					Icon = function()
-						return if isLocked() then "Lock" else props.Icon
+						return if isLocked() then "Lock" else sign()
 					end,
 					Colour = ink,
 					Size = function()

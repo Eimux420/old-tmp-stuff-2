@@ -172,14 +172,5 @@ export type Area = { Middle: Vector2, Radius: Vector2 }
 Module.Lake = { Middle = at(4000, 3200), Radius = Vector2.new(2600, 1700) } :: Area
 Module.Water = 0
 Module.Ice = 1
-Module.Bog = { Middle = at(1650, 1750), Radius = Vector2.new(350, 300) } :: Area
--- Where no forest grows
-Module.Fields = {
-	{ Middle = at(4000, 900), Radius = Vector2.new(520, 300) },
-	{ Middle = at(2350, 800), Radius = Vector2.new(330, 190) },
-	{ Middle = at(1190, 2790), Radius = Vector2.new(290, 260) },
-	{ Middle = at(500, 4140), Radius = Vector2.new(220, 200) },
-	{ Middle = at(560, 2300), Radius = Vector2.new(170, 260) },
-} :: { Area }
 
 return Module

@@ -56,7 +56,7 @@ const HINT_TEXT_SIZE, HINT_LINE = 18, 20
 
 export type StarterButton = {
 	Name: string,
-	Icon: Icon.Name,
+	Icon: Icon.Name | () -> Icon.Name,
 	Text: () -> string,
 	Keys: KeyHint.Keys?,
 	LayoutOrder: number,

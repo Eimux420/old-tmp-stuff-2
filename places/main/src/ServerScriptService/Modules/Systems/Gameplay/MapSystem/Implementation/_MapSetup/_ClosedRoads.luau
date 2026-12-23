@@ -1,10 +1,12 @@
 --!strict
 
+const Finished = require("@game/ServerScriptService/Modules/Shared/Finished")
 const Ground = require("./_Ground")
 const MapCatalog = require("../../SystemPackage/MapCatalog")
 const Roads = require("../../SystemPackage/Roads")
 const Roadside = require("./_Roadside")
 const Shapes = require("../../SystemPackage/Shapes")
+const buildSign = require("../../SystemPackage/buildSign")
 
 const SNOW = Color3.fromRGB(236, 242, 249)
 
@@ -17,6 +19,10 @@ const FOREST_AT = 180
 const TO_POLE = 11
 const TO_TREE = 24
 const WALL_LENGTH = 34
+-- The finished wall is made for the ends of the loop road, 150 long. Here is a
+-- smaller one, with its front where the plain heap has it.
+const WALL_SCALE = Vector3.new(WALL_LENGTH / 150, 0.4, 0.4)
+const WALL_FRONT = 40.5
 -- The sign stands beside the opening, turned to whoever drives to the village.
 const SIGN_ASIDE = 19
 const SIGN_TURN = math.rad(55)
@@ -53,6 +59,7 @@ end
 
 function Module.build(parent: Instance)
 	local folder = Shapes.folder(parent, "ClosedRoads")
+	local wall = Finished.copier("snow_wall")
 	for _, closed in MapCatalog.ClosedRoads do
 		local start, out = getStart(closed)
 		local across = Vector2.new(-out.Y, out.X)
@@ -70,7 +77,7 @@ function Module.build(parent: Instance)
 			end
 		end
 		for _, bank in { { 0, 0, 9 }, { 5, 1.5, 11 } } do
-			Shapes.bar(
+			local heap = Shapes.bar(
 				road,
 				"SnowWall",
 				WALL_LENGTH,
@@ -79,9 +86,15 @@ function Module.build(parent: Instance)
 				SNOW,
 				Enum.Material.Snow
 			)
+			-- Cars still bump into it.
+			heap.Transparency = if wall then 1 else 0
 		end
-		Shapes.sign(
+		if wall then
+			wall(road, at(WALL_FRONT), WALL_SCALE)
+		end
+		buildSign(
 			road,
+			"sign_closed",
 			"ROAD CLOSED\nSNOW",
 			at(SIGN_AT)
 				* CFrame.new(closed.Side * SIGN_ASIDE, 0, 0)

@@ -10,7 +10,7 @@ const DrivingControls = require("../DrivingControls")
 const Icon = require("@game/ServerScriptService/Modules/Shared/Look/Icon")
 const PedalPad = require("./PedalPad")
 const Theme = require("@game/ServerScriptService/Modules/Shared/Theme")
-const thumbTape = require("./thumbTape")
+const thumbTape = require("../thumbTape")
 const touchPad = require("./touchPad")
 
 -- Each thumb has a pad in its corner of the screen and a row of buttons above
@@ -18,7 +18,7 @@ const touchPad = require("./touchPad")
 -- turn needs both at once. Sizes are in parts of the screen's height.
 const PAD_SIZE = PedalPad.Size
 const EDGE = PedalPad.Edge
-const ROW_HEIGHT = 0.16
+const ROW_HEIGHT = 0.18
 const ROW_GAP = 0.025
 const HALF_WIDTH = PedalPad.HalfWidth
 const RIGHT_HALF = 0.52
