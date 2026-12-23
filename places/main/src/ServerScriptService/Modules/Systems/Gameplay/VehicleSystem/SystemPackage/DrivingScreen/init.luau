@@ -26,6 +26,7 @@ const wheelPanel = require("@self/wheelPanel")
 
 const VIEW_KEYS = { Key = "V", Xbox = "RS", PlayStation = "R3" }
 const LEAVE_KEYS = { Key = "X", Xbox = "Y", PlayStation = "Triangle" }
+const HELP_KEYS = { Key = "R", Xbox = "X", PlayStation = "Square" }
 const KEYS = {
 	"W gas    S brake",
 	"A D steer    Space handbrake",
@@ -79,8 +80,9 @@ export type Starter = {
 	Build: (gas: Gas) -> any,
 }
 
--- What the button that helps a stuck car says, and whether it works now
-export type Help = { Text: string, IsReady: boolean }
+-- What the button that helps a stuck car says, and whether it works now,
+-- or later, once the pause after the last help is over
+export type Help = { Text: string, IsReady: boolean, IsWaiting: boolean }
 
 export type Props = {
 	IsDriving: () -> boolean,
@@ -188,7 +190,8 @@ local function topButtons(
 	local upright = topButton({
 		Name = "PutUpright",
 		Text = function()
-			return props.Help().Text
+			local help = props.Help()
+			return if help.IsReady then Module.withKey(help.Text, HELP_KEYS)() else help.Text
 		end,
 		IsDim = function()
 			return not props.Help().IsReady
@@ -196,7 +199,7 @@ local function topButtons(
 		LayoutOrder = 1,
 		-- A van on its roof can't start its engine first.
 		Visible = function()
-			return props.IsMoving() or props.IsTipped()
+			return props.IsMoving() or props.IsTipped() or props.Help().IsWaiting
 		end,
 	})
 	cleanup(props.Controls:BindButton("PutUpright", upright))

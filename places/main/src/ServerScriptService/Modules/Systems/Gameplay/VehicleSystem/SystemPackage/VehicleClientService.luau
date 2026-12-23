@@ -117,7 +117,7 @@ const isDriving = source(false)
 const isRiding = source(false)
 const readings = source(NO_READINGS)
 const isTipped = source(false)
-const help = source({ Text = "Unstuck", IsReady = false } :: DrivingScreen.Help)
+const help = source({ Text = "Unstuck", IsReady = false, IsWaiting = false } :: DrivingScreen.Help)
 -- Metres that the last stop from 50 km/h took
 const lastStop = source(nil :: number?)
 const tyre = source("Winter" :: GripCatalog.Tyre)
@@ -337,15 +337,15 @@ end
 -- without an id is only there to test driving, and its driver helps it alone.
 local function readHelp(model: Model): DrivingScreen.Help
 	if model:GetAttribute("Uid") == nil then
-		return { Text = "Upright", IsReady = true }
+		return { Text = "Upright", IsReady = true, IsWaiting = false }
 	end
 	local from = model:GetAttribute(VehicleSharedService.HelpAttribute)
 	local wait = if typeof(from) == "number" then from - workspace:GetServerTimeNow() else 0
 	if wait > 0 then
-		return { Text = `Unstuck {math.ceil(wait)}`, IsReady = false }
+		return { Text = `Unstuck {math.ceil(wait)}`, IsReady = false, IsWaiting = true }
 	end
 	local isStuck = model:GetAttribute(VehicleSharedService.StuckAttribute) == true
-	return { Text = "Unstuck", IsReady = isStuck }
+	return { Text = "Unstuck", IsReady = isStuck, IsWaiting = false }
 end
 
 local function onPutUpright()

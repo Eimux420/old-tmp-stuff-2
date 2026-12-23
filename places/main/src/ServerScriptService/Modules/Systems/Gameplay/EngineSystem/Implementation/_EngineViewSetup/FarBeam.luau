@@ -13,7 +13,7 @@ const STEPS = { 48, 92 }
 const HEIGHT = 9
 const RANGE = 60
 const ANGLE = 95
-const BRIGHTNESS = { 3, 1.8 }
+const BRIGHTNESS = { 4, 6 }
 const COLOUR = Color3.fromRGB(255, 236, 200)
 -- How far down the light looks, so it falls on the road and not on the trees
 const DIP = math.rad(-20)
