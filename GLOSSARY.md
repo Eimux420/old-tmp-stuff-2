@@ -284,6 +284,11 @@ _Avoid_: part id, model, item type
 One real part on one farm, with its own condition and bolts.
 _Avoid_: item (for a car part), component
 
+**Thing**:
+Whatever a player can carry in their hands and load into the van: a part, and later goods from the shop. It is
+always in one place.
+_Avoid_: item (in what the player reads), object
+
 **Slot**:
 The place on a vehicle where one part fits, such as the carburettor's place.
 _Avoid_: socket, mount, position
