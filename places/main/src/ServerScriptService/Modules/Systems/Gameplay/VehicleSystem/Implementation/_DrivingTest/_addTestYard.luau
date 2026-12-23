@@ -1,5 +1,8 @@
 --!strict
 
+const DevToolsServerService = require(
+	"@game/ServerScriptService/Modules/Systems/Tooling/DevToolsSystem/SystemPackage/DevToolsServerService"
+)
 const TestGroundCatalog = require("../TestGroundCatalog")
 const VehicleServerService = require("../../SystemPackage/VehicleServerService")
 const buildStandInKettu = require("../buildStandInKettu")
@@ -93,7 +96,10 @@ local function addPost(
 	prompt.Parent = post
 
 	local cars: { Model } = {}
-	prompt.Triggered:Connect(function()
+	prompt.Triggered:Connect(function(player: Player)
+		if not DevToolsServerService:IsDeveloper(player) then
+			return
+		end
 		if #cars == 0 then
 			bringOut(cars)
 			prompt.ActionText = "Clear away"
@@ -112,7 +118,7 @@ local function addPost(
 end
 
 --[[
-	Builds two posts beside the car. One brings out 14 other cars, and the other
+	Builds two posts beside the car, for developers only. One brings out 14 other cars, and the other
 	one a car on a tow rope behind the test car.
 ]]
 local function addTestYard(parent: Instance, getTestCar: () -> Model)

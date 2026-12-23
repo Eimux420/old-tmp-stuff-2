@@ -1,8 +1,11 @@
 --!strict
 
+const GuiService = game:GetService("GuiService")
 const Players = game:GetService("Players")
 const RunService = game:GetService("RunService")
+const StarterGui = game:GetService("StarterGui")
 const StarterPlayer = game:GetService("StarterPlayer")
+const UserInputService = game:GetService("UserInputService")
 
 const PlayerControls = require("@game/ServerScriptService/Modules/Utilities/PlayerControls")
 const SchedulerSharedService = require(
@@ -13,6 +16,7 @@ const Vide = require("@game/ReplicatedStorage/Packages/vide")
 
 const Button = require("@self/_Button")
 const Keys = require("@self/_Keys")
+const LongPress = require("./LongPress")
 const Pace = require("@self/_Pace")
 const RunButton = require("@self/_RunButton")
 const StateRules = require("./StateRules")
@@ -41,6 +45,14 @@ const TAP_HOLD = 0.1
 -- that counts for it.
 const TAP_TIME = 3
 const TAP_WEIGHT = -1000
+-- Times a second a button that is held fills up.
+const HOLD_HZ = 60
+-- Counts for a button that is held, more than a tap does. So nothing moves it
+-- away from under the finger.
+const HOLD_WEIGHT = -2000
+-- Seconds that the button says how long to hold it, after a press that was too
+-- short.
+const HINT_TIME = 2
 
 export type Use = Uses.Use
 
@@ -57,6 +69,10 @@ local best: Use? = nil
 local pressed: Use? = nil
 local lastPress = 0
 local tapped: { Key: string, Until: number }? = nil
+const longPress = LongPress.new()
+-- What holds the button down on the screen, or nil for a key.
+local finger: InputObject? = nil
+local hintUntil = 0
 
 -- Heard on this device each time the player starts to do something else.
 Module.StateChanged = Signal.new() :: Signal.Signal<StateRules.State>
@@ -152,7 +168,9 @@ local function choose(uses: { Use }, from: Vector3): Use?
 	local byKey: { [string]: Use } = {}
 	for _, use in uses do
 		local weight = use.Weight or 0
-		if tapped and tapped.Key == use.Key and os.clock() < tapped.Until then
+		if longPress:IsOn(use.Key) then
+			weight += HOLD_WEIGHT
+		elseif tapped and tapped.Key == use.Key and os.clock() < tapped.Until then
 			weight += TAP_WEIGHT
 		end
 		byKey[use.Key] = use
@@ -167,22 +185,44 @@ local function choose(uses: { Use }, from: Vector3): Use?
 	return if key then byKey[key] else nil
 end
 
-local function press()
-	local use = best
-	if use == nil or os.clock() - lastPress < PRESS_GAP then
-		return
-	end
+local function act(use: Use)
 	lastPress = os.clock()
 	pressed = use
 	use.Press()
 end
 
+local function press()
+	local use = best
+	if use == nil then
+		return
+	elseif use.Hold then
+		hintUntil = 0
+		longPress:Begin(use.Key, use.Hold)
+	elseif os.clock() - lastPress >= PRESS_GAP then
+		act(use)
+	end
+end
+
 local function letGo()
+	finger = nil
+	if longPress:LetGo() then
+		hintUntil = os.clock() + HINT_TIME
+	end
 	local use = pressed
 	pressed = nil
 	if use and use.LetGo then
 		use.LetGo()
 	end
+end
+
+-- Each finger has an input of its own for as long as it is down, and the mouse
+-- has one for each of its buttons.
+local function isSamePress(one: InputObject, other: InputObject): boolean
+	return one == other
+		or (
+			one.UserInputType ~= Enum.UserInputType.Touch
+			and one.UserInputType == other.UserInputType
+		)
 end
 
 -- Finds the best use again, and shows it.
@@ -203,12 +243,18 @@ local function refresh()
 			Use = use,
 			IsBest = isBest,
 			Tap = function()
-				if isBest then
-					press()
-					task.delay(TAP_HOLD, letGo)
-				else
+				if not isBest then
 					tapped = { Key = use.Key, Until = os.clock() + TAP_TIME }
 					refresh()
+				elseif use.Hold == nil then
+					press()
+					task.delay(TAP_HOLD, letGo)
+				end
+			end,
+			Down = function(input: InputObject)
+				if isBest and use.Hold then
+					finger = input
+					press()
 				end
 			end,
 		})
@@ -223,6 +269,16 @@ local function updatePace(dt: number)
 	end
 end
 
+-- Fills the button that is held, and does what it says once it is full.
+local function updateHold(dt: number)
+	local use = best
+	if longPress:Update(dt, if use then use.Key else nil) and use then
+		-- What a system does then may wait, and this loop must not.
+		task.spawn(act, use)
+	end
+	Button:SetHold(longPress:Filled(), os.clock() < hintUntil)
+end
+
 local function look(dt: number)
 	updateState()
 	refresh()
@@ -231,11 +287,11 @@ end
 
 --[[
 	Puts what a system lets the player use right now on the list, in place of
-	what the same system had there. An empty list takes it all away.
+	what the same system had there. An empty list takes it all away. The next look
+	shows it, a tenth of a second later at most.
 ]]
 function Module:Offer(who: string, uses: { Use })
 	offered[who] = uses
-	refresh()
 end
 
 --[[
@@ -273,6 +329,14 @@ local function pressRun()
 	updatePace(0)
 end
 
+-- A key that comes up in another window, or behind Roblox's menu, never comes up
+-- in the game, and the player would run on by themselves.
+local function letGoOfAll()
+	Keys:LetGo()
+	letGo()
+	holdRun(false)
+end
+
 local function connectKeys()
 	local actions = Keys:Actions()
 	actions.Use.Pressed:Connect(press)
@@ -284,9 +348,21 @@ local function connectKeys()
 		holdRun(false)
 	end)
 	actions.RunOn.Pressed:Connect(pressRun)
+	UserInputService.InputEnded:Connect(function(input: InputObject)
+		if finger and isSamePress(input, finger) then
+			letGo()
+		end
+	end)
+	UserInputService.WindowFocusReleased:Connect(letGoOfAll)
+	UserInputService.GamepadDisconnected:Connect(letGoOfAll)
+	GuiService.MenuOpened:Connect(letGoOfAll)
 end
 
 function Module:Start()
+	-- Roblox's list of players hangs in the top right corner, over our buttons
+	-- there. Its Friends and Global boards are views of the same list, so the
+	-- board of lap times (file 00, section 7.11) needs it on again.
+	StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList, false)
 	connectKeys()
 	Uses.watchPrompts(refresh)
 	task.spawn(function()
@@ -294,6 +370,7 @@ function Module:Start()
 		Button:SetUp(playerGui)
 		RunButton:Mount(playerGui, pressRun)
 		SchedulerSharedService:Every("UseLook", LOOK_HZ, look)
+		SchedulerSharedService:Every("UseHold", HOLD_HZ, updateHold)
 	end)
 end
 

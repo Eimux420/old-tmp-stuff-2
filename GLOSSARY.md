@@ -144,11 +144,19 @@ _Avoid_: shift, day
 07:00 on the next in-game morning, when orders arrive at the farm's mailbox.
 _Avoid_: shipping, mail time
 
+**Woodbox**:
+The box beside the stove with the farm's logs, full again every morning.
+_Avoid_: log pile, wood storage
+
 ### People
 
 **Halvor**:
 Halvor Lind, 80, the old Ice Cup winner whose notes guide the crew.
 _Avoid_: the mentor, the old man
+
+**Halvor's note**:
+A paper with the farm's next goal, beside the house door, in the barn or on the job board.
+_Avoid_: quest, mission, task
 
 **Mirja**:
 She runs the village shop, the café and the job board.
@@ -207,6 +215,10 @@ How cold or warm the place is that a body meets, in °C: the air, made colder by
 of a room or a cabin.
 _Avoid_: feels like, outside temperature
 
+**Shelter**:
+A place with an air of its own that a player can be in: the house, the barn or a car's cabin.
+_Avoid_: zone, warm place (the barn isn't warm)
+
 **Frostnip**:
 What 10 seconds of nearly empty warmth bring: slow walking, no running and slow hands, until the
 player is warm again.
@@ -247,6 +259,14 @@ _Avoid_: the car (when another vehicle could be meant)
 **Valko**:
 The Valko 1800, the farm's work van.
 _Avoid_: truck, car
+
+**Unstuck**:
+The button that sets a stuck vehicle upright, or back on a road close by. The server decides when it is stuck.
+_Avoid_: reset, flip, respawn
+
+**Van post**:
+The post at a farm's gate that brings the farm's van home while it is away.
+_Avoid_: bell, recall
 
 **Cargo bay**:
 The space behind the Valko's front seats, where cargo and the box are.
@@ -593,6 +613,11 @@ _Avoid_: single-use
 **Job**:
 Paid work from the job board, the farm phone, the giver or the radio.
 _Avoid_: quest, mission, task
+
+**Starter job**:
+Every new player's first job: one letter for each of the village's six mailboxes. The job board has
+new ones every in-game morning.
+_Avoid_: tutorial, first quest
 
 **Crew pay**:
 The pay rule for jobs done together: each extra helper adds 50% to the total, split equally.

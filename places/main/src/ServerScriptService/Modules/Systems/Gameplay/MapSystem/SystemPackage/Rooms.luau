@@ -141,8 +141,9 @@ local function buildLamps(model: Model, size: Vector3, place: CFrame)
 		light.Range = LAMP_RANGE
 		light.Brightness = 1.2
 		light.Color = BULB
-		-- Without shadows it would shine through the walls.
-		light.Shadows = true
+		-- Only the lights of a player's own car throw shadows (file 04, section
+		-- 8.4). So these shine through the walls, onto the snow around the house.
+		light.Shadows = false
 		light.Parent = lamp
 	end
 end

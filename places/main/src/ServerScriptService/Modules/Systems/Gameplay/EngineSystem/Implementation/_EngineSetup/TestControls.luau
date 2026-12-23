@@ -1,10 +1,12 @@
 --!strict
 
+const ColdStart = require("@game/ServerScriptService/Modules/Shared/Sim/ColdStart")
 const ColdStartTest = require("../ColdStartTest")
 const DevToolsServerService = require(
 	"@game/ServerScriptService/Modules/Systems/Tooling/DevToolsSystem/SystemPackage/DevToolsServerService"
 )
 const EngineServerService = require("../../SystemPackage/EngineServerService")
+const readAir = require("./readAir")
 
 type Engine = EngineServerService.Engine
 
@@ -13,6 +15,10 @@ type Engine = EngineServerService.Engine
 	the engine of the car that the developer sits in, or else the nearest one.
 ]]
 local Module = {}
+
+-- The engines that the panel has changed. An engine that is gone goes from here
+-- by itself.
+const changed: { [Engine]: boolean } = setmetatable({}, { __mode = "k" }) :: any
 
 local function findEngine(player: Player): Engine?
 	local character = player.Character
@@ -35,11 +41,45 @@ local function findEngine(player: Player): Engine?
 	return nearest
 end
 
+--[[
+	Makes an engine that the panel changed a usual one again, for a driver who is no
+	developer. A running one goes on running.
+]]
+function Module.undo(engine: Engine)
+	if not changed[engine] then
+		return
+	end
+	changed[engine] = nil
+	engine.LeastCharge = ColdStartTest.LeastCharge
+	engine.Model:SetAttribute(ColdStartTest.TestAirAttribute, nil)
+	engine.Model:SetAttribute(ColdStartTest.FirstStartAttribute, nil)
+	local setup = table.clone(ColdStartTest.StartSetup)
+	setup.Air = readAir()
+	if engine.State.Phase == "Running" then
+		engine.Setup = setup
+		EngineServerService:WriteSetup(engine.Model, setup)
+	else
+		local state = ColdStart.new(setup.Air, ColdStartTest.StartCharge)
+		EngineServerService:Renew(engine, state, setup)
+	end
+end
+
 function Module.register()
 	DevToolsServerService:On(ColdStartTest.Command, function(player: Player, change: string?)
 		local engine = findEngine(player)
 		if engine == nil or change == nil then
 			return
+		end
+		local isMorning = ColdStartTest.Mornings[change] ~= nil
+		local isRealAir = change == ColdStartTest.WarmEngine or change == ColdStartTest.ColdEngine
+		if isRealAir then
+			engine.Setup.Air = readAir()
+		end
+		if isMorning or isRealAir then
+			engine.Model:SetAttribute(
+				ColdStartTest.TestAirAttribute,
+				if isMorning then true else nil
+			)
 		end
 		local state, setup = ColdStartTest.change(change, engine.State, engine.Setup)
 		if state and setup then
@@ -49,6 +89,7 @@ function Module.register()
 				ColdStartTest.FirstStartAttribute,
 				if change == ColdStartTest.FirstStart then true else nil
 			)
+			changed[engine] = true
 			EngineServerService:Renew(engine, state, setup)
 		end
 	end)
