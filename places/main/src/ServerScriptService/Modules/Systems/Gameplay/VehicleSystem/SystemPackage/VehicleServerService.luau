@@ -182,6 +182,11 @@ local function watchSeat(car: Car, seat: Seat)
 	end)
 	seat.Destroying:Connect(function()
 		guests[seat] = nil
+		if body then
+			body:GetUp()
+			leavers[body] = 0
+			body = nil
+		end
 	end)
 end
 

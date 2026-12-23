@@ -45,6 +45,10 @@ function Module.register()
 		if state and setup then
 			-- A weaker battery than the game ever has stays that weak.
 			engine.LeastCharge = math.min(ColdStartTest.LeastCharge, state.Charge)
+			engine.Model:SetAttribute(
+				ColdStartTest.FirstStartAttribute,
+				if change == ColdStartTest.FirstStart then true else nil
+			)
 			EngineServerService:Renew(engine, state, setup)
 		end
 	end)

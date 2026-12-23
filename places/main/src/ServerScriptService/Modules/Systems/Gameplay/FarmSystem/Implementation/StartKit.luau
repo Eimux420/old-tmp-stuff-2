@@ -12,8 +12,6 @@ type NewThing = ItemServerService.NewThing
 const GOOD = 75
 const BROKEN = 0
 const TIGHT = "8"
--- The farm's only engine stand, in the places of its records
-const STAND = "engine"
 
 --[[
 	What a new farm has of the Kettu, made from the barn column of file 01.
@@ -48,7 +46,10 @@ end
 	The things of a new farm, in the order of file 01. barn is where the barn
 	stands in the world, for those that lie in it.
 ]]
-function Module.getThings(kettuId: string, barn: CFrame): { NewThing }
+function Module.getThings(farmId: string, kettuId: string, barn: CFrame): { NewThing }
+	local function idOf(holder: string): string
+		return FarmLayout.getHolderId(farmId, holder)
+	end
 	local things: { NewThing } = {}
 	local wheels = 0
 	for _, slot in Parts.SlotList do
@@ -59,7 +60,7 @@ function Module.getThings(kettuId: string, barn: CFrame): { NewThing }
 		local change: Change = CHANGES[slot.Id] or {}
 		local thing: NewThing = {
 			Type = slot.Factory,
-			At = Places.inBox(change.Box or BOX_OF[slot.Group] or "motor"),
+			At = Places.inBox(idOf(change.Box or BOX_OF[slot.Group] or "motor")),
 			Condition = change.Condition or if start.State == "Good" then GOOD else BROKEN,
 			Quality = 0,
 		}
@@ -72,7 +73,7 @@ function Module.getThings(kettuId: string, barn: CFrame): { NewThing }
 			thing.At = Places.onCar(kettuId, slot.Id)
 			thing.Bolts = boltsOf(slot.Factory)
 		elseif start.Place == "Stand" then
-			thing.At = Places.onStand(STAND, slot.Id)
+			thing.At = Places.onStand(idOf(FarmLayout.StandId), slot.Id)
 		end
 		table.insert(things, thing)
 	end

@@ -133,7 +133,12 @@ function Module:Add(
 	setup: ColdStart.Setup
 ): Engine
 	local uid = Module:GetUid(model)
-	assert(uid ~= "" and engines[uid] == nil, "An engine's model needs a Uid of its own")
+	local old = engines[uid]
+	-- One whose model just went may still be here.
+	assert(
+		uid ~= "" and (old == nil or old.Model.Parent == nil),
+		"An engine's model needs a Uid of its own"
+	)
 	local engine: Engine = {
 		Model = model,
 		Seat = seat,
@@ -151,7 +156,9 @@ function Module:Add(
 		letGo(engine)
 	end)
 	model.Destroying:Connect(function()
-		engines[uid] = nil
+		if engines[uid] == engine then
+			engines[uid] = nil
+		end
 	end)
 	Module:WriteSeat(model, seat)
 	Module:Renew(engine, state, setup)

@@ -53,6 +53,10 @@ Module.Changes = {
 	Module.ChokeHelper,
 }
 
+-- On an engine's model while a developer tries the first start with it, which
+-- they had long ago
+Module.FirstStartAttribute = "TriesFirstStart"
+
 -- °C of an engine that has been driven for a while
 const WARM = 80
 

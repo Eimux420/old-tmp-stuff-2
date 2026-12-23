@@ -50,6 +50,27 @@ describe("FarmLayout", function()
 		expect(FarmLayout.Barn.LookVector.Z).toBeCloseTo(1)
 	end)
 
+	it("has both buildings in the yard, on every plot", function()
+		for _, plot in MapSharedService:GetPlots() do
+			local yard = FarmLayout.getYard(plot)
+			for _, building in
+				{
+					{ Frame = FarmLayout.House, Size = FarmLayout.HouseSize },
+					{ Frame = FarmLayout.Barn, Size = FarmLayout.BarnSize },
+				}
+			do
+				for _, x in { -0.5, 0.5 } do
+					for _, z in { -0.5, 0.5 } do
+						local corner = building.Frame:PointToWorldSpace(
+							Vector3.new(x * building.Size.X, 0, z * building.Size.Y)
+						)
+						expect(isInside(corner, yard.Size, 0)).toBe(true)
+					end
+				end
+			end
+		end
+	end)
+
 	it("keeps everything inside its building", function()
 		local inBarn = {
 			FarmLayout.Kettu,

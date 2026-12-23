@@ -66,13 +66,16 @@ local function helpNewDrivers()
 end
 
 local function onDriverChanged(engine: Engine)
-	if engine.State.Phase ~= "Running" and getDriver(engine) and not isNewDriver(engine) then
+	local isTried = engine.Model:GetAttribute(ColdStartTest.FirstStartAttribute) == true
+	local isStarted = engine.State.Phase == "Running"
+	if not (isTried or isStarted) and getDriver(engine) and not isNewDriver(engine) then
 		engine.State.FirstTry = 0
 	end
 	helpNewDrivers()
 end
 
 local function onCaught(engine: Engine)
+	engine.Model:SetAttribute(ColdStartTest.FirstStartAttribute, nil)
 	local driver = getDriver(engine)
 	local starts = if driver then getDrawer(driver) else nil
 	if starts then

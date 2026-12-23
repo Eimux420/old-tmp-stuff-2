@@ -1,5 +1,8 @@
 --!strict
 
+const ItemServerService = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/ItemSystem/SystemPackage/ItemServerService"
+)
 const MapCatalog =
 	require("@game/ServerScriptService/Modules/Systems/Gameplay/MapSystem/SystemPackage/MapCatalog")
 const Roads =
@@ -29,6 +32,7 @@ Module.BarnSize = Vector2.new(60, 40)
 
 -- In the barn
 Module.Kettu = CFrame.new(0, 0, 1)
+Module.StandId = "engine"
 Module.EngineStand = CFrame.new(14, 0, 4)
 Module.WorkLamp = CFrame.new(9, 0, -9)
 Module.Boxes = {
@@ -65,6 +69,25 @@ function Module.getFrame(plot: MapCatalog.Plot): CFrame
 		then Vector3.new(math.sign(way.X), 0, 0)
 		else Vector3.new(0, 0, math.sign(way.Y))
 	return CFrame.lookAlong(Vector3.new(plot.Middle.X, plot.Height, plot.Middle.Y), square)
+end
+
+--[[
+	The yard of a plot as the item system wants it: its size runs along the X and
+	the Z of the farm's frame, and not of the map as in MapCatalog.
+]]
+function Module.getYard(plot: MapCatalog.Plot): ItemServerService.Yard
+	local frame = Module.getFrame(plot)
+	local size = frame:VectorToObjectSpace(Vector3.new(plot.Yard.X, 0, plot.Yard.Y))
+	return { Middle = frame, Size = Vector2.new(math.abs(size.X), math.abs(size.Z)) }
+end
+
+--[[
+	The id of a box or of the engine stand in the records, such as
+	"4ldqpds.motor". Its first half is the farm, as in every ThingId, so two farms
+	never share one.
+]]
+function Module.getHolderId(farmId: string, name: string): string
+	return `{farmId}.{name}`
 end
 
 return Module

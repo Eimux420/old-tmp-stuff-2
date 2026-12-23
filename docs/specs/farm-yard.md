@@ -47,6 +47,8 @@ that was here before is put back from it.
 - The four wheels and the battery are real things that you can pick up.
 - What is fitted on the car, stands on the engine stand or lies in a box is in the record too. The item system can't
   show it yet, so the farm draws it: the shell of the Kettu shows exactly the parts that the record has fitted.
+- A box is `<farm>.motor`, `<farm>.body` or `<farm>.seats` in the records, and the engine stand `<farm>.engine`. So
+  two farms never share one. `FarmLayout.getHolderId` makes them, and saves keep them.
 - `kettu-on-blocks` puts the real car there, and `buildKettuShell` goes.
 
 ## Whose farm it is
@@ -61,7 +63,7 @@ that was here before is put back from it.
 ```luau
 FarmServerService.Ready:Connect(function(farmId) ... end) -- everything stands
 FarmServerService.Gone:Connect(function(farmId) ... end)
-FarmServerService:GetFarm(farmId) -- { Id, Plot, Frame, Model, KettuId, VanId } or nil
+FarmServerService:GetFarm(farmId) -- { Id, PlotId, Frame, Model, KettuId, VanId } or nil
 FarmServerService:GetFarms()
 FarmServerService:Find(farmId, "Stove") -- also Woodbox, House, Barn, EngineStand, BoxMotor ...
 VehicleServerService:Put("Valko", vanId, place) -- a new car in the world

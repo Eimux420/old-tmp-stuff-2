@@ -10,10 +10,12 @@ const Parts = require("@game/ServerScriptService/Modules/Shared/Data/Parts")
 const Places = require("@game/ServerScriptService/Modules/Shared/Places")
 const StartKit =
 	require("@game/ServerScriptService/Modules/Systems/Gameplay/FarmSystem/Implementation/StartKit")
+const ThingId = require("@game/ServerScriptService/Modules/Shared/ThingId")
 
+const FARM = "abc"
 const KETTU = "abc.1"
 
-type Things = typeof(StartKit.getThings(KETTU, CFrame.identity))
+type Things = typeof(StartKit.getThings(FARM, KETTU, CFrame.identity))
 
 local things: Things
 
@@ -29,7 +31,7 @@ end
 
 describe("StartKit", function()
 	beforeAll(function()
-		things = StartKit.getThings(KETTU, CFrame.new(100, 7, 50))
+		things = StartKit.getThings(FARM, KETTU, CFrame.new(100, 7, 50))
 	end)
 
 	it("has the 30 parts of file 01", function()
@@ -39,6 +41,16 @@ describe("StartKit", function()
 			local at = thing.At
 			if typeof(at) == "string" then
 				expect(Places.canBeSaved(at)).toBe(true)
+			end
+		end
+	end)
+
+	it("keeps boxes and the stand apart for every farm", function()
+		for _, thing in things do
+			local at = thing.At
+			local place = if typeof(at) == "string" then Places.read(at) else nil
+			if place then
+				expect(ThingId.farmOf(place.Holder :: string)).toBe(FARM)
 			end
 		end
 	end)
@@ -76,10 +88,10 @@ describe("StartKit", function()
 
 	it("has good pistons in the box MOTOR, and something in every box", function()
 		local pistons = find("pistons_1300")[1]
-		expect(pistons.At).toBe("box:motor")
+		expect(pistons.At).toBe("box:abc.motor")
 		expect(pistons.Condition).toBeGreaterThan(0)
-		expect(find("radiator")[1].At).toBe("box:body")
-		expect(find("seat_front")[1].At).toBe("box:seats")
-		expect(find("block_1300")[1].At).toBe("stand:engine:block")
+		expect(find("radiator")[1].At).toBe("box:abc.body")
+		expect(find("seat_front")[1].At).toBe("box:abc.seats")
+		expect(find("block_1300")[1].At).toBe("stand:abc.engine:block")
 	end)
 end)

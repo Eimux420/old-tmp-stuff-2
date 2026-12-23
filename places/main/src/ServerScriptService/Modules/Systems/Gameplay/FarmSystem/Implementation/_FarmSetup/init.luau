@@ -48,7 +48,11 @@ local frame: CFrame
 -- The open farms, in the order they came. The first one has the plot.
 local openFarms: { string } = {}
 local onPlot: string? = nil
+-- Waits for the ground of the farm on the plot
 local building: thread? = nil
+-- What of that farm is in the world so far, also when building it went wrong
+local standing: Folder? = nil
+local standingVan: string? = nil
 
 local function idOf(vehicles: { VehicleRecord }, kind: string): string?
 	for _, vehicle in vehicles do
@@ -84,9 +88,10 @@ local function readVehicles(farmId: string, barn: CFrame): (string, string)
 	end
 	if kettuId == nil then
 		local new = SaveServerService:NewId(farmId)
+		local things = StartKit.getThings(farmId, new, barn)
 		table.insert(vehicles, { v = new, k = "kettu", x = {} })
 		kettuId = new
-		for _, thing in StartKit.getThings(new, barn) do
+		for _, thing in things do
 			ItemServerService:Add(farmId, thing)
 		end
 	end
@@ -97,6 +102,7 @@ local function build(farmId: string)
 	local model = Instance.new("Folder")
 	model.Name = plot.Id
 	model.Parent = folder
+	standing = model
 
 	local house, barn = frame * FarmLayout.House, frame * FarmLayout.Barn
 	addDoor(buildHouse.build(model, house), house, {
@@ -117,11 +123,12 @@ local function build(farmId: string)
 
 	-- The things come after the floor that they lie on.
 	local kettuId, vanId = readVehicles(farmId, barn)
-	ItemServerService:PutBack(farmId, { Middle = frame, Size = plot.Yard })
+	ItemServerService:PutBack(farmId, FarmLayout.getYard(plot))
 	if filledSlots(farmId, "stand").block then
 		buildBarn.addBlock(barnModel, barn)
 	end
 	buildKettuShell(model, barn * FarmLayout.Kettu, filledSlots(farmId, "car"))
+	standingVan = vanId
 	VehicleServerService:Put(VAN, vanId, Arrival.standOnGround(frame, FarmLayout.Van))
 
 	FarmServerService:Add({
@@ -143,7 +150,6 @@ local function fillPlot()
 	onPlot = farmId
 	building = task.spawn(function()
 		Arrival.waitForGroundAsync(frame)
-		building = nil
 		build(farmId)
 	end)
 end
@@ -156,18 +162,23 @@ local function takeAway(farmId: string)
 	if onPlot ~= farmId then
 		return
 	end
-	if building then
+	-- One that never had to wait is done by now.
+	if building and coroutine.status(building) == "suspended" then
 		task.cancel(building)
-		building = nil
 	end
-	local farm = FarmServerService:GetFarm(farmId)
-	if farm then
-		VehicleServerService:TakeAway(farm.VanId)
-		farm.Model:Destroy()
-		FarmServerService:Remove(farmId)
+	building = nil
+	if standingVan then
+		VehicleServerService:TakeAway(standingVan)
+		standingVan = nil
 	end
+	if standing then
+		standing:Destroy()
+		standing = nil
+	end
+	FarmServerService:Remove(farmId)
 	onPlot = nil
-	fillPlot()
+	-- Later, because the other systems still take away what is theirs
+	task.defer(fillPlot)
 end
 
 function Module:Init()
