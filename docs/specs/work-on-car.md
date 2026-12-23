@@ -29,8 +29,8 @@ of `PartSystem` for carrying and walking. Only the look changes. What the button
 ## How it was tried
 
 In Studio on 23 December, in a built file. On the screen of a Samsung Galaxy A06 by touch, and on a PC with keyboard
-and mouse: a wheel picked up, fitted and bolted, a press that is refused, and the way switched to Loosen. On the PC also
-Tighten all, with the number of fits set by hand. "Undo 9 s" was changed after that and not played.
+and mouse: a wheel picked up, fitted and bolted. On the phone also a press that is refused, and the way switched to
+Loosen. On the PC also Undo, and Tighten all with the number of fits set by hand.
 
 Not tried: a real phone, a gamepad, and a second player on the same bolts.
 
