@@ -19,7 +19,7 @@ const FLAT = Vector3.new(1, 0, 1)
 -- What is shorter than this has no direction.
 const NO_WAY = 0.1
 -- How far to the side something can be that a player still faces.
-const FACED = math.rad(30)
+const FACED = math.rad(60)
 
 export type Choice = {
 	Key: string, -- stays the same while it is about the same thing
@@ -100,15 +100,15 @@ function Module.choose(choices: { Choice }, from: Vector3, view: CFrame, present
 end
 
 --[[
-	Whether the player has turned to something, as people do with what they want
-	to use. How high it is makes no difference.
+	Whether somebody who looks this way has turned to something, as people do with
+	what they want to use. How high it is makes no difference.
 ]]
-function Module.isFaced(at: Vector3, from: Vector3, view: CFrame): boolean
-	local way, look = (at - from) * FLAT, view.LookVector * FLAT
-	if way.Magnitude < NO_WAY or look.Magnitude < NO_WAY then
+function Module.isFaced(at: Vector3, from: Vector3, look: Vector3): boolean
+	local way, ahead = (at - from) * FLAT, look * FLAT
+	if way.Magnitude < NO_WAY or ahead.Magnitude < NO_WAY then
 		return true
 	end
-	return way:Angle(look) <= FACED
+	return way:Angle(ahead) <= FACED
 end
 
 return Module

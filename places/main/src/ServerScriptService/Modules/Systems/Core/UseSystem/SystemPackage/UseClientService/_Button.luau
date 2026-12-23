@@ -52,9 +52,10 @@ const LIFT = Vector3.new(0, 1.5, 0)
 -- Kept free at the bottom of the screen, for putting down. On a touch screen the
 -- buttons for jumping and running are there too.
 const BOTTOM = 96
--- How wide the button "View" is, in the top right corner. It is as high as ours.
-const VIEW_WIDTH = 92
-const ROUND_VIEW = Vector2.one * (Theme.Edge + Theme.Gap)
+-- The buttons "View" and "Note" stand below each other in the top right corner.
+-- View is as high as ours, and Note as high as a finger needs.
+const CORNER_WIDTH = 92
+const NOTE_HEIGHT = Theme.Finger
 
 -- A button that is held fills up from the left. The edge is in the middle, and
 -- moving the whole gradient moves it.
@@ -305,6 +306,12 @@ local function setCross(current: Shown, mark: Mark)
 	end
 end
 
+-- What is not free for the button in the top right corner, with a gap around it.
+local function cornerSize(): Vector2
+	local around = Theme.Edge + Theme.Gap
+	return Vector2.new(CORNER_WIDTH + around, height() + Theme.Gap + NOTE_HEIGHT + around)
+end
+
 local function roomBelow(): number
 	return if Screen.isTouch()
 		then JumpButton.find().Up + JumpButton.Gap
@@ -320,7 +327,7 @@ local function placeButton(button: TextButton, point: Vector3)
 		Edge = Theme.Edge * scale,
 		Top = Screen.topBar(),
 		Bottom = roomBelow(),
-		Corner = (Vector2.new(VIEW_WIDTH, height()) + ROUND_VIEW) * scale,
+		Corner = cornerSize() * scale,
 	})
 	button.Position = UDim2.fromOffset(at.X, at.Y)
 end

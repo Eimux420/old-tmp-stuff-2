@@ -30,10 +30,19 @@ end
 ]]
 function Module.find(at: Vector2, size: Vector2, free: Free): Vector2
 	local half = size / 2
-	local x = keepInside(at.X, half.X + free.Edge, free.View.X - half.X - free.Edge)
-	local isInCorner = x + half.X > free.View.X - free.Corner.X
-	local top = free.Top + (if isInCorner then free.Corner.Y else free.Edge)
-	return Vector2.new(x, keepInside(at.Y, top + half.Y, free.View.Y - half.Y - free.Bottom))
+	local left, right = half.X + free.Edge, free.View.X - half.X
+	local top, bottom = free.Top + free.Edge, free.View.Y - free.Bottom
+	local x = keepInside(at.X, left, right - free.Edge)
+	local beside, under = right - free.Corner.X, free.Top + free.Corner.Y
+	if x > beside then
+		if bottom - under >= size.Y then
+			top = under
+		elseif beside >= left then
+			-- A small phone has no room between that corner and the jump button.
+			x = beside
+		end
+	end
+	return Vector2.new(x, keepInside(at.Y, top + half.Y, bottom - half.Y))
 end
 
 --[[
