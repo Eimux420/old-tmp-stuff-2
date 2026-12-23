@@ -1,6 +1,7 @@
 --!strict
 
 const Players = game:GetService("Players")
+const ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 const DevToolsClientService = require("../../SystemPackage/DevToolsClientService")
 const SchedulerSharedService = require(
@@ -22,6 +23,8 @@ export type Props = {
 	Lines: { () -> string },
 }
 
+-- On foot the game holds the mouse, so a keyboard needs a key for the button.
+const KEY = Enum.KeyCode.T
 const READS_A_SECOND = 2
 const COLUMNS = 2
 const COLUMN_WIDTH = 124
@@ -109,6 +112,20 @@ local function listOf(props: Props, beat: () -> number): { Instance }
 	return list
 end
 
+local function onKey(run: () -> ())
+	local context = Instance.new("InputContext")
+	context.Name = "TestPanel"
+	local action = Instance.new("InputAction")
+	action.Name = "Toggle"
+	action.Type = Enum.InputActionType.Bool
+	local binding = Instance.new("InputBinding")
+	binding.KeyCode = KEY
+	binding.Parent = action
+	action.Parent = context
+	action.Pressed:Connect(run)
+	context.Parent = ReplicatedStorage
+end
+
 --[[
 	The button in Roblox's own bar at the top right, and the panel that it
 	opens below.
@@ -117,6 +134,13 @@ local function mountPanelAsync(props: Props)
 	local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
 	local isOpen = source(false)
 	local beat = source(0)
+	local function toggle()
+		isOpen(not isOpen())
+	end
+	local function hasKeyboard(): boolean
+		return not (Screen.isTouch() or Screen.isGamepad())
+	end
+	onKey(toggle)
 	SchedulerSharedService:Every("TestPanel", READS_A_SECOND, function()
 		if isOpen() then
 			beat(beat() + 1)
@@ -134,6 +158,7 @@ local function mountPanelAsync(props: Props)
 				Name = "Toggle",
 				AnchorPoint = Vector2.new(1, 0.5),
 				Position = UDim2.new(1, -Theme.Edge, 0.5, 0),
+				-- The money stands beside it, so it is as wide with the key as without.
 				Size = UDim2.fromOffset(72, Theme.Finger),
 				BackgroundColor3 = Theme.Panel,
 				BackgroundTransparency = function()
@@ -141,13 +166,16 @@ local function mountPanelAsync(props: Props)
 				end,
 				Font = Theme.Bold,
 				Text = function()
-					return if isOpen() then "Close" else "Test"
+					local word = if isOpen() then "Close" else "Test"
+					return if hasKeyboard() then `{word} ({KEY.Name})` else word
 				end,
 				TextColor3 = Theme.Words,
-				TextSize = TEXT_SIZE,
-				Activated = function()
-					isOpen(not isOpen())
+				TextSize = function()
+					return if hasKeyboard() then 15 else TEXT_SIZE
 				end,
+				-- A visible Modal button frees the mouse in first person.
+				Modal = isOpen,
+				Activated = toggle,
 
 				corner(),
 			}),
