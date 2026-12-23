@@ -28,7 +28,7 @@ const create, source = Vide.create, Vide.source
 local Module = {}
 
 -- The same as in the van
-const LEAVE_KEYS = { Key = Enum.KeyCode.X, PadKey = Enum.KeyCode.ButtonY }
+const LEAVE, LEAVE_ON_PAD = Enum.KeyCode.X, Enum.KeyCode.ButtonY
 const BUTTON = Vector2.new(136, 52)
 
 const isSitting = source(false)
@@ -90,7 +90,7 @@ local function mountButton(playerGui: Instance)
 					VerticalAlignment = Enum.VerticalAlignment.Center,
 					Padding = UDim.new(0, Theme.Gap),
 				}),
-				KeyHint.keyHint(LEAVE_KEYS),
+				KeyHint.keyHint({ Key = LEAVE, PadKey = LEAVE_ON_PAD }),
 				create("TextLabel")({
 					Name = "Words",
 					LayoutOrder = 2,
@@ -115,7 +115,7 @@ local function connectKeys()
 	local leave = Instance.new("InputAction")
 	leave.Name = "GetOut"
 	leave.Type = Enum.InputActionType.Bool
-	for _, key in LEAVE_KEYS do
+	for _, key in { LEAVE, LEAVE_ON_PAD } do
 		local binding = Instance.new("InputBinding")
 		binding.Name = key.Name
 		binding.KeyCode = key

@@ -43,4 +43,20 @@ describe("PartSharedService", function()
 	})("takes $Mode for no stop", function(row)
 		expect(PartSharedService:ReadStop(row.Mode)).toBeNil()
 	end)
+
+	it("turns the best view of a slot along with its car", function()
+		PartSharedService:SetViews({ battery = Vector3.new(0, 1, -1) })
+		local car = Instance.new("Part")
+		car.CFrame = CFrame.Angles(0, math.pi, 0)
+		local battery, wheel = Instance.new("Attachment"), Instance.new("Attachment")
+		battery.Name, wheel.Name = "battery", "wheel_fl"
+		battery.Parent, wheel.Parent = car, car
+
+		local view = PartSharedService:ViewOf(battery) :: Vector3
+		expect((view - Vector3.new(0, 1, 1)).Magnitude < 0.001).toBe(true)
+		expect(PartSharedService:ViewOf(wheel)).toBeNil()
+
+		car:Destroy()
+		PartSharedService:SetViews({})
+	end)
 end)
