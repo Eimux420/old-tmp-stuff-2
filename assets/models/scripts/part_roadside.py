@@ -15,7 +15,7 @@ import random
 
 from mathutils import Vector
 
-import strips_map  # noqa: F401
+import strips_road  # noqa: F401
 from hall import STRIPS, facing
 from part_trees import tube
 

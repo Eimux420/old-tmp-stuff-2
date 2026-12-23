@@ -1,7 +1,7 @@
-"""The strips of the road and of the village, and how they are painted. `hall.py` explains strips.
+"""The strips of the road and the forest, and how they are painted. `hall.py` explains strips.
 
-The road has one sheet for everything that stands along it by the hundred: `road`. The village has `village`. Import this
-before anything asks `STRIPS` for one of them.
+Everything that stands along the road by the hundred shares one sheet: `road`. Import this before anything asks `STRIPS`
+for one of them.
 """
 
 import sys
@@ -11,7 +11,7 @@ sys.dont_write_bytecode = True
 import numpy as np
 
 import hall
-from farm_paint import brick, chance, grain, iron, lying, shade, snow, split, stone, white
+from farm_paint import chance, grain, shade, snow, split
 from hall import STRIPS, Strip
 from textures import mix, rgb, smooth
 
@@ -24,11 +24,6 @@ STRIPS.update({
     "bank": Strip("road", 170, 8.0, 23.0),
     "orange": Strip("road", 24, 1.0, 8.0), "band": Strip("road", 16, 1.0, 8.0),
     "wood": Strip("road", 40, 0.6, 12.0), "zinc": Strip("road", 30, 1.0, 8.0),
-    "siding": Strip("village", 200, 5.0, 20.0, True), "battens": Strip("village", 170, 5.0, 20.0, True),
-    "shingles": Strip("village", 170, 5.0, 20.0, True), "v_trim": Strip("village", 40, 0.6, 12.0),
-    "v_brick": Strip("village", 70, 2.4, 10.0, True), "v_stone": Strip("village", 56, 1.2, 20.0, True),
-    "v_snow": Strip("village", 40, 5.0, 20.0, True), "v_iron": Strip("village", 24, 0.6, 8.0), "v_wood": Strip("village", 50, 0.9, 12.0, True),
-    "v_dark": Strip("village", 14, 2.5, 20.0),
 })
 hall.lay_out()
 
@@ -42,16 +37,16 @@ def branch(f):
 def spruce(f, seed=300):
     number, side, up, is_right = branch(f)
     # Twigs grow from the stem toward the tip, and the needles from the twigs.
-    along = up + side * 0.62
-    twig, low, _ = split(along + 0.02 * (f.spots(0.12, 0.3, seed + 7) - 0.5), 0.058)
-    middle = np.abs(low / 0.058 - 0.5) * 2
+    along = up + side * 0.55 + 0.05 * (f.spots(0.16, 0.45, seed + 7) - 0.5)
+    twig, low, _ = split(along, 0.085)
+    middle = np.abs(low / 0.085 - 0.5) * 2
     name = twig + 40 * number + 1000 * is_right
-    tone = (0.72 + 0.5 * chance(name, 1, seed)) * (1.14 - 0.42 * middle)
-    tone *= 0.86 + 0.28 * chance(np.floor(along * 150), np.floor(side * 9) + 10 * number, seed + 1)
-    colour = shade(mix(rgb("#35523F"), rgb("#4C6B48"), 0.6 * smooth(0.55, 0.0, up) + 0.4 * chance(name, 2, seed)), tone)
-    colour = mix(colour, rgb("#54402F"), 0.6 * smooth(0.028, 0.010, side) * smooth(0.10, 0.3, up))
+    tone = (0.80 + 0.36 * chance(name, 1, seed)) * (1.12 - 0.34 * middle)
+    tone *= 0.80 + 0.40 * f.spots(0.022, 0.07, seed + 1)
+    colour = shade(mix(rgb("#2F4839"), rgb("#4B6449"), 0.55 * smooth(0.6, 0.0, up) + 0.45 * chance(name, 2, seed)), tone)
+    colour = mix(colour, rgb("#4E3D2F"), 0.5 * smooth(0.024, 0.008, side) * smooth(0.10, 0.3, up))
     # Deep between two branches and under the next row of them it is dark.
-    colour = shade(colour, (0.42 + 0.58 * smooth(0.50, 0.33, side + 0.10 * (chance(name, 3, seed) - 0.5))) * (0.50 + 0.50 * smooth(1.0, 0.62, up)))
+    colour = shade(colour, (0.50 + 0.50 * smooth(0.50, 0.30, side + 0.10 * (chance(name, 3, seed) - 0.5))) * (0.45 + 0.55 * smooth(0.85, 0.45, up)))
     return shade(colour, 0.88 + 0.24 * chance(number, 5, seed))
 
 
@@ -129,55 +124,8 @@ def zinc(f):
     return mix(colour, rgb("#7C6A5C"), 0.35 * smooth(0.6, 0.85, f.clouds(1.2, 0.6, 422)))
 
 
-# ---------- the village ----------
-
-
-def tinted(tone, *over):
-    """Lets the colour of the part show, darker or lighter by `tone`. `over` has (colour, how much of it) on top."""
-    light, dark = np.clip(tone - 1, 0, 1), np.clip(1 - tone, 0, 1)
-    colour, cover = np.where(light[:, None] > 0, 1.0, 0.0), np.maximum(light * 1.6, dark)
-    for code, k in over:
-        code = np.broadcast_to(code, (len(tone), 3))
-        both = k + cover * (1 - k)
-        colour = (code * k[:, None] + colour * (cover * (1 - k))[:, None]) / np.maximum(both, 1e-6)[:, None]
-        cover = both
-    return np.column_stack([colour, np.clip(cover, 0, 1)])
-
-
-def siding(f):
-    """Lying boards in the colour of the house."""
-    row, low, top = split(f.v, 5.0 / 8)
-    piece, left, right = split((f.u + chance(row % 8, 1, 500) * 10) % 20.0, 10.0)
-    end = np.minimum(left, right)
-    tone = (0.93 + 0.12 * chance(row % 8, piece, 501)) * (0.90 + 0.12 * grain(f, "u", 502)) * (0.95 + 0.08 * f.clouds(3.0, 2.0, 504))
-    tone = tone * (1 - 0.55 * smooth(0.10, 0.0, top)) * (1 + 0.16 * smooth(0.06, 0.0, low)) * (1 - 0.45 * smooth(0.03, 0.01, end))
-    gone = f.clouds(1.6, 0.3, 506) + 0.12 * smooth(0.16, 0.0, low)
-    return tinted(tone, (shade(rgb("#96897A"), grain(f, "u", 508)), 0.55 * smooth(0.72, 0.86, gone)))
-
-
-def battens(f):
-    """Upright boards with narrow ones over the joints, in the colour of the house."""
-    number, left, right = split(f.u, 20 / 20)
-    near = np.minimum(left, right)
-    tone = (0.93 + 0.12 * chance(number % 20, 0, 520)) * (0.90 + 0.12 * grain(f, "v", 522)) * (0.95 + 0.08 * f.clouds(3.0, 2.0, 524))
-    tone = tone * np.where(near < 0.13, 1.06, 1 - 0.5 * smooth(0.24, 0.13, near))
-    gone = f.clouds(0.4, 1.8, 526)
-    return tinted(tone, (shade(rgb("#96897A"), grain(f, "v", 528)), 0.55 * smooth(0.72, 0.86, gone)))
-
-
-def shingles(f):
-    """Dark plates of slate, one row over the other."""
-    row, low, top = split(f.v, 1.0)
-    number, left, right = split((f.u + 0.5 * (row % 2)) % 20.0, 20.0 / 20)
-    colour = shade(mix(rgb("#4E4B50"), rgb("#625C5E"), chance(number, row % 5, 540)), 0.80 + 0.28 * f.clouds(0.9, 0.7, 541))
-    colour = shade(colour, (1 - 0.55 * smooth(0.16, 0.0, top)) * (1 + 0.22 * smooth(0.10, 0.02, low)) * (1 - 0.5 * smooth(0.05, 0.015, np.minimum(left, right))))
-    return mix(colour, rgb("#666A52"), 0.30 * smooth(0.60, 0.85, f.clouds(1.8, 1.2, 544)))
-
-
 RULES = {
     "spruce": spruce, "spruce_white": spruce_white, "under": under, "bark": bark, "birch": birch, "twig": twig, "leaves": leaves,
     "drift": snow, "bank": bank, "orange": orange, "band": lambda f: shade(rgb("#F2EBCB"), 0.95 + 0.05 * f.spots(0.3, 0.3, 405)),
-    "wood": wood, "zinc": zinc, "siding": siding, "battens": battens, "shingles": shingles,
-    "v_trim": lambda f: white(f, "#EFEAE0", 0.0, 560), "v_brick": brick, "v_stone": stone, "v_snow": snow, "v_iron": iron,
-    "v_wood": lambda f: wood(f, "#7B5B41", 570), "v_dark": lambda f: shade(rgb("#2B343A"), 0.8 + 0.4 * f.spots(3.0, 1.0, 580)),
+    "wood": wood, "zinc": zinc,
 }

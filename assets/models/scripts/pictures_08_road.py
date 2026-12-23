@@ -1,6 +1,6 @@
-"""Pictures of the road and of the village (sets 7 and 8).
+"""Pictures of the road and the forest (set 8).
 
-bash blender.sh -b --factory-startup -P pictures_07_map.py -- <folder> [view,view] [folder with the files]
+bash blender.sh -b --factory-startup -P pictures_08_road.py -- <folder> [view,view] [folder with the files]
 """
 
 import sys
@@ -21,12 +21,11 @@ from pictures_01_kettu import FOX, UPLOAD, Parts
 from pictures_06_farm import PHONE, WIDE, Files
 from shared import empty_scene
 
+VAN = "#7FA3AD"
 # View: picture size, eye, target, angle, sun
 VIEWS = {
-    "first": (PHONE, (0, 7.0, 68), (1, 12.0, 0), 62, -1),
-    "signs": (WIDE, (2, 6.5, 48), (0, 7.5, 0), 62, -1),
-    "moose": (WIDE, (-13, 6.0, 15), (0.5, 5.2, 0), 46, -1),
-    "trees": (WIDE, (0, 6, 62), (0, 17, 0), 58, -1),
+    "first": (PHONE, (2, 6.5, 60), (2, 11.5, 0), 60, -1),
+    "trees": (WIDE, (0, 6, 78), (0, 17, 0), 62, -1),
 }
 
 
@@ -51,40 +50,25 @@ def car(model, slots, where, paint):
 
 
 def first(files, stage):
-    """One of each, for a first look."""
-    files.add("house_c", place(-31, 0, -6, 180 + 24), "#70848F")
-    files.add("house_c_snow", place(-31, 0, -6, 180 + 24))
-    files.add("home_door", place(-31, 0, -6, 180 + 24) @ place(0, 4.4, -10.5))
-    tree(files, "spruce_a", 29, -12, 40)
-    tree(files, "birch", 8, -18, 10)
-    for x in (14.0, 34.0, 54):
-        files.add("snow_bank_a" if x < 20 else "snow_bank_b", place(x, 0, 4, 180))
-    files.add("marker_pole", place(3, 0, 8))
-    files.add("street_lamp", place(-9, 0, 8, -112))
-    files.add("street_lamp_snow", place(-9, 0, 8, -112))
-    car(["kettu_shell"], "kettu", place(19, 0, 20, 68), FOX)
-    stage.player(-10, 18, 200)
+    """One of each beside the van, for a first look."""
+    tree(files, "spruce_a", 27, -10, 40)
+    tree(files, "spruce_b", -34, -26, 10, 0.95, 0.85)
+    tree(files, "birch_a", 6, -16, 10)
+    for number, x in enumerate((-46, -26, -6, 14, 34, 54)):
+        files.add("snow_bank_b" if number % 2 else "snow_bank_a", place(x, 0, -2, 180))
+    files.add("marker_pole", place(12, 0, 3))
+    car(["van_body", "van_inside"], "van", place(-14, 0, 17, 62), VAN)
+    stage.player(3, 16, 200)
 
 
 def trees(files, stage):
-    for k, name in enumerate(("spruce_a", "spruce_b", "spruce_far_winter", "spruce_far", "birch", "birch_far")):
-        tree(files, name, -42 + 17 * k, 0, 20)
+    names = ("spruce_a", "spruce_b", "spruce_c", "birch_a", "birch_b", "spruce_a_far_winter", "spruce_b_far_winter", "spruce_c_far_winter", "birch_a_far_winter")
+    for k, name in enumerate(names):
+        tree(files, name, -64 + 16 * k, 0, 20)
     stage.player(-8, 12)
 
 
-def signs(files, stage):
-    for name, x, z, turn in (("signpost_3", -24, -4, 0), ("sign_frostvik", 1, -8, 0), ("sign_closed", 24, -6, 0), ("sign_moose", -7, 12, 0), ("signpost_1", 14, 10, 160)):
-        files.add(name, place(x, 0, z, turn + 180))
-    files.add("snow_wall", place(0, 0, -30))
-    stage.player(3, 14, 180)
-
-
-def moose(files, stage):
-    files.add("moose", place())
-    stage.player(4.5, 3, 90)
-
-
-SCENES = {"signs": signs, "moose": moose, "first": first, "trees": trees}
+SCENES = {"first": first, "trees": trees}
 
 
 def main():
