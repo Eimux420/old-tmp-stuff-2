@@ -386,8 +386,12 @@ end
 	the choke or Start has turned it.
 ]]
 function Module:IsIgnitionOn(engine: Engine): boolean
-	local isTouched = engine.Seat.Occupant ~= nil and engine.State.Choke > 0
-	return engine.State.Phase ~= "Off" or isTouched
+	local phase = engine.State.Phase
+	if phase == "Off" or phase == "Stalled" then
+		local isTouched = phase == "Stalled" or engine.State.Choke > 0
+		return engine.Seat.Occupant ~= nil and isTouched
+	end
+	return true
 end
 
 --[[

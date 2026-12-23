@@ -275,7 +275,7 @@ local function startButton(spec: StartSpec): Instance
 			return if Module.CanStop() or Module.IsStartHeld() then 0 else seeThrough()
 		end,
 		InputBegan = function(input: InputObject)
-			Drag.follow(input, hold, letGo)
+			Drag.hold(input, hold, letGo)
 		end,
 		create("UICorner")({ CornerRadius = UDim.new(0.5, 0) }),
 		create("UIStroke")({
@@ -289,7 +289,10 @@ local function startButton(spec: StartSpec): Instance
 			Name = "Title",
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = function()
-				return UDim2.fromScale(0.5, if Widgets.keyHint("F", "A") == "" then 0.5 else 0.42)
+				return UDim2.fromScale(
+					0.5,
+					if Widgets.keyHint("F", "A", "Cross") == "" then 0.5 else 0.42
+				)
 			end,
 			Size = UDim2.new(1, 0, 0, 32),
 			TextSize = 27,
@@ -311,7 +314,7 @@ local function startButton(spec: StartSpec): Instance
 				return if isLit then Theme.DarkWords else Theme.Quiet
 			end,
 			Text = function()
-				local key = Widgets.keyHint("F", "A")
+				local key = Widgets.keyHint("F", "A", "Cross")
 				if key == "" then
 					return ""
 				end

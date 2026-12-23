@@ -84,6 +84,8 @@ export type Props = {
 	-- Whether the player sits in a car, but not at its wheel
 	IsRiding: () -> boolean,
 	Controls: DrivingControls.DrivingControls,
+	-- Whether the car leans so far that it needs help to stand
+	IsTipped: () -> boolean,
 	Readings: () -> VehicleTypes.Readings,
 	-- Metres that the last stop from 50 km/h took
 	LastStop: () -> number?,
@@ -167,6 +169,7 @@ local function topButtons(
 		OnSetup: () -> (),
 		-- Whether the driver drives, and doesn't start the engine
 		IsMoving: () -> boolean,
+		IsTipped: () -> boolean,
 		Starter: Starter?,
 	}
 ): Frame
@@ -174,7 +177,10 @@ local function topButtons(
 		Name = "PutUpright",
 		Text = "Upright",
 		LayoutOrder = 1,
-		Visible = props.IsMoving,
+		-- A van on its roof can't start its engine first.
+		Visible = function()
+			return props.IsMoving() or props.IsTipped()
+		end,
 	})
 	cleanup(props.Controls:BindButton("PutUpright", upright))
 	local view = topButton({
@@ -285,7 +291,8 @@ local function drivingScreen(props: Props): ScreenGui
 		GetRoom = PedalPad.getGasRoom,
 		Read = function(position: Vector2): number?
 			-- A thumb that slides off its far side still has it.
-			if not (pedal and position.X >= pedal.AbsolutePosition.X) then
+			-- The pedal of an earlier drive by touch may still be known.
+			if not (ScreenFacts.isTouch() and pedal) or position.X < pedal.AbsolutePosition.X then
 				return nil
 			end
 			local bottom = pedal.AbsolutePosition.Y + pedal.AbsoluteSize.Y
@@ -334,6 +341,7 @@ local function drivingScreen(props: Props): ScreenGui
 				return isMoving() and not isSetupFixed()
 			end,
 			IsMoving = isMoving,
+			IsTipped = props.IsTipped,
 			Starter = starter,
 			OnSetup = function()
 				isSetupOpen(not isSetupOpen())

@@ -6,6 +6,9 @@ const ColdStart = require("@game/ServerScriptService/Modules/Shared/Sim/ColdStar
 const SaveServerService = require(
 	"@game/ServerScriptService/Modules/Systems/Core/SaveSystem/SystemPackage/SaveServerService"
 )
+const SchedulerSharedService = require(
+	"@game/ServerScriptService/Modules/Systems/Core/SchedulerSystem/SystemPackage/SchedulerSharedService"
+)
 const VehicleServerService = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/VehicleSystem/SystemPackage/VehicleServerService"
 )
@@ -27,7 +30,11 @@ const COLD: { [string]: boolean } = { Valko = true }
 ]]
 local Module = {}
 
+-- How often the server looks whether a driver is new to starting engines
+const LOOKS_A_SECOND = 2
+
 local count = 0
+const engines: { [Model]: Engine } = {}
 
 local function getDriver(engine: Engine): Player?
 	local occupant = engine.Seat.Occupant
@@ -40,14 +47,29 @@ end
 
 -- The first start of a new player's life works within three tries (file 01,
 -- section 7.4).
-local function onDriverChanged(engine: Engine)
+local function isNewDriver(engine: Engine): boolean
 	local driver = getDriver(engine)
-	if not driver or engine.State.Phase == "Running" then
-		return
+	local starts = if driver then getDrawer(driver) else nil
+	return starts ~= nil and not starts.hasStarted
+end
+
+-- A new player can sit down before their save is open, or in a van that a friend
+-- left running and that they stop. So the server looks again and again.
+local function helpNewDrivers()
+	for _, engine in engines do
+		local state = engine.State
+		local isResting = state.Phase == "Off" or state.Phase == "Stalled"
+		if isResting and state.FirstTry == 0 and isNewDriver(engine) then
+			state.FirstTry = 1
+		end
 	end
-	local starts = getDrawer(driver)
-	local isFirst = starts ~= nil and not starts.hasStarted
-	engine.State.FirstTry = if isFirst then math.max(engine.State.FirstTry, 1) else 0
+end
+
+local function onDriverChanged(engine: Engine)
+	if engine.State.Phase ~= "Running" and getDriver(engine) and not isNewDriver(engine) then
+		engine.State.FirstTry = 0
+	end
+	helpNewDrivers()
 end
 
 local function onCaught(engine: Engine)
@@ -73,6 +95,10 @@ local function onCarAdded(model: Model)
 		table.clone(ColdStartTest.StartSetup)
 	)
 	engine.LeastCharge = ColdStartTest.LeastCharge
+	engines[model] = engine
+	model.Destroying:Once(function()
+		engines[model] = nil
+	end)
 	Headlights.set(model, false)
 	seat:GetPropertyChangedSignal("Occupant"):Connect(function()
 		onDriverChanged(engine)
@@ -90,6 +116,10 @@ function Module:Init()
 	end)
 	EngineServerService.Caught:Connect(onCaught)
 	VehicleServerService.CarAdded:Connect(onCarAdded)
+end
+
+function Module:Start()
+	SchedulerSharedService:Every("EngineNewDrivers", LOOKS_A_SECOND, helpNewDrivers)
 end
 
 return Module

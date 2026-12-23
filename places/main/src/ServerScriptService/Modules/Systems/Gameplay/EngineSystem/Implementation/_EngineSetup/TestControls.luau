@@ -13,9 +13,8 @@ type Engine = EngineServerService.Engine
 ]]
 local Module = {}
 
--- What the panel has set last. A fresh engine starts from it.
-local charge = ColdStartTest.StartCharge
-local isFirstColdStart = false
+-- The battery that the panel has set for an engine, in % of a full one
+const charges: { [Engine]: number } = setmetatable({}, { __mode = "k" }) :: any
 
 -- A change of the morning always brings back a cold engine, so every start is
 -- a fair one to compare.
@@ -24,9 +23,10 @@ local function makeCold(engine: Engine, change: ((setup: ColdStart.Setup) -> ())
 	if change then
 		change(setup)
 	end
+	local charge = charges[engine] or ColdStartTest.StartCharge
 	local state = ColdStart.new(setup.Air, charge, {
 		Choke = engine.State.Choke,
-		IsFirstColdStart = isFirstColdStart,
+		IsFirstColdStart = engine.Model:GetAttribute(ColdStartTest.FirstColdStartControl) == true,
 	})
 	EngineServerService:Renew(engine, state, setup)
 end
@@ -49,7 +49,8 @@ function Module.register()
 		end)
 	end)
 	registerControl(ColdStartTest.ChargeControl, function(engine: Engine, value: number)
-		charge = math.clamp(value, 0, 100)
+		local charge = math.clamp(value, 0, 100)
+		charges[engine] = charge
 		-- A weaker battery than the game ever has stays as weak as the tester
 		-- wants it.
 		engine.LeastCharge = math.min(ColdStartTest.LeastCharge, charge)
@@ -61,8 +62,7 @@ function Module.register()
 		end)
 	end)
 	registerControl(ColdStartTest.FirstColdStartControl, function(engine: Engine, value: number)
-		isFirstColdStart = value > 0
-		engine.Model:SetAttribute(ColdStartTest.FirstColdStartControl, isFirstColdStart)
+		engine.Model:SetAttribute(ColdStartTest.FirstColdStartControl, value > 0)
 		makeCold(engine)
 	end)
 	registerControl(ColdStartTest.ChokeHelperControl, function(engine: Engine, value: number)

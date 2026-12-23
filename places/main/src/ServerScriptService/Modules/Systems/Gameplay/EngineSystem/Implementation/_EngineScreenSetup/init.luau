@@ -87,13 +87,23 @@ local function letGo()
 	setStart(false)
 end
 
+-- A gamepad picks buttons on the screen with A and the D-pad, which are Start and
+-- the choke here. So the keys rest while it does.
+local function refreshKeys()
+	local isOn = isSeated() and GuiService.SelectedObject == nil
+	if inputs.Context.Enabled and not isOn then
+		letGo()
+	end
+	inputs.Context.Enabled = isOn
+end
+
 -- What comes up in another window, behind Roblox's menu or on a gamepad that
 -- goes away can go unheard here. The starter would turn until the battery is
 -- empty.
 local function letGoInSeat()
-	if inputs.Context.Enabled then
+	if isSeated() then
 		letGo()
-		inputs.Context.Enabled = true
+		refreshKeys()
 	end
 end
 
@@ -119,6 +129,7 @@ local function connectInputs()
 	UserInputService.WindowFocusReleased:Connect(letGoInSeat)
 	UserInputService.GamepadDisconnected:Connect(letGoInSeat)
 	GuiService.MenuOpened:Connect(letGoInSeat)
+	GuiService:GetPropertyChangedSignal("SelectedObject"):Connect(refreshKeys)
 end
 
 local function sitDown(engine: Engine)
@@ -128,8 +139,8 @@ local function sitDown(engine: Engine)
 	lastMoment = nil
 	set = StartingSet.new(engine.State.Phase == "Running")
 	Controls.Caption(Captions.onSitting(engine, Screen.isTouch()))
-	inputs.Context.Enabled = true
 	isSeated(true)
+	refreshKeys()
 end
 
 local function getUp()
@@ -217,7 +228,12 @@ local function followEngine(engine: Engine): Follower
 end
 
 local function holdStart(isHeld: boolean)
-	inputs.Screen.Crank:Fire(isHeld)
+	if inputs.Context.Enabled then
+		inputs.Screen.Crank:Fire(isHeld)
+	else
+		-- A gamepad that picks buttons on the screen
+		setStart(isHeld)
+	end
 end
 
 local function isDriving(): boolean
@@ -239,7 +255,7 @@ local function buttons(): { VehicleClientService.StarterButton }
 			LayoutOrder = -1,
 			IsShown = isDriving,
 			Press = function(input: InputObject)
-				Drag.follow(input, function()
+				Drag.hold(input, function()
 					holdStart(true)
 				end, function()
 					holdStart(false)
@@ -254,7 +270,7 @@ local function buttons(): { VehicleClientService.StarterButton }
 			LayoutOrder = 0,
 			IsShown = isSeated,
 			Press = function(input: InputObject)
-				Drag.follow(input, function() end, switchLights)
+				Drag.hold(input, function() end, switchLights)
 			end,
 		},
 	}
@@ -267,7 +283,7 @@ local function buttons(): { VehicleClientService.StarterButton }
 			LayoutOrder = -2,
 			IsShown = isStarting,
 			Press = function(input: InputObject)
-				Drag.follow(input, function() end, function()
+				Drag.hold(input, function() end, function()
 					TestPanel.IsOpen(not TestPanel.IsOpen())
 				end)
 			end,
@@ -282,10 +298,9 @@ local function build(gas: VehicleClientService.Gas): any
 		Size = UDim2.fromScale(1, 1),
 		BackgroundTransparency = 1,
 		Visible = isStarting,
-		-- The gas pedal of the driving comes after this, and would lie on the panel.
-		ZIndex = function()
-			return if TestPanel.IsOpen() then 5 else 1
-		end,
+		-- Above the pedals of the driving. Their pad is wider than the gas, and
+		-- would take a thumb that comes down on Start.
+		ZIndex = 2,
 		Controls.new({
 			DragChoke = function(share: number)
 				inputs.Screen.Choke:Fire(share)

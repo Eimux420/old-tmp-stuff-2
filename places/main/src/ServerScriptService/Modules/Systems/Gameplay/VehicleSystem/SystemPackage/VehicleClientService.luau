@@ -113,6 +113,7 @@ const isDriving = source(false)
 -- Whether this player sits in a car, but not at its wheel
 const isRiding = source(false)
 const readings = source(NO_READINGS)
+const isTipped = source(false)
 -- Metres that the last stop from 50 km/h took
 const lastStop = source(nil :: number?)
 const tyre = source("Winter" :: GripCatalog.Tyre)
@@ -306,9 +307,14 @@ local function step(dt: number)
 	local pressed = controls:Read()
 	current.Throttle = pressed.Throttle
 	local isRunning = Module:IsEngineRunning(current.Model)
-	if not isRunning and starter and starter.IsStarting() then
+	if starter and starter.IsStarting() then
 		-- A driver who starts the engine has no brake on a phone.
-		pressed.Brake = 1
+		if not isRunning then
+			pressed.Brake = 1
+		elseif pressed.Throttle == 0 then
+			-- With the engine running the brake pedal would back up.
+			pressed.IsHandbrakeOn = true
+		end
 	end
 	runner:Step({
 		Controls = pressed,
@@ -365,6 +371,7 @@ function Module:Start()
 		IsDriving = isDriving,
 		IsRiding = isRiding,
 		Controls = controls,
+		IsTipped = isTipped,
 		Readings = readings,
 		LastStop = lastStop,
 		Tyre = tyre,
@@ -382,6 +389,7 @@ function Module:Start()
 	SchedulerSharedService:Every("VehicleScreen", SCREEN_HZ, function()
 		if drive then
 			readings(drive.Runner:GetReadings())
+			isTipped(Upright.isNeeded(drive.Model))
 			lastStop(drive.StopMeter.LastStop)
 		end
 	end)

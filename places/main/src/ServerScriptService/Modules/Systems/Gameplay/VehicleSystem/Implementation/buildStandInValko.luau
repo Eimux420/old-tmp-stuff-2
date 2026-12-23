@@ -246,9 +246,10 @@ end
 	Builds a stand-in Valko out of plain grey blocks, with its zero point on the
 	ground under its middle and its nose towards -z.
 
-	All that a player sees of the van, except its wheels, is in the model Body, so
-	the finished van can take its place. docs/specs/van-body.md says what its
-	parts have to be like. The points for whatever sits on the van stay on the
+	What a player sees of the van is in the model Body, so the finished van can take
+	its place. Only the wheels, the dials and what a cold start moves are beside it.
+	docs/specs/van-body.md and docs/specs/van-cold-start.md say what its parts have
+	to be like. The points for whatever sits on the van stay on the
 	MassBlock: cargo_1 to cargo_4, headlight_l and headlight_r, engine, exhaust, and
 	the Motor6Ds of the wheels and of what a cold start moves.
 ]]

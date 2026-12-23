@@ -17,9 +17,9 @@ local Module = {
 	isPlayStation = Screen.isPlayStation,
 }
 
--- The height of the screen in the pixels of a screen with uiScale.
+-- The height below Roblox's own bar, in the units of a screen with uiScale.
 function Module.getHeight(): number
-	return Screen.view().Y
+	return (Screen.view().Y - Screen.topBar()) / Screen.scale()
 end
 
 -- Whether the screen is as narrow as the smallest phones held sideways.
@@ -37,7 +37,12 @@ end
 -- Whether the test panel with the four wheels fits beside the row of buttons. In
 -- a roomy window it stands in the middle, and else at the left.
 function Module.hasRoomForWheels(): boolean
-	return Screen.view().X >= (if Module.isRoomy() then 1300 else 840)
+	local width = Screen.view().X / Screen.scale()
+	if not Module.isRoomy() then
+		return width >= 840
+	end
+	-- On a touch screen the row has one more button.
+	return width >= if Module.isTouch() then 1450 else 1300
 end
 
 return Module
