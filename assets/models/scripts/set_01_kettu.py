@@ -1,4 +1,4 @@
-"""The Kettu's models: set 1, the bare body (set 2), and the parts that stand on it on the first day (set 3).
+"""The models of both cars: the Kettu's (sets 1 to 3) and the Valko van (set 4).
 
 bash blender.sh -b --factory-startup -P set_01_kettu.py -- [another folder than ../upload] [sheets]
 
@@ -24,17 +24,19 @@ import time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import numpy as np
-from mathutils import Vector
+from mathutils import Matrix, Vector
 from mathutils.geometry import closest_point_on_tri
 
 import coats
+import valko_shape
 from kettu_shape import SLOTS, STANDS
-from shared import MODELS, Plan, empty_scene, make_mesh, mirrored, save_glb
+from shared import MODELS, Plan, empty_scene, make_mesh, moved, save_glb
 from textures import Texels, finish, save_png
 
 # Model: its script, its sheet, and its own room on that sheet as x, y, width and height in pixels.
 # A room never moves once its model is in Roblox. New models get the free places.
-SHEETS = {"wheel": 256, "engine": 512, "body": 512, "body_2": 1024, "chassis": 512, "cabin": 512}
+SHEETS = {"wheel": 256, "engine": 512, "body": 512, "body_2": 1024, "chassis": 512, "cabin": 512,
+          "body_van": 1024, "van_inside": 512}
 PARTS = {
     "wheel_steel": ("part_wheel", "wheel", (0, 0, 256, 256)),
     "battery_std": ("part_battery", "engine", (0, 0, 216, 232)),
@@ -50,10 +52,16 @@ PARTS = {
     "dash": ("part_dash", "cabin", (0, 0, 512, 312)),
     "heater": ("part_heater", "cabin", (0, 312, 224, 200)),
     "windscreen": ("part_windscreen", "cabin", (224, 312, 96, 96)),
+    "van_body": ("part_van_body", "body_van", (0, 0, 1024, 1024)),
+    "van_inside": ("part_van_inside", "van_inside", (0, 0, 512, 512)),
 }
-# Roblox can't mirror a mesh, so the door and the front corner are made twice, once for each side.
-FILES = {"door": (("door_l", False), ("door_r", True)), "corner_front": (("corner_front_l", True), ("corner_front_r", False))}
-# This mesh has no picture on it. Roblox makes it clear.
+# Some models are made more than once from the same script and share one piece of the sheet. Roblox can't
+# mirror a mesh, so the door and the front corner have one for each side. The van's wheel is a larger one of the
+# Kettu's: 0.62 m high, and 0.66 studs wide as on the van that the game drives now.
+SAME, MIRROR = Matrix.Identity(4), Matrix.Diagonal((-1, 1, 1, 1))
+FILES = {"door": (("door_l", SAME), ("door_r", MIRROR)), "corner_front": (("corner_front_l", MIRROR), ("corner_front_r", SAME)),
+         "wheel_steel": (("wheel_steel", SAME), ("van_wheel", Matrix.Diagonal((0.66 / 0.58, 1.107 / 1.036, 1.107 / 1.036, 1))))}
+# A mesh whose name starts like this has no picture on it. Roblox makes it clear.
 GLASS = "Glass"
 
 
@@ -64,7 +72,7 @@ def part_of(model):
 def paint(model, made):
     """The texture plan of a model and the finished pixels of its room. A model of bare glass has none."""
     _, sheet, room = PARTS[model]
-    skins = [s for name, shapes in made["meshes"].items() if name != GLASS for s in shapes]
+    skins = [s for name, shapes in made["meshes"].items() if not name.startswith(GLASS) for s in shapes]
     if not skins:
         return None, None
     plan = Plan(skins, room, SHEETS[sheet], made["sizes"])
@@ -81,7 +89,7 @@ def model_meshes(made, plan, sheet):
     """The Blender meshes of a model, each named after its texture sheet."""
     soft = made.get("soft")
     return [
-        make_mesh(name, shapes, None if name == GLASS else plan, "glass" if name == GLASS else sheet, soft)
+        make_mesh(name, shapes, *((None, "glass") if name.startswith(GLASS) else (plan, sheet)), soft)
         for name, shapes in made["meshes"].items()
     ]
 
@@ -149,7 +157,7 @@ def main():
             there = json.load(file)["models"]
     for model, (_, sheet, room) in PARTS.items():
         if sheet not in wanted:
-            models.update({name: there[name] for name, _ in FILES.get(model, ((model, False),))})
+            models.update({name: there[name] for name, _ in FILES.get(model, ((model, SAME),))})
             continue
         made = part_of(model).build()
         plan, pixels = paint(model, made)
@@ -159,12 +167,12 @@ def main():
                 sheets[sheet] = np.dstack([sheets[sheet], np.ones(sheets[sheet].shape[:2])])
             x, y, wide, high = room
             sheets[sheet][y : y + high, x : x + wide] = pixels[..., : sheets[sheet].shape[2]]
-        for name, flip in FILES.get(model, ((model, False),)):
+        for name, change in FILES.get(model, ((model, SAME),)):
             one = made
-            if flip:
+            if change != SAME:
                 one = {
-                    "meshes": {n: [mirrored(shape) for shape in s] for n, s in made["meshes"].items()},
-                    "bolts": [(-x, y, z) for x, y, z in made["bolts"]],
+                    "meshes": {n: [moved(shape, change) for shape in s] for n, s in made["meshes"].items()},
+                    "bolts": [tuple(change @ Vector(bolt)) for bolt in made["bolts"]],
                     "soft": made.get("soft"),
                 }
             empty_scene()
@@ -180,9 +188,9 @@ def main():
         path = os.path.join(folder, name + ".png")
         save_png(path, pixels)
         print(f"{name}.png: {os.path.getsize(path) / 1024:.0f} kB")
-    slots, stands = ({name: {"at": list(at), "turn": turn} for name, (at, turn) in some.items()} for some in (SLOTS, STANDS))
+    slots, stands, van = ({name: {"at": list(at), "turn": turn} for name, (at, turn) in some.items()} for some in (SLOTS, STANDS, valko_shape.SLOTS))
     with open(os.path.join(folder, "points.json"), "w", encoding="utf-8", newline="\n") as file:
-        json.dump({"models": models, "slots": slots, "stands": stands}, file, indent=1)
+        json.dump({"models": models, "slots": slots, "stands": stands, "van_slots": van}, file, indent=1)
         file.write("\n")
     print(f"DONE in {time.time() - start:.1f} s")
 

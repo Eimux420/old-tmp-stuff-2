@@ -1,5 +1,5 @@
 {
- "car": {"triangles_at_most": 8700, "body": "kettu_shell", "sheets": {"wheel": 256, "engine": 512, "body": 512, "body_2": 1024, "chassis": 512, "cabin": 512}},
+ "car": {"triangles_at_most": 8700, "body": "kettu_shell", "sheets": {"wheel": 256, "engine": 512, "body": 512, "body_2": 1024, "chassis": 512, "cabin": 512, "body_van": 1024, "van_inside": 512}},
  "slots": {
   "wheel_fl": {"model": "wheel_steel", "at": [-2.357, 1.036, -4.286], "turn": 180},
   "wheel_fr": {"model": "wheel_steel", "at": [2.357, 1.036, -4.286], "turn": 0},
@@ -24,6 +24,24 @@
   "stand_fr": {"model": "block_wood", "at": [2.2, 0, -2.35], "turn": 0},
   "stand_rl": {"model": "block_wood", "at": [-2.2, 0, 2.35], "turn": 0},
   "stand_rr": {"model": "block_wood", "at": [2.2, 0, 2.35], "turn": 0}
+ },
+ "van": {
+  "triangles_at_most": 5500, "body": "van_body", "inside": "van_inside",
+  "box": [6.25, 6.96, 16.08], "mirrors": 7.5,
+  "slots": {
+   "wheel_fl": {"model": "van_wheel", "at": [-2.59, 1.107, -4.64], "turn": 180},
+   "wheel_fr": {"model": "van_wheel", "at": [2.59, 1.107, -4.64], "turn": 0},
+   "wheel_rl": {"model": "van_wheel", "at": [-2.59, 1.107, 4.64], "turn": 180},
+   "wheel_rr": {"model": "van_wheel", "at": [2.59, 1.107, 4.64], "turn": 0}
+  },
+  "seats": {
+   "DriverSeat": {"at": [-1.85, 2.30, -2.00], "high": 0.4}, "MiddleSeat": {"at": [0.10, 2.30, -2.00], "high": 0.4},
+   "PassengerSeat": {"at": [1.90, 2.30, -2.00], "high": 0.4}, "CargoSeat": {"at": [1.00, 3.05, 1.30], "high": 0.2}
+  },
+  "cargo": [[-1.10, 2.10, 3.70], [1.10, 2.10, 3.70], [-1.10, 2.10, 6.40], [1.10, 2.10, 6.40]], "cargo_wide": 2.1,
+  "lamps": {"HeadlightL": [-2.30, 2.05, -8.10], "HeadlightR": [2.30, 2.05, -8.10]},
+  "eye": [-1.85, 5.1, -2.5],
+  "doors": {"DoorL": ["door_l", -75], "DoorR": ["door_r", 75], "BackDoorL": ["back_door_l", -90], "BackDoorR": ["back_door_r", 90]}
  },
  "models": {
   "wheel_steel": {
@@ -125,6 +143,23 @@
    "meshes": ["Wood"], "triangles_at_most": 50, "bolts": 0,
    "sheet": "chassis", "room": [368, 288, 144, 224],
    "held": {"middle": [0, -0.90, -1.30], "right": [1, 0, 0], "up": [0, 1, 0]}
+  },
+  "van_body": {
+   "set": 4, "car": "van", "size": [7.34, 6.34, 16.08], "zero_point": "on the ground between the wheels", "above_ground": 0.62,
+   "meshes": ["Body", "DoorL", "DoorR", "BackDoorL", "BackDoorR", "HeadlightL", "HeadlightR", "TailLights", "WiperL", "WiperR",
+              "Fan", "Exhaust", "Glass", "GlassDoorL", "GlassDoorR", "GlassBackL", "GlassBackR"],
+   "triangles_at_most": 2600, "bolts": 0, "sheet": "body_van", "room": [0, 0, 1024, 1024], "collides": false
+  },
+  "van_inside": {
+   "set": 4, "car": "van", "size": [5.67, 5.64, 7.36], "zero_point": "the van's own",
+   "meshes": ["Dash", "Gauges", "SteeringWheel", "ChokeKnob", "Key", "GasPedal", "Seats", "Cargo"],
+   "triangles_at_most": 1400, "bolts": 0, "sheet": "van_inside", "room": [0, 0, 512, 512], "collides": false
+  },
+  "van_wheel": {
+   "set": 4, "car": "van", "size": [0.66, 2.21, 2.21], "zero_point": "middle", "same_room_as": "wheel_steel",
+   "meshes": ["Rim", "Tyre"], "moves": ["Rim", "Tyre"], "triangles_at_most": 450, "bolts": 4,
+   "sheet": "wheel", "room": [0, 0, 256, 256],
+   "held": {"middle": [0, -0.80, -1.85], "right": [0, 0, 1], "up": [0, 1, 0]}
   }
  }
 }
