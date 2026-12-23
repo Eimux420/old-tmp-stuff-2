@@ -15,7 +15,7 @@ copied. It gives nothing while the model's file isn't in the game, and then the 
 | 1 | `finished-many` | `Finished.copier`, for models that stand in the world hundreds of times | done |
 | 2 | `finished-trees` | Trees near and far, with their snow | done |
 | 3 | `finished-roadside` | Snow banks, poles, signs, closed roads, fences of the yards | done |
-| 4 | `finished-land` | Rocks, hills and the frozen stream | |
+| 4 | `finished-land` | Hills, frozen streams, rocks and the far hills | done |
 
 ## The trees
 
@@ -65,6 +65,28 @@ Measured as above, plain roadside against finished one, both with the finished f
 | 5200, to the east | 244,000 → 235,000 | 292 → 307 | 4,036 → 4,058 |
 | 1100, to the east | 155,000 → 150,000 | 321 → 324 | 2,384 → 2,387 |
 
+## The land
+
+`LandShape.json` and `LandReader.luau` come from the model maker as they are. `_Ground.luau` asks them how high the land lies and what grows there. Up
+to 40 studs from a road or a plot, nothing changed. The two streams run down their valleys. `_Rocks.luau` puts up 129 rocks and the 18 far hills, and no tree grows
+in a rock.
+
+- The stone stops cars and players. The snow on it doesn't.
+- The far hills are always loaded. At a high quality they stand around the map on a clear day. At the lowest quality Roblox doesn't draw them.
+- The server needed 10.1 seconds for the whole map. The van, pushed at 28 studs a second, went 138 studs off the road and 22 up a hill, and stayed on its wheels.
+
+### How heavy it is
+
+The land can't be changed in a running game, so these are two windows, both at quality 21 the whole time.
+
+| Place on the loop road | Triangles | Draw calls | Parts loaded |
+|---|---|---|---|
+| 6300, to the west | 284,000 → 276,000 | 441 → 461 | 3,659 → 3,671 |
+| 5200, to the east | 235,000 → 242,000 | 307 → 342 | 4,058 → 4,046 |
+| 1100, to the east | 150,000 → 151,000 | 324 → 347 | 2,387 → 2,243 |
+
+At the lowest quality, 6300 and 5200 had at most 74,000 triangles and 101 draw calls.
+
 ## Chosen while nobody was asked
 
 | Question | Chosen | Why |
@@ -74,7 +96,14 @@ Measured as above, plain roadside against finished one, both with the finished f
 | The banks that bend | Not used yet | The sharpest bend turns 4.6 degrees in 20 studs, and those models turn 20 |
 | The lane of Granlund leaves the road at 113 degrees, and the corner is made for 90 | Both arms share what is wrong | It shows as a small step in the snow |
 | Can somebody crawl between the rails of a fence? | No, one board stops everything | It is one part instead of three for each step |
+| The ground of a frozen stream | Snow, the ground `Shore` | A slot of its own, with ice, belongs to the ground pictures |
+| The far hills in summer | Only the winter picture | The first version stays in winter |
+
+## Open
+
+- The files of the rocks have the collision `Box`, and the page of the model maker wants `Hull`. So a car bumps into the corner of a box a little before the stone.
+  A script can't change that. It has to be set in the files.
 
 ## Not tried
 
-A real phone, and the summer trees in the game. Specs with stand-ins look at the summer trees.
+A real phone, walking and driving down into a stream, and the summer trees in the game. Specs with stand-ins look at the summer trees.
