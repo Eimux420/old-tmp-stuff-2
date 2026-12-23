@@ -94,6 +94,7 @@ end
 function Module:Add(farm: Farm)
 	assert(farms[farm.Id] == nil, `the farm {farm.Id} stands already`)
 	farms[farm.Id] = farm
+	PlotServerService:Build(farm.Id)
 	Module.Ready:Fire(farm.Id)
 end
 

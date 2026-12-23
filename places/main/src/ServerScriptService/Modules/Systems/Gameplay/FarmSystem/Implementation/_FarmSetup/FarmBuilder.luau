@@ -139,8 +139,7 @@ function Module.build(farmId: string, plot: MapCatalog.Plot, parent: Instance)
 
 	local kettu, van = readVehicles(farmId, barn)
 	now.VanId = van.v
-	Arrival.clearVanPlace(frame)
-	VehicleServerService:Put(VAN, van.v, Arrival.standOnGround(frame, FarmLayout.Van))
+	VehicleServerService:Put(VAN, van.v, Arrival.makeRoomForVan(frame, van.v))
 
 	local yard = FarmLayout.getYard(plot)
 	yard.Return = Arrival.standOnGround(frame, FarmLayout.Return).Position
@@ -226,8 +225,7 @@ function Module.bringVanHome(farmId: string): boolean
 	if farm == nil then
 		return false
 	end
-	Arrival.clearVanPlace(farm.Frame)
-	return VehicleServerService:Move(farm.VanId, Arrival.standOnGround(farm.Frame, FarmLayout.Van))
+	return VehicleServerService:Move(farm.VanId, Arrival.makeRoomForVan(farm.Frame, farm.VanId))
 end
 
 return Module

@@ -17,8 +17,8 @@ Two players live on one server, each on a farm of their own. It is the last big 
 
 - A player gets the free plot nearest to the village as soon as they join, before their save is open. So whoever comes first
   has the nearer farm, also when their save takes longer to load.
-- While no plot is free, a player is a guest on the farm that has been here longest. They stay a guest there, also when other
-  farms come and go.
+- While no plot is free, a player is a guest on the farm that has stood longest. They stay a guest there, also when other
+  farms come and go. While none stands yet, they wait, and are tied to none.
 - When an owner leaves, their plot goes to the guest who has waited longest. That guest's own farm is built there.
 - Whose own farm comes while they are on a friend's stays where they are, and reads "Your own farm is here now: Granlund."
   It is only their home from then on: they wake up there, and what they buy belongs to it.
@@ -27,7 +27,14 @@ Two players live on one server, each on a farm of their own. It is the last big 
 `FarmServerService:GetFarmOf(player)` now asks `PlotServerService`. While a player's own farm is still being built, it gives
 nil, and no longer the farm of somebody else. So nobody arrives on the wrong farm for a moment.
 
-When a farm goes, only the players whose home it was arrive again. The ones on the other farm notice nothing.
+When a farm goes, the players whose home it was arrive again, and so does a friend from the other farm who sits in its van.
+They read who has left. Everybody else notices nothing.
+
+## The van and a friend from the other farm
+
+- The van comes home with a player who faints, or who asks for it at the gate, only when nobody else needs it out there
+  (`isVanNeeded`). Somebody needs it while nothing else that helps them is nearer: their own farm, this farm, or their own van.
+- When another car stands in the van's place at the gate, the van goes farther in along the lane (`FarmLayout.VanPlaces`).
 
 ## A free farm
 
@@ -38,19 +45,20 @@ A plot that nobody has shows the same house and barn as every farm (`FreeFarm`).
 - The sign FREE FARM stands inside the gate, beside the lane, turned to whoever comes.
 - There is no van, no Kettu, and nothing that can be carried. No other system knows of it.
 - It goes away in the moment that somebody's own farm is built there.
-- Whoever is still in the house or in the barn when a farm gets free is set down at the gate.
+- Whoever is still in the house or in the barn when a farm gets free is set down at the gate. Things of the other farm come
+  out beside the lane, and so does a van that stands in the barn or in its doorway.
 
 ## Chosen while the developer slept
 
 | Question | Chosen | Why |
 |---|---|---|
 | Nearest to what? | To the village, along the road | The plan says "nearest free one", and everything a new player needs is in the village |
-| Which farm does a third player visit? | The one that has been here longest | It is the simplest rule until `crew-join` lets players choose |
+| Which farm does a third player visit? | The one that has stood longest | It is the simplest rule until `crew-join` lets players choose |
 | Where does the sign stand? | Inside the gate, on the left, 8.5 studs from the middle of the lane | It is the place in the model maker's picture. A van still gets past it |
 | Is there snow up to the windows, a full mailbox and a snowed-in Kettu? | Not yet | File 03 wants them, but there are no models for them in Phase 1 |
 | Does a guest move when their own farm comes? | No, they only read about it | They may be driving, or carrying something |
 
 ## How it was tested
 
-Specs: `PlotBook`, `PlotServerService`, `FarmServerService` and `FreeFarm`, which is tried grey and with the stand-ins of the
+Specs: `PlotBook`, `PlotServerService`, `FarmServerService`, `VanRules`, the van's place (`Arrival`) and `FreeFarm`, which is tried grey and with the stand-ins of the
 finished models. Not played yet.

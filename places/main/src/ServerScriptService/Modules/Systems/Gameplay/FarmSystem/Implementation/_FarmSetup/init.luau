@@ -40,6 +40,7 @@ const bringPlayerAsync = require(
 )
 const buildOrSendOut = require("@self/buildOrSendOut")
 const farewell = require("@self/farewell")
+const ridersOf = require("../SystemPackage/ridersOf")
 
 -- What the engine still needs that is not in the box MOTOR
 const MIRJAS_ENGINE_PARTS = { "oilpump", "headgasket" }
@@ -77,6 +78,12 @@ local function build(farmId: string, site: Site)
 		FreeFarm.takeAway(site.Plot.Id)
 		FarmBuilder.build(farmId, site.Plot, folder)
 	end)
+	-- Who is somewhere already was a guest until now, and nobody moves them.
+	local owner = owners[farmId]
+	if owner and FarmServerService:GetFarm(farmId) and owner:GetAttribute(ArrivalSigns.Place) then
+		local words = `Your own farm is here now: {site.Plot.Name}.`
+		HudServerService:Warn(owner, "farm-given", "News", words, NEWS_SECONDS)
+	end
 end
 
 -- Builds a farm once its save is open and it has a plot. Both can come first.
@@ -101,12 +108,14 @@ local function showFreeAsync(plot: MapCatalog.Plot)
 	end
 end
 
--- Tells the guests of a farm why they are on another one, once they are there.
--- Whose it is shows only then: the next save may still be opening.
-local function sayFarewell(farmId: string, leaver: Player)
+-- Tells the guests of a farm, and whoever sat in its van, why they are on another
+-- one, once they are there. Whose it is shows only then: the next save may still be
+-- opening.
+local function sayFarewell(farmId: string, leaver: Player, riders: { Player })
 	local name = leaver.DisplayName
 	for _, player in Players:GetPlayers() do
-		if player == leaver or PlotServerService:HomeOf(player) ~= farmId then
+		local isGuest = PlotServerService:HomeOf(player) == farmId
+		if player == leaver or not (isGuest or table.find(riders, player)) then
 			continue
 		end
 		OnceHere.tell(player, function()
@@ -131,20 +140,10 @@ local function onFarmClosed(farmId: string)
 	if site.Building and isWaiting(site) then
 		task.cancel(site.Building)
 	end
+	local riders = ridersOf(farmId)
 	FarmBuilder.takeAway(farmId)
 	if leaver then
-		sayFarewell(farmId, leaver)
-	end
-end
-
--- A farm that waited gets the plot of one that has gone. Its player may be far
--- away, on the farm of a friend, and nobody moves them.
-local function onGiven(farmId: string, plot: MapCatalog.Plot)
-	settle(farmId)
-	local owner = owners[farmId]
-	if owner and FarmServerService:GetFarm(farmId) and owner:GetAttribute(ArrivalSigns.Place) then
-		local words = `Your own farm is here now: {plot.Name}.`
-		HudServerService:Warn(owner, "farm-given", "News", words, NEWS_SECONDS)
+		sayFarewell(farmId, leaver, riders)
 	end
 end
 
@@ -164,7 +163,7 @@ function Module:Init()
 	folder.Name = "Farms"
 	folder.Parent = workspace
 	FarmServerService:SetKeeper({ ComeBack = comeBack, BringVanHome = FarmBuilder.bringVanHome })
-	PlotServerService.Given:Connect(onGiven)
+	PlotServerService.Given:Connect(settle)
 	PlotServerService.Freed:Connect(showFreeAsync)
 	SaveServerService.FarmOpened:Connect(function(farmId: string, owner: Player)
 		owners[farmId] = owner
