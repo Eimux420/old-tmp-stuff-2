@@ -48,7 +48,12 @@ const ROOM = Vector3.new(2.4, 1.6, 1.2)
 -- So the counter itself doesn't count
 const ABOVE = 0.1
 
+-- Seconds after a sale in which another press sells nothing. The button can
+-- still say Buy, and nobody wants two pumps from a double press.
+const PAUSE = 1
+
 local shops: { [string]: Shop? } = {}
+local soldAt: { [Player]: number? } = {}
 
 local function isTaken(spot: CFrame): boolean
 	local params = OverlapParams.new()
@@ -124,13 +129,24 @@ function Module:AddShop(shop: Shop)
 			Text = `Buy {goods.Name}`,
 			Note = MoneyRules.words(goods.Price),
 			OnUse = function(player: Player)
+				if os.clock() - (soldAt[player] or -math.huge) < PAUSE then
+					return
+				end
 				local answer = sell(player, shop, goods)
 				if answer.No then
 					HudServerService:Refuse(player, answer.No)
+				else
+					soldAt[player] = os.clock()
 				end
 			end,
 		})
 	end
+end
+
+function Module:Init()
+	Players.PlayerRemoving:Connect(function(player: Player)
+		soldAt[player] = nil
+	end)
 end
 
 return Module

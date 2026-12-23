@@ -9,13 +9,15 @@ const WarningRules = require("../WarningRules")
 const create = Vide.create
 
 --[[
-	The one warning, a little above the middle of the screen: below the lights of
-	a cold engine, and above what a player looks at. It takes no taps.
+	The one warning. On foot it stands right under the row at the top, because
+	the button on a thing floats lower. In a car it stands under the lights of a
+	cold engine and the driver's buttons. It takes no taps.
 ]]
 local Module = {}
 
 const ON_TOP = 40
-const FROM_TOP = 0.24
+const ON_FOOT = UDim2.new(0.5, 0, 0, Theme.Gap)
+const IN_CAR = UDim2.fromScale(0.5, 0.33)
 const MARK = 32
 const WIDEST = 420
 
@@ -34,7 +36,11 @@ const LOOKS: { [WarningRules.Kind]: Look } = {
 --[[
 	Puts it on the screen, once. warning is the one to show, or nil for none.
 ]]
-function Module:Mount(playerGui: Instance, warning: () -> WarningRules.Warning?)
+function Module:Mount(
+	playerGui: Instance,
+	warning: () -> WarningRules.Warning?,
+	isInCar: () -> boolean
+)
 	local function look(): Look
 		local now = warning()
 		return if now then LOOKS[now.Kind] else WATCH_OUT
@@ -52,7 +58,9 @@ function Module:Mount(playerGui: Instance, warning: () -> WarningRules.Warning?)
 			create("Frame")({
 				Name = "Warning",
 				AnchorPoint = Vector2.new(0.5, 0),
-				Position = UDim2.fromScale(0.5, FROM_TOP),
+				Position = function()
+					return if isInCar() then IN_CAR else ON_FOOT
+				end,
 				AutomaticSize = Enum.AutomaticSize.XY,
 				BackgroundColor3 = Theme.Panel,
 				BackgroundTransparency = function()

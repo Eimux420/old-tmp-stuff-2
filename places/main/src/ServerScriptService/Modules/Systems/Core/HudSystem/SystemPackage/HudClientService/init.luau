@@ -53,6 +53,10 @@ local function goalNow(): string?
 	return if state() == "Bolting" then nil else goal()
 end
 
+local function isInCar(): boolean
+	return state() == "Sitting"
+end
+
 --[[
 	Draws in a fixed place, which fits what build gives back: as wide as that
 	place, and as high as Theme.Finger. Returns what takes it away again.
@@ -118,7 +122,7 @@ function Module:Start()
 	Sounds:SetUp()
 	local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
 	Top:Mount(playerGui, goalNow)
-	WarningView:Mount(playerGui, shown)
+	WarningView:Mount(playerGui, shown, isInCar)
 end
 
 return Module
