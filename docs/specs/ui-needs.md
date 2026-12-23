@@ -10,4 +10,5 @@ Step 4 of `docs/specs/ui-look.md`. How warm and how hungry a player is comes fro
 - On foot both are large, at the left edge below Roblox's own buttons. In a vehicle and in Work mode other things
   stand there, so small ones take the place `Bars` in the top row.
 - On a phone the thermometer shrinks as far as it has to, so that it stays clear of the thumbstick.
+- Halvor's card for a part in the hands stood in the same place. It is beside them now.
 - The white screen after fainting has its words from the marker pen.

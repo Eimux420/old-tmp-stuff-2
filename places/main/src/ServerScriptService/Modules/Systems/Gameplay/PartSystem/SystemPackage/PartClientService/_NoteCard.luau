@@ -67,13 +67,13 @@ local function line(spec: LineSpec): Instance
 end
 
 --[[
-	The card, at the left under the bars. It takes no taps.
+	The card, at the left beside the thermometer and the bread. It takes no taps.
 ]]
 function Module.view(): Instance
 	const side = UDim.new(0, MARGIN)
 	return create("Frame")({
 		Name = "HalvorsCard",
-		Position = UDim2.fromOffset(Theme.Edge, Theme.Edge),
+		Position = UDim2.fromOffset(Theme.NeedsWidth, Theme.Edge),
 		AutomaticSize = Enum.AutomaticSize.Y,
 		Size = UDim2.fromOffset(WIDTH, 0),
 		BackgroundColor3 = Theme.Panel,
