@@ -23,8 +23,9 @@ const VehicleServerService = require("../SystemPackage/VehicleServerService")
 ]]
 local Module = {}
 
--- On the farm's frame, beside the place where players start
-const PLACE = Vector3.new(-9, 0, 133)
+-- On the farm's frame, outside the gate and beside its post. Nearer to the lane the
+-- van gets stuck on it.
+const PLACE = Vector3.new(-14, 0, 133)
 const POST_SIZE = Vector3.new(0.6, 5, 0.6)
 const SIGN_SIZE = Vector2.new(2.6, 1.2)
 const WOOD = Color3.fromRGB(92, 70, 52)
