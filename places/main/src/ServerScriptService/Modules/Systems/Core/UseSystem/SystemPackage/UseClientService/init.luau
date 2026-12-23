@@ -3,6 +3,7 @@
 const GuiService = game:GetService("GuiService")
 const Players = game:GetService("Players")
 const RunService = game:GetService("RunService")
+const StarterGui = game:GetService("StarterGui")
 const StarterPlayer = game:GetService("StarterPlayer")
 const UserInputService = game:GetService("UserInputService")
 
@@ -300,6 +301,10 @@ local function connectKeys()
 end
 
 function Module:Start()
+	-- Roblox's list of players hangs in the top right corner, over our buttons
+	-- there. Its Friends and Global boards are views of the same list, so the
+	-- board of lap times (file 00, section 7.11) needs it on again.
+	StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList, false)
 	connectKeys()
 	Uses.watchPrompts(refresh)
 	task.spawn(function()

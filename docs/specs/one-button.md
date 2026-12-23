@@ -194,6 +194,8 @@ and copy of the screen facts are gone: it uses `UseSystem`, `Shared/Theme` and `
   server would be late. It says how much slower a player is. Checking for cheats is a later piece (file 04,
   section 12).
 - **Doors shut by themselves, and everybody may open the village's doors.** The plan says neither.
+- **Roblox's own list of players is off.** On a computer it hung over View, Get out and the test panel. The
+  Friends and Global boards are the same list, so the board of lap times has to switch it on again.
 - **The two houses are numbers 3 and 4,** the nearest ones across the street from the shop. Their rooms are
   empty.
 - **The windows are bright panes, and nobody looks through them.** Real ones come with the models.
