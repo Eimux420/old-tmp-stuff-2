@@ -35,6 +35,12 @@ VIEWS = {
     "barn_boxes": ("barn", WIDE, (-12, 5.2, -3), (-25, 1.6, 0.5), 62, 1, "lamp"),
     "barn_bench": ("barn", WIDE, (6, 5.6, 6), (11, 3.8, 19), 62, 1, "lamp"),
     "barn_back": ("barn", PHONE, (-20, 5.4, 16), (8, 5.0, -12), 74, 1, "open,kettu,lamp"),
+    "house_front": ("house", WIDE, (24, 7.0, -62), (0, 8.0, 0), 38, 1, "player"),
+    "house_back": ("house", WIDE, (-52, 14, 44), (0, 8, 0), 40, -1, ""),
+    "house_snow": ("house", WIDE, (-28, 6.0, -62), (0, 8.0, 0), 38, -1, "snow,player"),
+    "house_in": ("house", PHONE, (13, 5.4, -12), (-5, 3.6, 7), 72, -1, "lamp"),
+    "house_beds": ("house", PHONE, (-13, 5.4, -10), (8, 3.0, 9), 66, 1, "lamp"),
+    "house_stove": ("house", WIDE, (-10, 5.0, 2), (-12.5, 2.6, 12), 58, 1, "lamp"),
 }
 
 
@@ -54,7 +60,7 @@ class Files:
             bpy.data.images.remove(image)
         return self.sheets[name]
 
-    def add(self, model, matrix=None):
+    def add(self, model, matrix=None, colour="#FFFFFF"):
         if model not in self.things:
             before = set(bpy.data.objects)
             bpy.ops.import_scene.gltf(filepath=os.path.join(self.folder, model + ".glb"))
@@ -66,7 +72,7 @@ class Files:
             twin = copy(thing)
             twin.data = thing.data.copy()
             sheet = thing.data.materials[0].name.split(".")[0]
-            dress(twin, plain("#9FB6C2", 0.1, 0.35) if thing.name.startswith(GLASS) else shining() if thing.name.startswith("Glow") else painted(sheet, self.sheet(sheet), "#FFFFFF"))
+            dress(twin, plain("#9FB6C2", 0.1, 0.35) if thing.name.startswith(GLASS) else shining() if thing.name.startswith("Glow") else painted(sheet, self.sheet(sheet), colour))
             twin.hide_render = False
             put(twin, matrix or Matrix.Identity(4))
             made.append(twin)
@@ -118,20 +124,40 @@ def add_barn(files, special):
             parts.add(slot["model"], there @ fitted(slot), FOX)
 
 
+IN_HOUSE = (("stove", place(-15, 0.2, 11)), ("woodbox", place(-8, 0.2, 12)), ("house_lamp", place(0, 10, 0)), ("home", place()),
+            *((f"bed", place(x, 0.2, 10)) for x in (2, 7, 12, 17)))
+BLANKETS = ("#8E342C", "#34547C", "#566E46", "#B0843E")
+
+
+def add_house(files, special):
+    files.add("house")
+    files.add("house_door", place(-2.2, 0.2, -14.6, turn=-100 if "open" in special else 0))
+    if "snow" in special:
+        files.add("house_snow")
+    beds = 0
+    for name, where in IN_HOUSE:
+        files.add(name, where, BLANKETS[beds] if name == "bed" else "#FFFFFF")
+        beds += name == "bed"
+    for k in range(10):
+        files.add("log", place(-8, 0.2, 12) @ place(-1.8 + k % 5 * 0.9, 0.7 + k // 5 * 0.5, 0, 90))
+
+
 def main():
     folder, *rest = sys.argv[sys.argv.index("--") + 1 :]
     upload = rest[1] if len(rest) > 1 else UPLOAD
     for name in rest[0].split(",") if rest and rest[0] != "all" else VIEWS:
-        _, size, eye, at, angle, sun, special = VIEWS[name]
+        building, size, eye, at, angle, sun, special = VIEWS[name]
         empty_scene()
         stage, files = Stage(folder), Files(upload)
-        add_barn(files, special)
-        if "lamp" in special:
+        (add_barn if building == "barn" else add_house)(files, special)
+        if "lamp" in special and building == "house":
+            lamp((0, 7.5, 0), 1500, 0.2)
+        elif "lamp" in special:
             for spot in ((-15, 13, 0), (15, 13, 0)):
                 lamp(spot, 2600)
             lamp((8.2, 6.3, -8.2), 1200)
         if "player" in special:
-            stage.player(-6, -25, 20)
+            stage.player(*((-6, -25, 20) if building == "barn" else (5, -20, 20)))
         stage.camera.data.angle = math.radians(angle)
         stage.camera.data.clip_start = 0.05
         stage.shoot(name, size, eye, at, sun=sun)

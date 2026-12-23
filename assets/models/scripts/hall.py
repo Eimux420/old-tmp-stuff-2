@@ -40,10 +40,11 @@ STRIPS = {
     "white": Strip("farm_barn", 34, 0.6, 12.0), "beam": Strip("farm_barn", 34, 0.6, 12.0),
     "iron": Strip("farm_barn", 20, 0.3, 8.0), "snow": Strip("farm_barn", 30, 5.0, 20.0, True),
     # The house
-    "ochre": Strip("farm_house", 220, 5.0, 20.0, True), "room_foot": Strip("farm_house", 220, 5.0, 20.0),
-    "room": Strip("farm_house", 200, 5.0, 20.0), "floor": Strip("farm_house", 180, 5.0, 20.0, True),
-    "ceiling": Strip("farm_house", 90, 2.5, 20.0, True), "brick": Strip("farm_house", 60, 2.4, 10.0, True),
-    "trim": Strip("farm_house", 34, 0.6, 12.0),
+    "ochre": Strip("farm_house", 200, 5.0, 20.0, True), "room_foot": Strip("farm_house", 200, 5.0, 20.0),
+    "room": Strip("farm_house", 190, 5.0, 20.0), "floor": Strip("farm_house", 160, 5.0, 20.0, True),
+    "ceiling": Strip("farm_house", 70, 2.5, 20.0, True), "brick": Strip("farm_house", 60, 2.4, 10.0, True),
+    "trim": Strip("farm_house", 34, 0.6, 12.0), "tiles": Strip("farm_house", 96, 5.0, 20.0, True),
+    "dark": Strip("farm_house", 12, 2.5, 20.0),
 }
 
 

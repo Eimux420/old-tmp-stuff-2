@@ -278,6 +278,17 @@ def ceiling(f):
     return mix(colour, rgb("#B09A74"), 0.35 * smooth(0.6, 0.85, f.clouds(3.0, 1.2, 214)))
 
 
+def tiles(f):
+    """Old roof tiles, each a soft wave, in rows that lie over one another."""
+    row, low, top = split(f.v, 1.25)
+    number, left, right = split(f.u, 20.0 / 24)
+    wave = np.sin(left / (20.0 / 24) * np.pi)
+    tone = 0.80 + 0.36 * chance(number % 24, row % 4, 240)
+    colour = shade(rgb("#7A4436"), tone * (0.66 + 0.42 * wave) * (0.7 + 0.3 * f.photo("grain", 5)))
+    colour = shade(colour, (1 - 0.55 * smooth(0.22, 0.0, top)) * (1 + 0.20 * smooth(0.14, 0.03, low)))
+    return mix(colour, rgb("#6A6B4C"), 0.5 * smooth(0.62, 0.8, f.clouds(1.6, 1.0, 243)))
+
+
 def brick(f):
     row, low, top = split(f.v, 0.4)
     number, left, right = split((f.u + 0.5 * (row % 2)) % 10.0, 1.0)
@@ -290,6 +301,7 @@ def brick(f):
 RULES = {
     "red_foot": lambda f: red(f, True), "red": red, "tar": tar, "raw": raw, "worn": worn, "stone": stone, "white": white,
     "beam": beam, "iron": iron, "snow": snow, "ochre": ochre, "room_foot": lambda f: room(f, True), "room": room,
+    "tiles": tiles, "dark": lambda f: shade(rgb("#2B343A"), 0.8 + 0.4 * f.spots(3.0, 1.0, 250)),
     "floor": floor, "ceiling": ceiling, "brick": brick, "trim": lambda f: white(f, "#EFEAE0", -0.05, 230),
 }
 

@@ -61,9 +61,10 @@ def boards(some, base="#B08A56", seed=300, wide=0.52):
     x, y, z = some.place.T
     level = np.abs(some.normal[:, 1]) > 0.7
     side = np.abs(some.normal[:, 0]) > 0.7
-    across = np.where(level, z, y)
-    along = np.where(side, 2, 0)
-    number = np.round(across / wide)
+    leg = some.on("leg")
+    across = np.where(level, z, np.where(leg, y + 0.3 * wide, y))
+    along = np.where(leg, 1, np.where(side, 2, 0))
+    number = np.where(leg, 0, np.round(across / wide))
     coat = coats.grained(some, base, along, seed, 0.07)
     coat.colour *= (0.86 + 0.28 * ((number * 0.618 + 0.3 * side) % 1))[:, None]
     coat.add(rgb("#2B1C10"), 0.85 * smooth(0.030, 0.012, np.abs(across / wide - number - 0.5) * wide) * (np.abs(across / wide - number) < 0.5))
@@ -91,7 +92,7 @@ def word(name):
         coat = coats.grained(some, "#CDAE7C", 0, 320, 0.07)
         top = some.normal[:, 1] > 0.7
         words = WORDS[name]
-        for face, up, high in ((some.normal[:, 2] < -0.7, y - 1.27, 0.84), (top, -z, 0.86)):
+        for face, up, high in ((some.normal[:, 2] < -0.7, y - 1.27, 0.84), (top, z, 0.86)):
             wide = text_width(words) * high
             # Somebody in front of the crate looks to plus z, so the word runs to minus x.
             inside = text(-x + wide / 2, up + high / 2, words, high, 0.17)

@@ -25,20 +25,25 @@ from set_01_kettu import GLASS, keep_old, points_of
 from shared import MODELS, Plan, empty_scene, make_mesh, save_glb
 from textures import Texels, finish, rgb, save_png
 
-BUILDINGS = ("part_barn",)
+BUILDINGS = ("part_barn", "part_house")
 # What stands in the buildings has a sheet of its own. Part: its script, and its room on that sheet as x, y, width and
 # height in pixels. One part can become several models that share its paint.
 THINGS = "farm_things"
 PARTS = {
     "crate": ("part_crate", (0, 0, 400, 400)),
     "workbench": ("part_workbench", (400, 0, 368, 400)),
+    "bed": ("part_bed", (0, 400, 400, 352)),
+    "stove": ("part_stove", (400, 400, 272, 352)),
+    "woodbox": ("part_woodbox", (672, 400, 352, 240)),
+    "house_door": ("part_house_door", (672, 640, 352, 384)),
+    "home": ("part_home", (0, 752, 400, 272)),
     "lamps": ("part_lamps", (768, 0, 256, 304)),
 }
 # A mesh whose name starts like this has no picture on it. Roblox makes it clear, or lets it shine.
 PLAIN = (GLASS, "Glow")
 GREYS = {"red_foot": "#8E9299", "red": "#A3A7AE", "tar": "#6E737B", "raw": "#B5B2AC", "worn": "#9A978F", "stone": "#7C8088",
          "white": "#E6E8EA", "beam": "#85817A", "iron": "#4C5057", "snow": "#F4F7FA", "ochre": "#B4B0A2", "room_foot": "#C4C2BC",
-         "room": "#D4D2CC", "floor": "#9E988C", "ceiling": "#DEDEDC", "brick": "#8A7F7A", "trim": "#EEEEEE"}
+         "room": "#D4D2CC", "floor": "#9E988C", "ceiling": "#DEDEDC", "brick": "#8A7F7A", "trim": "#EEEEEE", "tiles": "#6E737B", "dark": "#3A4046"}
 
 
 def grey_sheet(sheet):
