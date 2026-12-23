@@ -1,5 +1,8 @@
 --!strict
 
+const ItemSharedService = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/ItemSystem/SystemPackage/ItemSharedService"
+)
 const Parts = require("@game/ServerScriptService/Modules/Shared/Data/Parts")
 
 --[[
@@ -7,14 +10,16 @@ const Parts = require("@game/ServerScriptService/Modules/Shared/Data/Parts")
 	models. The server writes them and every client reads them, so a player who
 	joins late sees the same.
 
-	A part's model has the tag CarPartTag and the attributes Uid, PartType, At
-	and Bolts, which are the u, t, at and b of its save record. While it is
-	carried, At is "hands:<user id>". While a bolt is turned, the attribute
+	A part's model has the tag CarPartTag and the attributes that
+	ItemSharedService describes. While a bolt is turned, the attribute
 	TurnAttribute gives holds the user id of the player who turns it.
 
-	A car's model has the tag CarTag and a Uid. Its PrimaryPart has one
-	attachment for each slot, with the slot's id as its name. BuiltIn lists
-	the slots that count as filled though no part of this system is in them.
+	A car's model has the tag CarTag and a Uid. BuiltIn lists the slots that
+	count as filled though no part of this system is in them, and Held those
+	whose parts carry the car. Each slot is an attachment anywhere on the car,
+	with the slot's id as its name, the tag SlotTag and the car's id in the
+	attribute Car. Covered is true while nobody gets at its bolts, such as those
+	behind a shut door.
 
 	A player has the attributes Tool, the id of the tool in their hand, and
 	CrewNumber, which gives their colour. FitsOf reads how often they have
@@ -23,9 +28,9 @@ const Parts = require("@game/ServerScriptService/Modules/Shared/Data/Parts")
 local Module = {}
 Module.__index = Module
 
-Module.CarPartTag = "CarPart"
+Module.CarPartTag = ItemSharedService.Tag
 Module.CarTag = "PartCar"
-Module.InWorld = "world"
+Module.SlotTag = "CarSlot"
 
 -- What the client asks a Bolt remote for.
 Module.Tighten = "tighten"
@@ -40,10 +45,11 @@ const CREW_COLOURS = {
 	Color3.fromRGB(255, 160, 70),
 }
 
--- The game supplies both through SetAreas and SetSides, so this package names
--- no slot of any car.
+-- The game supplies them through SetAreas, SetSides and SetViews, so this package
+-- names no slot of any car.
 local areas: { [string]: { string }? } = {}
 local sides: { [string]: string? } = {}
+local views: { [string]: Vector3? } = {}
 
 --[[
 	Sets which slots of a car are worked on together, such as a wheel's and
@@ -71,6 +77,24 @@ end
 ]]
 function Module:SetSides(sideBySlot: { [string]: string? })
 	sides = sideBySlot
+end
+
+--[[
+	Sets from where Work mode looks at a slot first, as the way there from the
+	slot, in the car's own directions. A slot without one is seen from the side
+	its bolts face.
+]]
+function Module:SetViews(viewBySlot: { [string]: Vector3? })
+	views = viewBySlot
+end
+
+--[[
+	The way from a slot to the first place of the camera, in the world, or nil.
+]]
+function Module:ViewOf(point: Attachment): Vector3?
+	local view = views[point.Name]
+	local car = point.Parent
+	return if view and car and car:IsA("BasePart") then car.CFrame:VectorToWorldSpace(view) else nil
 end
 
 function Module:AtHands(userId: number): string
@@ -132,12 +156,7 @@ end
 	A part's short name: "Wheel" for "Wheel (steel rim and tyre)".
 ]]
 function Module:PartName(partType: string): string
-	local part = Parts.Types[partType]
-	if part == nil then
-		return partType
-	end
-	local short = string.match(part.Name, "^(.-)%s*%(")
-	return short or part.Name
+	return ItemSharedService:NameOf(partType)
 end
 
 --[[
