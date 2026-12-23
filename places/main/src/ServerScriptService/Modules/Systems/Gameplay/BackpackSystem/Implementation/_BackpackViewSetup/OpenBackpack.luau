@@ -9,6 +9,7 @@ const Motion = require("@game/ServerScriptService/Modules/Shared/Look/Motion")
 const Picture = require("@game/ServerScriptService/Modules/Shared/Look/Picture")
 const Screen = require("@game/ServerScriptService/Modules/Utilities/Screen")
 const Sheet = require("@game/ServerScriptService/Modules/Shared/Look/Sheet")
+const SheetLoad = require("@game/ServerScriptService/Modules/Shared/Look/SheetLoad")
 const Theme = require("@game/ServerScriptService/Modules/Shared/Theme")
 const Vide = require("@game/ReplicatedStorage/Packages/vide")
 
@@ -53,8 +54,10 @@ local function canvas(): Instance
 		ScaleType = Enum.ScaleType.Slice,
 		SliceCenter = CORNERS,
 		SliceScale = LARGER / Sheet.PixelsPerUnit,
-		Sheet.show("Bag") :: any,
-		Picture.plain("Bag"),
+		BackgroundColor3 = Picture.plainColour("Bag"),
+		BackgroundTransparency = SheetLoad.plain,
+		BorderSizePixel = 0,
+		Sheet.show("Bag"),
 	} :: any)
 end
 
