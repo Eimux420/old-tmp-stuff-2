@@ -1,0 +1,54 @@
+# The starter job
+
+Earn your first 80 D: six letters from the board beside Mirja's door for six mailboxes in the village, on foot or by
+van.
+
+## What the player gets
+
+- **At the board:** "Take 6 letters, 80 D".
+- **A mark** with an envelope stands over each mailbox that still waits. It shows from anywhere in the village and
+  through houses, and only you see your marks.
+- **At a mailbox:** "Post letter", with how many are left. It works with something in your hands, but not from a seat.
+- **The last letter** pays 80 D.
+- **The next morning** at 07:00 the board has new letters. Until then it says "No more letters today. New ones come at
+  07:00".
+
+## What other systems call
+
+On the server:
+
+```luau
+JobServerService:HasDone(player, "starter") -- whether they were ever paid for it
+JobServerService:GetLetters(player) -- the houses that still wait, or nil without letters
+JobServerService.Paid:Connect(function(player, jobId, pay) end)
+```
+
+`halvors-notes` can hang note 11 on `Paid`.
+
+The rules are in `JobSystem/SystemPackage/LettersRules`, and the pay and the 90 seconds in `Shared/Data/Jobs`. The
+letters a player still has are only in the server's memory. The player's save has the drawer `jobs`: by the job's id, how
+often it was paid (`n`) and when the board has it again (`back`, in Unix time).
+
+## What the server checks
+
+A device only says "I post the letter for house 4". The server looks whether this player has that letter, is on their
+feet and at most 11 studs from that mailbox. It alone counts the time and pays.
+
+## Chosen while the developer slept
+
+- **Who is faster than 90 seconds waits for the pay.** File 03 says that a job done sooner pays nothing. A fast runner
+  could be done sooner without cheating, so the pay comes when the 90 seconds are over. A small sign at the last mailbox
+  counts down.
+- **"Once every day in the game" means until the next 07:00**, as for deliveries. The save keeps it in real time too, so
+  going to another server brings no new letters.
+- **Leaving the game puts letters you didn't post back on the board.** You can take all six again.
+- **Each player has their own six letters.** Doing them together, with pay for both, comes with the second player's
+  pieces.
+- **A crew's shares are rounded down to whole dalers**, in `Shared/Data/Jobs`.
+- **The goal line stays free for Halvor's notes.** The marks and the button already say what is left.
+
+## Not in this piece
+
+- The firewood bundle, the second kind of starter job. Phase 2 has it.
+- The daily favour of 100 D.
+- A bag or letters that you see in the player's hands.
