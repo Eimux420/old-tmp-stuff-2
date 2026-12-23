@@ -61,10 +61,8 @@ go. Everything is in plain blocks: the finished models come later, and `Shared/M
 - **The car stays anchored**, on its blocks and on its wheels. A parked car that nobody drives needs no physics.
 - **The wheel and the battery to try things with are gone** from the village street. The farm and Mirja's shop
   have real ones.
+- **"Lower the car" is held for three seconds.** It can't be taken back.
 - **No way back up.** Phase 1 has no jack. So a wheel stays on once the car is down.
-
-- **"Lower the car" is one press for now.** The plan has it held for three seconds. `UseSystem` can't hold a use
-  yet: coder-d adds `Hold` there. Then it is one line in `FarmKettu.luau`, `Hold = 3`.
 
 ## Tried in Studio
 
