@@ -36,24 +36,31 @@ function Module.choose(facts: Facts): Place
 end
 
 --[[
-	The bed for a player, from 1. They keep the one they had. Another gets the
-	first that is nobody's, or shares the first one when all are taken.
+	The number of a player, from 1. They keep the one they had, and another gets the
+	lowest that is nobody's.
 ]]
-function Module.pickBed<Key>(beds: { [Key]: number }, player: Key, count: number): number
-	local own = beds[player]
+function Module.pickNumber<Key>(numbers: { [Key]: number }, player: Key): number
+	local own = numbers[player]
 	if own then
 		return own
 	end
 	local isTaken: { [number]: boolean? } = {}
-	for _, bed in beds do
-		isTaken[bed] = true
+	for _, number in numbers do
+		isTaken[number] = true
 	end
-	for bed = 1, count do
-		if not isTaken[bed] then
-			return bed
-		end
+	local free = 1
+	while isTaken[free] do
+		free += 1
 	end
-	return 1
+	return free
+end
+
+--[[
+	The bed of the player with this number, and how many others with a lower number
+	have the same one. The beds go round once all are taken.
+]]
+function Module.bedOf(number: number, count: number): (number, number)
+	return (number - 1) % count + 1, (number - 1) // count
 end
 
 return Module

@@ -13,11 +13,11 @@ export type Spot = { At: CFrame, Seat: Seat? }
 export type World = {
 	-- What is true for a player right now. hadBody is what this service knows.
 	ReadFacts: (player: Player, hadBody: boolean) -> ArrivalRules.Facts,
-	-- Where one of the places is, or nil once it is gone
-	FindSpot: (player: Player, place: Place, bed: number) -> Spot?,
+	-- Where one of the places is, or nil once it is gone. No two players here have the
+	-- same number, so that nobody stands inside somebody else.
+	FindSpot: (player: Player, place: Place, number: number) -> Spot?,
 	-- Seats a body in a car
 	SitDown: (seat: Seat, humanoid: Humanoid) -> (),
-	Beds: number,
 }
 
 -- Seconds between two looks whether a farm is ready
@@ -32,6 +32,9 @@ const LONGEST_WAIT = 10
 type Visit = {
 	-- Goes up with every arrival, so that an older one that still waits stops
 	Turn: number,
+	-- Whether Roblox makes a body right now. A second one at the same time could come
+	-- last and take the place of the first.
+	IsLoading: boolean,
 	HadBody: boolean,
 	-- The body they arrived with
 	Body: Model?,
@@ -48,7 +51,7 @@ local Module = {}
 local world: World? = nil
 local folder: Folder? = nil
 const visits: { [Player]: Visit? } = {}
-const beds: { [Player]: number } = {}
+const numbers: { [Player]: number } = {}
 
 local function getWorld(): World
 	assert(world, "ArrivalServerService:Use comes before the first player")
@@ -78,7 +81,7 @@ local function findSpot(player: Player, visit: Visit): (Spot?, Place)
 	if place == "Wait" then
 		return nil, place
 	end
-	return now.FindSpot(player, place, beds[player]), place
+	return now.FindSpot(player, place, numbers[player]), place
 end
 
 local arriveAsync: (player: Player, visit: Visit) -> ()
@@ -87,13 +90,15 @@ local arriveAsync: (player: Player, visit: Visit) -> ()
 -- falls out go one by one, and its Humanoid does not always die of that.
 local function watchBody(player: Player, visit: Visit, body: Model, humanoid: Humanoid)
 	visit.Body = body
+	local turn = visit.Turn
 	local function onGone()
-		if visits[player] ~= visit or visit.Body ~= body then
+		if visits[player] ~= visit or visit.Turn ~= turn or visit.Body ~= body then
 			return
 		end
 		visit.Body = nil
 		task.wait(DEAD_SECONDS)
-		if visits[player] == visit and visit.Body == nil then
+		-- Not when their farm went away meanwhile, which made them arrive anew
+		if visits[player] == visit and visit.Turn == turn then
 			arriveAsync(player, visit)
 		end
 	end
@@ -108,8 +113,13 @@ local function watchBody(player: Player, visit: Visit, body: Model, humanoid: Hu
 	end
 end
 
--- Puts a new body where it belongs. Answers whether that place was still there.
+-- Puts a new body where it belongs. Answers whether that place was still there, and
+-- the body alive: it can die by Reset while it still loads.
 local function put(player: Player, visit: Visit, body: Model, humanoid: Humanoid): boolean
+	local root = body:FindFirstChild("HumanoidRootPart")
+	if humanoid.Health <= 0 or root == nil or not root:IsDescendantOf(workspace) then
+		return false
+	end
 	local spot, place = findSpot(player, visit)
 	if spot == nil then
 		return false
@@ -135,7 +145,7 @@ function arriveAsync(player: Player, visit: Visit)
 	player:SetAttribute(ArrivalSigns.Place, nil)
 	while not isOver() do
 		local spot = findSpot(player, visit)
-		if spot == nil then
+		if spot == nil or visit.IsLoading then
 			task.wait(LOOK_AGAIN)
 			continue
 		end
@@ -144,8 +154,12 @@ function arriveAsync(player: Player, visit: Visit)
 		pcall(player.RequestStreamAroundAsync, player, spot.At.Position, STREAM_SECONDS)
 		if isOver() then
 			return
+		elseif visit.IsLoading then
+			continue
 		end
+		visit.IsLoading = true
 		pcall(player.LoadCharacterAsync, player)
+		visit.IsLoading = false
 		local body = player.Character
 		local humanoid = if body then body:WaitForChild("Humanoid", LONGEST_WAIT) else nil
 		if isOver() then
@@ -168,8 +182,14 @@ local function onPlayerAdded(player: Player)
 	if visits[player] then
 		return
 	end
-	beds[player] = ArrivalRules.pickBed(beds, player, getWorld().Beds)
-	local visit: Visit = { Turn = 0, HadBody = false, Body = nil, Start = newStart() }
+	numbers[player] = ArrivalRules.pickNumber(numbers, player)
+	local visit: Visit = {
+		Turn = 0,
+		IsLoading = false,
+		HadBody = false,
+		Body = nil,
+		Start = newStart(),
+	}
 	visits[player] = visit
 	player.RespawnLocation = visit.Start
 	arriveAsync(player, visit)
@@ -178,7 +198,7 @@ end
 local function onPlayerRemoving(player: Player)
 	local visit = visits[player]
 	visits[player] = nil
-	beds[player] = nil
+	numbers[player] = nil
 	if visit then
 		visit.Start:Destroy()
 	end

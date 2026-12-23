@@ -33,6 +33,10 @@ const AT_GATE = 10
 const STANDING = 3
 -- From the middle of a bed to somebody who stands at its foot
 const FOOT_OF_BED = CFrame.new(0, 0, -5.2)
+-- Studs between two players who share a bed, or who come at the gate
+const BESIDE = 2.5
+-- How many stand side by side at the gate before the next row, away from the van
+const GATE_ROW = 4
 
 --[[
 	Tells ArrivalServerService about the farm, its van and its beds.
@@ -83,25 +87,33 @@ local function readFacts(player: Player, hadBody: boolean): ArrivalRules.Facts
 	}
 end
 
-local function findBed(farm: Farm, bed: number): Spot?
+local function findBed(farm: Farm, number: number): Spot?
 	local house = FarmServerService:Find(farm.Id, "House")
 	local floor = if house then house.PrimaryPart else nil
 	if floor == nil then
 		return nil
 	end
-	local foot = farm.Frame * FarmLayout.House * FarmLayout.Beds[bed] * FOOT_OF_BED
+	local bed, before = ArrivalRules.bedOf(number, #FarmLayout.Beds)
+	-- Whoever shares a bed stands one step farther into the room.
+	local foot = farm.Frame
+		* FarmLayout.House
+		* FarmLayout.Beds[bed]
+		* FOOT_OF_BED
+		* CFrame.new(0, 0, -BESIDE * before)
 	local height = floor.Position.Y + floor.Size.Y / 2 + STANDING
 	return { At = foot + (height - foot.Y) * Vector3.yAxis }
 end
 
-local function findSpot(player: Player, place: ArrivalRules.Place, bed: number): Spot?
+local function findSpot(player: Player, place: ArrivalRules.Place, number: number): Spot?
 	local farm = homeOf(player)
 	if farm == nil then
 		return nil
 	elseif place == "Bed" then
-		return findBed(farm, bed)
+		return findBed(farm, number)
 	elseif place == "Gate" then
-		local gate = FarmArrival.standOnGround(farm.Frame, FarmLayout.Spawn)
+		local across, back = (number - 1) % GATE_ROW, (number - 1) // GATE_ROW
+		local beside = CFrame.new(-across * BESIDE, 0, back * BESIDE)
+		local gate = FarmArrival.standOnGround(farm.Frame, FarmLayout.Spawn * beside)
 		return { At = gate + STANDING * Vector3.yAxis }
 	end
 	local seat = findSeat(farm, place == "Driver")
@@ -116,7 +128,6 @@ function Module:Init()
 			VehicleServerService:LetIn(seat, humanoid)
 			seat:Sit(humanoid)
 		end,
-		Beds = #FarmLayout.Beds,
 	})
 	SaveServerService.FarmOpened:Connect(function(farmId: string, owner: Player)
 		owners[farmId] = owner
