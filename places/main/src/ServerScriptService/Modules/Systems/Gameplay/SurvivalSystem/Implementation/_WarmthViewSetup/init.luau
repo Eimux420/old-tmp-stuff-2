@@ -29,7 +29,7 @@ local Module = {}
 
 const WARNING = "cold"
 const HUNGER_WARNING = "hunger"
-const HUNGRY_WORDS = "You are so hungry that you walk slower. Mirja sells food"
+const HUNGRY_WORDS = "Hunger makes you slow. Mirja sells food"
 const WARNING_SECONDS = 8
 
 -- How cold the player is, as a source. The server writes it on the player.

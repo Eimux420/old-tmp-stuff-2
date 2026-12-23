@@ -12,6 +12,7 @@ const HudClientService = require(
 )
 const RadioLine = require("../SystemPackage/RadioLine")
 const Screen = require("@game/ServerScriptService/Modules/Utilities/Screen")
+const TapeNote = require("@game/ServerScriptService/Modules/Shared/Look/TapeNote")
 const Theme = require("@game/ServerScriptService/Modules/Shared/Theme")
 const Vide = require("@game/ReplicatedStorage/Packages/vide")
 
@@ -106,9 +107,9 @@ local function darkScreen(): Instance
 			Position = UDim2.fromScale(0.5, 0.5),
 			AutomaticSize = Enum.AutomaticSize.XY,
 			BackgroundTransparency = 1,
-			Font = Theme.Bold,
+			Font = Theme.Marker,
 			Text = "On the way to your farm...",
-			TextColor3 = Theme.Words,
+			TextColor3 = Theme.Chalk,
 			TextSize = 24,
 			TextTransparency = seeThrough,
 		} :: any),
@@ -116,33 +117,17 @@ local function darkScreen(): Instance
 end
 
 local function radioLine(): Instance
-	return create("TextLabel")({
+	return TapeNote.tapeNote({
 		Name = "Radio",
-		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.fromScale(0.5, 0.3),
-		AutomaticSize = Enum.AutomaticSize.XY,
-		BackgroundColor3 = Theme.Panel,
-		BackgroundTransparency = function()
-			return Screen.seeThrough(Theme.PanelTransparency)
-		end,
-		Font = Theme.Bold,
+		Down = UDim.new(0.3, 0),
 		Text = function()
 			return `Radio: "{radio() or ""}"`
 		end,
-		TextColor3 = Theme.Words,
-		TextSize = 20,
-		Visible = function()
+		IsShown = function()
 			-- A warning stands in the same place, and matters more.
 			return radio() ~= nil and not HudClientService:HasWarning()
 		end,
-		create("UICorner")({ CornerRadius = Theme.Corner }),
-		create("UIPadding")({
-			PaddingTop = UDim.new(0, Theme.Edge),
-			PaddingBottom = UDim.new(0, Theme.Edge),
-			PaddingLeft = UDim.new(0, Theme.Edge),
-			PaddingRight = UDim.new(0, Theme.Edge),
-		}),
-	} :: any)
+	})
 end
 
 function Module:Init()

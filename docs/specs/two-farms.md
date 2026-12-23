@@ -38,7 +38,7 @@ They read who has left. Everybody else notices nothing.
   more minutes, and then it goes dark.
 - **The two minutes.** Doors, seats, the stove and carrying still work. Nobody can fit or loosen a part on its cars, because
   it would be lost, and whoever tries reads why. Its guests, whoever sits in its van and whoever stands on its land read "Anna
-  has left. Their farm and van go in two minutes, and nobody can work on their cars any more."
+  has left. Their farm and van go in two minutes."
 - **Back in time.** An owner who is back within the two minutes gets the same plot. What still stands there goes, and the farm
   is built from its record. So nothing is lost, and nothing is there twice. A friend from the other farm who sat in the van
   arrives at home and reads that Anna is back.

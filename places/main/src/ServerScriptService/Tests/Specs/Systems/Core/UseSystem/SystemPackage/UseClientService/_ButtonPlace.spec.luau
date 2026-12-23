@@ -73,6 +73,47 @@ describe("ButtonPlace.find", function()
 		expect(find(600, 0, free)).toEqual(Vector2.new(605 - 10 - 177, 58 + 180 + 35))
 	end)
 
+	it("goes to the right of a card that it would lie on", function()
+		local free = table.clone(PHONE)
+		free.Card = Rect.new(120, 68, 290, 177)
+		local small = Vector2.new(170, 70)
+		local at = ButtonPlace.find(Vector2.new(312, 180), small, free)
+		expect(at.X - small.X / 2).toBeGreaterThan(290)
+		-- Beside it already, and under it, it stays on its thing.
+		expect(ButtonPlace.find(Vector2.new(400, 180), small, free)).toEqual(Vector2.new(400, 180))
+		local under = table.clone(LAPTOP)
+		under.Card = free.Card
+		expect(ButtonPlace.find(Vector2.new(312, 400), small, under)).toEqual(Vector2.new(312, 400))
+	end)
+
+	it("squeezes in between the bag and Run on the smallest phone", function()
+		-- Measured in the game at 568 x 320 with a notch
+		local free: ButtonPlace.Free = {
+			View = Vector2.new(473, 298),
+			Edge = 10,
+			Top = 58,
+			Bottom = 102,
+			Corner = Vector2.new(206, 86),
+			Thumbs = Vector2.new(177, 90),
+			Card = Rect.new(73, 68, 242, 177),
+		}
+		local fitWheel = Vector2.new(149, 70)
+		local at = ButtonPlace.find(Vector2.new(192, 103), fitWheel, free)
+		expect(at.X - fitWheel.X / 2).toBeGreaterThan(242)
+		-- Under the bag, and over Run
+		expect(at.Y - fitWheel.Y / 2).toBeGreaterThan(128)
+		expect(208 - at.Y - fitWheel.Y / 2).toBeGreaterThan(0)
+		-- A wider one has no room there.
+		local wide = Vector2.new(263, 70)
+		expect(ButtonPlace.find(Vector2.new(154, 179), wide, free).X).toBe(154)
+	end)
+
+	it("stays on its thing when there is no room beside the card", function()
+		local free = table.clone(PHONE)
+		free.Card = Rect.new(120, 68, 600, 177)
+		expect(find(312, 150, free)).toEqual(find(312, 150))
+	end)
+
 	it("takes the middle where there is no room at all", function()
 		local small = table.clone(PHONE)
 		small.View = Vector2.new(150, 200)
