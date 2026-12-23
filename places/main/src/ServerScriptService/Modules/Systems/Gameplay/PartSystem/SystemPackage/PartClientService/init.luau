@@ -254,7 +254,7 @@ end
 local function tellSlowHands()
 	local isSlow = PartSharedService:SlownessOf(localPlayer) > 1
 	if isSlow and not knowsSlow then
-		HudState:Announce("You shiver, so bolts turn slower. Get warm at the stove.")
+		HudState:Announce("Your hands are cold, so bolts turn slower.")
 	end
 	knowsSlow = isSlow
 end

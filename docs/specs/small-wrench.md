@@ -16,3 +16,9 @@ marks are drawn. A `BillboardGui` did not show in any picture of the running gam
 ## Chosen while the developer slept
 
 - The mark also hangs over empty places, because "work waits" there too, and a new player learns where parts go.
+
+## How it was tried
+
+In Studio on 23 December: grey wrenches over the empty wheels, the seat's place and the engine, a yellow one over a wheel
+with two loose nuts, and only one while the seat was in the hands. Beside a place where the button "Fit" or "Work on"
+stands, the button covers most of the wrench.
