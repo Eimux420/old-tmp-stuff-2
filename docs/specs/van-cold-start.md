@@ -37,6 +37,8 @@ gone. A Valko waits in the village street, right where players start.
   them. Its context keeps only the choke, Start and the lights.
 - **The gamepad's D-pad down** pushes the choke in and nothing else. X is free, because the button
   for using things works only while you walk.
+- **A gamepad that picks buttons on the screen** uses A and the D-pad for that. The keys of the cold
+  start rest meanwhile, and A presses the picked button.
 
 ## The screen of a phone
 
@@ -54,6 +56,12 @@ There are two sets of controls, and only one of them is there at a time.
 - "The van stands" means under 3 km/h for half a second. An engine that dies on the road leaves you
   the brake and the steering.
 - `StartingSet` decides which set is there, and its spec covers each case.
+- While the starting set is there, the van holds itself, also in the moment after the catch. So it
+  can't roll down a slope under a driver who has no brake pedal yet.
+- The starting set lies above the pedals. The pad that feels the thumbs is as wide as brake and gas
+  together, and would take a thumb from Start.
+- The Upright button comes up in the starting set too, but only when the van has tipped over.
+- The helper lights stand at the left on every touch screen, and in the middle on a computer.
 - The panel with the grip of the four wheels is a test tool. It shows only where it fits beside the
   row of buttons, so not on a phone.
 - While you drive, the choke goes in by itself (the choke helper). On a keyboard and a gamepad the
@@ -164,6 +172,8 @@ colour is the brake's.
 - A new player's first cold start works within three tries (01, section 7.4). `ColdStart` can do
   that already. Whether they have started an engine is remembered in a drawer of the player's save
   (`EngineDrawer`). Until saves are real, it lasts until they leave.
+  The server looks twice a second at each engine that is off. So it also counts for somebody who sits
+  down before their save is open, or who stops a van that a friend left running.
 - The petrol comes with `van-on-the-road`.
 
 ## Which files
@@ -243,13 +253,16 @@ Alone in Studio, in the village street, with streaming on:
 |---|---|
 | Keyboard | E at the door, W with the engine off, C twice, F: caught at the first try. Gas, steering, the view from outside, lights, reverse |
 | Samsung Galaxy A06, by touch | The choke, Start, then only the gas: the van passed the Kettu, followed the road out of the village and reached 73 km/h in third gear by itself. Stop at 47 km/h, braking to a stand, and the starting set came back |
+| Samsung Galaxy A06, after the review | The right edge of Start, over the pedal pad. An 11 degree slope: no movement with the engine off, during the start, or with a finger on the choke after the catch. On its roof with the engine off, Upright put the van back on its wheels |
+| iPad (10th generation), after the review | The middle of Start, over the pedal pad. No light covers a button |
 | Streaming | 3200 studs away the van left the device. Back again it had its knob where the choke was, and one set of dials, smoke and sound |
 | 200 ms of delay | One start and one drive. The device caught first and the server followed |
 | The rest | The first start is remembered. A van that loses its body comes back cold in the street. The test panel opens |
 
-Not tried: a second player (the PC had 4.8 GB of memory free, and the rule for the night was 7), a
-gamepad, a real phone and its buzz, the sound by ear, a thumb that slides from Start onto the gas (the
-simulator can't move a finger), and the slope with the engine off outside its spec.
+Not tried: a second player (the PC had too little memory free), a gamepad (only the words on the
+buttons were seen), a real phone and its buzz, the sound by ear, a thumb that slides from Start onto
+the gas (the simulator can't move a finger), and a new player who takes over a van that a friend left
+running.
 
 ## Not in this branch
 
