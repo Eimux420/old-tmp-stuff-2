@@ -108,8 +108,6 @@ export type Starter = DrivingScreen.Starter
 export type StarterButton = DrivingScreen.StarterButton
 export type Gas = DrivingScreen.Gas
 
-Module.WithKey = DrivingScreen.withKey
-
 local controls: DrivingControls.DrivingControls
 local drive: Drive? = nil
 -- The seat this player sits in, in any car.
