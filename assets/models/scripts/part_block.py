@@ -13,7 +13,7 @@ from mathutils import Vector
 
 import engine_shape as e
 from carve import Carved
-from coats import grey_coat
+from paint_engine import BLOCK
 from shared import box, mirrored, post, prism
 
 # The room for the crankshaft: half its width and its upper end. The walls between the cylinders hold it.
@@ -86,6 +86,5 @@ def build():
     }
 
 
-GREYS = {"cast": "#8E9398", "inside": "#54585D", "bore": "#B4B9BE", "crank": "#A7ABB0", "hub": "#A7ABB0", "bracket": "#5E6368",
-         "rubber": "#2C2E31", "cap": "#9BA0A5", "tin": "#7E838A", "nut": "#C9A24A"}
-SURFACES = {name: grey_coat(code) for name, code in GREYS.items()}
+# How each surface looks is in paint_engine.py.
+SURFACES = BLOCK

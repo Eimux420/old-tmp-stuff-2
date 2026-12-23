@@ -5,7 +5,7 @@ import sys
 sys.dont_write_bytecode = True
 
 import engine_shape as e
-from coats import grey_coat
+from paint_engine import PUMP
 from shared import post, prism
 
 TOP, LOW = e.CAP_LOW - e.CLOSE, e.CAP_LOW - 0.042
@@ -31,5 +31,5 @@ def build():
     }
 
 
-GREYS = {"cast": "#A7ABB0", "steel": "#74797E", "sieve": "#4A4E53", "nut": "#C9A24A"}
-SURFACES = {name: grey_coat(code) for name, code in GREYS.items()}
+# How each surface looks is in paint_engine.py.
+SURFACES = PUMP

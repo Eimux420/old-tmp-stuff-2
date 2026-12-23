@@ -5,7 +5,7 @@ import sys
 sys.dont_write_bytecode = True
 
 import engine_shape as e
-from coats import grey_coat
+from paint_engine import HEAD
 from shared import box, post, prism
 
 HALF, LONG, HIGH = 0.33, 0.79, 0.40
@@ -44,6 +44,5 @@ def build():
     }
 
 
-GREYS = {"cast": "#A7ABB0", "exhaust": "#A7ABB0", "intake": "#A7ABB0", "chambers": "#8E9398", "deck": "#A7ABB0", "steel": "#7C8187",
-         "rocker": "#5E6368", "spring": "#8E9398", "nut": "#C9A24A"}
-SURFACES = {name: grey_coat(code) for name, code in GREYS.items()}
+# How each surface looks is in paint_engine.py.
+SURFACES = HEAD

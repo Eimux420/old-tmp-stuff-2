@@ -6,7 +6,7 @@ sys.dont_write_bytecode = True
 
 import engine_shape as e
 from carve import Carved
-from coats import grey_coat
+from paint_engine import GASKET
 from shared import box, post
 
 HALF, LONG, HOLE = 0.32, 0.785, e.BORE + 0.008
@@ -19,5 +19,5 @@ def build():
     return {"meshes": {"Gasket": e.home("gasket", [sheet.faces(mirror=False)])}, "sizes": {"ring": 0.3}, "bolts": []}
 
 
-GREYS = {"sheet": "#7C6A55", "ring": "#B4B9BE"}
-SURFACES = {name: grey_coat(code) for name, code in GREYS.items()}
+# How each surface looks is in paint_engine.py.
+SURFACES = GASKET

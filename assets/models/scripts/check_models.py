@@ -229,7 +229,8 @@ def flicker(one, two):
         up = way.cross(side)
         flat_a = [Vector((side.dot(p), up.dot(p))) for p in a]
         for b, other in two:
-            if way.dot(other) < 0.999 or abs(way.dot(b[0] - a[0])) >= APART - 1e-4:
+            # From middle to middle, because the corners of a triangle come in another order each time.
+            if way.dot(other) < 0.999 or abs(way.dot(sum(b, Vector()) - sum(a, Vector()))) / 3 >= APART - 1e-4:
                 continue
             flat_b = [Vector((side.dot(p), up.dot(p))) for p in b]
             # A bit smaller, so that two faces which only touch do not count.

@@ -6,7 +6,7 @@ sys.dont_write_bytecode = True
 
 import engine_shape as e
 from carve import Carved
-from coats import grey_coat
+from paint_engine import PAN
 from shared import box, post, prism
 
 TOP, RIM = e.BASE - e.CLOSE, e.BASE - 0.035
@@ -36,5 +36,5 @@ def build():
     }
 
 
-GREYS = {"tin": "#6E7379", "hollow": "#A7ABB0", "nut": "#C9A24A", "brass": "#B98F45"}
-SURFACES = {name: grey_coat(code) for name, code in GREYS.items()}
+# How each surface looks is in paint_engine.py.
+SURFACES = PAN

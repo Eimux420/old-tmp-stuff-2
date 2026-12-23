@@ -7,20 +7,14 @@ import sys
 
 sys.dont_write_bytecode = True
 
-import math
-
 from mathutils import Vector
 
-from coats import grey_coat
+from paint_seat import BACK, HINGE, SEAT, UP
 from shared import box, loft, mirrored, post, prism
 
 HALF = 0.79
 # The rails: across, and the ends of their feet, where the bolts are.
 RAIL, FEET = 0.52, (-0.90, 0.93)
-# The backrest from the side: along the lean, how far its middle is back and how high.
-LEAN = math.radians(14)
-UP, BACK = Vector((0, math.cos(LEAN), math.sin(LEAN))), Vector((0, -math.sin(LEAN), math.cos(LEAN)))
-HINGE = Vector((0, 0.42, 0.62))
 
 
 def on_back(x, up, deep):
@@ -82,5 +76,6 @@ def build():
     }
 
 
-GREYS = {"vinyl": "#8A7A6C", "belt": "#3C3F44", "buckle": "#2C2E31", "button": "#A33A32", "frame": "#54585D", "steel": "#8E9398", "nut": "#C9A24A"}
-SURFACES = {name: grey_coat(code) for name, code in GREYS.items()}
+
+# How each surface looks is in paint_seat.py.
+SURFACES = SEAT

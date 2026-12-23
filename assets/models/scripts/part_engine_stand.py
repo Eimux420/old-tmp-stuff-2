@@ -9,7 +9,7 @@ import sys
 sys.dont_write_bytecode = True
 
 import engine_shape as e
-from coats import grey_coat
+from paint_engine import STAND
 from shared import box, mirrored, post, prism
 
 _, UP, _ = e.ON_STAND
@@ -46,5 +46,5 @@ def build():
     }
 
 
-GREYS = {"paint_": "#5F7466", "plate": "#6E7379", "rubber": "#2C2E31", "hub": "#8E9398", "tray": "#8E9398"}
-SURFACES = {name: grey_coat(code) for name, code in GREYS.items()}
+# How each surface looks is in paint_engine.py.
+SURFACES = STAND

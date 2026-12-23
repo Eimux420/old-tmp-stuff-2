@@ -11,14 +11,14 @@ import math
 
 import engine_shape as e
 from carve import Carved
-from coats import grey_coat
+from paint_engine import CAM
 from shared import lathe, loft, post, prism
 
 BACK, FACE = e.FRONT - e.CLOSE, -0.95
 # The cover goes around the crankshaft and the camshaft, this far from the middle of each.
-LOW, HIGH = 0.27, 0.17
+LOW, HIGH = 0.25, 0.225
 # The three bolts of the cover.
-BOLTS = ((0.195, -0.125), (-0.205, -0.105), (e.CAM[0] - 0.01, e.CAM[1] + 0.105))
+BOLTS = ((0.141, -0.141), (e.CAM[0] - 0.165, e.CAM[1] - 0.035), (e.CAM[0] + 0.085, e.CAM[1] + 0.145))
 
 
 def around(less, z):
@@ -41,7 +41,7 @@ def lobe(z, turn):
 def build():
     cover = Carved(loft("cover", [around(0.0, BACK), around(0.0, FACE + 0.03), around(0.03, FACE)], "tin"))
     cover.cut(prism("hollow", around(0.045, BACK + 0.1), (0, 0, FACE + 0.045 - BACK - 0.1), "hollow"))
-    pulley = lathe("pulley", ((-0.012, 0.075), (-0.012, 0.162), (-0.060, 0.120), (-0.108, 0.162), (-0.108, 0.10)), 12,
+    pulley = lathe("pulley", ((-0.012, 0.075), (-0.012, 0.148), (-0.060, 0.112), (-0.108, 0.148), (-0.108, 0.09)), 12,
                    (("back", "disc", "pulley"), ("groove", "strip", "pulley"), ("groove", "strip", "pulley"), ("face", "disc", "pulley")),
                    at=(0, 0, FACE), axis=(0, 0, 1), caps=(("foot", "pulley"), ("top", "pulley")))
     big = post("nut", (0, 0, FACE - 0.10), (0, 0, -1), 0.058, 0.055, 6, "nut")
@@ -58,5 +58,5 @@ def build():
     }
 
 
-GREYS = {"tin": "#8E9398", "hollow": "#5A5E63", "pulley": "#4A4E53", "nut": "#C9A24A", "chain": "#6B6F74", "shaft": "#A7ABB0"}
-SURFACES = {name: grey_coat(code) for name, code in GREYS.items()}
+# How each surface looks is in paint_engine.py.
+SURFACES = CAM

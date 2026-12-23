@@ -9,7 +9,7 @@ import math
 from mathutils import Vector
 
 import engine_shape as e
-from coats import grey_coat
+from paint_engine import PISTONS
 from shared import lathe, loft, post, prism
 
 # A rod's lower end around the pin, with two ears for the bolts: across and along the rod.
@@ -51,5 +51,5 @@ def build():
     }
 
 
-GREYS = {"piston": "#C3C7CB", "crown": "#8C8F92", "hollow": "#6E7276", "rod": "#7C8187", "nut": "#C9A24A"}
-SURFACES = {name: grey_coat(code) for name, code in GREYS.items()}
+# How each surface looks is in paint_engine.py.
+SURFACES = PISTONS
