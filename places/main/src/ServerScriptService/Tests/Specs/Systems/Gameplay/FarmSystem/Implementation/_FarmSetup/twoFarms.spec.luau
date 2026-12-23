@@ -75,6 +75,18 @@ local function buttonsOf(farmId: string): { string }
 	return ids
 end
 
+-- Somebody without a farm stands right at a button of a farm and presses it.
+local function press(farmId: string, id: string)
+	for _, thing in farms:GetFarm(farmId).Model:GetDescendants() do
+		if thing:GetAttribute(UseSharedService.UseAttributes.Id) == id then
+			local place = if thing:IsA("Attachment") then thing.WorldPosition else thing.Position
+			uses:Interact(newPlayer(12, place), id)
+			return
+		end
+	end
+	error(`the farm {farmId} has no button {id}`)
+end
+
 -- The ids of everything in the world with this tag, by the farm it belongs to
 local function countByFarm(tag: string, attribute: string): { [string]: number }
 	local counts: { [string]: number } = {}
@@ -190,10 +202,7 @@ describe("Two farms on one server", function()
 	end)
 
 	it("have a stove each, and one that is lit leaves the other house cold", function()
-		local stove = farms:Find(ANNA, "Stove") :: Model
-		local cem = newPlayer(12, stove:GetPivot().Position)
-
-		uses:Interact(cem, `{ANNA}:Stove`)
+		press(ANNA, `{ANNA}:Stove`)
 		homes:Update(60)
 
 		local annas, bens = homes:GetHouse(ANNA), homes:GetHouse(BEN)
@@ -203,15 +212,8 @@ describe("Two farms on one server", function()
 
 	it("have doors of their own", function()
 		local house = `{ANNA}:House`
-		local leaf: Instance? = nil
-		for _, thing in farms:GetFarm(ANNA).Model:GetDescendants() do
-			if thing:GetAttribute(UseSharedService.UseAttributes.Id) == house then
-				leaf = thing
-			end
-		end
-		assert(leaf and leaf:IsA("BasePart"), "the door of the house has a button")
 
-		uses:Interact(newPlayer(12, leaf.Position), house)
+		press(ANNA, house)
 
 		expect(doors:IsOpen(house)).toBe(true)
 		expect(doors:IsOpen(`{BEN}:House`)).toBe(false)
