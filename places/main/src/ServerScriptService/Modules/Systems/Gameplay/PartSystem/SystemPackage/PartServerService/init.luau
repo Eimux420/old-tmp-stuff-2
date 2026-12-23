@@ -268,6 +268,14 @@ local function freeCrewNumber(): number
 	return number
 end
 
+local function emptySlotOf(car: Car, carPart: CarPart.CarPart)
+	for _, slot in car.Slots do
+		if slot and slot.CarPart == carPart then
+			slot.CarPart = nil
+		end
+	end
+end
+
 local function partFolder(): Folder
 	local current = folder
 	if current then
@@ -343,6 +351,52 @@ function Module:AddPart(record: Types.PartRecord, model: Model)
 		-- would get lost.
 		carPart:GoHome()
 	end
+end
+
+--[[
+	Whether the slot in this place (Shared/Places) is on a car here and empty.
+]]
+function Module:HasRoomAt(at: string): boolean
+	local carUid, slotId = PartSharedService:ReadSlot(at)
+	local car = if carUid then cars[carUid] else nil
+	local slot = if car and slotId then car.Slots[slotId] else nil
+	return car ~= nil and slot ~= nil and slot.CarPart == nil and car.Root:IsDescendantOf(workspace)
+end
+
+--[[
+	Where a part is in the world, or nil when this system doesn't have it. For a
+	lost one that is where it comes back to.
+]]
+function Module:FindPart(uid: string): CFrame?
+	local carPart = carParts[uid]
+	if carPart == nil then
+		return nil
+	end
+	local isGone = carPart:IsDestroyed() or carPart:HasFallen()
+	return if isGone then carPart.Home else carPart.Model:GetPivot()
+end
+
+--[[
+	Takes a part away for good, also out of somebody's hands or off a car.
+]]
+function Module:RemovePart(uid: string)
+	local carPart = carParts[uid]
+	if carPart == nil then
+		return
+	end
+	for player, held in carried do
+		if held == carPart then
+			setCarried(player, nil)
+		end
+	end
+	for _, car in cars do
+		if car then
+			emptySlotOf(car, carPart)
+		end
+	end
+	carParts[uid] = nil
+	carPart.Model:Destroy()
+	carPart.Spare:Destroy()
 end
 
 --[[
