@@ -15,18 +15,23 @@ const source = Vide.source
 const DrivingAssists = require("./DrivingAssists")
 const DrivingControls = require("./DrivingControls")
 const GripCatalog = require("./GripCatalog")
+const Icon = require("@game/ServerScriptService/Modules/Shared/Look/Icon")
+const KeyHint =
+	require("@game/ServerScriptService/Modules/Systems/Core/UseSystem/SystemPackage/KeyHint")
 const ScreenFacts = require("./ScreenFacts")
 const PedalPad = require("@self/PedalPad")
-const Theme = require("@self/Theme")
+const Tape = require("@game/ServerScriptService/Modules/Shared/Look/Tape")
+const Theme = require("@game/ServerScriptService/Modules/Shared/Theme")
 const VehicleTypes = require("./VehicleTypes")
 const setupPanel = require("@self/setupPanel")
 const speedometer = require("@self/speedometer")
+const tapeTab = require("@self/tapeTab")
 const touchControls = require("@self/touchControls")
 const wheelPanel = require("@self/wheelPanel")
 
-const VIEW_KEYS = { Key = "V", Xbox = "RS", PlayStation = "R3" }
-const LEAVE_KEYS = { Key = "X", Xbox = "Y", PlayStation = "Triangle" }
-const HELP_KEYS = { Key = "R", Xbox = "X", PlayStation = "Square" }
+const VIEW_KEYS = { Key = Enum.KeyCode.V, PadKey = Enum.KeyCode.ButtonR3 }
+const LEAVE_KEYS = { Key = Enum.KeyCode.X, PadKey = Enum.KeyCode.ButtonY }
+const HELP_KEYS = { Key = Enum.KeyCode.R, PadKey = Enum.KeyCode.ButtonX }
 const KEYS = {
 	"W gas    S brake",
 	"A D steer    Space handbrake",
@@ -47,16 +52,17 @@ const PLAYSTATION_KEYS = {
 }
 const XBOX_SETUP_KEY = "View button setup"
 const PLAYSTATION_SETUP_KEY = "Create button setup"
-const HINT_TEXT_SIZE = 16
-const BUTTON_SIZE = Vector2.new(78, 72)
--- On a phone every bit of the windscreen counts. A thumb needs 44.
-const SMALL_BUTTON_SIZE = Vector2.new(64, 46)
+const HINT_TEXT_SIZE, HINT_LINE = 18, 20
 
 export type StarterButton = {
 	Name: string,
+	Icon: Icon.Name,
 	Text: () -> string,
+	Keys: KeyHint.Keys?,
 	LayoutOrder: number,
 	IsShown: () -> boolean,
+	-- Whether what it switches is on
+	IsOn: (() -> boolean)?,
 	-- Hears a finger, the mouse or the gamepad come down on it
 	Press: (input: InputObject) -> (),
 }
@@ -113,71 +119,19 @@ export type Props = {
 ]]
 local Module = {}
 
--- A button's words, and below them the key that does the same.
-function Module.withKey(
-	words: string,
-	keys: { Key: string, Xbox: string, PlayStation: string }
-): () -> string
-	return function()
-		if ScreenFacts.isTouch() then
-			return words
-		elseif ScreenFacts.isPlayStation() then
-			return `{words}\n{keys.PlayStation}`
-		end
-		return `{words}\n{if ScreenFacts.isGamepad() then keys.Xbox else keys.Key}`
-	end
-end
-
-local function topButton(
-	props: {
-		Name: string,
-		Text: string | () -> string,
-		LayoutOrder: number,
-		Visible: (() -> boolean)?,
-		-- Whether it does nothing now
-		IsDim: (() -> boolean)?,
-		Activated: (() -> ())?,
-		InputBegan: ((input: InputObject) -> ())?,
-	}
-): TextButton
-	return create("TextButton")({
-		Name = props.Name,
-		LayoutOrder = props.LayoutOrder,
-		Size = function()
-			local isSmall = ScreenFacts.isTouch() or ScreenFacts.isNarrow()
-			local size = if isSmall then SMALL_BUTTON_SIZE else BUTTON_SIZE
-			return UDim2.fromOffset(size.X, size.Y)
-		end,
-		Visible = props.Visible or true,
-		BackgroundColor3 = Theme.Button,
-		BackgroundTransparency = 0.25,
-		Font = Theme.BoldFont,
-		Text = props.Text,
-		TextColor3 = Theme.Text,
-		TextTransparency = function()
-			return if props.IsDim and props.IsDim() then 0.6 else 0
-		end,
-		TextSize = 17,
-		Activated = props.Activated,
-		InputBegan = props.InputBegan,
-
-		create("UICorner")({ CornerRadius = Theme.Corner }),
-	})
-end
-
 -- The buttons at the top right.
 local function topRow(buttons: { TextButton }): Frame
 	return create("Frame")({
 		Name = "TopButtons",
 		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -16, 0, 8),
+		Position = UDim2.new(1, -16, 0, 4),
 		Size = UDim2.fromOffset(600, 72),
 		BackgroundTransparency = 1,
 
 		create("UIListLayout")({
 			FillDirection = Enum.FillDirection.Horizontal,
 			HorizontalAlignment = Enum.HorizontalAlignment.Right,
-			Padding = UDim.new(0, 8),
+			Padding = UDim.new(0, 4),
 			SortOrder = Enum.SortOrder.LayoutOrder,
 		}),
 		buttons,
@@ -196,13 +150,14 @@ local function topButtons(
 		Starter: Starter?,
 	}
 ): Frame
-	local upright = topButton({
+	local upright = tapeTab({
 		Name = "PutUpright",
+		Icon = "Hand",
 		Text = function()
-			local help = props.Help()
-			return if help.IsReady then Module.withKey(help.Text, HELP_KEYS)() else help.Text
+			return props.Help().Text
 		end,
-		IsDim = function()
+		Keys = HELP_KEYS,
+		IsLocked = function()
 			return not props.Help().IsReady
 		end,
 		LayoutOrder = 1,
@@ -217,15 +172,18 @@ local function topButtons(
 		end,
 	})
 	cleanup(props.Controls:BindButton("PutUpright", upright))
-	local view = topButton({
+	local view = tapeTab({
 		Name = "SwitchView",
-		Text = Module.withKey("View", VIEW_KEYS),
+		Icon = "View",
+		Text = "View",
+		Keys = VIEW_KEYS,
 		LayoutOrder = 2,
 	})
 	cleanup(props.Controls:BindButton("SwitchView", view))
 	-- Third, because the open panel covers the first button on a small phone.
-	local setup = topButton({
+	local setup = tapeTab({
 		Name = "Setup",
+		Icon = "Note",
 		Text = "Setup",
 		LayoutOrder = 3,
 		Visible = props.HasSetupButton,
@@ -233,9 +191,11 @@ local function topButtons(
 	})
 	-- A gamepad that starts picking buttons starts here.
 	setup.SelectionOrder = -1
-	local leave = topButton({
+	local leave = tapeTab({
 		Name = "Leave",
-		Text = Module.withKey("Get out", LEAVE_KEYS),
+		Icon = "GetOut",
+		Text = "Get out",
+		Keys = LEAVE_KEYS,
 		LayoutOrder = 4,
 	})
 	cleanup(props.Controls:BindButton("Leave", leave))
@@ -245,9 +205,12 @@ local function topButtons(
 	for _, button in extra do
 		table.insert(
 			buttons,
-			topButton({
+			tapeTab({
 				Name = button.Name,
+				Icon = button.Icon,
 				Text = button.Text,
+				Keys = button.Keys,
+				IsOn = button.IsOn,
 				LayoutOrder = button.LayoutOrder,
 				Visible = button.IsShown,
 				InputBegan = button.Press,
@@ -287,27 +250,35 @@ local function getHintLines(more: { string }): { string }
 	return lines
 end
 
-local function keyHints(getMore: () -> { string }): TextLabel
-	return create("TextLabel")({
+local function keyHints(getMore: () -> { string }): Frame
+	return create("Frame")({
 		Name = "KeyHints",
 		AnchorPoint = Vector2.new(1, 1),
 		Position = UDim2.new(1, -16, 1, -12),
-		-- AutomaticSize keeps the old size when the text gets another line.
 		Size = function()
-			local width = if ScreenFacts.isRoomy() then 410 else 204
-			return UDim2.fromOffset(width, (#getHintLines(getMore()) + 1) * HINT_TEXT_SIZE)
+			local width = if ScreenFacts.isRoomy() then 400 else 216
+			return UDim2.fromOffset(width, #getHintLines(getMore()) * HINT_LINE + 16)
 		end,
-		BackgroundColor3 = Theme.Plate,
-		BackgroundTransparency = Theme.PlateTransparency,
-		Font = Theme.Font,
-		Text = function()
-			return table.concat(getHintLines(getMore()), "\n")
-		end,
-		TextColor3 = Theme.Text,
-		TextSize = HINT_TEXT_SIZE,
+		BackgroundTransparency = 1,
 
-		create("UICorner")({ CornerRadius = Theme.Corner }),
-	})
+		Tape.tape({
+			Kind = function()
+				return "Cream" :: Tape.Kind
+			end,
+			IsSquare = true,
+		}),
+		create("TextLabel")({
+			Name = "Words",
+			Size = UDim2.fromScale(1, 1),
+			BackgroundTransparency = 1,
+			Font = Theme.Hand,
+			Text = function()
+				return table.concat(getHintLines(getMore()), "\n")
+			end,
+			TextColor3 = Theme.Ink,
+			TextSize = HINT_TEXT_SIZE,
+		}),
+	} :: any)
 end
 
 local function drivingScreen(props: Props): ScreenGui
@@ -352,6 +323,8 @@ local function drivingScreen(props: Props): ScreenGui
 		Name = "DrivingScreen",
 		Enabled = props.IsDriving,
 		ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets,
+		-- The display reaches into the strip that a phone keeps free at the bottom.
+		ClipToDeviceSafeArea = false,
 
 		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
 
@@ -441,16 +414,20 @@ end
 
 -- What a passenger sees: the view and the way out, with their keys.
 local function ridingScreen(props: Props): ScreenGui
-	local view = topButton({
+	local view = tapeTab({
 		Name = "SwitchView",
-		Text = Module.withKey("View", VIEW_KEYS),
+		Icon = "View",
+		Text = "View",
+		Keys = VIEW_KEYS,
 		LayoutOrder = 1,
 	})
 	cleanup(props.Controls:BindButton("SwitchView", view))
 	-- At the edge, where the driver has it too.
-	local leave = topButton({
+	local leave = tapeTab({
 		Name = "Leave",
-		Text = Module.withKey("Get out", LEAVE_KEYS),
+		Icon = "GetOut",
+		Text = "Get out",
+		Keys = LEAVE_KEYS,
 		LayoutOrder = 2,
 	})
 	cleanup(props.Controls:BindButton("Leave", leave))

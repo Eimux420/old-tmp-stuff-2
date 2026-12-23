@@ -7,8 +7,10 @@ const create = Vide.create
 const source = Vide.source
 
 const DrivingControls = require("../DrivingControls")
+const Icon = require("@game/ServerScriptService/Modules/Shared/Look/Icon")
 const PedalPad = require("./PedalPad")
-const Theme = require("./Theme")
+const Theme = require("@game/ServerScriptService/Modules/Shared/Theme")
+const thumbTape = require("./thumbTape")
 const touchPad = require("./touchPad")
 
 -- Each thumb has a pad in its corner of the screen and a row of buttons above
@@ -16,10 +18,15 @@ const touchPad = require("./touchPad")
 -- turn needs both at once. Sizes are in parts of the screen's height.
 const PAD_SIZE = PedalPad.Size
 const EDGE = PedalPad.Edge
-const ROW_HEIGHT = 0.18
+const ROW_HEIGHT = 0.16
 const ROW_GAP = 0.025
 const HALF_WIDTH = PedalPad.HalfWidth
 const RIGHT_HALF = 0.52
+-- The brake is a little lower than the gas, so a thumb feels at home on both.
+const BRAKE_HEIGHT = 0.87
+-- The lines across a pedal: how many, and the part of its height they take
+const TREADS, TREAD_TOP, TREAD_BOTTOM = 5, 0.14, 0.6
+const ARROW_SIZE = 48
 
 type Props = {
 	Controls: DrivingControls.DrivingControls,
@@ -30,58 +37,66 @@ type Props = {
 	OnGas: (gas: Frame) -> (),
 }
 
-local function rounded(): Instance
-	return create("UICorner")({ CornerRadius = UDim.new(0.12, 0) })
+local function chalk(): Color3
+	return Theme.Chalk
 end
 
-local function outline(): Instance
-	return create("UIStroke")({
-		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
-		Color = Theme.Text,
-		Transparency = 0.6,
-		Thickness = 2,
-	})
+-- The lines on a pedal. Those that the pedal is down to are bright.
+local function treads(pressed: () -> number): { Frame }
+	local lines = {}
+	for i = 1, TREADS do
+		local part = (i - 1) / (TREADS - 1)
+		table.insert(
+			lines,
+			create("Frame")({
+				Name = "Tread",
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.fromScale(0.5, TREAD_TOP + part * (TREAD_BOTTOM - TREAD_TOP)),
+				Size = UDim2.new(0.7, 0, 0, 3),
+				BackgroundColor3 = Theme.Chalk,
+				BackgroundTransparency = function()
+					return if pressed() >= 1 - i / (TREADS + 1) then 0 else 0.45
+				end,
+				BorderSizePixel = 0,
+			})
+		)
+	end
+	return lines
 end
 
 local function pedal(props: {
 	Name: string,
 	Text: string,
-	Colour: Color3,
 	X: number,
+	Height: number,
+	Turn: number,
 	Pressed: () -> number,
 	IsShown: (() -> boolean)?,
 }): Frame
 	return create("Frame")({
 		Name = props.Name,
-		Position = UDim2.fromScale(props.X, 0),
-		Size = UDim2.fromScale(HALF_WIDTH, 1),
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.fromScale(props.X, 1),
+		Size = UDim2.fromScale(HALF_WIDTH, props.Height),
 		Visible = props.IsShown or true,
-		BackgroundColor3 = Theme.Button,
-		BackgroundTransparency = 0.25,
+		BackgroundTransparency = 1,
 
-		rounded(),
-		outline(),
-		create("Frame")({
-			Name = "Pressed",
-			AnchorPoint = Vector2.new(0, 1),
-			Position = UDim2.fromScale(0, 1),
-			Size = function()
-				return UDim2.fromScale(1, props.Pressed())
-			end,
-			BackgroundColor3 = props.Colour,
-			BackgroundTransparency = 0.45,
-
-			rounded(),
-		}),
-		create("TextLabel")({
-			Name = "Label",
-			Size = UDim2.fromScale(1, 1),
-			BackgroundTransparency = 1,
-			Font = Theme.BoldFont,
-			Text = props.Text,
-			TextColor3 = Theme.Text,
-			TextSize = 20,
-			ZIndex = 2,
+		thumbTape({
+			Turn = props.Turn,
+			Pressed = props.Pressed,
+			Children = {
+				treads(props.Pressed),
+				create("TextLabel")({
+					Name = "Label",
+					Position = UDim2.fromScale(0, 0.66),
+					Size = UDim2.fromScale(1, 0.26),
+					BackgroundTransparency = 1,
+					Font = Theme.Marker,
+					Text = props.Text,
+					TextColor3 = Theme.Chalk,
+					TextSize = 21,
+				}),
+			} :: { any },
 		}),
 	})
 end
@@ -91,8 +106,9 @@ local function pedals(props: Props): Frame
 	local gas = pedal({
 		Name = "Gas",
 		Text = "GAS",
-		Colour = Theme.Gas,
 		X = RIGHT_HALF,
+		Height = 1,
+		Turn = 1,
 		Pressed = throttle,
 	})
 	props.OnGas(gas)
@@ -119,8 +135,9 @@ local function pedals(props: Props): Frame
 			pedal({
 				Name = "Brake",
 				Text = "BRAKE",
-				Colour = Theme.Brake,
 				X = 0,
+				Height = BRAKE_HEIGHT,
+				Turn = -1,
 				Pressed = brake,
 				IsShown = props.IsMoving,
 			}),
@@ -130,26 +147,40 @@ local function pedals(props: Props): Frame
 end
 
 local function arrow(props: {
-	Name: string,
-	Text: string,
+	Name: "Left" | "Right",
 	X: number,
+	Turn: number,
 	IsPressed: () -> boolean,
-}): TextLabel
-	return create("TextLabel")({
+}): Frame
+	return create("Frame")({
 		Name = props.Name,
 		Position = UDim2.fromScale(props.X, 0),
 		Size = UDim2.fromScale(HALF_WIDTH, 1),
-		BackgroundColor3 = function()
-			return if props.IsPressed() then Theme.Chosen else Theme.Button
-		end,
-		BackgroundTransparency = 0.25,
-		Font = Theme.BoldFont,
-		Text = props.Text,
-		TextColor3 = Theme.Text,
-		TextSize = 44,
+		BackgroundTransparency = 1,
 
-		rounded(),
-		outline(),
+		thumbTape({
+			Turn = props.Turn,
+			Pressed = function()
+				return if props.IsPressed() then 1 else 0
+			end,
+			Children = {
+				create("Frame")({
+					Name = "Sign",
+					AnchorPoint = Vector2.new(0.5, 0.5),
+					Position = UDim2.fromScale(0.5, 0.5),
+					Size = UDim2.fromOffset(ARROW_SIZE, ARROW_SIZE),
+					BackgroundTransparency = 1,
+
+					Icon.icon({
+						Icon = function()
+							return props.Name
+						end,
+						Colour = chalk,
+						Size = ARROW_SIZE,
+					}),
+				} :: any),
+			},
+		}),
 	})
 end
 
@@ -171,16 +202,16 @@ local function steering(props: { Controls: DrivingControls.DrivingControls }): F
 		Children = {
 			arrow({
 				Name = "Left",
-				Text = "◀",
 				X = 0,
+				Turn = -1,
 				IsPressed = function()
 					return steer() < 0
 				end,
 			}),
 			arrow({
 				Name = "Right",
-				Text = "▶",
 				X = RIGHT_HALF,
+				Turn = 1,
 				IsPressed = function()
 					return steer() > 0
 				end,
@@ -193,6 +224,7 @@ local function holdButton(
 	props: {
 		Name: string,
 		Text: string,
+		Icon: Icon.Name?,
 		-- In parts of its row
 		X: number,
 		Width: number,
@@ -205,14 +237,8 @@ local function holdButton(
 		Position = UDim2.fromScale(props.X, 0),
 		Size = UDim2.fromScale(props.Width, 1),
 		Visible = props.IsShown or true,
-		BackgroundColor3 = function()
-			return if isPressed() then Theme.Chosen else Theme.Button
-		end,
-		BackgroundTransparency = 0.25,
-		Font = Theme.BoldFont,
-		Text = props.Text,
-		TextColor3 = Theme.Text,
-		TextSize = 16,
+		BackgroundTransparency = 1,
+		Text = "",
 		MouseButton1Down = function()
 			isPressed(true)
 		end,
@@ -223,8 +249,48 @@ local function holdButton(
 			isPressed(false)
 		end,
 
-		rounded(),
-		outline(),
+		thumbTape({
+			Turn = 1,
+			IsStrip = true,
+			Pressed = function()
+				return if isPressed() then 1 else 0
+			end,
+			Children = {
+				create("Frame")({
+					Name = "Words",
+					Size = UDim2.fromScale(1, 1),
+					BackgroundTransparency = 1,
+
+					create("UIListLayout")({
+						FillDirection = Enum.FillDirection.Horizontal,
+						HorizontalAlignment = Enum.HorizontalAlignment.Center,
+						VerticalAlignment = Enum.VerticalAlignment.Center,
+						SortOrder = Enum.SortOrder.LayoutOrder,
+						Padding = UDim.new(0, 8),
+					}),
+					if props.Icon
+						then Icon.icon({
+							Icon = function(): Icon.Name
+								return props.Icon :: Icon.Name
+							end,
+							Colour = chalk,
+							Size = 30,
+						})
+						else nil,
+					create("TextLabel")({
+						Name = "Word",
+						LayoutOrder = 1,
+						AutomaticSize = Enum.AutomaticSize.X,
+						Size = UDim2.fromScale(0, 1),
+						BackgroundTransparency = 1,
+						Font = Theme.Marker,
+						Text = props.Text,
+						TextColor3 = Theme.Chalk,
+						TextSize = 18,
+					}),
+				} :: any),
+			},
+		}),
 	})
 end
 
@@ -248,7 +314,13 @@ end
 	pedal goes down as far as the thumb is up on it.
 ]]
 local function touchControls(props: Props): Frame
-	local handbrake = holdButton({ Name = "Handbrake", Text = "HANDBRAKE", X = 0, Width = 1 })
+	local handbrake = holdButton({
+		Name = "Handbrake",
+		Text = "HANDBRAKE",
+		Icon = "Handbrake",
+		X = 0,
+		Width = 1,
+	})
 	cleanup(props.Controls:BindButton("Handbrake", handbrake))
 	local gearDown = holdButton({
 		Name = "GearDown",

@@ -276,14 +276,11 @@ local function isDriving(): boolean
 end
 
 local function buttons(): { VehicleClientService.StarterButton }
-	local lightsText = VehicleClientService.WithKey(
-		"Lights",
-		{ Key = "L", Xbox = "D-pad left", PlayStation = "D-pad left" }
-	)
 	local list: { VehicleClientService.StarterButton } = {
 		{
 			-- Start is a big button until the van drives.
 			Name = "Ignition",
+			Icon = "Stop",
 			Text = function()
 				return if Controls.CanStop() then "Stop" else "Start"
 			end,
@@ -299,9 +296,12 @@ local function buttons(): { VehicleClientService.StarterButton }
 		},
 		{
 			Name = "Lights",
+			Icon = "Lights",
 			Text = function()
-				return if hasLights() then `{lightsText()} ●` else lightsText()
+				return "Lights"
 			end,
+			Keys = { Key = Enum.KeyCode.L, PadKey = Enum.KeyCode.DPadLeft },
+			IsOn = hasLights,
 			LayoutOrder = 0,
 			IsShown = isSeated,
 			Press = function(input: InputObject)
