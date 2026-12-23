@@ -9,6 +9,9 @@ const EconomySharedService = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/EconomySystem/SystemPackage/EconomySharedService"
 )
 const SoundClientService = require("../SystemPackage/SoundClientService")
+const UseSharedService = require(
+	"@game/ServerScriptService/Modules/Systems/Core/UseSystem/SystemPackage/UseSharedService"
+)
 
 --[[
 	Mirja says something in her mumble when you have paid. Its place in the list
@@ -23,8 +26,8 @@ const PAUSE = 0.4
 
 local function counterNear(position: Vector3): Vector3?
 	for _, counter in CollectionService:GetTagged(EconomySharedService.CounterTag) do
-		if counter:IsA("PVInstance") then
-			local at = counter:GetPivot().Position
+		if counter:IsA("BasePart") or counter:IsA("Attachment") then
+			local at = UseSharedService.positionOf(counter)
 			if (at - position).Magnitude < REACH then
 				return at
 			end
