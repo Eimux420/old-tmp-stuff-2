@@ -105,6 +105,20 @@ describe("UseServerService:Interact", function()
 		expect(used).toEqual({ player })
 	end)
 
+	it("does nothing for a player who has fainted, until they wake up", function()
+		addDoor(true)
+		local player = newPlayer(3)
+		service:SetHands(player, 10)
+
+		service:SetState(player, "Survival", "Down")
+		service:Interact(player, "door")
+		expect(used).toEqual({})
+
+		service:SetState(player, "Survival", nil)
+		service:Interact(player, "door")
+		expect(used).toEqual({ player })
+	end)
+
 	it("drops a use that is not there, or no longer", function()
 		local door = addDoor()
 		local player = newPlayer(3)

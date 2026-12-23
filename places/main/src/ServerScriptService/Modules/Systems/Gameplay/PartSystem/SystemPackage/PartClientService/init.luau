@@ -82,12 +82,12 @@ local undoUntil = 0
 local undoPart: PartWorld.CarPart? = nil
 local workPart: PartWorld.CarPart? = nil
 
--- The root part of a living player who sits in no seat. Roblox can leave SeatPart
--- set after somebody got up.
+-- The root part of a player who is on their feet. Whoever has fainted isn't, so
+-- Work mode closes. Roblox can leave SeatPart set after somebody got up.
 local function bodyOfPlayer(): BasePart?
 	local character = localPlayer.Character
 	local humanoid = if character then character:FindFirstChildOfClass("Humanoid") else nil
-	if humanoid == nil or humanoid.Health <= 0 or humanoid.Sit then
+	if humanoid == nil or humanoid.Sit or UseClientService:GetState() == "Down" then
 		return nil
 	end
 	return humanoid.RootPart
