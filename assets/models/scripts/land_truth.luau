@@ -63,16 +63,13 @@ local function open(path: string): any
 	end
 	loaded[path] = luau.load(luau.compile(source), {
 		debugName = path,
-		environment = setmetatable(
-			{
-				require = need,
-				Land = Land,
-				Vector2 = roblox.Vector2,
-				Vector3 = roblox.Vector3,
-				CFrame = roblox.CFrame,
-			},
-			{ __index = getfenv() }
-		),
+		environment = setmetatable({
+			require = need,
+			Land = Land,
+			Vector2 = roblox.Vector2,
+			Vector3 = roblox.Vector3,
+			CFrame = roblox.CFrame,
+		}, { __index = getfenv() }),
 	})()
 	return loaded[path]
 end
