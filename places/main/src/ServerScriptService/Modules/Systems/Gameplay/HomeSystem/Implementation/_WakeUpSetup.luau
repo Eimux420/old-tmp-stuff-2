@@ -55,10 +55,9 @@ local function wakingPlace(farmId: string): (CFrame?, Vector3?)
 	return place, (flames - eyes).Unit
 end
 
--- Gives the farm that a player wakes up on. There is one farm until two-farms,
--- and visitors are at home there too.
-local function homeOf(_player: Player): string?
-	local farm = FarmServerService:GetFarms()[1]
+-- Gives the farm that a player wakes up on.
+local function homeOf(player: Player): string?
+	local farm = FarmServerService:GetFarmOf(player)
 	return if farm then farm.Id else nil
 end
 

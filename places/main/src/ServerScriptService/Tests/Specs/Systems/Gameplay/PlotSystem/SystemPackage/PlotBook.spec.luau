@@ -1,0 +1,91 @@
+--!strict
+
+const JestGlobals = require("@game/ServerScriptService/Tests/Packages/JestGlobals")
+const beforeEach = JestGlobals.beforeEach
+const describe = JestGlobals.describe
+const expect = JestGlobals.expect
+const it = JestGlobals.it
+
+const PlotBook =
+	require("@game/ServerScriptService/Modules/Systems/Gameplay/PlotSystem/SystemPackage/PlotBook")
+
+describe("PlotBook", function()
+	local book: PlotBook.PlotBook
+
+	beforeEach(function()
+		book = PlotBook.new({ "near", "far" })
+	end)
+
+	it("gives whoever comes the nearest free plot", function()
+		expect(book:Come("anna")).toBe("near")
+		expect(book:Come("ben")).toBe("far")
+		expect(book:GetFree()).toEqual({})
+
+		book:Leave("anna")
+
+		expect(book:GetFree()).toEqual({ "near" })
+		expect(book:Come("cem")).toBe("near")
+	end)
+
+	it("lets a farm that is here keep its plot when it comes again", function()
+		book:Come("anna")
+		book:Come("ben")
+		expect(book:Come("ben")).toBe("far")
+		expect(book:Come("anna")).toBe("near")
+	end)
+
+	it("makes the third one a guest on the farm that is here longest", function()
+		book:Come("anna")
+		book:Come("ben")
+
+		expect(book:Come("cem")).toBeNil()
+
+		expect(book:HomeOf("cem")).toBe("anna")
+		expect(book:HomeOf("ben")).toBe("ben")
+	end)
+
+	it("gives a plot that gets free to the first one in the line", function()
+		for _, farm in { "anna", "ben", "cem", "dora" } do
+			book:Come(farm)
+		end
+
+		local plot, nextFarm = book:Leave("ben")
+
+		expect(plot).toBe("far")
+		expect(nextFarm).toBe("cem")
+		expect(book:HomeOf("cem")).toBe("cem")
+		expect(book:HomeOf("dora")).toBe("anna")
+		expect(book:GetFree()).toEqual({})
+	end)
+
+	it("moves a guest to another farm only when their host leaves", function()
+		for _, farm in { "anna", "ben", "cem", "dora" } do
+			book:Come(farm)
+		end
+		expect(book:HomeOf("dora")).toBe("anna")
+
+		book:Leave("anna")
+
+		expect(book:HomeOf("cem")).toBe("cem")
+		expect(book:HomeOf("dora")).toBe("ben")
+		book:Leave("cem")
+		expect(book:HomeOf("dora")).toBe("dora")
+	end)
+
+	it("forgets a guest who leaves the line", function()
+		for _, farm in { "anna", "ben", "cem" } do
+			book:Come(farm)
+		end
+
+		expect((book:Leave("cem"))).toBeNil()
+		local plot, nextFarm = book:Leave("anna")
+
+		expect(plot).toBe("near")
+		expect(nextFarm).toBeNil()
+	end)
+
+	it("has nobody at home elsewhere who never came", function()
+		book:Come("anna")
+		expect(book:HomeOf("ben")).toBe("ben")
+	end)
+end)
