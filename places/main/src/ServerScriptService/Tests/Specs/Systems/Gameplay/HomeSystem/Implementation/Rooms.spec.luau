@@ -49,9 +49,10 @@ describe("Rooms", function()
 		expect(Rooms.isInsideOne(village, Vector3.new(100, 3.5, 0))).toBe(false)
 	end)
 
-	it("is beside the stove within 6 studs of its front", function()
+	it("is near the stove within 6 studs of its front", function()
 		local place = FarmLayout.Stove
-		expect(Rooms.isBeside(stove, at(place.X, 3, place.Z - 7))).toBe(true)
-		expect(Rooms.isBeside(stove, at(place.X, 3, place.Z - 8))).toBe(false)
+		expect(Rooms.isNear(stove, at(place.X, 3, place.Z - 7), 7.5)).toBe(true)
+		expect(Rooms.isNear(stove, at(place.X, 3, place.Z - 8), 7.5)).toBe(false)
+		expect(Rooms.isNear(nil, at(place.X, 3, place.Z), 7.5)).toBe(false)
 	end)
 end)

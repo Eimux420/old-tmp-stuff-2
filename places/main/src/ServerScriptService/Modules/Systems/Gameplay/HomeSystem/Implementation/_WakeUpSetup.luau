@@ -9,6 +9,7 @@ const PartServerService = require(
 const SurvivalServerService = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/SurvivalSystem/SystemPackage/SurvivalServerService"
 )
+const WakeLook = require("./WakeLook")
 const bringPlayerAsync = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/MapSystem/SystemPackage/bringPlayerAsync"
 )
@@ -22,22 +23,29 @@ local Module = {}
 -- Seconds until the player's screen is white, so that nobody sees the jump
 const WHITE = 2.5
 -- Studs from the stove's middle, towards the middle of the room
-const FROM_STOVE = 4.5
+const FROM_STOVE = 6
 const STANDING = 3
+-- From the middle of a standing body up to its eyes, and from the floor to the
+-- fire in the stove
+const EYES = 1.5
+const FIRE = 2.5
 
--- Beside the stove, looking at it
-local function wakingPlace(farmId: string): CFrame?
+-- Beside the stove, and the way to look at its fire from there
+local function wakingPlace(farmId: string): (CFrame?, Vector3?)
 	local house = FarmServerService:Find(farmId, "House")
 	local stove = FarmServerService:Find(farmId, "Stove")
 	local floor = if house then house.PrimaryPart else nil
 	if stove == nil or floor == nil then
-		return nil
+		return nil, nil
 	end
 	local up = Vector3.yAxis * (floor.Size.Y / 2 + STANDING)
 	local fire = stove:GetPivot().Position
 	local from = Vector3.new(fire.X, floor.Position.Y, fire.Z)
 	local way = (floor.Position - from).Unit
-	return CFrame.lookAt(from + way * FROM_STOVE + up, from + up)
+	local place = CFrame.lookAt(from + way * FROM_STOVE + up, from + up)
+	local eyes = place.Position + Vector3.yAxis * EYES
+	local flames = from + Vector3.yAxis * (floor.Size.Y / 2 + FIRE)
+	return place, (flames - eyes).Unit
 end
 
 -- Gives the farm that a player wakes up on. There is one farm until two-farms,
@@ -55,13 +63,17 @@ local function onFainted(player: Player)
 	end
 	task.wait(WHITE)
 	local farmId = homeOf(player)
-	local place = if farmId then wakingPlace(farmId) else nil
+	local place: CFrame?, look: Vector3? = nil, nil
+	if farmId then
+		place, look = wakingPlace(farmId)
+	end
 	if place then
 		-- It fails for a player who leaves meanwhile. It also gets them out of a
 		-- seat, because they could have sat down again before all was white.
 		local isDone, isHome = pcall(bringPlayerAsync, player, place)
 		if isDone and isHome then
 			PartServerService:Drop(player)
+			player:SetAttribute(WakeLook.Attribute, look)
 		end
 	end
 	-- Without a farm they wake up where they are, half warm again.

@@ -185,8 +185,9 @@ function Module.build(parent: Instance, place: CFrame): Model
 	Shapes.box(
 		model,
 		"Chimney",
-		Vector3.new(2.2, 9, 2.2),
-		place * FarmLayout.Stove * CFrame.new(0, HEIGHT + 4.5, 0.8),
+		-- It begins above the ceiling, or the two would flicker into each other.
+		Vector3.new(2.2, 8.5, 2.2),
+		place * FarmLayout.Stove * CFrame.new(0, HEIGHT + 4.75, 0.8),
 		rgb(116, 70, 58),
 		Material.Brick
 	)
