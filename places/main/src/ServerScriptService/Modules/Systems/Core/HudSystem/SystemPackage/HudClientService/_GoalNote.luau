@@ -204,10 +204,9 @@ function Module.goalNote(goal: () -> string?, reading: () -> Reading?): Instance
 						MinTextSize = LEAST_WORDS_SIZE,
 					}),
 				} :: any),
-				function(): Instance?
-					const note = reading()
-					return if note then scrap(note) else nil
-				end,
+				Vide.show(reading, function(note)
+					return scrap(Vide.untrack(note))
+				end),
 			} :: any),
 		} :: any),
 	} :: any)
