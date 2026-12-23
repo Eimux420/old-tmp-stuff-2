@@ -32,6 +32,7 @@ changes, and in the shop.
 | `PenRing.penRing` | the red ring around its parent |
 | `Page.page` | a page of the notepad as the background |
 | `Picture.picture` | any other small picture as the background, such as the envelope |
+| `ModelPicture.picture` | a picture drawn from a finished model, for what is open only for a while |
 | `Motion.pressOn` | how a strip of tape comes in |
 
 Each is a component of Vide without a state of its own, so a screen only says when it changes.
