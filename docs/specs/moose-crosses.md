@@ -13,7 +13,7 @@ its head and walks on. Nobody is hurt, and nothing on the van breaks.
 - **When.** A farm's car drives on the loop road toward the village, and Halvor's notes say that nothing from the shop is there yet.
   It is 260 to 800 studs before the crossing then. Each farm meets the moose once on a server. Nothing new is saved: whoever
   leaves before the shop and comes back can meet it again.
-- **Where.** 2,450 studs along the loop road, between farm 1 and the village (`MapCatalog.MooseCrossings`). The other seven
+- **Where.** 2,400 studs along the loop road, between farm 1 and the village (`MapCatalog.MooseCrossings`). The other seven
   crossings of file 03 come later.
 - **How it times itself.** It walks to the side of the road and looks. When the next car is 6 seconds away, it steps onto the road.
   So a slow driver and a fast one both meet it. After 25 seconds it goes without a car.

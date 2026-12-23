@@ -50,7 +50,7 @@ const AHEAD = 5
 const TURN_ROOM = 10
 const TALL = 16
 -- Where the test panel puts the van, before the crossing and off the middle
-const TEST_BEFORE, TEST_OFF = 700, 7
+const TEST_BEFORE, TEST_OFF = 500, 7
 
 --[[
 	Sends one slow moose across the road when a farm drives to the shop for the

@@ -148,9 +148,10 @@ Module.Plots = {
 } :: { Plot }
 
 -- Where a moose crosses, in studs along its road. A yellow sign warns of it on both
--- sides. File 03 wants eight of them on the whole loop road.
+-- sides. It is halfway between two pairs of marker poles, and no tree stands in the
+-- way. File 03 wants eight of them on the whole loop road.
 Module.MooseCrossings = {
-	{ Road = "Loop", Along = 2450 },
+	{ Road = "Loop", Along = 2400 },
 } :: { { Road: string, Along: number } }
 
 export type Area = { Middle: Vector2, Radius: Vector2 }
