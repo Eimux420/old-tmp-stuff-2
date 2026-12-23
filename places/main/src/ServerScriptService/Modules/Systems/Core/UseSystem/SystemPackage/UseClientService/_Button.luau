@@ -6,6 +6,7 @@ const Screen = require("@game/ServerScriptService/Modules/Utilities/Screen")
 const Theme = require("@game/ServerScriptService/Modules/Shared/Theme")
 const Vide = require("@game/ReplicatedStorage/Packages/vide")
 
+const ButtonPlace = require("./_ButtonPlace")
 const JumpButton = require("./_JumpButton")
 const KeyHint = require("../KeyHint")
 const LongPress = require("../LongPress")
@@ -51,6 +52,9 @@ const LIFT = Vector3.new(0, 1.5, 0)
 -- Kept free at the bottom of the screen, for putting down. On a touch screen the
 -- buttons for jumping and running are there too.
 const BOTTOM = 96
+-- How wide the button "View" is, in the top right corner. It is as high as ours.
+const VIEW_WIDTH = 92
+const ROUND_VIEW = Vector2.one * (Theme.Edge + Theme.Gap)
 
 -- A button that is held fills up from the left. The edge is in the middle, and
 -- moving the whole gradient moves it.
@@ -307,22 +311,25 @@ local function roomBelow(): number
 		else BOTTOM * Screen.scale()
 end
 
--- Keeps the middle of something this long between the edges, or in the middle
--- between them where there is no room.
-local function keepInside(at: number, low: number, high: number): number
-	local middle = (low + high) / 2
-	return math.clamp(at, math.min(low, middle), math.max(high, middle))
-end
-
 -- The button stays on the screen, because its key works also while the player
 -- looks past the thing.
 local function placeButton(button: TextButton, point: Vector3)
-	local view, half = Screen.view(), button.AbsoluteSize / 2
-	local edge = Theme.Edge * Screen.scale()
-	button.Position = UDim2.fromOffset(
-		keepInside(point.X, half.X + edge, view.X - half.X - edge),
-		keepInside(point.Y, Screen.topBar() + half.Y + edge, view.Y - half.Y - roomBelow())
-	)
+	local scale = Screen.scale()
+	local at = ButtonPlace.find(Vector2.new(point.X, point.Y), button.AbsoluteSize, {
+		View = Screen.view(),
+		Edge = Theme.Edge * scale,
+		Top = Screen.topBar(),
+		Bottom = roomBelow(),
+		Corner = (Vector2.new(VIEW_WIDTH, height()) + ROUND_VIEW) * scale,
+	})
+	button.Position = UDim2.fromOffset(at.X, at.Y)
+end
+
+-- A dot would take the taps that are meant for jumping and running.
+local function isOnThumb(button: TextButton, point: Vector3): boolean
+	local at = Vector2.new(point.X, point.Y)
+	return Screen.isTouch()
+		and ButtonPlace.isInCorner(at, button.AbsoluteSize, Screen.view(), JumpButton.corner())
 end
 
 -- Follows the things, once the camera has moved.
@@ -346,7 +353,7 @@ local function place()
 			-- straight down at it.
 			placeButton(button, if over.Z > 0 then over else middle)
 		else
-			button.Visible = isOnScreen
+			button.Visible = isOnScreen and not isOnThumb(button, middle)
 			button.Position = UDim2.fromOffset(middle.X, middle.Y)
 		end
 	end
@@ -385,7 +392,9 @@ function Module:Show(marks: { Mark })
 	local wasEmpty = next(shown) == nil
 	local wanted: { [string]: boolean? } = {}
 	for _, mark in marks do
-		local key = mark.Use.Key
+		-- A finger that has held a button to the end is still on it. When the same
+		-- thing takes only a tap after that, letting go would be one.
+		local key = if mark.Use.Hold then `{mark.Use.Key} held` else mark.Use.Key
 		wanted[key] = true
 		local current = shown[key]
 		if current == nil then

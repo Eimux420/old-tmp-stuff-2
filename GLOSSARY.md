@@ -605,6 +605,11 @@ _Avoid_: single-use
 Paid work from the job board, the farm phone, the giver or the radio.
 _Avoid_: quest, mission, task
 
+**Starter job**:
+Every new player's first job: one letter for each of the village's six mailboxes. The job board has
+new ones every in-game morning.
+_Avoid_: tutorial, first quest
+
 **Crew pay**:
 The pay rule for jobs done together: each extra helper adds 50% to the total, split equally.
 _Avoid_: bonus
