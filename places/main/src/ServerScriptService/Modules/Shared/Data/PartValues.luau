@@ -248,6 +248,15 @@ const VEHICLE: { VehicleValue } = {
 		IsWhole = true,
 		IsSaved = true,
 	},
+	{
+		-- 1 from the first day until the wheels are on and the car is let down.
+		Key = "blk",
+		Meaning = "Stands on its blocks",
+		Min = 0,
+		Max = 1,
+		IsWhole = true,
+		IsSaved = true,
+	},
 }
 
 const BY_TYPE: { [string]: { [string]: Value? }? } = {}
