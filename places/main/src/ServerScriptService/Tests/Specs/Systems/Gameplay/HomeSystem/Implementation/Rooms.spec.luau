@@ -8,6 +8,8 @@ const it = JestGlobals.it
 const FarmLayout = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/FarmSystem/Implementation/FarmLayout"
 )
+const Houses =
+	require("@game/ServerScriptService/Modules/Systems/Gameplay/MapSystem/SystemPackage/Houses")
 const Rooms =
 	require("@game/ServerScriptService/Modules/Systems/Gameplay/HomeSystem/Implementation/Rooms")
 const buildHouse = require(
@@ -33,6 +35,18 @@ describe("Rooms", function()
 		expect(Rooms.isInside(house, at(0, 3, -17))).toBe(false)
 		expect(Rooms.isInside(house, at(0, 20, 0))).toBe(false)
 		expect(Rooms.isInside(nil, at(0, 3, 0))).toBe(false)
+	end)
+
+	it("finds a house of the village that has a room, and no closed one", function()
+		local village = Instance.new("Folder")
+		local looks = { Size = Vector3.new(30, 11, 22), Rise = 9, Colour = Color3.new(1, 0, 0) }
+		Houses.build(village, "Closed", looks, CFrame.new(100, 0, 0))
+		local open = table.clone(looks) :: any
+		open.DoorId = "spec-door"
+		Houses.build(village, "Open", open, CFrame.new(200, 0, 0))
+		expect(Rooms.isInsideOne(village, Vector3.new(200, 3.5, 0))).toBe(true)
+		expect(Rooms.isInsideOne(village, Vector3.new(200, 3.5, -14))).toBe(false)
+		expect(Rooms.isInsideOne(village, Vector3.new(100, 3.5, 0))).toBe(false)
 	end)
 
 	it("is beside the stove within 6 studs of its front", function()
