@@ -51,6 +51,7 @@ describe("Uses.ofServer", function()
 			UseNote = "Nordia Kettu",
 			UseWithFullHands = true,
 			UseHold = 3,
+			UseWeight = -0.5,
 		})
 
 		local uses = Uses.ofServer(away(6.9))
@@ -62,6 +63,7 @@ describe("Uses.ofServer", function()
 		expect(uses[1].Note).toBe("Nordia Kettu")
 		expect(uses[1].WithFullHands).toBe(true)
 		expect(uses[1].Hold).toBe(3)
+		expect(uses[1].Weight).toBe(-0.5)
 	end)
 
 	it("needs only a tap and empty hands unless the server says more", function()
@@ -71,6 +73,7 @@ describe("Uses.ofServer", function()
 
 		expect(bell.Hold).toBeNil()
 		expect(bell.Note).toBeNil()
+		expect(bell.Weight).toBeNil()
 		expect(bell.WithFullHands).toBe(false)
 	end)
 
@@ -86,5 +89,26 @@ describe("Uses.ofServer", function()
 	it("leaves out a thing whose words have not come yet", function()
 		addThing({ UseId = "half" })
 		expect(#Uses.ofServer(away(1))).toBe(0)
+	end)
+end)
+
+describe("Uses.carOf", function()
+	it("knows the car of a seat, and that a door is no seat", function()
+		local van = Instance.new("Model")
+		local seat, door = Instance.new("Seat"), Instance.new("Part")
+		seat.Parent = van
+		door.Parent = van
+		table.insert(made, van)
+
+		expect(Uses.carOf(seat)).toBe(van)
+		expect(Uses.carOf(door)).toBeNil()
+	end)
+
+	it("has no car for a chair that stands on its own", function()
+		local chair = Instance.new("Seat")
+		chair.Parent = workspace
+		table.insert(made, chair)
+
+		expect(Uses.carOf(chair)).toBeNil()
 	end)
 end)

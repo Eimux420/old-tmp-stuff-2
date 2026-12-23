@@ -15,6 +15,7 @@ const Signal = require("@game/ServerScriptService/Modules/Utilities/Signal")
 const Vide = require("@game/ReplicatedStorage/Packages/vide")
 
 const Button = require("@self/_Button")
+const FullHands = require("@self/_FullHands")
 const Keys = require("@self/_Keys")
 const LongPress = require("./LongPress")
 const Pace = require("@self/_Pace")
@@ -70,6 +71,9 @@ local pressed: Use? = nil
 local lastPress = 0
 local tapped: { Key: string, Until: number }? = nil
 const longPress = LongPress.new()
+const fullHands = FullHands.new()
+-- Knows the name of the thing in the player's hands, such as "battery".
+local readHands: (() -> string?)? = nil
 -- What holds the button down on the screen, or nil for a key.
 local finger: InputObject? = nil
 local hintUntil = 0
@@ -144,12 +148,14 @@ local function isAhead(place: BasePart | Attachment): boolean
 	return (UseSharedService.positionOf(place) - view.Position):Dot(view.LookVector) > 0
 end
 
-local function collect(from: Vector3): { Use }
-	local all: { Use } = {}
+-- What the player can do here, and what only their full hands keep them from.
+local function collect(from: Vector3): ({ Use }, { Use })
+	local free: { Use }, needsHands: { Use } = {}, {}
 	local function add(uses: { Use })
 		for _, use in uses do
-			if StateRules.allows(state, use.WithFullHands == true) and isAhead(use.Place) then
-				table.insert(all, use)
+			if isAhead(use.Place) then
+				local isFree = StateRules.allows(state, use.WithFullHands == true)
+				table.insert(if isFree then free else needsHands, use)
 			end
 		end
 	end
@@ -160,7 +166,7 @@ local function collect(from: Vector3): { Use }
 	end
 	add(Uses.ofServer(from))
 	add(Uses.ofPrompts())
-	return all
+	return free, needsHands
 end
 
 local function choose(uses: { Use }, from: Vector3): Use?
@@ -178,11 +184,19 @@ local function choose(uses: { Use }, from: Vector3): Use?
 			Key = use.Key,
 			At = UseSharedService.positionOf(use.Place),
 			Weight = weight,
+			Group = Uses.carOf(use.Place),
 		})
 	end
 	local present = if best then best.Key else nil
 	local key = UseRules.choose(choices, from, workspace.CurrentCamera.CFrame, present)
 	return if key then byKey[key] else nil
+end
+
+-- What the button says where nothing works with full hands, or nil.
+local function refuse(needsHands: { Use }, from: Vector3): Use?
+	local cameTo = fullHands:CameTo(needsHands, from, workspace.CurrentCamera.CFrame)
+	local use = choose(cameTo, from)
+	return if use then FullHands.refusal(use, if readHands then readHands() else nil) else nil
 end
 
 local function act(use: Use)
@@ -234,8 +248,13 @@ local function refresh()
 		Button:Show({})
 		return
 	end
-	local uses = collect(body.Position)
+	fullHands:Follow(state == "Carrying", body.Position)
+	local uses, needsHands = collect(body.Position)
 	best = choose(uses, body.Position)
+	if best == nil then
+		best = refuse(needsHands, body.Position)
+		uses = if best then { best } else {}
+	end
 	local marks: { Button.Mark } = {}
 	for _, use in uses do
 		local isBest = use == best
@@ -310,6 +329,15 @@ end
 
 function Module:GetState(): StateRules.State
 	return state
+end
+
+--[[
+	Sets who knows what the player holds, by its name in a sentence, such as
+	"battery". Where a use needs empty hands, the button then says "Put the battery
+	down first".
+]]
+function Module:SetHandsReader(reader: () -> string?)
+	readHands = reader
 end
 
 --[[
