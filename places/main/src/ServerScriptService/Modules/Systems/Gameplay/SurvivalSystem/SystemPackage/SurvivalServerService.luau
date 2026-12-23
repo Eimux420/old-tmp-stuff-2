@@ -32,8 +32,8 @@ type Contents = SurvivalTypes.Contents
 export type Shelter = (player: Player, body: Vector3) -> number?
 
 --[[
-	Every player's warmth. Once a second it asks where they are and moves their
-	bar by the rules of Shared/Sim/Needs. A house, a barn or a car says how warm
+	Every player's warmth and hunger. Once a second it asks where they are and moves
+	their bars by the rules of Shared/Sim/Needs. A house, a barn or a car says how warm
 	it is there:
 
 		SurvivalServerService:AddShelter(function(player, body)
@@ -53,6 +53,9 @@ type Person = {
 	-- How slow the bars make them now
 	Speed: number,
 	CanSprint: boolean,
+	-- What food and drink still do for them: the seconds left, by a Needs.Buff.
+	-- It isn't in the save.
+	Buffs: { [string]: number },
 	-- What their device knows, so that only news goes out
 	Sent: { [string]: number },
 }
@@ -104,6 +107,7 @@ local function setBars(player: Player, person: Person, contents: Contents, bars:
 	contents.warmth, contents.hunger = bars.Warmth, bars.Hunger
 	-- An empty bar is 0 and nothing else, so 0.4% still shows as 1.
 	send(player, person, SurvivalSharedService.WarmthMessage, math.ceil(bars.Warmth))
+	send(player, person, SurvivalSharedService.HungerMessage, math.ceil(bars.Hunger))
 	showStage(player, person, bars)
 end
 
@@ -118,6 +122,20 @@ local function exposureOf(player: Player, body: Vector3): number
 	return Needs.outdoors(ClockSharedService:GetAir(), 0)
 end
 
+-- The buffs a player has now, which then have so many seconds less.
+local function useBuffs(person: Person, seconds: number): { Needs.Buff }
+	local list: { Needs.Buff } = {}
+	for name, left in person.Buffs do
+		table.insert(list, name :: Needs.Buff)
+		if left > seconds then
+			person.Buffs[name] = left - seconds
+		else
+			person.Buffs[name] = nil
+		end
+	end
+	return list
+end
+
 local function step(player: Player, person: Person, contents: Contents, seconds: number)
 	local body = player.Character and player.Character.PrimaryPart
 	if body == nil or person.IsOut then
@@ -127,11 +145,10 @@ local function step(player: Player, person: Person, contents: Contents, seconds:
 		Exposure = exposureOf(player, body.Position),
 		ClothingWarmth = STARTER_CLOTHES,
 		IsRookie = contents.played < ROOKIE_SECONDS,
+		Buffs = useBuffs(person, seconds),
 	}
 	local change = Needs.warmthChange(person.Bars, situation)
 	local bars = Needs.step(person.Bars, situation, seconds)
-	-- Nobody gets hungry before hunger-food brings something to eat.
-	bars.Hunger = person.Bars.Hunger
 	contents.played += seconds
 	setBars(player, person, contents, bars)
 	send(player, person, SurvivalSharedService.ChangeMessage, math.round(change))
@@ -141,7 +158,12 @@ local function step(player: Player, person: Person, contents: Contents, seconds:
 		person.IsOut = true
 		-- Their device stops their keys too, but only the server can be sure.
 		UseServerService:SetState(player, WHO, "Down")
-		send(player, person, SurvivalSharedService.FaintMessage, 1)
+		send(
+			player,
+			person,
+			SurvivalSharedService.FaintMessage,
+			SurvivalSharedService.FaintCodes[empty]
+		)
 		Module.Fainted:Fire(player, empty)
 	end
 end
@@ -172,11 +194,21 @@ function Module:GetBars(player: Player): Needs.Bars?
 end
 
 --[[
-	Warms or feeds a player, such as with a hot drink. Below 0 takes away.
+	Warms or feeds a player, such as with a hot drink. Below 0 takes away. With a
+	buff it also helps against the cold for so many seconds. The same buff again
+	doesn't add up: the longer one counts.
 ]]
-function Module:Give(player: Player, gains: { Warmth: number?, Hunger: number? })
+function Module:Give(
+	player: Player,
+	gains: { Warmth: number?, Hunger: number? },
+	buff: Needs.Buff?,
+	seconds: number?
+)
 	local person, contents = people[player], contentsOf(player)
 	if person and contents and not person.IsOut then
+		if buff and seconds then
+			person.Buffs[buff] = math.max(person.Buffs[buff] or 0, seconds)
+		end
 		setBars(player, person, contents, Needs.add(person.Bars, gains))
 	end
 end
@@ -191,7 +223,7 @@ function Module:WakeUp(player: Player)
 		person.IsOut = false
 		UseServerService:SetState(player, WHO, nil)
 		setBars(player, person, contents, Needs.afterFainting(person.Bars))
-		send(player, person, SurvivalSharedService.FaintMessage, 0)
+		send(player, person, SurvivalSharedService.FaintMessage, SurvivalSharedService.Awake)
 	end
 end
 
@@ -226,6 +258,7 @@ function Module:Init()
 			IsOut = false,
 			Speed = 1,
 			CanSprint = true,
+			Buffs = {},
 			Sent = {},
 		}
 		people[player] = person

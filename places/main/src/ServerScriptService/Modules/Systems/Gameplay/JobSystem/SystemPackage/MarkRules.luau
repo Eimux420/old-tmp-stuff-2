@@ -42,7 +42,7 @@ end
 --[[
 	What a mailbox shows to somebody this many studs away: the button to post, or
 	else its mark. The button only works for what is ahead of the camera. In a seat
-	the mark says that they have to get out.
+	a note says that they have to get out.
 ]]
 function Module.shows(
 	studs: number,

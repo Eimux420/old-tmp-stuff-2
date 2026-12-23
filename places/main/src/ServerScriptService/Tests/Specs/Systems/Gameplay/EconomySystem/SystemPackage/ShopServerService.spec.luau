@@ -181,6 +181,94 @@ describe("ShopServerService", function()
 		expect(economy:GetCash(anna)).toBe(255)
 	end)
 
+	it("gives food straight to the buyer, and takes no money when it can't", function()
+		local got: { number } = {}
+		local no: string? = nil
+		local block = newPart(COUNTER * CFrame.new(0, -2, 0))
+		local counter = Instance.new("Attachment")
+		counter.Parent = block
+		local pie = newPart(LEFT)
+		shops:AddShop({
+			Id = "food",
+			Counter = counter,
+			Goods = {
+				{
+					Id = "pie",
+					Name = "pie",
+					Price = 18,
+					At = pie,
+					Give = function(buyer: Player): string?
+						if no == nil then
+							table.insert(got, buyer.UserId)
+						end
+						return no
+					end,
+				},
+			},
+			Spots = {},
+			PutOut = putOut,
+		})
+		-- Or the key that bought a battery would buy the pie beside it as well.
+		expect(pie:GetAttribute("UseWithFullHands")).never.toBe(true)
+
+		no = "Your backpack is full."
+		expect(shops:Buy(anna, "food", "pie").No).toBe("Your backpack is full.")
+		expect(economy:GetCash(anna)).toBe(300)
+
+		no = nil
+		expect(shops:Buy(anna, "food", "pie").No).toBeNil()
+		expect(got).toEqual({ 10 })
+		expect(economy:GetCash(anna)).toBe(282)
+
+		economy:TryPay(ben, 290)
+		expect(shops:Buy(ben, "food", "pie").No).toContain("Not enough money")
+		expect(got).toEqual({ 10 })
+	end)
+
+	it("asks before it sells another one of what went straight to the buyer", function()
+		jest.useFakeTimers()
+		local function newGoods(id: string): any
+			return {
+				Id = id,
+				Name = id,
+				Price = 18,
+				At = newPart(LEFT),
+				Give = function(): string?
+					return nil
+				end,
+			}
+		end
+		local counter = Instance.new("Attachment")
+		counter.Parent = newPart(COUNTER * CFrame.new(0, -2, 0))
+		shops:AddShop({
+			Id = "food",
+			Counter = counter,
+			Goods = { newGoods("pie"), newGoods("bun") },
+			Spots = {},
+			PutOut = putOut,
+		})
+		-- Presses after so many seconds, and says what Anna has then.
+		local function buy(id: string, seconds: number): number?
+			jest.advanceTimersByTime(seconds * 1000)
+			shops:Buy(anna, "food", id)
+			return economy:GetCash(anna)
+		end
+		local cash = {
+			buy("pie", 0),
+			-- The shop asks, and a double press doesn't answer it.
+			buy("pie", 2.4),
+			buy("pie", 0.3),
+			buy("pie", 2.4),
+			-- It asks for each one, but not for something else, or much later.
+			buy("pie", 2.4),
+			buy("bun", 2.4),
+			buy("bun", 30),
+		}
+		jest.useRealTimers()
+
+		expect(cash).toEqual({ 282, 282, 282, 264, 264, 246, 228 })
+	end)
+
 	it("says who bought what", function()
 		openShop(putOut)
 		local heard: { { any } } = {}

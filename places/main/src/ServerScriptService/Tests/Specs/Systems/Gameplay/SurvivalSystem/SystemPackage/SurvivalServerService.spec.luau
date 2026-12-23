@@ -128,7 +128,10 @@ describe("SurvivalServerService", function()
 		survival:AddShelter(function()
 			return air
 		end)
-		live(45 * 60)
+		live(25 * 60)
+		survival:Give(anna, { Hunger = 100 })
+		live(20 * 60)
+		survival:Give(anna, { Hunger = 100 })
 		air = -15
 		live(1)
 		expect(screen.warmthChange).toBe(-13)
@@ -153,13 +156,48 @@ describe("SurvivalServerService", function()
 		end)
 		live(1)
 		local before = messages
-		live(30)
+		-- Less than the 18 seconds in which hunger moves by 1%
+		live(10)
 		expect(messages).toBe(before)
 	end)
 
-	it("doesn't make anybody hungry yet", function()
+	it("makes a player hungry in 30 minutes, also in a warm room", function()
+		survival:AddShelter(function()
+			return 22
+		end)
 		live(120)
-		expect((survival:GetBars(anna) :: any).Hunger).toBe(100)
+		expect((survival:GetBars(anna) :: any).Hunger).toBeCloseTo(93.33, 1)
+		expect(screen.hunger).toBe(94)
+	end)
+
+	it("slows down a player who starves", function()
+		survival:Give(anna, { Hunger = -85 })
+		expect(slowDown).toEqual({ Factor = 0.85, NoRun = false })
+	end)
+
+	it("lets a player faint from hunger, and says which bar it was", function()
+		survival:AddShelter(function()
+			return 12
+		end)
+		survival:Give(anna, { Hunger = -99.9 })
+		live(3)
+		expect(fainted).toEqual({ "Hunger" })
+		expect(screen.faint).toBe(2)
+
+		survival:WakeUp(anna)
+		expect(screen.faint).toBe(0)
+		expect(screen.hunger).toBe(50)
+	end)
+
+	it("halves the cold for as long as a hot drink helps", function()
+		live(1)
+		expect(screen.warmthChange).toBe(-9)
+		survival:Give(anna, { Warmth = 10 }, "WarmDrink", 3)
+		survival:Give(anna, {}, "WarmDrink", 1)
+		live(3)
+		expect(screen.warmthChange).toBe(-4)
+		live(1)
+		expect(screen.warmthChange).toBe(-9)
 	end)
 
 	it("leaves a player alone who has no body yet", function()

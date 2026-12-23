@@ -62,6 +62,12 @@ local function onFainted(player: Player)
 		humanoid.Sit = false
 	end
 	task.wait(WHITE)
+	if player.Character ~= character then
+		-- The farm went away meanwhile, or they fell out of the world. The new body is
+		-- where it belongs, perhaps in the van.
+		SurvivalServerService:WakeUp(player)
+		return
+	end
 	local farmId = homeOf(player)
 	local place: CFrame?, look: Vector3? = nil, nil
 	if farmId then

@@ -96,6 +96,15 @@ describe("The story's setup", function()
 		expect(story.facts.bought_headgasket).toBe(true)
 	end)
 
+	it("counts food from Mirja, but not a coffee", function()
+		story.note = "shop"
+		expect(StoryServerService:GetLine(FARM)).toBe("Food and battery 0 of 2")
+		ShopServerService.Bought:Fire(OWNER, "mirja", "coffee_cup")
+		expect(StoryServerService:GetLine(FARM)).toBe("Food and battery 0 of 2")
+		ShopServerService.Bought:Fire(GUEST, "mirja", "rye_bread")
+		expect(StoryServerService:GetLine(FARM)).toBe("Food and battery 1 of 2")
+	end)
+
 	it("hears of the driver's seat, once it is tight", function()
 		PartServerService.SlotChanged:Fire(KETTU, "seat_d")
 		expect(story.facts.seat_d).toBeNil()
@@ -128,8 +137,9 @@ describe("The story's setup", function()
 		expect(story.facts.wheel_fl).toBe(true)
 	end)
 
-	it("keeps the notes in their order after the battery is bought", function()
+	it("keeps the notes in their order after food and the battery are bought", function()
 		story.note = "shop"
+		ShopServerService.Bought:Fire(OWNER, "mirja", "meat_pie")
 		ShopServerService.Bought:Fire(OWNER, "mirja", "battery_std")
 		expect(StoryServerService:GetLine(FARM)).toBe("Deliver the letters")
 		story.note = "battery"

@@ -1,10 +1,12 @@
 --!strict
 
 --[[
-	The command of the test panel's warmth buttons, for both sides.
+	The commands of the test panel's warmth and hunger buttons, for both sides.
 ]]
 return {
-	-- Sets the bar to one of these, in %.
+	-- Each sets its bar to one of these, in %.
 	Command = "Warmth",
 	Levels = { 100, 52, 30, 1 },
+	HungerCommand = "Hunger",
+	HungerLevels = { 100, 30, 15, 1 },
 }

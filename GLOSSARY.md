@@ -210,6 +210,22 @@ _Avoid_: stat, meter
 The need for body heat, the bar the cold drains.
 _Avoid_: temperature, heat (for the player)
 
+**Hunger**:
+The need for food. Its bar shows how full a player is, so eating makes it go up.
+_Avoid_: food bar, satiety
+
+**Portion**:
+What a player eats in one go. A rye bread has four, and a pie is one.
+_Avoid_: bite, charge
+
+**Backpack**:
+The eight places in which a player has their food. It is a list, and nobody sees it on their back.
+_Avoid_: inventory, bag
+
+**Buff**:
+What a hot food or drink still does against the cold for some minutes.
+_Avoid_: effect, boost
+
 **Exposure**:
 How cold or warm the place is that a body meets, in °C: the air, made colder by the wind, or the air
 of a room or a cabin.

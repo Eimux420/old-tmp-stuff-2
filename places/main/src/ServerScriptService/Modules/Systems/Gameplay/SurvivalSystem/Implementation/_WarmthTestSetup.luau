@@ -6,20 +6,25 @@ const DevToolsClientService = require(
 const WarmthTest = require("./WarmthTest")
 
 --[[
-	The test panel's warmth buttons.
+	The test panel's warmth and hunger buttons.
 ]]
 local Module = {}
 
-function Module:Init()
-	for _, level in WarmthTest.Levels do
+local function addButtons(command: string, levels: { number })
+	for _, level in levels do
 		DevToolsClientService:AddButton({
-			Group = "Warmth",
-			Text = `Warmth {level}%`,
+			Group = command,
+			Text = `{command} {level}%`,
 			OnTap = function()
-				DevToolsClientService:Send(WarmthTest.Command, tostring(level))
+				DevToolsClientService:Send(command, tostring(level))
 			end,
 		})
 	end
+end
+
+function Module:Init()
+	addButtons(WarmthTest.Command, WarmthTest.Levels)
+	addButtons(WarmthTest.HungerCommand, WarmthTest.HungerLevels)
 end
 
 return Module

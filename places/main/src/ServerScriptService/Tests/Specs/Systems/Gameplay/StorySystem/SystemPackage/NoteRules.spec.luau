@@ -115,20 +115,21 @@ describe("NoteRules", function()
 		built[NoteCatalog.Food] = nil
 		built[NoteCatalog.Letters] = nil
 		local story = at("shop")
-		expect(NoteRules.line(story, built)).toBe("Battery")
+		expect(NoteRules.line(story, built)).toBe("Food and battery")
 
 		NoteRules.tell(story, NoteCatalog.bought("battery_std"), true, built)
 
 		expect(story.note).toBe("parts")
 	end)
 
-	it("goes from the battery to the letters, the parts, and the battery's place", function()
+	it("goes from the shop to the letters, the parts, and the battery's place", function()
 		local built = everything()
-		built[NoteCatalog.Food] = nil
 		built[NoteCatalog.Motor] = nil
 		local story = at("shop")
 
 		NoteRules.tell(story, NoteCatalog.bought("battery_std"), true, built)
+		expect(NoteRules.line(story, built)).toBe("Food and battery 1 of 2")
+		NoteRules.tell(story, NoteCatalog.Food, true, built)
 		expect(NoteRules.line(story, built)).toBe("Deliver the letters")
 		NoteRules.tell(story, NoteCatalog.Letters, true, built)
 		expect(NoteRules.line(story, built)).toBe("Pump and gasket 0 of 2")

@@ -38,20 +38,27 @@ const MARK, POINT = 40, 8
 const ABOVE = 1.6
 -- Under what stands at the top of the screen
 const PAY_DOWN = 64
--- Below the button that floats over things
+-- Between the gauges on both sides of a phone and the ones below
+const GET_OUT_DOWN = 106
 const ORDER = 5
+-- In a seat the marks stay behind the gauges and pedals.
+const ORDER_IN_SEAT = -1
+
+type Shows = "Button" | "Mark" | "GetOut"
 
 type Mailbox = {
 	At: Attachment,
 	-- Where its mark stands on the screen
 	Place: Vide.Source<Vector2>,
 	-- What the player sees of it: the button, or the mark
-	Shows: Vide.Source<"Button" | "Mark" | "GetOut">,
+	Shows: Vide.Source<Shows>,
 }
 
 -- By the number of the house
 local mailboxes: { [number]: Mailbox } = {}
 const waitSeconds = source(0)
+const hasToGetOut = source(false)
+const isInSeat = source(false)
 
 local function isWaiting(house: number): boolean
 	local left = JobClientService.Left()
@@ -113,59 +120,79 @@ local function mark(house: number, mailbox: Mailbox): Instance
 			create("UICorner")({ CornerRadius = Theme.Corner }),
 			envelope(),
 		} :: any),
-		create("TextLabel")({
-			Name = "GetOut",
-			AnchorPoint = Vector2.new(0.5, 1),
-			Position = UDim2.new(0.5, 0, 0, -Theme.Gap),
-			Size = UDim2.fromOffset(150, 28),
-			BackgroundColor3 = Theme.Panel,
-			BackgroundTransparency = function()
-				return Screen.seeThrough(Theme.PanelTransparency)
-			end,
-			Font = Theme.Bold,
-			Text = "Get out to post it",
-			TextColor3 = Theme.Words,
-			TextSize = 16,
-			Visible = function()
-				return mailbox.Shows() == "GetOut"
-			end,
-			create("UICorner")({ CornerRadius = Theme.Corner }),
-		} :: any),
 	} :: any)
 end
 
 local function screenOf(name: string, insets: Enum.ScreenInsets, content: Instance): Instance
 	return create("ScreenGui")({
 		Name = name,
-		DisplayOrder = ORDER,
+		DisplayOrder = function()
+			return if isInSeat() then ORDER_IN_SEAT else ORDER
+		end,
 		ResetOnSpawn = false,
 		ScreenInsets = insets,
 		content,
 	} :: any)
 end
 
--- For who posted the last letter before the job's shortest time was over
-local function payNote(): Instance
-	local note = create("TextLabel")({
-		Name = "Pay",
+type NoteSpec = {
+	Name: string,
+	Down: number,
+	Width: number,
+	Text: () -> string,
+	IsShown: () -> boolean,
+}
+
+local function note(spec: NoteSpec): Instance
+	local words = create("TextLabel")({
+		Name = "Words",
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, PAY_DOWN),
-		Size = UDim2.fromOffset(210, 34),
-		BackgroundColor3 = Theme.Panel,
-		BackgroundTransparency = Theme.PanelTransparency,
-		Font = Theme.Bold,
-		Text = function()
-			return `All posted. Pay in {waitSeconds()} s`
+		Position = function()
+			return UDim2.new(0.5, 0, 0, spec.Down * Screen.scale())
 		end,
+		Size = UDim2.fromOffset(spec.Width, 34),
+		BackgroundColor3 = Theme.Panel,
+		BackgroundTransparency = function()
+			return Screen.seeThrough(Theme.PanelTransparency)
+		end,
+		Font = Theme.Bold,
+		Text = spec.Text,
 		TextColor3 = Theme.Words,
 		TextSize = 16,
-		Visible = function()
-			return waitSeconds() > 0
-		end,
+		Visible = spec.IsShown,
 		create("UIScale")({ Scale = Screen.scale }),
 		create("UICorner")({ CornerRadius = Theme.Corner }),
 	} :: any)
-	return screenOf("LetterPay", Enum.ScreenInsets.CoreUISafeInsets, note)
+	return screenOf(spec.Name, Enum.ScreenInsets.CoreUISafeInsets, words)
+end
+
+-- For who posted the last letter before the job's shortest time was over
+local function payNote(): Instance
+	return note({
+		Name = "LetterPay",
+		Down = PAY_DOWN,
+		Width = 210,
+		Text = function()
+			return `All posted. Pay in {waitSeconds()} s`
+		end,
+		IsShown = function()
+			return waitSeconds() > 0
+		end,
+	})
+end
+
+-- For who stops the van beside a mailbox. The mark itself can wait at the edge of
+-- the screen then, where the gauges are.
+local function getOutNote(): Instance
+	return note({
+		Name = "LetterGetOut",
+		Down = GET_OUT_DOWN,
+		Width = 170,
+		Text = function()
+			return "Get out to post it"
+		end,
+		IsShown = hasToGetOut,
+	})
 end
 
 local function addMailbox(at: Instance, playerGui: Instance)
@@ -176,7 +203,7 @@ local function addMailbox(at: Instance, playerGui: Instance)
 	local mailbox: Mailbox = {
 		At = at,
 		Place = source(Vector2.zero),
-		Shows = source("Mark" :: "Button" | "Mark" | "GetOut"),
+		Shows = source("Mark" :: Shows),
 	}
 	mailboxes[house] = mailbox
 	Vide.mount(function()
@@ -210,6 +237,8 @@ local function look()
 	local left = JobClientService.Left() or {}
 	local view = workspace.CurrentCamera.CFrame
 	local state: StateRules.State = UseClientService:GetState()
+	isInSeat(state == "Sitting")
+	local isBesideOne = false
 	local uses: { UseClientService.Use } = {}
 	for _, house in left do
 		local mailbox = mailboxes[house]
@@ -218,7 +247,9 @@ local function look()
 		end
 		local distance = (mailbox.At.WorldPosition - root.Position).Magnitude
 		local isAhead = view:PointToObjectSpace(mailbox.At.WorldPosition).Z < 0
-		mailbox.Shows(MarkRules.shows(distance, isAhead, state))
+		local shows: Shows = MarkRules.shows(distance, isAhead, state)
+		mailbox.Shows(shows)
+		isBesideOne = isBesideOne or shows == "GetOut"
 		if distance <= JobSharedService.Reach then
 			table.insert(uses, {
 				Key = `letter{house}`,
@@ -232,6 +263,7 @@ local function look()
 			})
 		end
 	end
+	hasToGetOut(isBesideOne)
 	UseClientService:Offer(OFFER, uses)
 end
 
@@ -246,6 +278,7 @@ function Module:Start()
 			addMailbox(at, playerGui)
 		end
 		Vide.mount(payNote, playerGui)
+		Vide.mount(getOutNote, playerGui)
 		SchedulerSharedService:Every("Letters", LOOKS_A_SECOND, look)
 		RunService.PreRender:Connect(follow)
 	end)

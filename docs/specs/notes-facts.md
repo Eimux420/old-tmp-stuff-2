@@ -9,7 +9,7 @@ Branch `notes-facts`, from `order-1`. What a review and the tester found in the 
    the barn doesn't count, because the dashboard stays dark with it. `hasPower` answers that for the notes and the dashboard.
 2. **What a guest buys belongs to the farm they play on,** and stays there when they leave. `FarmServerService:GetFarmOf`
    says which farm that is, for the goal, the notes and Mirja's counter.
-3. **The goal says "Battery"** and not "Food and battery", because nobody sells food yet.
+3. **The goal says "Food and battery"** since `hunger-food`. Before, nobody sold food, and it said "Battery".
 4. **The card:** N no longer opens it behind the open list of a box. The second tap of a double tap on **Read** doesn't close
    it. E closes it too, as everybody presses the same key again.
 5. **At the house door E opens the door.** The paper could be read from 9 studs and the door only opened from 7, so between
@@ -19,9 +19,7 @@ Branch `notes-facts`, from `order-1`. What a review and the tester found in the 
 
 ## For the other coders
 
-- `hunger-food` puts two lines back in `NoteCatalog`, at the note `shop`: `"You need food and a battery. Mirja's shop, in the
-  village."` and the goal `"Food and battery"`. It also adds `NoteCatalog.Food` to `AddFacts` in `_StorySetup` and says when
-  food is bought. The spec of `NoteRules` expects "Battery" until then.
+- `hunger-food` has put back the two lines at the note `shop`, and `_StorySetup` hears when food is bought.
 - Whoever builds charging a battery fires `PartServerService.SlotChanged` for its slot, for the notes and the dashboard.
 - A thing that a player pays for goes to `FarmServerService:GetFarmOf(player)`.
 

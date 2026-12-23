@@ -11,7 +11,7 @@ const FADE = 2
 const SNOW = Color3.fromRGB(242, 247, 252)
 
 --[[
-	The white screen between fainting in the cold and waking up at home.
+	The white screen between fainting and waking up at home.
 ]]
 return function(): Instance
 	local white = spring(function()
@@ -34,7 +34,9 @@ return function(): Instance
 				return 1 - white()
 			end,
 			Font = Theme.Bold,
-			Text = "Frozen stiff",
+			Text = function()
+				return if SurvivalClientService.IsStarved() then "Too hungry" else "Frozen stiff"
+			end,
 			TextColor3 = Theme.DarkWords,
 			TextTransparency = function()
 				return 1 - white()

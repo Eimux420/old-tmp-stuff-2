@@ -86,8 +86,8 @@ local function humanoidOfPlayer(): Humanoid?
 	return if character then character:FindFirstChildOfClass("Humanoid") else nil
 end
 
--- Uses Roblox's switch for walking. Player scripts from before 2026 do not have
--- it.
+-- Uses Roblox's switch for walking. A place with the player scripts from before
+-- 2026, such as a new Baseplate in Studio, has it somewhere else.
 local function setStandsStill(isOn: boolean)
 	if isOn == standsStill then
 		return
@@ -96,6 +96,12 @@ local function setStandsStill(isOn: boolean)
 	local playerModule = StarterPlayer:FindFirstChild("PlayerModule")
 	if playerModule and playerModule:IsA("ModuleScript") then
 		(require(playerModule) :: any).ControlModule.Enabled = not isOn
+		return
+	end
+	local scripts = localPlayer:FindFirstChild("PlayerScripts")
+	local older = scripts and scripts:FindFirstChild("PlayerModule")
+	if older and older:IsA("ModuleScript") then
+		(require(older) :: any):GetControls():Enable(not isOn)
 	end
 end
 
@@ -339,6 +345,14 @@ end
 ]]
 function Module:SetHandsReader(reader: () -> string?)
 	readHands = reader
+end
+
+--[[
+	Keeps the button off this much of the top right corner of the screen, before
+	the screen's scale, for a list that is open there. Vector2.zero is no list.
+]]
+function Module:KeepOff(size: Vector2)
+	Button:KeepOff(size)
 end
 
 --[[
