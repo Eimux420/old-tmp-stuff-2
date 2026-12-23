@@ -44,6 +44,78 @@ local function placeOf(house: Instance): CFrame
 	return find(house, "Foundation").CFrame * CFrame.new(0, 1.2, 0)
 end
 
+describe("Mirja's finished shop", function()
+	it("puts the shop and its snow over the plain one", function()
+		local shop = find(village, "Shop")
+		local place = placeOf(shop)
+		expect(off("shop", "Shop", find(find(shop, "shop"), "Shop"), place)).toBeLessThan(0.01)
+		expect(find(village, "shop_snow"):HasTag(SeasonSharedService.Tags.Winter.Far)).toBe(true)
+		expect(village:FindFirstChild("SnowOnShop")).toBeNil()
+		for _, name in { "Sign", "Porch", "CounterBlock", "Wall", "Lamp", "Floor" } do
+			local block: BasePart = find(shop, name)
+			expect(block:FindFirstChild("OutOfSight")).never.toBeNil()
+			expect(block.CanCollide).toBe(true)
+		end
+	end)
+
+	it("hangs the finished door with its foot on the plain hinge", function()
+		local shop = find(village, "Shop")
+		local leaf: BasePart = find(shop, "DoorLeaf")
+		local door: BasePart = find(find(shop, "shop_door"), "Leaf")
+		expect((door.Position - leaf.Position).Magnitude).toBeLessThan(0.1)
+		expect(find(door, "BodyWeld").Part0).toBe(leaf)
+	end)
+
+	it("keeps the counter for the shop's own system, under the finished one", function()
+		local shop = find(village, "Shop")
+		local plain: BasePart = find(shop, "CounterBlock")
+		local finished: BasePart = find(find(shop, "counter"), "Counter")
+		expect((plain.Position - finished.Position).Magnitude).toBeLessThan(0.01)
+		expect(plain:FindFirstChild("Counter")).never.toBeNil()
+	end)
+
+	it("lights the room from the two finished lamps", function()
+		local shop = find(village, "Shop")
+		local lamps, bulbs = {}, {}
+		for _, piece in shop:GetDescendants() do
+			if piece:IsA("PointLight") then
+				table.insert(lamps, piece.Parent :: BasePart)
+			elseif piece.Name == "GlowBulb" then
+				table.insert(bulbs, piece)
+				expect(piece.Material).toBe(Enum.Material.Neon)
+			end
+		end
+		expect(#bulbs).toBe(2)
+		expect(#lamps).toBe(2)
+		for _, lamp in lamps do
+			local nearest = math.huge
+			for _, bulb in bulbs do
+				nearest = math.min(nearest, (bulb.Position - lamp.Position).Magnitude)
+			end
+			expect(nearest).toBeLessThan(0.2)
+		end
+	end)
+
+	it("leaves the way from the door to the counter free", function()
+		local shop = find(village, "Shop")
+		local place, count = placeOf(shop), 0
+		for _, block in shop:GetChildren() do
+			if block.Name == "ThingBlock" then
+				count += 1
+				local at, half = place:ToObjectSpace(block.CFrame), block.Size / 2
+				local wide = math.abs(at.RightVector.X) * half.X
+					+ math.abs(at.LookVector.X) * half.Z
+				-- Everything stands inside the walls, and nothing on the way in.
+				expect(math.abs(at.X) + wide).toBeLessThan(29.2)
+				if at.Z < 5 then
+					expect(math.abs(at.X) - wide).toBeGreaterThan(8)
+				end
+			end
+		end
+		expect(count).toBe(11)
+	end)
+end)
+
 describe("the finished village", function()
 	it("puts each house, its colour and its snow over the plain one", function()
 		for number, name in HOUSES do

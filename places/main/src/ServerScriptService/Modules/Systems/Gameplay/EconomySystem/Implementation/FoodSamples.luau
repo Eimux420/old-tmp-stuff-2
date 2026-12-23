@@ -1,13 +1,11 @@
 --!strict
 
+const FinishedBody = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/ItemSystem/SystemPackage/FinishedBody"
+)
 const Shapes =
 	require("@game/ServerScriptService/Modules/Systems/Gameplay/MapSystem/SystemPackage/Shapes")
 
---[[
-	What each food looks like on Mirja's shelf, out of plain shapes until the real
-	models come. Each builds one that stands on place, and gives back the piece that
-	carries the button.
-]]
 const Material = Enum.Material
 
 const CRUST = Color3.fromRGB(112, 70, 40)
@@ -18,7 +16,9 @@ const SWIRL = Color3.fromRGB(110, 62, 30)
 const MUG = Color3.fromRGB(236, 238, 240)
 const COFFEE = Color3.fromRGB(58, 36, 24)
 
-return {
+type Build = (parent: Instance, place: CFrame) -> BasePart
+
+const PLAIN: { [string]: Build } = {
 	rye_bread = function(parent: Instance, place: CFrame): BasePart
 		local loaf = Vector3.new(1.5, 0.5, 0.8)
 		Shapes.bar(
@@ -53,4 +53,22 @@ return {
 		Shapes.post(parent, "Coffee", 0.72, 0.42, place, COFFEE)
 		return Shapes.post(parent, "Mug", 0.7, 0.55, place, MUG)
 	end,
-} :: { [string]: (parent: Instance, place: CFrame) -> BasePart }
+}
+
+--[[
+	What each food looks like on Mirja's shelf: the finished one, or one out of plain
+	shapes as long as its file is not there. Each builds one that stands on place, and
+	gives back the piece that carries the button.
+]]
+local Module = {} :: { [string]: Build }
+
+for id, build in PLAIN do
+	Module[id] = function(parent: Instance, place: CFrame): BasePart
+		if FinishedBody.has(id) then
+			return FinishedBody.stand(id, place, parent).PrimaryPart :: BasePart
+		end
+		return build(parent, place)
+	end
+end
+
+return Module

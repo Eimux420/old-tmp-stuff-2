@@ -44,6 +44,8 @@ export type Look = {
 	-- Its zero point, from the place of the house
 	At: CFrame?,
 	Door: string?,
+	-- The zero point of the door, from the middle of the plain leaf
+	DoorAt: CFrame?,
 }
 
 --[[
@@ -107,6 +109,8 @@ const PAINTED: { [string]: boolean? } = { Church = true, House = true, Tower = t
 -- What stays of the plain room: its lamps
 const STAYS: { [string]: boolean? } = { Cord = true, Lamp = true }
 const FINISHED_WINDOWS = "GlowWindows"
+-- The shop has clear glass, and lights up these small panes under its roof.
+const ATTIC = "GlowAttic"
 
 -- All windows of a finished house are one mesh, so they light up together. One
 -- light in the middle of the house shines out at the front, through its walls.
@@ -155,11 +159,18 @@ function Module.dress(model: Model, house: House, place: CFrame)
 		elseif piece:IsA("BasePart") and piece.Name == FINISHED_WINDOWS then
 			piece.Color = MapSharedService.DarkGlass
 			lightWindows(piece)
+		elseif piece:IsA("BasePart") and piece.Name == ATTIC then
+			piece.Color = MapSharedService.DarkGlass
+			piece:AddTag(MapSharedService.WindowTag)
 		end
 	end
 	-- The finished leaf hangs on the plain one, which swings.
 	if leaf and look.Door and FinishedBody.has(look.Door) then
-		FinishedBody.join(FinishedBody.new(look.Door, leaf.CFrame), leaf, model)
+		FinishedBody.join(
+			FinishedBody.new(look.Door, leaf.CFrame * (look.DoorAt or CFrame.identity)),
+			leaf,
+			model
+		)
 	end
 end
 
