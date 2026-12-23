@@ -93,6 +93,8 @@ describe("bringPlayerAsync", function()
 		humanoid.SeatPart = nil
 		local newer = bring(player, NEAR)
 		finishLoading(NEAR)
+		-- Their device still puts them beside the seat.
+		expect(places).toEqual({})
 		task.wait(A_WHILE)
 
 		expect(places).toEqual({ NEAR })

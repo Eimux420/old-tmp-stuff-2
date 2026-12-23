@@ -9,14 +9,20 @@ const MOST_STAND_UP = 1
 
 -- Counts the calls for each player.
 const calls: { [Player]: number? } = setmetatable({}, { __mode = "k" }) :: any
+-- When each player was last taken out of a seat.
+const stoodUpAt: { [Player]: number? } = setmetatable({}, { __mode = "k" }) :: any
 
 -- Moving somebody in a seat would move the whole car with them.
-local function standUpAsync(humanoid: Humanoid)
-	if not humanoid.SeatPart then
-		return
+local function standUpAsync(player: Player, humanoid: Humanoid)
+	if humanoid.SeatPart then
+		humanoid.Sit = false
+		stoodUpAt[player] = os.clock()
 	end
-	humanoid.Sit = false
-	task.wait(STAND_UP)
+	-- A newer call can find them standing already, and has to wait as well.
+	local rest = (stoodUpAt[player] or -math.huge) + STAND_UP - os.clock()
+	if rest > 0 then
+		task.wait(rest)
+	end
 	local latest = os.clock() + MOST_STAND_UP
 	while humanoid.SeatPart and os.clock() < latest do
 		task.wait()
@@ -43,7 +49,7 @@ local function bringPlayerAsync(player: Player, place: CFrame): boolean
 	if calls[player] ~= call or not (character and humanoid) then
 		return false
 	end
-	standUpAsync(humanoid)
+	standUpAsync(player, humanoid)
 	if calls[player] ~= call then
 		return false
 	end
