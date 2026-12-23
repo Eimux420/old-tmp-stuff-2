@@ -15,6 +15,7 @@ const UseClientService = require(
 )
 const Vide = require("@game/ReplicatedStorage/Packages/vide")
 
+const GoalNote = require("@self/_GoalNote")
 const Sounds = require("@self/_Sounds")
 const Top = require("@self/_Top")
 const WarningRules = require("./WarningRules")
@@ -39,6 +40,7 @@ local Module = {}
 const LOOKS_A_SECOND = 4
 
 const goal = source(nil :: string?)
+const reading = source(nil :: GoalNote.Reading?)
 const state = source("Walking" :: StateRules.State)
 const shown = source(nil :: WarningRules.Warning?)
 
@@ -83,6 +85,13 @@ end
 ]]
 function Module:SetGoal(words: string?)
 	goal(words)
+end
+
+--[[
+	Says which note a tap on the goal opens.
+]]
+function Module:SetGoalNote(note: GoalNote.Reading)
+	reading(note)
 end
 
 --[[
@@ -139,7 +148,7 @@ end
 function Module:Start()
 	Sounds:SetUp()
 	local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
-	Top:Mount(playerGui, goalNow)
+	Top:Mount(playerGui, goalNow, reading)
 	WarningView:Mount(playerGui, shown, isInCar)
 end
 

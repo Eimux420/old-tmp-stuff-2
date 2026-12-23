@@ -5,6 +5,7 @@ const describe = JestGlobals.describe
 const expect = JestGlobals.expect
 const it = JestGlobals.it
 
+const Vide = require("@game/ReplicatedStorage/Packages/vide")
 const WarningRules =
 	require("@game/ServerScriptService/Modules/Systems/Core/HudSystem/SystemPackage/WarningRules")
 
@@ -64,5 +65,24 @@ describe("WarningRules", function()
 	it("takes a warning away by its name", function()
 		local storm, shop = warning("storm", "Weather"), warning("shop", "Refusal")
 		expect(WarningRules.without({ storm, shop }, "storm")).toEqual({ shop })
+	end)
+
+	it("does not tell the screen again about the one that it shows already", function()
+		local list = WarningRules.add({}, warning("storm", "Weather"), 0)
+		local shown = Vide.source(nil :: WarningRules.Warning?)
+		local times = 0
+		local destroy = Vide.root(function()
+			Vide.effect(function()
+				if shown() then
+					times += 1
+				end
+			end)
+		end)
+		shown(WarningRules.pick(list, 1))
+		local first = times
+		shown(WarningRules.pick(list, 2))
+		destroy()
+		expect(first).toBeGreaterThan(0)
+		expect(times).toBe(first)
 	end)
 end)

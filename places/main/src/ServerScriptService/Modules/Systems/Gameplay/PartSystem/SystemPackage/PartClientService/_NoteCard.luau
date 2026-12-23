@@ -2,6 +2,10 @@
 
 const Players = game:GetService("Players")
 
+const NeedLooks = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/SurvivalSystem/SystemPackage/NeedLooks"
+)
+const Page = require("@game/ServerScriptService/Modules/Shared/Look/Page")
 const Screen = require("@game/ServerScriptService/Modules/Utilities/Screen")
 const Theme = require("@game/ServerScriptService/Modules/Shared/Theme")
 const Vide = require("@game/ReplicatedStorage/Packages/vide")
@@ -18,8 +22,14 @@ const create = Vide.create
 ]]
 local Module = {}
 
-const WIDTH = 230
-const MARGIN = 12
+-- How much larger the card is than a page of the notepad, and the size of the
+-- writing on it
+const SCALE, WRITING = 1.1, 16
+-- On a phone it is smaller, but not so small that nobody can read it.
+const LEAST_SCALE = 0.75
+-- Under the big button of UseSystem, which floats over the thing in the middle
+const UNDER_BUTTON = 2
+const TURN = -1.5
 
 --[[
 	The lines on the card, or nil when there is none for this kind of part.
@@ -48,73 +58,78 @@ local function linesNow(): { string }?
 	return Module.lines(partType, PartSharedService:FitsOf(Players.LocalPlayer, partType))
 end
 
-type LineSpec = { Name: string, Order: number, Font: Enum.Font, Colour: Color3, Text: () -> string }
+--[[
+	Where the card starts on a view of this size in units, and how large it is. It
+	stands beside the thermometer and the bread, and ends left of the middle.
+]]
+function Module.placeIn(view: Vector2, isTouch: boolean): (number, number)
+	const left = Theme.NeedsWidth * NeedLooks.scale(view.Y, isTouch)
+	const room = view.X / 2 - Theme.Gap - left
+	return left, math.clamp(room / Page.Size.X, LEAST_SCALE, SCALE)
+end
 
-local function line(spec: LineSpec): Instance
-	return create("TextLabel")({
-		Name = spec.Name,
-		LayoutOrder = spec.Order,
-		AutomaticSize = Enum.AutomaticSize.Y,
-		Size = UDim2.fromScale(1, 0),
+local function placeNow(): (number, number)
+	return Module.placeIn(Screen.view() / Screen.scale(), Screen.isTouch())
+end
+
+local function card(): Instance
+	return create("Frame")({
+		Name = "HalvorsCard",
+		Position = function()
+			const left = placeNow()
+			return UDim2.fromOffset(left, Theme.Edge)
+		end,
+		Size = function()
+			const _, scale = placeNow()
+			return UDim2.fromOffset(scale * Page.Size.X, scale * Page.Size.Y)
+		end,
 		BackgroundTransparency = 1,
-		Font = spec.Font,
-		TextSize = 16,
-		TextColor3 = spec.Colour,
-		TextWrapped = true,
-		TextXAlignment = Enum.TextXAlignment.Left,
-		Text = spec.Text,
+		Rotation = TURN,
+		Visible = function()
+			return linesNow() ~= nil
+		end,
+		create("Frame")({
+			Name = "Page",
+			Size = UDim2.fromOffset(Page.Size.X, Page.Size.Y),
+			BackgroundTransparency = 1,
+			create("UIScale")({
+				Scale = function()
+					const _, scale = placeNow()
+					return scale
+				end,
+			}),
+			Page.page(),
+			create("TextLabel")({
+				Name = "Title",
+				Position = UDim2.fromOffset(38, 18),
+				Size = UDim2.new(1, -44, 0, 22),
+				BackgroundTransparency = 1,
+				Font = Theme.Marker,
+				Text = function()
+					local partType = HudState.CardOf()
+					return if partType == "" then "" else PartSharedService:PartName(partType)
+				end,
+				TextColor3 = Theme.PenBlue,
+				TextScaled = true,
+				TextXAlignment = Enum.TextXAlignment.Left,
+				create("UITextSizeConstraint")({ MaxTextSize = 17 }),
+			} :: any),
+			Page.writing(function()
+				return table.concat(linesNow() or {}, " ")
+			end, WRITING, 2),
+		} :: any),
 	} :: any)
 end
 
 --[[
-	The card, at the left under the bars. It takes no taps.
+	The card in a ScreenGui of its own. It takes no taps.
 ]]
 function Module.view(): Instance
-	const side = UDim.new(0, MARGIN)
-	return create("Frame")({
-		Name = "HalvorsCard",
-		Position = UDim2.fromOffset(Theme.Edge, Theme.Edge),
-		AutomaticSize = Enum.AutomaticSize.Y,
-		Size = UDim2.fromOffset(WIDTH, 0),
-		BackgroundColor3 = Theme.Panel,
-		BackgroundTransparency = function()
-			return Screen.seeThrough(0.1)
-		end,
-		Visible = function()
-			return linesNow() ~= nil
-		end,
-		create("UICorner")({ CornerRadius = Theme.Corner }),
-		create("UIPadding")({
-			PaddingLeft = side,
-			PaddingRight = side,
-			PaddingTop = side,
-			PaddingBottom = side,
-		}),
-		create("UIListLayout")({
-			SortOrder = Enum.SortOrder.LayoutOrder,
-			Padding = UDim.new(0, Theme.Gap),
-		}),
-		line({
-			Name = "Title",
-			Order = 1,
-			Font = Theme.Bold,
-			Colour = Theme.Yellow,
-			Text = function()
-				local partType = HudState.CardOf()
-				return if partType == ""
-					then ""
-					else `Halvor: {PartSharedService:PartName(partType)}`
-			end,
-		}),
-		line({
-			Name = "Words",
-			Order = 2,
-			Font = Theme.Plain,
-			Colour = Theme.Words,
-			Text = function()
-				return table.concat(linesNow() or {}, "\n")
-			end,
-		}),
+	return create("ScreenGui")({
+		Name = "PartNote",
+		DisplayOrder = UNDER_BUTTON,
+		create("UIScale")({ Scale = Screen.scale }),
+		card(),
 	} :: any)
 end
 

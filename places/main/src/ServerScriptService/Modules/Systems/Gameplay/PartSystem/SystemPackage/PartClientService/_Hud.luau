@@ -515,7 +515,6 @@ function Module:Mount(playerGui: Instance, handlers: Handlers)
 			create("UIScale")({ Scale = Screen.scale }),
 			titleStrip(),
 			message(),
-			NoteCard.view(),
 			note({
 				Name = "Blocked",
 				At = 0,
@@ -565,6 +564,7 @@ function Module:Mount(playerGui: Instance, handlers: Handlers)
 			}),
 		} :: any)
 	end, playerGui)
+	Vide.mount(NoteCard.view, playerGui)
 end
 
 return Module

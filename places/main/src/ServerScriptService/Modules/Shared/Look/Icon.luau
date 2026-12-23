@@ -91,7 +91,7 @@ function Module.icon(spec: Spec): Instance
 			return Sheet.show(drawn().Picture, drawn().IsTurnedOver)[name]
 		end
 	end
-	return create("ImageLabel")({
+	return create("Frame")({
 		Name = "Icon",
 		LayoutOrder = spec.LayoutOrder or 0,
 		Size = function()
@@ -99,14 +99,20 @@ function Module.icon(spec: Spec): Instance
 			return UDim2.fromOffset(size, size)
 		end,
 		BackgroundTransparency = 1,
-		Image = Sheet.Image,
-		ImageColor3 = spec.Colour,
-		ImageRectOffset = property("ImageRectOffset"),
-		ImageRectSize = property("ImageRectSize"),
-		Rotation = function()
-			return drawn().Turn or 0
-		end,
 		Visible = spec.IsShown or true,
+		-- Roblox doesn't draw it turned right inside a UIListLayout.
+		create("ImageLabel")({
+			Name = "Sign",
+			Size = UDim2.fromScale(1, 1),
+			BackgroundTransparency = 1,
+			Image = Sheet.Image,
+			ImageColor3 = spec.Colour,
+			ImageRectOffset = property("ImageRectOffset"),
+			ImageRectSize = property("ImageRectSize"),
+			Rotation = function()
+				return drawn().Turn or 0
+			end,
+		} :: any),
 	} :: any)
 end
 

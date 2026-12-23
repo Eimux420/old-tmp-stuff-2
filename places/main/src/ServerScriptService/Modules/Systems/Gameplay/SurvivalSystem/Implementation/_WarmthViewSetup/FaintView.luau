@@ -33,11 +33,11 @@ return function(): Instance
 			BackgroundTransparency = function()
 				return 1 - white()
 			end,
-			Font = Theme.Bold,
+			Font = Theme.Marker,
 			Text = function()
 				return if SurvivalClientService.IsStarved() then "Too hungry" else "Frozen stiff"
 			end,
-			TextColor3 = Theme.DarkWords,
+			TextColor3 = Theme.Ink,
 			TextTransparency = function()
 				return 1 - white()
 			end,
