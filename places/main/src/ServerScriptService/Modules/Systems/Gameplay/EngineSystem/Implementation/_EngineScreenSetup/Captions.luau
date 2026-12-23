@@ -85,6 +85,18 @@ function Module.onSitting(engine: Subject, isTouch: boolean): string
 end
 
 --[[
+	The line for a driver who has moved the choke since the last line, or nil while
+	the engine turns or runs and tells its own story.
+]]
+function Module.onChoke(engine: Subject, isTouch: boolean): string?
+	local phase = engine.State.Phase
+	if phase == "Off" or phase == "Stalled" then
+		return Module.onSitting(engine, isTouch)
+	end
+	return nil
+end
+
+--[[
 	The line for a moment, or nil when the last line still says it best. last is
 	what the engine did before this.
 ]]
