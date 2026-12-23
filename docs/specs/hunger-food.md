@@ -48,7 +48,28 @@ Branch `hunger-food`, on top of `warmth-fixes`. Order 6 of Phase 1 (`docs/game-d
 ## How it was tested
 
 - Specs cover the rules, the save's drawer, eating, the shop, the bar's messages and the buffs.
-- **Not played yet.** No Studio window was allowed. To look at first: the bowl's shape, the food's cards above the shelf,
-  the list on a Galaxy A06, and the gamepad: whether the stick still walks while a food is chosen, and whether A eats
-  without a jump.
+- Played in Studio on top of the newest `order-1`, on a wide screen and as a Galaxy A06 in landscape:
+  - Three presses on E buy one battery. It is in the hands, and 180 D are left.
+  - The pie is bought once, and the second press only asks. Eaten at 15%, it fills the bowl to 60%, and you walk at
+    full speed again.
+  - Fainting from the cold with a battery in the hands, and from hunger. Afterwards walking and the list work.
+  - The marks of the letters stay until the button to post is there. In the van they stay, with "Get out to post it".
+- Playing found these, and all are mended:
+  - Food could be bought with full hands (see above).
+  - The walking keys still worked behind the white screen and while reading, with the older player scripts of a new
+    Baseplate. `UseClientService` now rests both kinds.
+  - The food's cards hid the food, so the board hangs lower and the cards are flatter.
+  - "Get out to post it" was cut off at the edge, and lay on the Battery box on a phone. It now has one place in the
+    middle, and in a seat the marks stay behind the gauges.
+  - On a phone the open list lay on the big button. The button now goes beside it, and the list is in front of warnings.
+- **Not tried:** a gamepad (Studio's test keys don't reach the pad's buttons), so whether the stick still walks while a
+  food is chosen, and whether A eats without a jump. Also drinking a coffee, and the list in Work mode.
+- **A long refusal on a small phone**, such as "Put the battery down first", can be too wide to go beside the open list.
+  Then the list is in front of it.
 - One review by a helper: two overlaps on small phones and a late warning, all fixed.
+
+## Open question
+
+- **A new player can faint from the cold within ten minutes.** Warmth starts at 55%, and outside it fell from 49% to 46%
+  in 18 seconds. So somebody who never goes inside faints after about 6 minutes. Hunger is no danger there: it lasts 30
+  minutes. My proposal: nobody faints from the cold in the first ten minutes of their first visit.
