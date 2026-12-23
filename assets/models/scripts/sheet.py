@@ -25,10 +25,13 @@ NAMES = {
     "corner_front_r": "Front corner, left and right", "axle_rear": "Rear axle", "brakes_rear": "Rear brakes",
     "rack": "Steering rack with column", "heater": "Heater", "dash": "Dashboard", "windscreen": "Windscreen",
     "block_wood": "Wooden block, four of them",
+    "block_1300": "Engine block", "pistons_1300": "Pistons", "cam_stock": "Camshaft, with chain and cover", "oilpump": "Oil pump",
+    "oilpan": "Oil pan", "headgasket": "Head gasket", "head_1300": "Cylinder head", "seat_front": "Seat, for driver and passenger",
+    "engine_stand": "Engine stand",
 }
 # The pictures get this name, so a new set needs a new one, or its pictures replace the old ones. The number
 # is the one in wanted.json and pictures_01_kettu.py.
-NUMBER = 3
+NUMBER = 5
 SET = f"Set {NUMBER}"
 
 
@@ -67,7 +70,7 @@ def on_the_car(single):
     wide, high = big[0].size
     little = (wide - EDGE) // 2, round((wide - EDGE) // 2 * small[0].height / small[0].width)
     sheet, pen = paper(2 * wide + 3 * EDGE, high + little[1] + 2 * HEAD + 3 * EDGE)
-    titles = "Bonnet and doors open. The grey engine, the lamps and the bumpers are only for testing", "In the engine bay"
+    titles = "Bonnet and doors open. The lamps, the bumpers and other grey things are only for testing", "In the engine bay"
     for k, (title, picture) in enumerate(zip(titles, big)):
         x = EDGE + k * (wide + EDGE)
         words(pen, (x + 4, EDGE + 6), title)
@@ -77,6 +80,37 @@ def on_the_car(single):
     for k, picture in enumerate(small):
         sheet.paste(picture.resize(little, Image.LANCZOS), (EDGE + k * (little[0] + EDGE), top + HEAD))
     return sheet
+
+
+STEPS = ("1. The block on its stand", "2. Pistons, bolted from below", "3. Camshaft with its chain and cover", "4. Oil pump, from below",
+         "5. Oil pan, from below", "6. Head gasket", "7. Cylinder head", "8. The carburettor from set 1 fits too")
+
+
+def engine_grows(single):
+    """The engine on its stand after each part that goes on."""
+    first = Image.open(os.path.join(single, "engine_0.png"))
+    side = round(first.width * 0.85)
+    sheet, pen = paper(4 * (side + EDGE) + EDGE, 2 * (side + HEAD + EDGE) + EDGE)
+    for k, title in enumerate(STEPS):
+        x, y = EDGE + k % 4 * (side + EDGE), EDGE + k // 4 * (side + HEAD + EDGE)
+        words(pen, (x + 4, y + 6), title)
+        picture = Image.open(os.path.join(single, f"engine_{k}.png")).convert("RGB").resize((side, side), Image.LANCZOS)
+        sheet.paste(picture, (x, y + HEAD))
+    return sheet
+
+
+def the_seats(single):
+    """Both seats from the front, and in the car behind the open door."""
+    both = [Image.open(os.path.join(single, f"{name}.png")).convert("RGB") for name in ("cabin_in", "cabin_door")]
+    sheet, _ = paper(sum(p.width for p in both) + EDGE, both[0].height)
+    sheet.paste(both[0], (0, 0))
+    sheet.paste(both[1], (both[0].width + EDGE, 0))
+    return sheet
+
+
+def one_picture(name):
+    """A picture that needs nothing around it."""
+    return lambda single: Image.open(os.path.join(single, name + ".png")).convert("RGB")
 
 
 def different():
@@ -139,6 +173,9 @@ def main():
     out = sys.argv[2] if len(sys.argv) > 2 else os.path.join(MODELS, "pictures")
     os.makedirs(out, exist_ok=True)
     sheets = {f"{SET}, all parts": all_parts, f"{SET}, on the car": on_the_car, f"{SET}, each part": each_part}
+    if NUMBER == 5:
+        sheets |= {f"{SET}, the engine on its stand": one_picture("engine_whole"), f"{SET}, the engine grows": engine_grows,
+                   f"{SET}, the seats": the_seats}
     for name, make in sheets.items():
         sheet = make(single)
         path = os.path.join(out, name + ".jpg")

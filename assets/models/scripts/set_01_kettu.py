@@ -1,4 +1,4 @@
-"""The models of both cars: the Kettu's (sets 1 to 3) and the Valko van (set 4).
+"""The models of both cars: the Kettu's (sets 1 to 3), the Valko van (set 4), and the Kettu's engine and seats (set 5).
 
 bash blender.sh -b --factory-startup -P set_01_kettu.py -- [another folder than ../upload] [sheets]
 
@@ -28,6 +28,7 @@ from mathutils import Matrix, Vector
 from mathutils.geometry import closest_point_on_tri
 
 import coats
+import engine_shape
 import valko_shape
 from kettu_shape import SLOTS, STANDS
 from shared import MODELS, Plan, empty_scene, make_mesh, moved, save_glb
@@ -36,7 +37,7 @@ from textures import Texels, finish, save_png
 # Model: its script, its sheet, and its own room on that sheet as x, y, width and height in pixels.
 # A room never moves once its model is in Roblox. New models get the free places.
 SHEETS = {"wheel": 256, "engine": 512, "body": 512, "body_2": 1024, "chassis": 512, "cabin": 512,
-          "body_van": 1024, "van_inside": 512}
+          "body_van": 1024, "van_inside": 512, "engine_2": 1024}
 PARTS = {
     "wheel_steel": ("part_wheel", "wheel", (0, 0, 256, 256)),
     "battery_std": ("part_battery", "engine", (0, 0, 216, 232)),
@@ -54,12 +55,22 @@ PARTS = {
     "windscreen": ("part_windscreen", "cabin", (224, 312, 96, 96)),
     "van_body": ("part_van_body", "body_van", (0, 0, 1024, 1024)),
     "van_inside": ("part_van_inside", "van_inside", (0, 0, 512, 512)),
+    "block_1300": ("part_block", "engine_2", (0, 0, 512, 512)),
+    "seat_front": ("part_seat", "engine_2", (512, 0, 512, 512)),
+    "head_1300": ("part_head", "engine_2", (0, 512, 352, 512)),
+    "cam_stock": ("part_cam", "engine_2", (352, 512, 288, 288)),
+    "pistons_1300": ("part_pistons", "engine_2", (640, 512, 192, 288)),
+    "oilpan": ("part_oilpan", "engine_2", (832, 512, 192, 288)),
+    "oilpump": ("part_oilpump", "engine_2", (352, 800, 192, 224)),
+    "headgasket": ("part_gasket", "engine_2", (544, 800, 224, 224)),
+    "engine_stand": ("part_engine_stand", "engine_2", (768, 800, 256, 224)),
 }
 # Some models are made more than once from the same script and share one piece of the sheet. Roblox can't
 # mirror a mesh, so the door and the front corner have one for each side. The van's wheel is a larger one of the
 # Kettu's: 0.62 m high, and 0.66 studs wide as on the van that the game drives now.
 SAME, MIRROR = Matrix.Identity(4), Matrix.Diagonal((-1, 1, 1, 1))
 FILES = {"door": (("door_l", SAME), ("door_r", MIRROR)), "corner_front": (("corner_front_l", MIRROR), ("corner_front_r", SAME)),
+         "seat_front": (("seat_front", SAME), ("seat_front_r", MIRROR)),
          "wheel_steel": (("wheel_steel", SAME), ("van_wheel", Matrix.Diagonal((0.66 / 0.58, 1.107 / 1.036, 1.107 / 1.036, 1))))}
 # A mesh whose name starts like this has no picture on it. Roblox makes it clear.
 GLASS = "Glass"
@@ -190,7 +201,8 @@ def main():
         print(f"{name}.png: {os.path.getsize(path) / 1024:.0f} kB")
     slots, stands, van = ({name: {"at": list(at), "turn": turn} for name, (at, turn) in some.items()} for some in (SLOTS, STANDS, valko_shape.SLOTS))
     with open(os.path.join(folder, "points.json"), "w", encoding="utf-8", newline="\n") as file:
-        json.dump({"models": models, "slots": slots, "stands": stands, "van_slots": van}, file, indent=1)
+        json.dump({"models": models, "slots": slots, "stands": stands, "van_slots": van,
+                   "engine": {"in_car": list(engine_shape.IN_CAR)}}, file, indent=1)
         file.write("\n")
     print(f"DONE in {time.time() - start:.1f} s")
 

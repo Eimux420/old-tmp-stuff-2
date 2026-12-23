@@ -229,7 +229,8 @@ def flicker(one, two):
         up = way.cross(side)
         flat_a = [Vector((side.dot(p), up.dot(p))) for p in a]
         for b, other in two:
-            if way.dot(other) < 0.999 or abs(way.dot(b[0] - a[0])) >= APART - 1e-4:
+            # From middle to middle, because the corners of a triangle come in another order each time.
+            if way.dot(other) < 0.999 or abs(way.dot(sum(b, Vector()) - sum(a, Vector()))) / 3 >= APART - 1e-4:
                 continue
             flat_b = [Vector((side.dot(p), up.dot(p))) for p in b]
             # A bit smaller, so that two faces which only touch do not count.
@@ -258,8 +259,8 @@ def between_wheels(part, wanted, slots):
 def zero_point(kind, low, high, corners):
     """How far the zero point is off, as said in the list."""
     middle = [abs(low[k] + high[k]) / 2 for k in range(3)]
-    if kind == "the van's own":
-        # `check_van` finds out whether the seats, the box and the gauges are in their places.
+    if kind in ("the van's own", "the engine's own"):
+        # `check_van` and `check_engine` find out whether everything is in its place.
         return 0
     # The flat side with which a part is bolted on. The rest of the part may hang anywhere.
     flat = [p for p in corners if p.x < low[0] + 0.005]
@@ -283,6 +284,7 @@ def zero_point(kind, low, high, corners):
         "line of the wheels": max(middle),
         "ends on the line of the wheels": middle[0],
         "middle of the rack": middle[0],
+        "on the floor": max(0, middle[0] - 0.02, abs(low[1]) - 0.005),
         "lower edge": max(middle[0], abs(low[1] - 0.012), abs(min(p.z for p in foot) + 0.018)),
     }[kind]
 
@@ -596,6 +598,9 @@ def check_fit(slots, most, parts, points, stands, models, car, body, shell):
     open_parts = {n: parts[s["model"]].skin(fitted(s, 1.0)) for n, s in slots.items()}
     for name, slot in slots.items():
         about = models[slot["model"]]
+        if about.get("on_stand"):
+            # These bolts are turned while the engine is on its stand. `check_engine` looks at them.
+            continue
         # Some bolts can only be reached when another part is off, such as those of the brakes behind the wheels.
         things = [*car.values(), *(one for n, one in open_parts.items() if n not in about.get("off_first", []))]
         matrix = fitted(slot, 1.0)
@@ -606,6 +611,38 @@ def check_fit(slots, most, parts, points, stands, models, car, body, shell):
                 ways[bolt] = free_views(matrix @ Vector(p["at"]), out, things, -1 if about.get("from_below") else 1)
         worst = min(ways.values(), default=1.0)
         say(f"a player sees the bolts of {name}", worst >= FREE_VIEWS, ", ".join(f"{v:.0%}" for v in ways.values()))
+    return lines
+
+
+def check_engine(engine, slots, parts, points, models):
+    """The engine grows on its stand, part by part. Each one has to fit with only the parts before it."""
+    lines = []
+
+    def say(question, good, seen=""):
+        lines.append((question, bool(good), str(seen)))
+
+    say("points.json knows where the engine is in the car", points["engine"]["in_car"] == engine["in_car"])
+    stand = parts[engine["stand"]]
+    here = Vector(points["models"][engine["stand"]]["points"]["Engine"]["at"]) - Vector(engine["in_car"])
+    built = {"the floor": block((-9, -1, -9), (9, 0, 9)), "the stand": stand.skin(Matrix.Identity(4))}
+    corners, solid = {"the stand": stand.points()}, dict(built)
+    for name in engine["order"]:
+        slot = slots[name]
+        matrix, part, about = Matrix.Translation(here) @ fitted(slot), parts[slot["model"]], models[slot["model"]]
+        whole, mine = part.skin(matrix), [matrix @ p for p in part.points()]
+        # Without the pins of the crankshaft, which go through the rods of the pistons.
+        free = part.skin(matrix, None, about.get("goes_through", ()))
+        hits = [other for other, skin in solid.items() if free.overlap(skin)]
+        gap = min(min(min(built[n].find_nearest(p)[3] for p in mine), min(whole.find_nearest(p)[3] for p in corners[n])) for n in corners)
+        say(f"{name} goes on and sticks in nothing", not hits and gap <= IN_THE_AIR, hits or f"{gap:.3f} from the next part")
+        built[name], corners[name], solid[name] = whole, mine, free
+        ways = {}
+        for bolt, p in points["models"][slot["model"]]["points"].items():
+            if bolt.startswith("Bolt"):
+                out = (matrix.to_3x3() @ Vector(p["out"])).normalized()
+                ways[bolt] = free_views(matrix @ Vector(p["at"]), out, built.values(), -1 if about.get("from_below") else 1)
+        if ways:
+            say(f"a player sees the bolts of {name}", min(ways.values()) >= FREE_VIEWS, ", ".join(f"{v:.0%}" for v in ways.values()))
     return lines
 
 
@@ -733,7 +770,7 @@ def check_list(wanted, points, folder):
     say("points.json has the van's wheels", not wrong and len(points["van_slots"]) == len(van["slots"]), wrong or "")
     # A worn or a better version of a part shares a slot. Its line in the list says which: "try_in".
     placed = {s["model"] for s in (*slots.values(), *wanted["stands"].values())} | {n for n, one in models.items() if "try_in" in one}
-    placed |= {s["model"] for s in van["slots"].values()} | {wanted["car"]["body"], van["body"], van["inside"]}
+    placed |= {s["model"] for s in van["slots"].values()} | {wanted["car"]["body"], van["body"], van["inside"], wanted["engine"]["stand"]}
     homeless = sorted(set(models) - placed)
     say("every model has a slot", not homeless, homeless or "")
 
@@ -784,6 +821,7 @@ def check_all(folder):
         if "try_in" in one:
             tried = {**slots, one["try_in"]: {**slots[one["try_in"]], "model": name}}
             answers.append((f"{title}, with {name}", check_fit(tried, most, parts, points, *kettu)))
+    answers.append(("The engine on its stand", check_engine(wanted["engine"], slots, parts, points, models)))
     answers.append(("The whole van", check_van(wanted["van"], points, parts)))
     return answers
 

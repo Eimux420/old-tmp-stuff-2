@@ -10,9 +10,10 @@ The finished models of Cold Start, how to use them in the game, and how to build
 | 2, the bare body | `kettu-body` | the shell with its rear and side windows | painted. The shape, the paint and the upload each wait for the developer's yes. Not in Roblox yet |
 | 3, the parts of the first day | `kettu-models-2b` | front corner (left and right), rear axle, rear brakes, steering rack, heater, dashboard, windscreen, wooden block | painted. The shapes, the paint and the upload each wait for the developer's yes. Not in Roblox yet |
 | 4, the Valko van | `van-model` | `van_body`, `van_inside`, `van_wheel` | painted. The shape, the paint and the upload each wait for the developer's yes. Not in Roblox yet |
+| 5, the engine and the seats | `engine-models` | block, pistons, camshaft, oil pump, oil pan, head gasket, cylinder head, engine stand, front seat (left and right) | painted. The shapes, the paint and the upload each wait for the developer's yes. Not in Roblox yet |
 
-What was decided is in `docs/specs/kettu-models-1.md`, `kettu-body.md`, `kettu-models-2b.md` and `van-model.md`, and the
-pictures are in `pictures`.
+What was decided is in `docs/specs/kettu-models-1.md`, `kettu-body.md`, `kettu-models-2b.md`, `van-model.md` and
+`engine-models.md`, and the pictures are in `pictures`.
 
 ## The models
 
@@ -36,9 +37,20 @@ Sizes are measured in the finished files, in studs: right, up, back.
 | `dash` | `dash` | `dash` | 4.57 x 0.77 x 0.96 | `Dash`, `Gauges` | 228 | 2 |
 | `windscreen` | `windscreen` | `windscreen` | 4.69 x 1.44 x 0.99 | `Seal`, `Glass`, `Cracks` | 150 | 0 |
 | `block_wood` | none, it is no car part | `stand_fl`, `stand_fr`, `stand_rl`, `stand_rr` | 1.20 x 0.62 x 0.90 | `Wood` | 48 | 0 |
+| `block_1300` | `block_1300` | `block` | 1.84 x 1.01 x 2.39 | `Block`, `Crank` | 894 | 3 |
+| `pistons_1300` | `pistons_1300` | `pistons` | 0.54 x 0.60 x 1.32 | `Pistons` | 496 | 8 |
+| `cam_stock` | `cam_stock` | `cam` | 0.69 x 0.80 x 1.77 | `Cover`, `Camshaft` | 472 | 4 |
+| `oilpump` | `oilpump` | `oilpump` | 0.33 x 0.35 x 0.68 | `Pump` | 188 | 3 |
+| `oilpan` | `oilpan` | `oilpan` | 0.84 x 0.50 x 1.57 | `Pan` | 228 | 7 |
+| `headgasket` | `headgasket` | `gasket` | 0.64 x 0.03 x 1.57 | `Gasket` | 194 | 0 |
+| `head_1300` | `head_1300` | `head` | 0.66 x 0.58 x 1.58 | `Head` | 620 | 8 |
+| `seat_front` | `seat_front` | `seat_d` | 1.61 x 2.65 x 2.25 | `Seat` | 388 | 4 |
+| `seat_front_r` | `seat_front` | `seat_p` | 1.61 x 2.65 x 2.25 | `Seat` | 388 | 4 |
+| `engine_stand` | none, it is no car part | none | 1.86 x 2.41 x 2.08 | `Stand` | 340 | 0 |
 
 All parts of set 1 together, with four wheels and two doors, are 3,332 triangles, and 5,094 with the body.
-With set 3 on it too, the car has 7,776. The four blocks are not counted in that.
+With set 3 on it too, the car has 7,776, and with the engine and both seats 11,644. The four blocks and the engine stand are
+not counted in that.
 
 ## For the coders
 
