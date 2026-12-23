@@ -16,6 +16,10 @@ export type Swap = {
 	On: BasePart?,
 }
 
+-- Puts one more of a model into a parent, with its zero point at a place. scale
+-- makes it bigger or smaller around that point.
+export type Copy = (parent: Instance, at: CFrame, scale: Vector3?) -> { BasePart }
+
 -- What the parts of a finished model are called that glow, such as GlowBulb
 const GLOW = "^Glow"
 const GLASS = "Glass"
@@ -109,6 +113,47 @@ function Module.put(what: Swap): Model?
 	end
 	model.Parent = what.Parent
 	return model
+end
+
+--[[
+	For a model that stands in the world hundreds of times, such as a spruce. It is
+	made ready once, and then only its parts are copied. nil while its file isn't
+	in the game.
+
+		const spruce = Finished.copier("spruce_a")
+		if spruce then
+			spruce(forest, place, Vector3.new(1, 1.2, 1))
+		end
+]]
+function Module.copier(name: string): Copy?
+	local shelf = Instance.new("Folder")
+	if not Module.put({ Name = name, At = CFrame.identity, Parent = shelf }) then
+		return nil
+	end
+	local parts = partsOf({ shelf })
+	for _, part in parts do
+		part.Parent = nil
+		-- Its points would be things for every device to load, hundreds of times.
+		for _, piece in part:GetChildren() do
+			if piece:IsA("Attachment") then
+				piece:Destroy()
+			end
+		end
+	end
+	return function(parent: Instance, at: CFrame, scale: Vector3?): { BasePart }
+		local copies: { BasePart } = {}
+		local bigger = scale or Vector3.one
+		for _, part in parts do
+			local copy = part:Clone()
+			local place = part.CFrame
+			-- Roblox turned the mesh, so its own x may be the model's z.
+			copy.Size = part.Size * place:VectorToObjectSpace(bigger):Abs()
+			copy.CFrame = at * (place.Rotation + place.Position * bigger)
+			copy.Parent = parent
+			table.insert(copies, copy)
+		end
+		return copies
+	end
 end
 
 --[[
