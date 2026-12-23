@@ -218,10 +218,11 @@ end
 
 function Module.gasket(): Model
 	local build = start("Head gasket", Module.Slots.gasket)
+	-- Thicker than the finished one, or it would sink into the ground
 	local sheet =
-		box(build, "Sheet", Vector3.new(0.66, 0.026, 1.6), Vector3.new(0, 0.655, 0), COPPER)
+		box(build, "Sheet", Vector3.new(0.68, 0.06, 1.62), Vector3.new(0, 0.655, 0), COPPER)
 	for _, z in Module.Cylinders do
-		round(build, "Hole", 0.03, 0.28, Vector3.new(0, 0.655, z), UP, DARK)
+		round(build, "Hole", 0.064, 0.28, Vector3.new(0, 0.655, z), UP, DARK)
 	end
 	return finish(build, sheet, CFrame.new(0, -0.7, -1.7))
 end

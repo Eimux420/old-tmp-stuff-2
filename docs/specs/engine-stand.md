@@ -17,7 +17,7 @@ does, so the same buttons, the same orange shape and the same Work mode are ther
 | Cylinder head | the box MOTOR | the gasket | 8 |
 
 That is 30 bolts. The order is the one in `Shared/Data/Parts.luau`, and this branch changes nothing in it. A part that
-comes too early has an orange shape, and a line says what goes on first.
+comes too early has an orange shape, and a line says what goes on first: "First fit head gasket".
 
 ## How it works
 
@@ -43,6 +43,9 @@ comes too early has an orange shape, and a line says what goes on first.
   the wheels to the car.
 - "Front corner: the wheel comes off first" shows only if everything there was tight when you came. It no longer
   shows while you put the wheel on.
+- "Load" and "Take out" show from 6 studs behind the van, and not from 4.5. Both always showed from the same place, as
+  long as the player looks into the van.
+- A long name is cut at "with" too: "oil pan" for "Oil pan with drain plug".
 - A broken part has the colour of rust and dirt, so the old battery and Mirja's new one look different.
 - The wheels lean on the barn's wall again after "Leave and come back". A save only knows where a thing was, so the yard
   has a list of turned places for that.

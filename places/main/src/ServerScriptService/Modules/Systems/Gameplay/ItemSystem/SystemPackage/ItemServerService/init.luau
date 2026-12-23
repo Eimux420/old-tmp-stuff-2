@@ -741,7 +741,7 @@ end
 -- Whoever reaches one place can push things to the others and pull them out.
 local function reachesCargo(player: Player, at: string): boolean
 	for _, point in Cargo.pointsAt(at) do
-		if PlayerBody.reaches(player, point.WorldPosition, ItemSharedService.Reach) then
+		if PlayerBody.reaches(player, point.WorldPosition, ItemSharedService.CargoReach) then
 			return true
 		end
 	end
