@@ -2,7 +2,9 @@
 
 const Models = require("./Models")
 
-export type Dress = {
+local Module = {}
+
+export type Swap = {
 	-- The finished model's name, such as "house"
 	Name: string,
 	-- Where its zero point goes
@@ -68,7 +70,7 @@ end
 	and doors still hang on them, and things still lie on them. The model is only
 	there to be seen.
 ]]
-local function dress(what: Dress): Model?
+function Module.put(what: Swap): Model?
 	if not Models:Has(what.Name) then
 		return nil
 	end
@@ -76,6 +78,12 @@ local function dress(what: Dress): Model?
 		return Instance.new("Model")
 	end)
 	model:PivotTo(what.At * zeroOf(model):Inverse())
+	-- Every part is held by itself below, so one can also be turned alone.
+	for _, joint in model:GetDescendants() do
+		if joint:IsA("JointInstance") or joint:IsA("WeldConstraint") then
+			joint:Destroy()
+		end
+	end
 	for _, part in partsOf({ model }) do
 		part.CanCollide = false
 		part.CanTouch = false
@@ -103,4 +111,15 @@ local function dress(what: Dress): Model?
 	return model
 end
 
-return dress
+--[[
+	Gives a part of a finished model its colour, for the ones without a picture of
+	their own. There may be no model.
+]]
+function Module.paint(model: Model?, name: string, colour: Color3)
+	local part = if model then model:FindFirstChild(name) else nil
+	if part and part:IsA("BasePart") then
+		part.Color = colour
+	end
+end
+
+return Module

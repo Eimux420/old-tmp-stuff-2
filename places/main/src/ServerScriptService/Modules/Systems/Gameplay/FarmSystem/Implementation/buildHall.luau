@@ -6,7 +6,7 @@ const SeasonSharedService = require(
 const Shapes =
 	require("@game/ServerScriptService/Modules/Systems/Gameplay/MapSystem/SystemPackage/Shapes")
 
-const dress = require("@game/ServerScriptService/Modules/Shared/dress")
+const Finished = require("@game/ServerScriptService/Modules/Shared/Finished")
 const wallPieces = require("./wallPieces")
 
 const Material = Enum.Material
@@ -230,13 +230,13 @@ local function buildHall(model: Model, hall: Hall, place: CFrame)
 	snow.Name = `SnowOn{model.Name}`
 	coverRoof(snow, "Snow", hall, place, ROOF_THICKNESS, SNOW_THICKNESS, SNOW, Material.Snow)
 	if hall.Finished then
-		dress({
+		Finished.put({
 			Name = hall.Finished,
 			At = place,
 			Parent = model,
 			Blocks = { model } :: { Instance },
 		})
-		dress({
+		Finished.put({
 			Name = `{hall.Finished}_snow`,
 			At = place,
 			Parent = snow,

@@ -11,11 +11,11 @@ const it = JestGlobals.it
 const DoorLeaf =
 	require("@game/ServerScriptService/Modules/Systems/Gameplay/MapSystem/SystemPackage/DoorLeaf")
 const FarmModels = require("@game/ServerScriptService/Tests/Fixtures/FarmModels")
-const dress = require("@game/ServerScriptService/Modules/Shared/dress")
+const Finished = require("@game/ServerScriptService/Modules/Shared/Finished")
 
 const PLACE = CFrame.new(100, 20, -50) * CFrame.Angles(0, math.rad(90), 0)
 
-describe("dress", function()
+describe("Finished", function()
 	local made: { Instance } = {}
 
 	afterEach(function()
@@ -57,8 +57,12 @@ describe("dress", function()
 		local parent = newParent()
 		local block = newBlock(parent, Vector3.one, PLACE)
 
-		local model =
-			dress({ Name = "bed", At = PLACE, Parent = parent, Blocks = { block } :: { Instance } })
+		local model = Finished.put({
+			Name = "bed",
+			At = PLACE,
+			Parent = parent,
+			Blocks = { block } :: { Instance },
+		})
 
 		expect(model).toBeNil()
 		expect(#block:GetChildren()).toBe(0)
@@ -67,7 +71,7 @@ describe("dress", function()
 
 	it("puts the zero point where it belongs, though Roblox turned the meshes", function()
 		supply({ "bed" })
-		local model = dress({ Name = "bed", At = PLACE, Parent = newParent() })
+		local model = Finished.put({ Name = "bed", At = PLACE, Parent = newParent() })
 
 		local blanket = meshOf(model, "Blanket")
 
@@ -83,8 +87,12 @@ describe("dress", function()
 		local words = Instance.new("SurfaceGui")
 		words.Parent = block
 
-		local model =
-			dress({ Name = "bed", At = PLACE, Parent = parent, Blocks = { block } :: { Instance } })
+		local model = Finished.put({
+			Name = "bed",
+			At = PLACE,
+			Parent = parent,
+			Blocks = { block } :: { Instance },
+		})
 
 		local mesh = block:FindFirstChildOfClass("SpecialMesh")
 		expect(mesh and mesh.Scale).toEqual(Vector3.zero)
@@ -103,7 +111,7 @@ describe("dress", function()
 		hinge.Name = "Hinge"
 		hinge.Position = Vector3.new(-2.2, 0, 0)
 		hinge.Parent = leaf
-		local model = dress({
+		local model = Finished.put({
 			Name = "house_door",
 			At = PLACE,
 			Parent = leaf,

@@ -71,7 +71,8 @@ function Module.new(stove: Model, woodbox: Model?): StoveView
 	local pieces: { Instance } = if woodbox then woodbox:GetChildren() else {}
 	for _, part in pieces do
 		if part.Name == "Log" and part:IsA("BasePart") then
-			table.insert(logs, part)
+			-- A finished log lies in the block it hides.
+			table.insert(logs, part:FindFirstChildWhichIsA("BasePart", true) or part)
 		end
 	end
 	table.sort(logs, function(a: BasePart, b: BasePart)

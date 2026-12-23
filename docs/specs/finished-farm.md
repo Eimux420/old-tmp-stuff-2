@@ -5,7 +5,7 @@ the developer wants to see their models in the game. The models and their points
 
 ## How it works
 
-`dress` (`Shared/dress.luau`) puts a finished model over the blocks it takes the place of.
+`Finished` (`Shared/Finished.luau`) puts a finished model over the blocks it takes the place of.
 
 - Without the model's file, nothing changes, and the farm looks as it does today.
 - With it, the blocks are hidden, and everything else about them stays. Players and cars bump into them, buttons and doors
@@ -21,8 +21,8 @@ to look out for when Rojo is connected.
 | Step | What | State |
 |---|---|---|
 | 1 | House, barn, their doors, the snow on both roofs, curtains and rug, and the stove with its glow | done |
-| 2 | Woodbox, logs, beds, lamps, the three boxes, the workbench | next |
-| 3 | The gate and the two name boards | after that |
+| 2 | Woodbox, logs, beds, lamps, the three boxes, the workbench | done |
+| 3 | The gate and the two name boards | next |
 
 ## Chosen while the developer slept
 
@@ -30,6 +30,7 @@ to look out for when Rojo is connected.
 |---|---|---|
 | How are the grey blocks hidden? | With an empty mesh, and not with transparency | The camera behind a player stops only at walls that are not transparent. It would slide out through the wall of the house |
 | Does the finished stove have flames? | No, it glows behind its door | The flames would come out through the iron |
+| What becomes of the boards and the note on the box BODY? | They stay as they are, on the finished box | The note says why it is shut, and there is no model for it |
 | What happens to the grey chimney? | It goes away when the finished house is there | The finished one is part of the house, and higher |
 
 ## How it was tested

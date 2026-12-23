@@ -5,6 +5,7 @@ const Shapes =
 	require("@game/ServerScriptService/Modules/Systems/Gameplay/MapSystem/SystemPackage/Shapes")
 const buildHall = require("./buildHall")
 const buildHouse = require("./buildHouse")
+const Finished = require("@game/ServerScriptService/Modules/Shared/Finished")
 
 type Leaf = buildHouse.Leaf
 
@@ -96,7 +97,35 @@ local function buildBox(parent: Instance, info: FarmLayout.Box, place: CFrame)
 	else
 		write(body, Enum.NormalId.Top, info.Text)
 	end
+	-- The boards and the note of one that is nailed shut stay to be seen.
+	Finished.put({
+		Name = `box_{info.Id}`,
+		At = place * CFrame.new(0, FLOOR, 0),
+		Parent = box,
+		Blocks = { body } :: { Instance },
+	})
 	box.Parent = parent
+end
+
+-- The finished lamp stands upright and turned to what it shines on. Only its
+-- head is tilted, like the plain one's.
+local function dressWorkLamp(lamp: Model, foot: Vector3, head: CFrame)
+	local flat = Vector3.new(head.LookVector.X, 0, head.LookVector.Z)
+	local stand = CFrame.lookAlong(foot, flat)
+	local finished = Finished.put({
+		Name = "work_lamp",
+		At = stand,
+		Parent = lamp,
+		Blocks = { lamp } :: { Instance },
+	})
+	Finished.paint(finished, "GlowHead", LAMPLIGHT)
+	local straight = CFrame.lookAlong(head.Position, flat)
+	local parts: { Instance } = if finished then finished:GetChildren() else {}
+	for _, part in parts do
+		if part:IsA("BasePart") and (part.Name == "Head" or part.Name == "GlowHead") then
+			part.CFrame = head * straight:ToObjectSpace(part.CFrame)
+		end
+	end
 end
 
 -- A lamp on a stand that shines on the car, and one under the ceiling that lets
@@ -128,6 +157,7 @@ local function buildLamps(parent: Instance, place: CFrame)
 	beam.Shadows = true
 	beam.Parent = head
 	lamp.PrimaryPart = head
+	dressWorkLamp(lamp, foot.Position, head.CFrame)
 	lamp.Parent = parent
 
 	for _, x in { -15, 15 } do
@@ -146,6 +176,13 @@ local function buildLamps(parent: Instance, place: CFrame)
 		light.Brightness = 1.1
 		light.Shadows = true
 		light.Parent = bulb
+		local finished = Finished.put({
+			Name = "barn_lamp",
+			At = place * CFrame.new(x, HEIGHT, 0),
+			Parent = parent,
+			Blocks = { bulb } :: { Instance },
+		})
+		Finished.paint(finished, "GlowBulb", LAMPLIGHT)
 	end
 end
 
@@ -184,7 +221,7 @@ function Module.build(parent: Instance, place: CFrame): Model
 	buildLamps(model, place)
 
 	local bench = place * CFrame.new(10, FLOOR, 17.6)
-	Shapes.box(
+	local top = Shapes.box(
 		model,
 		"Workbench",
 		Vector3.new(12, 0.4, 3),
@@ -192,10 +229,13 @@ function Module.build(parent: Instance, place: CFrame): Model
 		WOOD,
 		Material.Wood
 	)
+	local blocks: { Instance } = { top }
 	for _, x in { -5.6, 5.6 } do
 		local leg = bench * CFrame.new(x, 1.4, 0)
-		Shapes.box(model, "Leg", Vector3.new(0.5, 2.8, 2.6), leg, WOOD, Material.Wood)
+		local legSize = Vector3.new(0.5, 2.8, 2.6)
+		table.insert(blocks, Shapes.box(model, "Leg", legSize, leg, WOOD, Material.Wood))
 	end
+	Finished.put({ Name = "workbench", At = bench, Parent = model, Blocks = blocks })
 	return model
 end
 
