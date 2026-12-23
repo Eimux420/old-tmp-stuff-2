@@ -28,7 +28,7 @@ def bent(a, b, r, sides, name, surface):
 
 
 def work_lamp():
-    stand = [post("pole", (0, 0.55, 0), (0, 1, 0), 0.09, 2.7, 8, "black"), post("pole", (0, 3.1, 0), (0, 1, 0), 0.06, 3.0, 8, "bare"),
+    stand = [post("pole", (0, 0.55, 0), (0, 1, 0), 0.09, 2.7, 8, "black"), post("pole", (0, 3.1, 0), (0, 1, 0), 0.06, 2.96, 8, "bare"),
              post("collar", (0, 3.0, 0), (0, 1, 0), 0.13, 0.3, 8, "black"), post("collar", (0, 1.5, 0), (0, 1, 0), 0.13, 0.22, 8, "black")]
     for k in range(3):
         a = k * math.tau / 3
@@ -38,7 +38,7 @@ def work_lamp():
         stand.append(post("foot", way * 1.5 + Vector((0, 0.0, 0)), (0, 1, 0), 0.10, 0.16, 6, "black"))
     # The fork that carries the head
     stand += [box("fork", (-0.86, 6.04, -0.05), (0.86, 6.10, 0.05), "black"),
-              *(box("fork", (s * 0.83 - 0.03, 6.08, -0.05), (s * 0.83 + 0.03, 6.42, 0.05), "black") for s in (-1, 1))]
+              *(box("fork", (s * 0.83 - 0.03, 6.10, -0.05), (s * 0.83 + 0.03, 6.42, 0.05), "black") for s in (-1, 1))]
     y = AIM
     ring = lambda w, h, z: [(-w, y - h, z), (w, y - h, z), (w, y + h, z), (-w, y + h, z)]
     head = [loft("head", [ring(0.7, 0.5, -0.25), ring(0.7, 0.5, -0.14), ring(0.60, 0.40, 0.04), ring(0.34, 0.26, 0.20)], "yellow"),

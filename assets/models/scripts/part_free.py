@@ -19,7 +19,7 @@ from shared import box, moved
 from textures import rgb, smooth, text, text_width
 
 # One board after another: its height on the window, and how far it hangs, in degrees
-HOUSE, BARN = ((-1.35, 2.0), (-0.05, -3.5), (1.3, 1.2)), ((-1.75, -1.6), (-0.45, 2.4), (0.85, -1.0), (1.95, 1.5))
+HOUSE, BARN = ((-1.35, 2.0), (-0.05, -3.5), (1.3, 1.2)), ((-1.75, -1.6), (-0.45, 2.4), (0.80, -1.0), (2.0, 1.5))
 
 
 def nailed(name, half, high):
@@ -61,7 +61,7 @@ def sign(some):
     front = np.abs(some.normal[:, 2]) > 0.7
     # On its chart up is minus, and the sign's middle is 4.45 studs high.
     y = -y - 4.45
-    for words, up, high in (("FREE", 0.62, 1.0), ("FARM", -0.66, 1.0)):
+    for words, up, high in (("FREE", 0.68, 0.92), ("FARM", -0.70, 0.92)):
         inside = text(x + text_width(words, 0.32) * high / 2, y - up + high / 2, words, high, 0.22, 0.32)
         coat.add(rgb("#7C2C22"), 0.95 * front * smooth(-0.02, 0.02, inside))
     return coat

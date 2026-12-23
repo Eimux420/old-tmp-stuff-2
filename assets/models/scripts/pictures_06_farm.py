@@ -40,7 +40,7 @@ VIEWS = {
     "house_snow": ("house", WIDE, (-28, 6.0, -62), (0, 8.0, 0), 38, -1, "snow,player"),
     "house_in": ("house", PHONE, (13, 5.4, -12), (-5, 3.6, 7), 72, -1, "lamp"),
     "house_beds": ("house", PHONE, (-13, 5.4, -10), (8, 3.0, 9), 66, 1, "lamp"),
-    "gate": ("gate", WIDE, (13, 6.5, -46), (0, 7.6, 0), 42, 1, "free,player"),
+    "gate": ("gate", WIDE, (13, 6.5, -46), (0, 7.6, 0), 42, 1, "free,snow,player"),
     "house_free": ("house", WIDE, (24, 7.0, -62), (0, 8.0, 0), 38, 1, "free,snow"),
     "house_stove": ("house", WIDE, (-10, 5.0, 2), (-12.5, 2.6, 12), 58, 1, "lamp,fire"),
 }
@@ -158,6 +158,8 @@ def add_house(files, special):
 def add_gate(files, special):
     files.add("gate")
     files.add("name_koivuranta", place(0, 13, 0))
+    if "snow" in special:
+        files.add("gate_snow")
     if "free" in special:
         files.add("sign_free_farm", place(-8.5, 0, -9, 14))
 

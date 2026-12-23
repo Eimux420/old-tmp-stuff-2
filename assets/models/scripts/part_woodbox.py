@@ -16,10 +16,10 @@ from textures import rgb, smooth
 
 
 def build():
-    crate = [box("bottom", (-2.36, 0.06, -1.2), (2.36, 0.24, 1.2), "boards"),
+    crate = [box("bottom", (-2.36, 0.09, -1.2), (2.36, 0.24, 1.2), "boards"),
              *(box("long", (-2.4, 0.05, z), (2.4, 2.0, z + 0.14), "boards") for z in (-1.3, 1.16)),
              *(box("short", (x, 0.05, -1.16), (x + 0.14, 2.0, 1.16), "boards") for x in (-2.4, 2.26)),
-             *(box("post", (x, 0, z), (x + 0.2, 2.08, z + 0.2), "leg") for x in (-2.5, 2.3) for z in (-1.36, 1.16))]
+             *(box("post", (x, 0, z), (x + 0.2, 2.08, z + 0.18), "leg") for x in (-2.5, 2.3) for z in (-1.36, 1.18))]
     # A split log: bark on the round side, pale wood on the two flat ones
     r = 0.38
     round_ = [(math.sin(a) * r, math.cos(a) * r - 0.05) for a in (math.radians(d) for d in range(-105, 106, 35))]

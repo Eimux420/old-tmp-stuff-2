@@ -23,7 +23,7 @@ def build():
         *(box("bar", (x0, 5.50, -0.06), (x1, 5.62, 0.06), "leaf") for x0, x1 in panes),
         *(box("handle", (3.95, 3.45, z0), (4.13, 4.0, z1), "brass") for z0, z1 in ((-0.17, -0.14), (0.14, 0.17))),
         *(box("handle", (3.55, 3.72, z0), (4.09, 3.81, z1), "brass") for z0, z1 in ((-0.30, -0.22), (0.22, 0.30))),
-        *(box("handle", (3.99, 3.71, z0), (4.09, 3.82, z1), "brass") for z0, z1 in ((-0.30, -0.16), (0.16, 0.30))),
+        *(box("handle", (3.97, 3.70, z0), (4.07, 3.83, z1), "brass") for z0, z1 in ((-0.28, -0.16), (0.16, 0.28))),
         *(post("hinge", (0.03, y, -0.17), (0, 1, 0), 0.05, 0.5, 6, "brass") for y in (0.7, 6.0)),
     ]
     glass = [box("glass", (x0, low, -0.01), (x1, top, 0.01), "glass") for x0, x1 in panes]

@@ -21,7 +21,7 @@ WORDS = {"Motor": "MOTOR", "Body": "BODY", "Seats": "SEATS"}
 
 def build():
     crate = [
-        box("bottom", (-X + 0.1, 0.12, -Z + 0.1), (X - 0.1, 0.24, Z - 0.1), "boards"),
+        box("bottom", (-X + 0.13, 0.12, -Z + 0.13), (X - 0.13, 0.24, Z - 0.13), "boards"),
         *(box("skid", (x - 0.2, 0, -Z + 0.12), (x + 0.2, 0.12, Z - 0.12), "boards") for x in (-1.7, 1.7)),
         box("front", (-X + 0.1, 0.10, -Z + 0.08), (X - 0.1, LID, -Z + 0.2), "boards"),
         box("rear", (-X + 0.1, 0.10, Z - 0.2), (X - 0.1, LID, Z - 0.08), "boards"),

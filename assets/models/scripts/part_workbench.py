@@ -41,7 +41,7 @@ def build():
         lathe("pot", ((0, 0.30), (0.56, 0.30)), 12, (("side", "strip", "pot"),), at=(-3.2, 0.82, 0.3), axis=(0, 1, 0), caps=(("foot", "pot"), ("lid", "bare"))),
         box("case", (2.4, 0.82, -0.4), (4.4, 1.44, 0.6), "case"),
     ]
-    wall = [box("board", (-1.7, 4.3, 1.50), (5.8, 7.3, 1.60), "toolboard")]
+    wall = [box("board", (-1.7, 4.3, 1.48), (5.8, 7.3, 1.58), "toolboard")]
     return {
         "meshes": {"Bench": bench, "Things": vice + things, "Tools": wall},
         "models": {"workbench": ("Bench", "Things", "Tools")},

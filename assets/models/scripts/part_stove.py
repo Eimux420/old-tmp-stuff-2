@@ -45,11 +45,11 @@ def build():
     pipe = [post("pipe", (0, TOP - 0.02, 0.8), (0, 1, 0), 0.35, CEILING - TOP + 0.03, 12, "pipe"),
             *(post("cuff", (0, y, 0.8), (0, 1, 0), 0.39, 0.14, 12, "pipe") for y in (TOP, 6.6)),
             post("rose", (0, CEILING - 0.10, 0.8), (0, 1, 0), 0.62, 0.10, 12, "pipe")]
-    door = [box("door", (-0.98, 1.40, -1.44), (0.98, 2.98, -1.31), "door"), box("hinge", (-1.06, 1.60, -1.42), (-0.92, 1.80, -1.32), "iron"), box("hinge", (-1.06, 2.58, -1.42), (-0.92, 2.78, -1.32), "iron"),
+    door = [box("door", (-0.98, 1.40, -1.44), (0.98, 2.98, -1.31), "door"), box("hinge", (-1.06, 1.60, -1.42), (-0.92, 1.80, -1.35), "iron"), box("hinge", (-1.06, 2.58, -1.42), (-0.92, 2.78, -1.35), "iron"),
             post("latch", (0.80, 2.19, -1.42), (0, 0, -1), 0.05, 0.14, 6, "brass"), box("latch", (0.74, 1.95, -1.60), (0.86, 2.43, -1.54), "brass")]
     fire = [box("glow", (-0.84, 1.53, 0.0), (0.84, 2.2, 0.66), "glow", top=(0.2, 0.2))]
     # Bars of light in the slots of the door. They turn with the door, and the game shows them only while it burns.
-    light = [box("glow", (x - 0.052, 1.83, -1.446), (x + 0.052, 2.55, -1.43), "glow") for x in (-0.315, -0.105, 0.105, 0.315)]
+    light = [box("glow", (x - 0.052, 1.83, -1.46), (x + 0.052, 2.55, -1.43), "glow") for x in (-0.315, -0.105, 0.105, 0.315)]
     return {"meshes": {"GlowDoor": light, "Stove": stove + rings + kettle, "Pipe": pipe, "Door": door, "GlowFire": fire}, "models": {"stove": ("Stove", "Pipe", "Door", "GlowDoor", "GlowFire")},
             "points": {"stove": {"DoorHinge": ((-0.99, 2.19, -1.375), (-1.0, 0.0, 0.0)), "Fire": ((0.0, 2.1, -0.2), (0.0, 0.0, -1.0)), "Smoke": ((0.0, CEILING, 0.8), (0.0, 1.0, 0.0))}},
             "sizes": {"hearth": 0.35, "body.bottom": 0.1, "body.top": 0.1, "body.back": 0.5, "foot.bottom": 0.1, "plate.bottom": 0.15, "pipe": 0.45, "leg": 0.6, "door.back": 0.5, "door.front": 1.3, "rose": 0.5,

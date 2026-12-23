@@ -27,8 +27,8 @@ def build():
              loft("pillow", [ring(1.05, 1.60, 1.95, 3.05), ring(1.25, 1.80, 1.75, 3.20), ring(1.18, 1.98, 1.82, 3.14), ring(0.80, 2.10, 2.10, 2.90)], "linen", split=True)]
     # The blanket hangs over both sides, with its upper end folded back.
     def across(y, more):
-        return [(-1.90 - more, 0.86 - 0.02 * y, 0), (-1.88 - more, 1.62, 0), (-1.60, 1.78 + y, 0), (0.1, 1.84 + y, 0), (1.60, 1.78 + y, 0), (1.88 + more, 1.62, 0), (1.90 + more, 0.86, 0),
-                (1.84, 0.86, 0), (1.80, 1.58, 0), (1.52, 1.66, 0), (-1.52, 1.66, 0), (-1.80, 1.58, 0), (-1.84, 0.86, 0)]
+        return [(-1.90 - more, 0.86 - more, 0), (-1.88 - more, 1.62, 0), (-1.60, 1.78 + y, 0), (0.1, 1.84 + y, 0), (1.60, 1.78 + y, 0), (1.88 + more, 1.62, 0), (1.90 + more, 0.86 - more, 0),
+                (1.84 + more / 2, 0.86 - more, 0), (1.80 + more / 2, 1.58, 0), (1.52, 1.66 + more / 2, 0), (-1.52, 1.66 + more / 2, 0), (-1.80 - more / 2, 1.58, 0), (-1.84 - more / 2, 0.86 - more, 0)]
     def cloth(name, stops, surface):
         return loft(name, [[(x, high, z) for x, high, _ in across(y, more)] for z, y, more in stops], surface)
     blanket = [cloth("blanket", ((-3.30, 0.0, 0.0), (0.35, 0.04, 0.0), (1.10, 0.02, 0.0)), "wool")]

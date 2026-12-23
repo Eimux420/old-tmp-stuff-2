@@ -266,6 +266,26 @@ class Hall:
                 shapes.append(facing(points, [(0, 0), (length, 0), (length, tall), (0, tall)], (end, 0, 0), edge))
         return shapes
 
+    def snow(self, over=OVER):
+        """Snow on the roof, as thick as the grey one, with a soft lip where it hangs over the edge."""
+        x, shapes = self.wide / 2 + over, []
+        length = self.deep / 2 / math.cos(self.tilt) + over
+        ridge = Vector((0, self.high + self.rise, 0))
+        for side in (-1, 1):
+            down = Vector((0, -math.sin(self.tilt), side * math.cos(self.tilt)))
+            out = Vector((0, math.cos(self.tilt), side * math.sin(self.tilt)))
+            line = [(-(ROOF + SNOW) * math.tan(self.tilt), SNOW), (length - 1.7, SNOW), (length - 0.7, SNOW - 0.14), (length - 0.15, SNOW - 0.50), (length + 0.10, 0.22), (length, 0.0)]
+            spot = lambda p, across: ridge + down * p[0] + out * (ROOF + p[1]) + Vector((across, 0, 0))
+            for a, b in zip(line, line[1:]):
+                points = [spot(a, -x), spot(a, x), spot(b, x), spot(b, -x)]
+                up = (points[0] - points[3]).normalized()
+                way = up.cross(Vector((1, 0, 0)))
+                shapes += cover(points, way if way.dot(out + down * 0.5) > 0 else -way, ["snow"], up=up, base=min(up.dot(p) for p in points), shift=side * 7.0)
+            for end in (-1, 1):
+                points = [spot(p, end * x) for p in (*line, (-ROOF * math.tan(self.tilt), 0.0))]
+                shapes += cover(points, (end, 0, 0), ["snow"], base=min(p.y for p in points))
+        return shapes
+
     def level(self, high, strip, way, shift=0.0):
         """The floor or the ceiling of the room."""
         x, z = self.wide / 2 - WALL, self.deep / 2 - WALL

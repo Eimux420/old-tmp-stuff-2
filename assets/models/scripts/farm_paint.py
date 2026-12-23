@@ -212,7 +212,7 @@ def tar(f):
 
 
 def snow(f):
-    return mix(rgb("#F1F5F9"), rgb("#D5E0EB"), smooth(0.4, 0.85, f.clouds(3.0, 2.0, 150))) * (0.985 + 0.03 * f.spots(0.1, 0.4, 153))[:, None]
+    return mix(rgb("#F1F5F9"), rgb("#E3EBF2"), smooth(0.35, 0.85, f.clouds(1.2, 1.0, 150))) * (0.985 + 0.03 * f.spots(0.1, 0.4, 153))[:, None]
 
 
 def iron(f):

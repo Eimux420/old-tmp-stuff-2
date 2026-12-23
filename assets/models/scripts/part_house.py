@@ -8,8 +8,7 @@ import math
 
 from mathutils import Vector
 
-from hall import FLOOR, OVER, ROOF, SNOW, WALL, Hall, bar, cover, facing, rect
-from hall import STRIPS
+from hall import FLOOR, ROOF, STRIPS, WALL, Hall, bar, cover, facing, rect
 
 DOOR_WIDE, DOOR_TOP = 4.4, 7.6
 WINDOW = (4.0, 3.4, 7.0)
@@ -68,7 +67,7 @@ def outside():
     for s in (-1, 1):
         x = s * 3.4
         shapes += bar((x, 5.6, -15.12), (x, 9.2, -15.12), 0.4, 0.26, "trim", (0, 0, -1), hide=("back",))
-        shapes += bar((x, 6.0, -15.2), (x, 8.35, -17.7), 0.3, 0.3, "trim", (s, 0, 0), hide=("start", "end"))
+        shapes += bar((x, 6.0, -15.2), (x, 8.35, -17.7), 0.3, 0.24, "trim", (s, 0, 0), hide=("start", "end"))
         shapes += bar((x, 8.95, -15.1), (x, 8.15, -18.1), 0.3, 0.3, "trim", (s, 0, 0), hide=("start",))
     # The chimney stands where the pipe of the stove goes up.
     c = STOVE + Vector((0, 0, 0.8))
@@ -81,7 +80,7 @@ def outside():
         for z in (-1.25, 1.25):
             shapes += bar((x + end * 0.08, 12.0, z), (x + end * 0.08, 14.6, z), 0.36, 0.16, "trim", (end, 0, 0), hide=("back",))
         for y in (12.1, 14.5):
-            shapes += bar((x + end * 0.09, y, -1.43), (x + end * 0.09, y, 1.43), 0.36, 0.18, "trim", (end, 0, 0), hide=("back",))
+            shapes += bar((x + end * 0.09, y, -1.5), (x + end * 0.09, y, 1.5), 0.36, 0.18, "trim", (end, 0, 0), hide=("back",))
         shapes += bar((x + end * 0.07, 12.2, 0), (x + end * 0.07, 14.4, 0), 0.16, 0.10, "trim", (end, 0, 0), hide=("back", "start", "end"))
     return shapes
 
@@ -90,5 +89,5 @@ def build():
     room = HALL.level(FLOOR, "floor", 1) + HALL.level(HALL.high, "ceiling", -1, 6.0)
     return {
         "house": {"meshes": {"House": outside(), "Inside": room, "Glass": HALL.panes()}},
-        "house_snow": {"meshes": {"Snow": HALL.slab(ROOF, SNOW, "snow", None, "snow") + porch_top(0.3, 0.6, "snow", None, "snow")}},
+        "house_snow": {"meshes": {"Snow": HALL.snow() + porch_top(0.3, 0.6, "snow", None, "snow")}},
     }

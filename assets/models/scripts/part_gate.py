@@ -30,7 +30,7 @@ def build():
         x = s * HALF
         shapes += upright(x, POST, 0.9, HIGH - 0.5, ["red_foot", "red"], 0.0)
         # A foot of stones, which stays outside the opening
-        out = x + s * 0.3
+        out = x + s * 0.32
         shapes += upright(out, 1.8, -1.2, 1.1, ["stone"], -1.2)
         shapes += cover(rect((out - 0.9, 1.1, -0.9), (out + 0.9, 1.1, 0.9), 1), (0, 1, 0), ["stone"], up=(0, 0, 1), base=-0.9)
         for a, b in (((x, 11.9), (x - s * 2.6, 14.6)), ((x + s * 0.3, 12.9), (x + s * 1.8, 14.6))):
@@ -38,5 +38,6 @@ def build():
     shapes += bar((-14, HIGH, 0), (14, HIGH, 0), 1.0, 1.0, "beam", (0, 0, -1))
     # Two boards over the beam keep the rain off.
     for z in (-1, 1):
-        shapes += bar((-14.4, HIGH + 0.62, z * 0.42), (14.4, HIGH + 0.62, z * 0.42), 0.98, 0.14, "white", Vector((0, 1, z * 0.42)))
-    return {"gate": {"meshes": {"Gate": shapes}, "points": {"Name": ((0.0, HIGH - 2.0, 0.0), (0.0, 0.0, -1.0))}}}
+        shapes += bar((-14.4 - 0.02 * z, HIGH + 0.62, z * 0.42), (14.4 + 0.02 * z, HIGH + 0.62, z * 0.42), 0.98, 0.14, "white", Vector((0, 1, z * 0.42)))
+    return {"gate": {"meshes": {"Gate": shapes}, "points": {"Name": ((0.0, HIGH - 2.0, 0.0), (0.0, 0.0, -1.0))}},
+            "gate_snow": {"meshes": {"Snow": [s for z in (-1, 1) for s in bar((-14.4 - 0.02 * z, HIGH + 0.90, z * 0.40), (14.4 + 0.02 * z, HIGH + 0.90, z * 0.40), 0.95, 0.44, "snow", Vector((0, 1, z * 0.42)), hide=("back",))]}}}
