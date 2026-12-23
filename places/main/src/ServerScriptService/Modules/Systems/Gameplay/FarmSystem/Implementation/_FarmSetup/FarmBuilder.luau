@@ -32,6 +32,7 @@ const buildHouse = require("../buildHouse")
 type VehicleRecord = Types.VehicleRecord
 
 const VAN = "Valko"
+const WHEEL = "wheel_steel"
 const HOUSE_DOOR = Color3.fromRGB(74, 92, 84)
 const BARN_DOOR = Color3.fromRGB(104, 38, 32)
 
@@ -141,6 +142,11 @@ function Module.build(farmId: string, plot: MapCatalog.Plot, parent: Instance)
 
 	local yard = FarmLayout.getYard(plot)
 	yard.Return = Arrival.standOnGround(frame, FarmLayout.Return).Position
+	local turned: { ItemServerService.TurnedPlace } = {}
+	for _, place in FarmLayout.Wheels do
+		table.insert(turned, { Type = WHEEL, At = barn * place })
+	end
+	yard.Turned = turned
 	ItemServerService:PutBack(farmId, yard)
 	for _, box in FarmLayout.Boxes do
 		if box.Nailed == nil then
