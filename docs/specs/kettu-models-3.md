@@ -2,7 +2,8 @@
 
 Branch `kettu-models-3`, on top of `farm-models`. Set 7 of the Kettu.
 
-**State:** all models are made and painted. The shapes, the paint and the upload each wait for the developer's yes.
+**State:** all models are made and painted. The developer said yes to the shape and the paint of the whole car ("Yes, I like it", 23 December,
+pictures 34 and 35). The upload waits for a yes of its own.
 
 ## What is there
 
