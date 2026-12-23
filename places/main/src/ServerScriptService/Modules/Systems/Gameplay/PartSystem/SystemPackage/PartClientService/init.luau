@@ -237,7 +237,7 @@ local function showCarrying(carPart: PartWorld.CarPart, cars: { PartWorld.Car },
 	if offer == nil or offer.Look == "Refused" or not offer.Place:IsA("Attachment") then
 		Ghost:Hide()
 	else
-		Ghost:Show(offer.Key, carPart.Model, offer.Place, UseLooks.Scraps[offer.Look])
+		Ghost:Show(offer.Key, carPart.Model, offer.Place, UseLooks.Dots[offer.Look])
 	end
 	show(if offer then { offer } else {}, true)
 end
