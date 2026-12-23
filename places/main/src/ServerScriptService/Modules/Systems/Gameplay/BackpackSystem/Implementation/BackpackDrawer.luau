@@ -18,6 +18,7 @@ end
 local Module: SaveTypes.Drawer<Backpack> = {
 	Record = "Player",
 	Name = "backpack",
+	IsAlwaysThere = true,
 	Blank = function(): Backpack
 		return { places = {} }
 	end,

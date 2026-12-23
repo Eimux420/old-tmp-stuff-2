@@ -15,6 +15,7 @@ type Story = NoteRules.Story
 local Module: SaveTypes.Drawer<Story> = {
 	Record = "Farm",
 	Name = "story",
+	IsAlwaysThere = true,
 	Blank = NoteRules.new,
 	Problem = function(story: Story): string?
 		if typeof(story.note) ~= "string" or NoteRules.indexOf(story.note) == nil then

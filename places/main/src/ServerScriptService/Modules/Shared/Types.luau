@@ -3,6 +3,9 @@
 --[[
 	The shapes a farm's save holds (file 04, section 6). Short keys keep a save
 	small, so each key is named in its comment.
+
+	Players have saves of these shapes. So no key goes away or gets another meaning
+	without a new schema (SaveSystem/Implementation/SaveSchema).
 ]]
 
 -- One real part in one farm's save.
@@ -19,7 +22,8 @@ export type PartRecord = {
 	q: number?,
 	-- Extra values from Data/PartValues, such as { oil = 3.2 }.
 	x: { [string]: number }?,
-	-- Where it lies, only when at is "world" or "ground" (Shared/Places).
+	-- Where it lies, only when at is "world" or "ground" (Shared/Places): X, Y and Z
+	-- in studs. A fourth number may say how far it is turned around Y, in degrees.
 	p: { number }?,
 }
 

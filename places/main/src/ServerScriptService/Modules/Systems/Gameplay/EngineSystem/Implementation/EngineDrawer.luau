@@ -14,6 +14,7 @@ export type Starts = {
 local Module: SaveTypes.Drawer<Starts> = {
 	Record = "Player",
 	Name = "engine",
+	IsAlwaysThere = true,
 	Blank = function(): Starts
 		return { hasStarted = false }
 	end,

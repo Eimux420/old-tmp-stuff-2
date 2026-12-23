@@ -20,6 +20,7 @@ end
 local Module: SaveTypes.Drawer<Memories> = {
 	Record = "Player",
 	Name = "jobs",
+	IsAlwaysThere = true,
 	Blank = function(): Memories
 		return {}
 	end,

@@ -42,16 +42,47 @@ describe("SaveSchema", function()
 		schema = { Current = SaveSchema.Current, Steps = SaveSchema.Steps, Drawers = everyDrawer() }
 	end)
 
-	it("finds the drawers of the game", function()
-		local names = {}
+	-- Saves have these names in them. A line here never changes or goes away. A new
+	-- drawer isn't one of them, because the saves before it don't have it.
+	it("keeps the drawers that were there with the first real save", function()
+		local names: { [string]: string } = {}
 		for _, drawer in schema.Drawers do
-			names[drawer.Name] = drawer.Record
+			if drawer.IsAlwaysThere then
+				names[drawer.Name] = drawer.Record
+			end
 		end
 
-		expect(names.money).toBe("Player")
-		expect(names.ids).toBe("Farm")
-		expect(names.parts).toBe("Farm")
-		expect(names.vehicles).toBe("Farm")
+		expect(names).toEqual({
+			money = "Player",
+			needs = "Player",
+			backpack = "Player",
+			knowhow = "Player",
+			jobs = "Player",
+			engine = "Player",
+			ids = "Farm",
+			parts = "Farm",
+			vehicles = "Farm",
+			story = "Farm",
+		})
+	end)
+
+	it("doesn't open a save that has lost one of them", function()
+		for _, drawer in schema.Drawers do
+			if drawer.IsAlwaysThere then
+				local save: any = SaveRules.blank(schema)
+				save.player[drawer.Name], save.farms.main[drawer.Name] = nil, nil
+
+				SaveRules.mend(save, schema.Drawers)
+
+				expect(SaveRules.problem(save, schema.Drawers)).toContain(`it has no {drawer.Name}`)
+			end
+		end
+	end)
+
+	it("finds nothing to put right in a farm of today", function()
+		local save = HttpService:JSONDecode(Saves[SaveSchema.Current])
+
+		expect(SaveRules.mend(save, schema.Drawers)).toEqual({})
 	end)
 
 	it("has a saved farm of every schema", function()
