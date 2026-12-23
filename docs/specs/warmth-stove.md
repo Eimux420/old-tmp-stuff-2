@@ -13,7 +13,7 @@ from `needs-first`.
 4. Press "Add a log" for two more minutes each. Six logs fit in.
 5. Sit in the van. It gets warm once the engine has 60 °C.
 6. Stay out until the bar is empty. The screen fades to white, and you wake up at home beside the stove, with half of
-   the bar. What you held lies beside you.
+   the bar. What you held lies beside you. The van stands at the gate again with its load, unless somebody sits in it.
 
 ## How warm it is where
 

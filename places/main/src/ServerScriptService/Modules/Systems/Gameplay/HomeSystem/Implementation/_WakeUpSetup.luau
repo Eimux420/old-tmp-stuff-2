@@ -15,7 +15,7 @@ const bringPlayerAsync = require(
 
 --[[
 	Whoever faints wakes up at home beside the stove. What they held lies beside
-	them, and nobody sends a bill.
+	them, the van stands at the gate again, and nobody sends a bill.
 ]]
 local Module = {}
 
@@ -63,6 +63,10 @@ local function onFainted(player: Player)
 		if isDone and isHome then
 			PartServerService:Drop(player)
 		end
+	end
+	if farmId then
+		-- It stays where it is while somebody else sits in it.
+		FarmServerService:BringVanHome(farmId)
 	end
 	-- Without a farm they wake up where they are, half warm again.
 	SurvivalServerService:WakeUp(player)
