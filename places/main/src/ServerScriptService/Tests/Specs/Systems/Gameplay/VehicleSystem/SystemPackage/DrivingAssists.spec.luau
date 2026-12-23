@@ -318,19 +318,22 @@ describe("DrivingAssists", function()
 		expect(car:GetHeading()).toBeLessThan(-25)
 	end)
 
-	it("turns the car back along the road when the driver lets go of the steering", function()
-		local car = TestCar.new({
-			Surface = "DryAsphalt",
-			Tyre = "Winter",
-			Speed = 40,
-			Road = getRoad(20),
-			Settings = ALL_ON,
-		})
+	it.each({ { turn = 20 }, { turn = 45 } })(
+		"turns the car back along a road $turn degrees away once the driver lets go",
+		function(row: { turn: number })
+			local car = TestCar.new({
+				Surface = "DryAsphalt",
+				Tyre = "Winter",
+				Speed = 40,
+				Road = getRoad(row.turn),
+				Settings = ALL_ON,
+			})
 
-		car:Drive(5, 60)
+			car:Drive(5, 60)
 
-		expect(math.abs(car:GetHeading() - 20)).toBeLessThan(2)
-	end)
+			expect(math.abs(car:GetHeading() - row.turn)).toBeLessThan(2)
+		end
+	)
 
 	it("lets the car drive straight across a road", function()
 		local car = TestCar.new({

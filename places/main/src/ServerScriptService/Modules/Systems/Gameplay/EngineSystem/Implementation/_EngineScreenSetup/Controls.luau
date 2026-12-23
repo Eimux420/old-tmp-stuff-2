@@ -25,6 +25,8 @@ const KNOB_HEIGHT = 40
 -- A thumb can't rest on the very end of a slider, so the last bit snaps to it.
 const SNAP = 0.04
 const START_SIZE = 132
+-- A bigger one lies over the temperature dial there.
+const PHONE_START_SIZE = 108
 -- Between Start and the gas
 const GAP = 14
 
@@ -227,11 +229,14 @@ end
 local function startButton(spec: StartSpec): Instance
 	local actions, gas = spec.Actions, spec.Gas
 	local isOnGas = false
+	local function fullSize(): number
+		return if Screen.isPhone() then PHONE_START_SIZE else START_SIZE
+	end
 	local springy = spring(function()
-		return if Module.IsStartHeld() then START_SIZE - 10 else START_SIZE
+		return if Module.IsStartHeld() then fullSize() - 10 else fullSize()
 	end, 0.14, 0.7)
 	local function size(): number
-		return if Screen.isCalm() then START_SIZE else springy()
+		return if Screen.isCalm() then fullSize() else springy()
 	end
 	local seeThrough = glass(0.1)
 
@@ -262,7 +267,8 @@ local function startButton(spec: StartSpec): Instance
 		-- Its middle stays put when it shrinks under the thumb.
 		Position = function()
 			local left = if Screen.isTouch() then gas.GetRoom() + GAP else EDGE
-			return UDim2.new(1, -left - START_SIZE / 2, 1, -EDGE - START_SIZE / 2)
+			local half = fullSize() / 2
+			return UDim2.new(1, -left - half, 1, -EDGE - half)
 		end,
 		Size = function()
 			return UDim2.fromOffset(size(), size())

@@ -1,7 +1,8 @@
 --!strict
 
 --[[
-	Whether the van comes home with somebody who fainted.
+	Whether the van comes home, with somebody who fainted or because somebody at the
+	gate asks for it.
 ]]
 local Module = {}
 

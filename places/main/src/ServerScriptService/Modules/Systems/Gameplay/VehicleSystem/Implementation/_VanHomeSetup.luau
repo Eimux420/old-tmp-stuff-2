@@ -1,5 +1,7 @@
 --!strict
 
+const Players = game:GetService("Players")
+
 const FarmServerService = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/FarmSystem/SystemPackage/FarmServerService"
 )
@@ -14,6 +16,8 @@ const Shapes =
 const UseServerService = require(
 	"@game/ServerScriptService/Modules/Systems/Core/UseSystem/SystemPackage/UseServerService"
 )
+const VanRules =
+	require("@game/ServerScriptService/Modules/Systems/Gameplay/HomeSystem/SystemPackage/VanRules")
 const VehicleServerService = require("../SystemPackage/VehicleServerService")
 
 --[[
@@ -88,6 +92,23 @@ local function findVan(farmId: string): Model?
 	return if farm then VehicleServerService:Find(farm.VanId) else nil
 end
 
+-- Why the van can't come home for this player, or nil when it can.
+local function whyNot(farmId: string, asker: Player): string?
+	local farm, van = FarmServerService:GetFarm(farmId), findVan(farmId)
+	if farm == nil or van == nil then
+		return nil
+	end
+	local others: { Vector3 } = {}
+	for _, player in Players:GetPlayers() do
+		local theirs = FarmServerService:GetFarmOf(player)
+		if player ~= asker and player.Character and theirs and theirs.Id == farmId then
+			table.insert(others, player.Character:GetPivot().Position)
+		end
+	end
+	local isNeeded = VanRules.isNeeded(van:GetPivot().Position, farm.Frame.Position, others)
+	return if isNeeded then "A friend needs the van out there" else nil
+end
+
 local function lookAt(post: Post)
 	local van = findVan(post.FarmId)
 	local isAway = van ~= nil and (van:GetPivot().Position - post.Sign.Position).Magnitude > AWAY
@@ -99,7 +120,10 @@ local function lookAt(post: Post)
 			Text = FREE,
 			FarmId = post.FarmId,
 			OnUse = function(player: Player)
-				if not FarmServerService:BringVanHome(post.FarmId) then
+				local reason = whyNot(post.FarmId, player)
+				if reason then
+					HudServerService:Refuse(player, reason)
+				elseif not FarmServerService:BringVanHome(post.FarmId) then
 					HudServerService:Refuse(player, "Somebody sits in the van")
 				end
 			end,
