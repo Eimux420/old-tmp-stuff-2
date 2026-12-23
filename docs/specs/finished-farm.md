@@ -38,4 +38,19 @@ to look out for when Rojo is connected.
 Specs with stand-ins (`Tests/Fixtures/FarmModels.luau`): plain boxes with the names, sizes, places and points of the finished
 files. Two of them compare every block that somebody can bump into, with and without the models: they are the same.
 
-Not tried: the finished files, because they are not in Roblox yet.
+Played in Studio with the same stand-ins in `ReplicatedStorage.Models`, with commands instead of keys:
+
+- No grey block showed, and the player stood on the hidden floor.
+- The door of the house and both leaves of the barn swung together with their finished leaves.
+- The camera behind the player stopped at the wall of the house, as it does today. With transparent walls it went through.
+- Lighting the stove made it glow, and one of the ten logs was gone.
+- After "Leave and come back" everything was there once. No red line on the server or the device.
+
+Not tried: the finished files, because they are not in Roblox yet, so nobody has seen how it really looks. Also not a phone,
+and not driving through the gate and into the barn.
+
+## For the one who brings the files in
+
+- The grey farm has no snow on the ground beside the walls, and no smoke from the chimney. The points `Smoke` and `Fire` are
+  not used yet.
+- `boards_house`, `boards_barn` and `sign_free_farm` are for an empty farm. They come with `two-farms`.
