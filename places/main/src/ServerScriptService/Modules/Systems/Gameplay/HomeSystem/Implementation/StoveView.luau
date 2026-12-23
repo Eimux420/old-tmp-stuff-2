@@ -62,7 +62,7 @@ function Module.new(stove: Model, woodbox: Model?): StoveView
 	local light = Instance.new("PointLight")
 	light.Color = FIRE_LIGHT
 	light.Range = 18
-	light.Brightness = 1.6
+	light.Brightness = 0.8
 	light.Shadows = true
 	light.Parent = door
 
