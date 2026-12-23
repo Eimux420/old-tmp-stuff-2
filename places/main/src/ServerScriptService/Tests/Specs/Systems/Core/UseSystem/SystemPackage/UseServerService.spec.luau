@@ -120,6 +120,17 @@ describe("UseServerService:Interact", function()
 		expect(door:HasTag("Use")).toBe(false)
 	end)
 
+	it("takes the same id again once the first thing is destroyed", function()
+		addDoor():Destroy()
+		addDoor()
+		service:Interact(newPlayer(3), "door")
+		expect(#used).toBe(1)
+
+		expect(function()
+			addDoor()
+		end).toThrow("already a use called door")
+	end)
+
 	it("drops a player who is too far away", function()
 		addDoor()
 		service:Interact(newPlayer(10.5), "door")

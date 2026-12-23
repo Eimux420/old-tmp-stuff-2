@@ -17,15 +17,14 @@ const Village = require(
 
 const FLAT = Vector3.new(1, 0, 1)
 
-local function buildVillage(): Instance
-	local map = Instance.new("Folder")
-	Village.build(map)
-	return map:FindFirstChild("Village") :: Instance
-end
+-- One for all specs, because each of its doors can only be there once.
+const map = Instance.new("Folder")
+Village.build(map)
+const village = map:FindFirstChild("Village") :: Instance
 
 describe("Village.build", function()
 	it("puts a counter into the shop, which looks at whoever comes in", function()
-		local shop = buildVillage():FindFirstChild("Shop") :: Model
+		local shop = village:FindFirstChild("Shop") :: Model
 		local floor = shop.PrimaryPart :: BasePart
 		local counter = shop:FindFirstChild("Counter", true)
 		assert(counter and counter:IsA("Attachment"), "no attachment called Counter")
@@ -41,7 +40,6 @@ describe("Village.build", function()
 	end)
 
 	it("treads the snow down under each room, so no grass grows through its floor", function()
-		local village = buildVillage()
 		for _, name in { "Shop", "House3", "House4" } do
 			local floor = (village:FindFirstChild(name) :: Model).PrimaryPart :: BasePart
 			for across = -0.5, 0.5, 0.1 do
@@ -56,7 +54,6 @@ describe("Village.build", function()
 	end)
 
 	it("has two houses that players can go into, and four that are solid", function()
-		local village = buildVillage()
 		local open, solid = 0, 0
 		for number = 1, 6 do
 			local house = village:FindFirstChild(`House{number}`) :: Model

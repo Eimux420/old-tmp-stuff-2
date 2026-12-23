@@ -95,7 +95,10 @@ end
 ]]
 function Module:Add(use: UseSharedService.Use)
 	local id, at = use.Id, use.At
-	if uses[id] then
+	local old = uses[id]
+	-- A thing that was destroyed has no parent. Its use goes a moment later, and
+	-- a farm can be built again before that.
+	if old and old.At.Parent then
 		error(`[Use] there is already a use called {id}`, 2)
 	elseif (utf8.len(id) or math.huge) > LONGEST_ID then
 		error(`[Use] {id} has more than {LONGEST_ID} letters`, 2)
