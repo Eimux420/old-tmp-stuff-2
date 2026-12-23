@@ -380,13 +380,17 @@ The circle on the screen that stands for one bolt in Work mode. A player holds i
 _Avoid_: bolt button, bolt icon, marker
 
 **Ghost**:
-The see-through shape of the part in a player's hands, shown at its slot: green when it fits, orange
-when another part goes first, and with a red X when it is the wrong part or the slot is taken.
+The see-through shape of the part in a player's hands, shown at its slot: yellow when it fits, grey
+when something else has to come first. For the wrong part or a taken slot there is a red X instead.
 _Avoid_: outline, preview, hologram
 
 **Lift off**:
 Taking a part off the car into the hands, once all its bolts are loose.
 _Avoid_: remove, detach, unmount
+
+**Tool board**:
+The blue board on the screen in Work mode where the hand tool a player works with hangs.
+_Avoid_: tool menu, tool wheel
 
 **Undo**:
 Taking a part back within 10 seconds of fitting it, whatever its bolts are.

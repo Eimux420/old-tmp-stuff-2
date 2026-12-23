@@ -26,8 +26,10 @@ const NEWS_TIME = 6
 Module.Mode = source("OnFoot" :: Mode)
 -- What is carried, or what is worked on.
 Module.Title = source("")
-Module.State = source("")
 Module.Score = source(0)
+-- How many bolts the part has, and how many of them are tight.
+Module.Bolts = source(0)
+Module.TightBolts = source(0)
 Module.Tool = source(PartConfig.FirstTool)
 -- Which way a finger turns the bolts. A mouse has a button for each.
 Module.Way = source("Tighten" :: Way)
@@ -44,12 +46,15 @@ Module.IsTighteningAll = source(false)
 -- Which part here is under another one, and what comes off first.
 Module.Blocked = source("")
 Module.Message = source("")
+-- Whether the message says no
+Module.IsRefusal = source(false)
 
 local messageCount = 0
 
-local function show(text: string, seconds: number)
+local function show(text: string, seconds: number, isRefusal: boolean)
 	messageCount += 1
 	local this = messageCount
+	Module.IsRefusal(isRefusal)
 	Module.Message(text)
 	task.delay(seconds, function()
 		if this == messageCount then
@@ -62,19 +67,38 @@ end
 	Answers a press, for long enough to read it. One message shows at a time.
 ]]
 function Module:Say(text: string)
-	show(text, ANSWER_TIME + #text * LETTER_TIME)
+	show(text, ANSWER_TIME + #text * LETTER_TIME, false)
+end
+
+--[[
+	The same for a press that does nothing.
+]]
+function Module:Refuse(why: string)
+	show(why, ANSWER_TIME + #why * LETTER_TIME, true)
 end
 
 --[[
 	Tells the player something new, which stays longer.
 ]]
 function Module:Announce(text: string)
-	show(text, NEWS_TIME)
+	show(text, NEWS_TIME, false)
 end
 
 -- Read like the sources above. It follows from Fits.
 function Module.CanTightenAll(): boolean
 	return Module.Fits() >= PartConfig.FitsForAll
+end
+
+--[[
+	The small line under the name of the part.
+]]
+function Module.tightWords(): string
+	local bolts = Module.Bolts()
+	if bolts == 0 then
+		return "no bolts"
+	end
+	local tight = Module.TightBolts()
+	return if tight == bolts then "all tight" else `{tight} of {bolts} tight`
 end
 
 return Module

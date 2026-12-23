@@ -4,23 +4,27 @@ const Players = game:GetService("Players")
 const RunService = game:GetService("RunService")
 
 const Screen = require("@game/ServerScriptService/Modules/Utilities/Screen")
+const Sheet = require("@game/ServerScriptService/Modules/Shared/Look/Sheet")
 const Theme = require("@game/ServerScriptService/Modules/Shared/Theme")
 
 const WaitingWork = require("./_WaitingWork")
 
 --[[
-	The small wrench over each place where work waits. It is yellow where bolts
-	are loose, and grey where a part is missing. It takes no taps.
+	The small wrench on a piece of tape over each place where work waits. The tape
+	is cream where bolts are loose, and grey where a part is missing. It takes no
+	taps.
 ]]
 local Module = {}
 
-const SIZE = 30
+const SIZE = Vector2.new(38, 30)
+-- In units, and how far it is turned
+const WRENCH, WRENCH_TURN = Vector2.new(30, 11), -28
 -- Studs over the place, so it does not cover the part.
 const LIFT = Vector3.new(0, 1.3, 0)
 -- Under everything else on the screen
 const ORDER = -2
 
-type Mark = { Frame: Frame, Ring: UIStroke, Point: Attachment }
+type Mark = { Frame: Frame, Tape: ImageLabel, Point: Attachment }
 
 local marks: { [string]: Mark? } = {}
 local screen: ScreenGui? = nil
@@ -42,31 +46,39 @@ local function getScreen(): ScreenGui
 	return new
 end
 
+local function newPicture(name: Sheet.Name, size: Vector2): ImageLabel
+	local picture = Instance.new("ImageLabel")
+	picture.Name = name
+	picture.AnchorPoint = Vector2.new(0.5, 0.5)
+	picture.Position = UDim2.fromScale(0.5, 0.5)
+	picture.Size = UDim2.fromOffset(size.X, size.Y)
+	picture.BackgroundTransparency = 1
+	for property, value in Sheet.show(name) do
+		(picture :: any)[property] = value
+	end
+	return picture
+end
+
 local function newMark(point: Attachment): Mark
 	local frame = Instance.new("Frame")
 	frame.Name = "WorkMark"
 	frame.AnchorPoint = Vector2.new(0.5, 0.5)
-	frame.Size = UDim2.fromOffset(SIZE, SIZE)
-	frame.BackgroundColor3 = Theme.Panel
-	frame.BackgroundTransparency = Theme.PanelTransparency
+	frame.Size = UDim2.fromOffset(SIZE.X, SIZE.Y)
+	frame.BackgroundTransparency = 1
 	frame.Visible = false
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0.5, 0)
-	corner.Parent = frame
 	local scale = Instance.new("UIScale")
 	scale.Scale = Screen.scale()
 	scale.Parent = frame
-	local ring = Instance.new("UIStroke")
-	ring.Thickness = 2
-	ring.Parent = frame
-	local label = Instance.new("TextLabel")
-	label.Size = UDim2.fromScale(1, 1)
-	label.BackgroundTransparency = 1
-	label.Text = "🔧"
-	label.TextSize = 15
-	label.Parent = frame
+	local tape = newPicture("TapePad", SIZE)
+	tape.ZIndex = 0
+	tape.Parent = frame
+	local wrench = newPicture("Wrench", WRENCH)
+	wrench.Rotation = WRENCH_TURN
+	-- Bare steel hardly shows on grey tape.
+	wrench.ImageColor3 = Theme.GreyInk
+	wrench.Parent = frame
 	frame.Parent = getScreen()
-	return { Frame = frame, Ring = ring, Point = point }
+	return { Frame = frame, Tape = tape, Point = point }
 end
 
 -- Moves the marks with the camera.
@@ -98,7 +110,7 @@ function Module:Show(places: { WaitingWork.Place })
 			marks[place.Key] = mark
 		end
 		assert(mark, "newMark always gives one")
-		mark.Ring.Color = if place.IsLoose then Theme.Yellow else Theme.Quiet
+		mark.Tape.ImageColor3 = if place.IsLoose then Theme.Tape else Theme.GreyTape
 	end
 	for key, mark in marks do
 		if mark and not present[key] then

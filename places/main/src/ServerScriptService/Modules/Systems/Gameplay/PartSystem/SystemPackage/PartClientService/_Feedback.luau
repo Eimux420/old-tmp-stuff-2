@@ -68,7 +68,7 @@ end
 	Answers a press that does nothing: the player hears that, and reads why.
 ]]
 function Module:Refuse(why: string)
-	HudState:Say(why)
+	HudState:Refuse(why)
 	self:Denied()
 end
 
