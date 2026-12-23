@@ -5,6 +5,13 @@ const ChassisRunner = require("./ChassisRunner")
 const StuckWatch = require("./StuckWatch")
 const VehicleTypes = require("./VehicleTypes")
 
+-- Studs per second
+const STILL_SPEED = 0.5
+-- A moving car is coming to a place that it can reach in this many seconds, or
+-- that is this many studs away.
+const COMING_SECONDS = 1
+const COMING_DISTANCE = 30
+
 -- What the server knows about a car in the world, and who may move it.
 local Module = {}
 
@@ -48,6 +55,21 @@ function Module.getOwner(car: ServerCar): Player?
 		return nil
 	end
 	return if car.TowCar then Module.getOwner(car.TowCar) else car.Driver
+end
+
+-- An anchored car keeps the speed it had, so that says nothing.
+function Module.isStill(car: ServerCar): boolean
+	return car.Block.Anchored or car.Block.AssemblyLinearVelocity.Magnitude < STILL_SPEED
+end
+
+-- Whether the car drives so close to a place that it can soon bump into what
+-- stands there.
+function Module.isComing(car: ServerCar, place: Vector3): boolean
+	if Module.isStill(car) then
+		return false
+	end
+	local reach = car.Block.AssemblyLinearVelocity.Magnitude * COMING_SECONDS
+	return (car.Block.Position - place).Magnitude <= COMING_DISTANCE + reach
 end
 
 -- Stops the car where it stands. The server may move it until it is let go.
