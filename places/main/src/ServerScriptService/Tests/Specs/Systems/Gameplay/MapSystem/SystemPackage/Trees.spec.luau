@@ -35,9 +35,31 @@ describe("Trees", function()
 		end
 	end)
 
-	local function build(trees: { Trees.Tree }, season: "Winter" | "Summer"): { BasePart }
+	local function buildAll(trees: { Trees.Tree }, season: "Winter" | "Summer"): { BasePart }
 		local folder = Instance.new("Folder")
 		return Trees.build(folder, "Forest", trees, season):GetChildren() :: any
+	end
+
+	-- What of it can be seen
+	local function build(trees: { Trees.Tree }, season: "Winter" | "Summer"): { BasePart }
+		local seen = {}
+		for _, part in buildAll(trees, season) do
+			if part.Transparency < 1 then
+				table.insert(seen, part)
+			end
+		end
+		return seen
+	end
+
+	-- What of it a car bumps into
+	local function getSolid(tree: Trees.Tree, season: "Winter" | "Summer"): { BasePart }
+		local solid = {}
+		for _, part in buildAll({ tree }, season) do
+			if part.CanCollide then
+				table.insert(solid, part)
+			end
+		end
+		return solid
 	end
 
 	it("stands there in plain shapes while one of the models is missing", function()
@@ -76,6 +98,35 @@ describe("Trees", function()
 			expect(part.CanCollide or part.CanQuery or not part.Anchored).toBe(false)
 		end
 		expect(build({ newTree(false, false) }, "Winter")[1].CastShadow).toBe(false)
+	end)
+
+	it("stops a car where the plain one does, and with nothing else", function()
+		for _, name in { "Winter", "Summer" } do
+			local season = name :: "Winter" | "Summer"
+			for _, tree in
+				{
+					newTree(false, true),
+					newTree(false, false),
+					newTree(true, true),
+					newTree(true, false),
+				}
+			do
+				local plain = getSolid(tree, season)
+				local putAway = FinishedModels.put()
+				local finished = getSolid(tree, season)
+				putAway()
+				-- A spruce far away never stopped anybody.
+				expect(#plain).toBe(if tree.IsBirch or tree.IsNear then 1 else 0)
+				expect(#finished).toBe(#plain)
+				for index, trunk in finished do
+					expect(trunk.CFrame).toEqual(plain[index].CFrame)
+					expect(trunk.Size).toEqual(plain[index].Size)
+					expect(trunk.Anchored).toBe(true)
+					expect(trunk.CastShadow).toBe(false)
+					expect(trunk.Transparency).toBe(1)
+				end
+			end
+		end
 	end)
 
 	it("takes a different spruce here and there, and the same one again", function()
