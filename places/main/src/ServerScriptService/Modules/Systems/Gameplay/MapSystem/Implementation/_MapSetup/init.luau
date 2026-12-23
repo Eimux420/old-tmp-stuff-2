@@ -2,6 +2,7 @@
 
 const CollectionService = game:GetService("CollectionService")
 
+const ClosedRoads = require("@self/_ClosedRoads")
 const Forest = require("@self/_Forest")
 const Land = require("@self/_Land")
 const Roadside = require("@self/_Roadside")
@@ -54,6 +55,7 @@ local function buildAsync()
 	Land.layIce(map)
 	rest()
 	Roadside.build(map)
+	ClosedRoads.build(map)
 	rest()
 	Yards.build(map)
 	rest()

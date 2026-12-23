@@ -72,6 +72,11 @@ A place on the loop road where a moose walks across. A yellow **moose sign** sta
 sides.
 _Avoid_: animal crossing, moose event
 
+**Closed side road**:
+A side road that nobody has ploughed. Marker poles lead into a gap in the forest, and a heap of snow and a sign
+close it.
+_Avoid_: blocked road, dead end
+
 **Season**:
 The time of year on a server: winter or summer, 7 in-game days each. Everyone on the server shares
 it.

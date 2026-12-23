@@ -154,6 +154,18 @@ Module.MooseCrossings = {
 	{ Road = "Loop", Along = 2400 },
 } :: { { Road: string, Along: number } }
 
+-- A side road that nobody has ploughed yet. Side 1 is to the right for somebody whose
+-- way along the road grows, and -1 to the left.
+export type ClosedRoad = { Name: string, Road: string, Along: number, Side: number }
+
+-- Each stands halfway between two pairs of marker poles, next to where file 03
+-- (section 2.2) wants the road.
+Module.ClosedRoads = {
+	{ Name = "BogTrack", Road = "Loop", Along = 1000, Side = 1 },
+	{ Name = "ScrapyardLane", Road = "Loop", Along = 3100, Side = -1 },
+	{ Name = "SandvikLane", Road = "Loop", Along = 3800, Side = -1 },
+} :: { ClosedRoad }
+
 export type Area = { Middle: Vector2, Radius: Vector2 }
 
 -- Lake Valkea
