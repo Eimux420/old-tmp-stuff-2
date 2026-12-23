@@ -46,6 +46,8 @@ return {
 	Page = Color3.fromRGB(251, 247, 232),
 	PenBlue = Color3.fromRGB(28, 44, 88),
 	Envelope = Color3.fromRGB(200, 160, 106),
+	-- A newspaper.
+	Newsprint = Color3.fromRGB(214, 208, 190),
 	-- Red is around what is picked or on. Yellow marks what is done, and fills a
 	-- button that is held.
 	RedPen = Color3.fromRGB(208, 48, 31),
@@ -54,6 +56,8 @@ return {
 	-- A few words with the marker pen, and everything longer or smaller.
 	Marker = Enum.Font.PermanentMarker,
 	Hand = Enum.Font.PatrickHand,
+	-- What is printed in a newspaper.
+	Print = Enum.Font.Merriweather,
 
 	Plain = Enum.Font.BuilderSansMedium,
 	Bold = Enum.Font.BuilderSansBold,
