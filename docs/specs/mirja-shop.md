@@ -98,11 +98,10 @@ HudServerService:Refuse(player, "The door is locked.") -- four seconds
 
 Specs for the money, the answers of the shop, a sale with a real save, and which warning wins. Played in
 Studio: battery, pump, too little money for the gasket, the battery carried out through the door, a double
-tap that bought one pump, two gaskets that lie on two places, and every place on the screen of an iPhone 13, on foot and in the van's
+tap that bought one pump, four gaskets that fill the counter, a refusal during a storm warning, and every place on the screen of an iPhone 13, on foot and in the van's
 driver's seat.
 
-Not tried: two players at one counter, a full counter in the game (only in a spec), a real phone, and the
-published place.
+Not tried: two players at one counter, a real phone, and the published place.
 
 ## Not in this piece
 
