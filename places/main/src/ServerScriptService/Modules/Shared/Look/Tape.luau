@@ -61,19 +61,6 @@ function Module.wordsOn(kind: Kind): Color3
 	return WORDS[kind]
 end
 
--- The pen's yellow from the left
-local function filling(filled: () -> number): Instance
-	return create("UIGradient")({
-		Color = FILLING,
-		Enabled = function()
-			return filled() > 0
-		end,
-		Offset = function()
-			return Vector2.new(filled() - 0.5, 0)
-		end,
-	})
-end
-
 --[[
 	A component. It fills its parent, and its shadow reaches a little further. Until
 	the picture has loaded it is a plain strip in the same colour.
@@ -99,20 +86,20 @@ function Module.tape(spec: Spec): Instance
 		SliceCenter = Rect.new(ENDS, SHADOW, picture.Width - ENDS, picture.Height - SHADOW),
 		SliceScale = 1 / Sheet.PixelsPerUnit,
 		ImageColor3 = colour,
+		-- Another thing in here would make a strip wider that fits its words.
+		BackgroundColor3 = colour,
+		BackgroundTransparency = SheetLoad.plain,
+		BorderSizePixel = 0,
 		Sheet.show(name) :: any,
-		filling(filled),
-		Vide.show(function()
-			return not SheetLoad.isLoaded()
-		end, function()
-			return create("Frame")({
-				Name = "Plain",
-				Position = UDim2.fromOffset(edge, edge),
-				Size = UDim2.new(1, -2 * edge, 1, -2 * edge),
-				BackgroundColor3 = colour,
-				BorderSizePixel = 0,
-				filling(filled),
-			} :: any)
-		end),
+		create("UIGradient")({
+			Color = FILLING,
+			Enabled = function()
+				return filled() > 0
+			end,
+			Offset = function()
+				return Vector2.new(filled() - 0.5, 0)
+			end,
+		}),
 	} :: any)
 end
 
