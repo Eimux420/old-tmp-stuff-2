@@ -4,6 +4,7 @@ const ItemSharedService = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/ItemSystem/SystemPackage/ItemSharedService"
 )
 const Parts = require("@game/ServerScriptService/Modules/Shared/Data/Parts")
+const Places = require("@game/ServerScriptService/Modules/Shared/Places")
 
 --[[
 	How the state of parts reaches the clients: as tags and attributes on their
@@ -106,10 +107,22 @@ function Module:AtSlot(carUid: string, slotId: string): string
 end
 
 --[[
-	The car and slot a fitted part is in, or nil when it is somewhere else.
+	The same for a slot on an engine stand.
+]]
+function Module:AtStand(standUid: string, slotId: string): string
+	return `stand:{standUid}:{slotId}`
+end
+
+--[[
+	The car or stand and the slot a fitted part is in, or nil when it is
+	somewhere else.
 ]]
 function Module:ReadSlot(at: string): (string?, string?)
-	return string.match(at, "^car:([^:]+):([^:]+)$")
+	local place = Places.read(at)
+	if place and (place.Kind == "car" or place.Kind == "stand") then
+		return place.Holder, place.Spot
+	end
+	return nil, nil
 end
 
 function Module:TurnAttribute(bolt: number): string

@@ -23,6 +23,8 @@ end
 function Module:Init()
 	addButton("Leave and come back", FarmTest.ComeBack)
 	addButton("Van home", FarmTest.VanHome)
+	addButton("Barn", FarmTest.ToBarn)
+	addButton("Pump, gasket", FarmTest.EngineParts)
 end
 
 return Module

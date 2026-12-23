@@ -7,13 +7,15 @@ const expect = JestGlobals.expect
 const it = JestGlobals.it
 const jest = JestGlobals.jest
 
-type Service = typeof(require(
+const FarmServerService = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/FarmSystem/SystemPackage/FarmServerService"
-))
+)
+
+type Service = typeof(FarmServerService)
 
 local service: Service
 
-local function newFarm(id: string)
+local function newFarm(id: string): FarmServerService.Farm
 	return {
 		Id = id,
 		PlotId = "Farm1",

@@ -6,4 +6,6 @@
 return {
 	ComeBack = "FarmComeBack",
 	VanHome = "FarmVanHome",
+	ToBarn = "FarmToBarn",
+	EngineParts = "FarmEngineParts",
 }

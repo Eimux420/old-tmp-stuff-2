@@ -45,6 +45,10 @@ Module.Reach = 8
 -- How far the device offers things. It is less than Reach, so walking on
 -- while a message travels does not turn it down.
 Module.OfferReach = 7
+-- The same two for the cargo of a van. Its last places lie well inside the back
+-- door, so people behind the van would have to walk right up to it.
+Module.CargoReach = 9.5
+Module.OfferCargoReach = 8.5
 
 --[[
 	A thing's short name: "Wheel" for "Wheel (steel rim and tyre)".
@@ -54,9 +58,9 @@ function Module:NameOf(partType: string): string
 	if part == nil then
 		return partType
 	end
-	-- What comes after a bracket or a comma says what belongs to it.
-	local short = string.match(part.Name, "^(.-)%s*[%(,]")
-	return short or part.Name
+	-- What comes after a bracket, a comma or "with" says what belongs to it.
+	local short = string.match(part.Name, "^(.-)%s*[%(,]") or part.Name
+	return string.match(short, "^(.-) with ") or short
 end
 
 --[[
