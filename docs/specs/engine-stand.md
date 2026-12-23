@@ -57,3 +57,23 @@ comes too early has an orange shape, and a line says what goes on first: "First 
 - **One button gives both the pump and the gasket.** The panel is long already.
 - **The block can't be taken off the stand.** Without the hoist there is nowhere to put it.
 - **A broken part is recoloured**, and has no cracks. That works for every part at once, and on a phone too.
+
+## How it was tried
+
+Played alone in Studio on 23 December 2026, with keys and mouse, and with touch on an iPhone 13.
+
+- The box MOTOR gave the pistons and the cylinder head. The gasket and the head came too early: orange shape, and the
+  line said what to fit first.
+- The whole engine was built in the right order with the ratchet: 8, 3, 7, 4, none and 8 bolts, all tight. For the later
+  parts a new part was put straight into the hands, to save time, so nobody has built it from start to end with a watch.
+- After "Leave and come back" every part and every bolt was still there, and the wheels leaned on the wall as before.
+- With touch: open the box, take the pistons, fit them, choose the ratchet, tighten three bolts, go back.
+- A wheel went on the front corner, and no line said that it has to come off.
+- Both leaves of the barn door open and shut from inside and from outside. No leaf touches the lamp or anything else on
+  its way.
+- The lamp warms at the four wheels, all round the Kettu and at the stand. It does not reach the box MOTOR.
+- A player walked with a wheel from the wall to the Kettu's rear right corner on three ways, and nothing stopped them.
+- "Load" showed from 6 studs and worked there. The van drove round a bend with the wheel in the back, and it stayed in
+  its place. With a wheel in the hands there is no "Drive", which is the rule of the one button.
+
+Not tried: two players at one engine, a tablet, a gamepad, and a real phone.
