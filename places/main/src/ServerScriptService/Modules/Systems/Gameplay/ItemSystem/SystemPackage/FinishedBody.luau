@@ -1,0 +1,126 @@
+--!strict
+
+const Models = require("@game/ServerScriptService/Modules/Shared/Models")
+
+--[[
+	Puts finished models on a vehicle that is built out of plain blocks, and on
+	other things that nobody carries. The plain blocks stay where they are and
+	collide as before. They only can't be seen any more.
+
+	While the files are not there, has says no, and the blocks stay in sight.
+]]
+local Module = {}
+
+-- The big ones, which throw the shadow for the whole car
+const THROWS_SHADOW: { [string]: boolean? } = {
+	BackDoorL = true,
+	BackDoorR = true,
+	Block = true,
+	Body = true,
+	Bonnet = true,
+	Door = true,
+	DoorL = true,
+	DoorR = true,
+	Shell = true,
+	Stand = true,
+	Tyre = true,
+	Wood = true,
+}
+
+--[[
+	Whether every one of these finished models is there.
+]]
+function Module.has(...: string): boolean
+	for _, name in { ... } do
+		if not Models:Has(name) then
+			return false
+		end
+	end
+	return true
+end
+
+--[[
+	A new copy of a finished model with its zero point at this place in the
+	world. Nothing collides with it and it weighs nothing. Its points are still in
+	its PrimaryPart.
+]]
+function Module.new(name: string, at: CFrame): Model
+	local model = Models:Get(name, function(): Model
+		error(`there is no finished model {name}`)
+	end)
+	for _, piece in model:GetDescendants() do
+		if piece:IsA("BasePart") then
+			piece.Anchored = false
+			piece.Massless = true
+			piece.CanCollide = false
+			piece.CanTouch = false
+			piece.CanQuery = false
+			piece.CastShadow = THROWS_SHADOW[piece.Name] == true
+		end
+	end
+	local root = model.PrimaryPart
+	local mount = if root then root:FindFirstChild("Mount") else nil
+	assert(root and mount and mount:IsA("Attachment"), `the model {name} needs a Mount`)
+	-- A piece that came turned round looks the wrong way itself. Mount doesn't.
+	model:PivotTo(at * mount.CFrame:Inverse() * root.PivotOffset)
+	return model
+end
+
+--[[
+	Where a point of a finished model is in the world. Its +Z looks out along the
+	line that the thing there turns on or slides along.
+]]
+function Module.pointOf(model: Model, name: string): CFrame
+	local root = model.PrimaryPart :: BasePart
+	local point = root:FindFirstChild(name)
+	assert(point and point:IsA("Attachment"), `the model {model.Name} needs a point {name}`)
+	return point.WorldCFrame * CFrame.Angles(0, math.pi, 0)
+end
+
+--[[
+	Holds a finished model fast to a part, where the model is now. Its points go,
+	or somebody who looks for a point of the vehicle would find them too.
+]]
+function Module.join(model: Model, to: BasePart, parent: Instance)
+	local root = model.PrimaryPart :: BasePart
+	for _, point in model:GetDescendants() do
+		if point:IsA("Attachment") then
+			point:Destroy()
+		end
+	end
+	local weld = Instance.new("WeldConstraint")
+	weld.Name = "BodyWeld"
+	weld.Part0 = to
+	weld.Part1 = root
+	weld.Parent = root
+	model.Parent = parent
+end
+
+--[[
+	Takes one mesh out of a finished model, so it can move on its own.
+]]
+function Module.free(model: Model, name: string): BasePart
+	local piece = model:FindFirstChild(name)
+	assert(piece and piece:IsA("BasePart"), `the model {model.Name} needs a {name}`)
+	for _, weld in model:GetDescendants() do
+		if weld:IsA("WeldConstraint") and (weld.Part0 == piece or weld.Part1 == piece) then
+			weld:Destroy()
+		end
+	end
+	piece.Parent = nil
+	return piece
+end
+
+--[[
+	Makes plain blocks invisible. They still collide.
+]]
+function Module.hide(blocks: { any })
+	for _, block in blocks do
+		if block:IsA("BasePart") then
+			block.Transparency = 1
+			block.CastShadow = false
+		end
+	end
+end
+
+return Module

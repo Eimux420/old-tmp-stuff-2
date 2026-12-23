@@ -2,6 +2,12 @@
 
 const TweenService = game:GetService("TweenService")
 
+const FinishedBody = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/ItemSystem/SystemPackage/FinishedBody"
+)
+const KettuPlaces = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/ItemSystem/SystemPackage/KettuPlaces"
+)
 const Shapes =
 	require("@game/ServerScriptService/Modules/Systems/Gameplay/MapSystem/SystemPackage/Shapes")
 
@@ -9,7 +15,8 @@ const Material = Enum.Material
 const rgb = Color3.fromRGB
 
 --[[
-	The farm's own Kettu, in plain blocks until the finished body comes.
+	The farm's own Kettu. It is out of plain blocks, and the finished body and parts
+	go over them as soon as their files are there. The blocks still collide then.
 ]]
 local Module = {}
 
@@ -30,6 +37,8 @@ const GLASS = rgb(186, 208, 216)
 
 -- On its blocks the car stands so much higher than on its wheels.
 const LIFT = 1.1
+-- Of one finished piece of wood
+const WOOD_HEIGHT = 0.616
 -- Where the middle of each wheel is, as on the finished models
 -- (assets/models/upload/points.json)
 const TRACK = 2.357
@@ -53,9 +62,14 @@ const SLOTS: { [string]: CFrame? } = {
 const DOOR = CFrame.new(-2.64, 1.95, -0.62)
 const HINGE = CFrame.new(-2.64, 1.95, -2.32)
 const OPEN = CFrame.Angles(0, math.rad(-85), 0)
+-- The finished door has its hinge further back, and opens less far.
+const FINISHED_HINGE = CFrame.new(-2.8, 2, -1.97)
+const FINISHED_OPEN = CFrame.Angles(0, math.rad(-65), 0)
 const SWING = TweenInfo.new(0.6, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 -- The weld in the door that holds it to the car
 const HINGE_NAME = "Hinge"
+-- Where it holds the door, from the middle of the car
+const SHUT, OPENED = "Shut", "Opened"
 
 -- Where somebody in the driver's seat sits. It is a little in the cushion, or a
 -- head would go through the roof.
@@ -67,6 +81,15 @@ const GAUGE, LAMP, LIGHT = "Gauge", "Lamp", "DashLight"
 const GLOW = "Glow"
 const DIAL_LIGHT = rgb(255, 206, 128)
 const DIM = rgb(58, 54, 50)
+-- The lamps sit along the lower edge of the finished gauges, clear of the dials.
+const FINISHED_LAMP = Vector3.new(0.1, 0.05, 0.03)
+const FINISHED_LAMPS = {
+	CFrame.new(-1.95, 2.67, -1.18),
+	CFrame.new(-1.5, 2.67, -1.18),
+	CFrame.new(-1.26, 2.67, -1.18),
+	CFrame.new(-0.81, 2.67, -1.18),
+}
+const FINISHED_SHINE = CFrame.new(-1.38, 2.95, -0.85)
 const LAMPS = { rgb(255, 58, 44), rgb(255, 176, 40), rgb(96, 230, 110), rgb(255, 58, 44) }
 
 type Add = (
@@ -204,6 +227,8 @@ const FITTED: { [string]: (add: Add) -> () } = {
 		hinge.Part1 = door
 		hinge.C0 = HINGE
 		hinge.C1 = DOOR:ToObjectSpace(HINGE)
+		hinge:SetAttribute(SHUT, HINGE)
+		hinge:SetAttribute(OPENED, HINGE * OPEN)
 		held:Destroy()
 		hinge.Parent = door
 	end,
@@ -219,6 +244,68 @@ const FITTED: { [string]: (add: Add) -> () } = {
 				* CFrame.new(0, 0.45, 0)
 			add("Crack", Vector3.new(0.03, 0.9, 0.09), crack, DIAL)
 		end
+	end,
+}
+
+-- The four stacks of wood, over the plain ones. One piece is lower than the car
+-- stands, so each stack has three, and the lowest is a little in the floor.
+local function stackWood(blocks: Folder, place: CFrame)
+	for _, stand in KettuPlaces.Stands do
+		for layer = 0, 2 do
+			local height = LIFT - layer * WOOD_HEIGHT
+			local wood = FinishedBody.new("block_wood", place * stand * CFrame.new(0, height, 0))
+			for _, piece in wood:GetDescendants() do
+				if piece:IsA("BasePart") then
+					piece.Anchored = true
+				end
+			end
+			wood.Parent = blocks
+		end
+	end
+end
+
+-- Moves a small thing of the car, which is on a weld.
+local function moveTo(piece: BasePart, root: BasePart, at: CFrame)
+	local weld = piece:FindFirstChildOfClass("WeldConstraint")
+	if weld then
+		weld:Destroy()
+	end
+	piece.CFrame = root.CFrame * at
+	local new = Instance.new("WeldConstraint")
+	new.Part0 = root
+	new.Part1 = piece
+	new.Parent = piece
+end
+
+-- What the finished parts need beside their models, by their slots
+const FINISHERS: { [string]: ((pieces: { BasePart }, root: BasePart) -> BasePart?)? } = {
+	-- The finished door hangs on the plain one, which swings.
+	door_l = function(pieces: { BasePart }): BasePart?
+		for _, piece in pieces do
+			local hinge = piece:FindFirstChild(HINGE_NAME)
+			if hinge and hinge:IsA("Weld") then
+				hinge.C0 = FINISHED_HINGE
+				hinge.C1 = DOOR:ToObjectSpace(FINISHED_HINGE)
+				hinge:SetAttribute(SHUT, FINISHED_HINGE)
+				hinge:SetAttribute(OPENED, FINISHED_HINGE * FINISHED_OPEN)
+				return piece
+			end
+		end
+		return nil
+	end,
+	dash = function(pieces: { BasePart }, root: BasePart): BasePart?
+		local index = 0
+		for _, piece in pieces do
+			if piece.Name == LAMP then
+				index += 1
+				piece.Transparency = 0
+				piece.Size = FINISHED_LAMP
+				moveTo(piece, root, FINISHED_LAMPS[index])
+			elseif piece:FindFirstChild(LIGHT) then
+				moveTo(piece, root, FINISHED_SHINE)
+			end
+		end
+		return nil
 	end,
 }
 
@@ -244,6 +331,10 @@ local function buildBlocks(model: Model, place: CFrame)
 				Material.Wood
 			)
 		end
+	end
+	if FinishedBody.has("block_wood") then
+		FinishedBody.hide(blocks:GetChildren())
+		stackWood(blocks, place)
 	end
 end
 
@@ -281,6 +372,8 @@ function Module.build(place: CFrame, builtIn: { string }, isOnBlocks: boolean): 
 	root.CanQuery = false
 	model.PrimaryPart = root
 	addSlots(root)
+	-- What the builders below have made since the last look
+	local pieces: { BasePart } = {}
 	local function add(
 		name: string,
 		size: Vector3,
@@ -294,13 +387,29 @@ function Module.build(place: CFrame, builtIn: { string }, isOnBlocks: boolean): 
 		weld.Part1 = piece
 		weld.Parent = piece
 		piece.Anchored = false
+		table.insert(pieces, piece)
 		return piece
 	end
+	-- Lays the finished model over the plain pieces, if it is there.
+	local function finish(name: string, on: CFrame, slotId: string?)
+		if FinishedBody.has(name) then
+			FinishedBody.hide(pieces)
+			local finisher = if slotId then FINISHERS[slotId] else nil
+			local holder = if finisher then finisher(pieces, root) else nil
+			FinishedBody.join(FinishedBody.new(name, at * on), holder or root, model)
+		end
+		pieces = {}
+	end
 	buildBody(add)
+	finish("kettu_shell", CFrame.identity)
 	for _, slotId in builtIn do
 		local build = FITTED[slotId]
 		if build then
 			build(add)
+			local finished = KettuPlaces.Places[slotId]
+			if finished then
+				finish(finished.Model, finished.At, slotId)
+			end
 		end
 	end
 	if isOnBlocks then
@@ -319,7 +428,7 @@ function Module.turnDoor(model: Model, isOpen: boolean)
 	if door and door:IsA("BasePart") and hinge and hinge:IsA("Weld") then
 		door.CanCollide = not isOpen
 		-- A few times in a farm's life, so the server may move it.
-		local goal = { C0 = if isOpen then HINGE * OPEN else HINGE }
+		local goal = { C0 = hinge:GetAttribute(if isOpen then OPENED else SHUT) :: CFrame }
 		TweenService:Create(hinge, SWING, goal):Play()
 	end
 end

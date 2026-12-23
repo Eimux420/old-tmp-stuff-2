@@ -1,5 +1,8 @@
 --!strict
 
+const FinishedBody = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/ItemSystem/SystemPackage/FinishedBody"
+)
 const PlainEngine = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/ItemSystem/Implementation/PlainEngine"
 )
@@ -20,7 +23,8 @@ const CRANK_HEIGHT = 2.45
 
 --[[
 	The engine stand in the barn: an open frame on small wheels, with the bare
-	block of the Kettu in it. The front of the engine looks at the barn's door.
+	block of the Kettu in it. The finished ones go over the plain blocks as soon as
+	their files are there. The front of the engine looks at the barn's door.
 	Each slot of the engine is an attachment on the block.
 ]]
 local Module = {}
@@ -63,6 +67,18 @@ local function buildBlock(stand: Model, middle: CFrame): Part
 	return block
 end
 
+local function addFinished(stand: Model, name: string, at: CFrame)
+	local model = FinishedBody.new(name, at)
+	for _, piece in model:GetDescendants() do
+		if piece:IsA("BasePart") then
+			piece.Anchored = true
+		elseif piece:IsA("Attachment") then
+			piece:Destroy()
+		end
+	end
+	model.Parent = stand
+end
+
 --[[
 	Builds the stand at place, on the floor of the barn, with the block in it.
 ]]
@@ -82,6 +98,11 @@ function Module.build(parent: Instance, place: CFrame): Model
 		slot.Parent = block
 	end
 	stand.PrimaryPart = block
+	if FinishedBody.has("engine_stand", "block_1300") then
+		FinishedBody.hide(stand:GetChildren())
+		addFinished(stand, "engine_stand", foot)
+		addFinished(stand, "block_1300", middle)
+	end
 	stand.Parent = parent
 	return stand
 end

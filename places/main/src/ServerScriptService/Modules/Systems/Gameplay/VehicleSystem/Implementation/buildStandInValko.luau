@@ -1,6 +1,9 @@
 --!strict
 
 const CarBuilder = require("./CarBuilder")
+const FinishedBody = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/ItemSystem/SystemPackage/FinishedBody"
+)
 const VehicleCatalog = require("./VehicleCatalog")
 const VehicleSharedService = require("../SystemPackage/VehicleSharedService")
 const WheelRig = require("../SystemPackage/WheelRig")
@@ -17,6 +20,9 @@ const TAIL_LAMP = Color3.fromRGB(176, 24, 24)
 const FAN = Color3.fromRGB(214, 176, 60)
 -- The dials stand on the dashboard and lean towards the driver.
 const DIALS = CFrame.new(-1.85, 4.25, -4.5) * CFrame.Angles(math.rad(-18), 0, 0)
+
+-- The glass over the finished gauges
+const DIALS_SIZE = Vector3.new(1.72, 0.52, 0.04)
 
 -- The big parts, which throw the shadow for the whole van
 const SHADOW_PARTS: { [string]: boolean } = {
@@ -243,11 +249,52 @@ local function buildCargoBay(van: CarBuilder.CarBuilder)
 end
 
 --[[
-	Builds a stand-in Valko out of plain grey blocks, with its zero point on the
+	Puts the finished van over the hulls, the seats, the wheels' motors and the
+	points of the plain one.
+]]
+local function dress(van: CarBuilder.CarBuilder)
+	local dressed = van:DressBody({
+		{ Name = "van_body", At = CFrame.identity },
+		{ Name = "van_inside", At = CFrame.identity },
+	})
+	local outside, inside = dressed.van_body, dressed.van_inside
+	-- The fan and the pedal turn around the van's own axes, as their blocks did. The
+	-- knob slides and the key turns along the line that the dashboard leans.
+	const fan = FinishedBody.pointOf(outside, "fan")
+	van:SwapMover("fan", outside, "Fan", CFrame.new(fan.Position))
+	const pedal = FinishedBody.pointOf(inside, "gas_pedal")
+	van:SwapMover("gas_pedal", inside, "GasPedal", CFrame.new(pedal.Position))
+	van:SwapMover("choke_knob", inside, "ChokeKnob", FinishedBody.pointOf(inside, "choke_knob"))
+	van:SwapMover("key", inside, "Key", FinishedBody.pointOf(inside, "key"))
+
+	-- The game draws its own dials, on a flat glass over the painted ones.
+	const painted = inside:FindFirstChild("Gauges")
+	const dials = van.Model:FindFirstChild("Gauges")
+	if painted and dials and dials:IsA("BasePart") then
+		painted.Name = "PaintedGauges"
+		dials.Size = DIALS_SIZE
+		van:MoveTo(dials, FinishedBody.pointOf(inside, "Gauges"))
+		FinishedBody.hide({ dials })
+	end
+	for _, side in { "L", "R" } do
+		local lamp = outside:FindFirstChild(`Headlight{side}`)
+		if lamp then
+			-- The name by which the switch finds them
+			lamp.Name = "Headlight"
+		end
+	end
+	const exhaust = van.Block:FindFirstChild("exhaust") :: Attachment
+	exhaust.WorldPosition = FinishedBody.pointOf(outside, "exhaust").Position
+	van:JoinBody(dressed)
+	van:SwapWheels("van_wheel")
+end
+
+--[[
+	Builds the Valko out of plain grey blocks, with its zero point on the
 	ground under its middle and its nose towards -z.
 
-	What a player sees of the van is in the model Body, so the finished van can take
-	its place. Only the wheels, the dials and what a cold start moves are beside it.
+	What a player sees of the van is in the model Body. The finished van takes its
+	place as soon as its files are there. Only the wheels, the dials and what a cold start moves are beside it.
 	docs/specs/van-body.md and docs/specs/van-cold-start.md say what its parts have
 	to be like. The points for whatever sits on the van stay on the
 	MassBlock: cargo_1 to cargo_4, headlight_l and headlight_r, engine, exhaust, and
@@ -296,6 +343,9 @@ local function buildStandInValko(): Model
 				tyre
 			)
 		end
+	end
+	if FinishedBody.has("van_body", "van_inside", "van_wheel") then
+		dress(van)
 	end
 	return van.Model
 end
