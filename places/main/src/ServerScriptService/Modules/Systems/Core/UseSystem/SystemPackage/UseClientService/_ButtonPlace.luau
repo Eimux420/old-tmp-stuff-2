@@ -60,6 +60,18 @@ local function put(at: Vector2, size: Vector2, free: Free, from: number): Vector
 	return Vector2.new(x, keepInside(at.Y, top + half.Y, bottom - half.Y))
 end
 
+-- The place right of the card, under the corner and over the thumbs, or nil. Both
+-- keep a gap around them, and on a small phone the button needs a part of it.
+local function squeeze(at: Vector2, size: Vector2, free: Free, card: Rect): Vector2?
+	local half = size / 2
+	local left, right = card.Max.X + free.Edge + half.X, free.View.X - free.Edge - half.X
+	local top, bottom = free.Top + free.Corner.Y, free.View.Y - free.Bottom
+	if left > right or bottom - top + 2 * free.Edge < size.Y then
+		return nil
+	end
+	return Vector2.new(math.clamp(at.X, left, right), (top + bottom) / 2)
+end
+
 --[[
 	The middle of a button of this size for a thing that is at this point. It goes
 	to the right of a card that it would lie on, if there is room.
@@ -71,8 +83,10 @@ function Module.find(at: Vector2, size: Vector2, free: Free): Vector2
 	end
 	local beside = put(at, size, free, card.Max.X)
 	-- Without room there it would end up between the card and the thumbs.
-	local isBeside = beside.X - size.X / 2 >= card.Max.X
-	return if isBeside then beside else place
+	if beside.X - size.X / 2 >= card.Max.X then
+		return beside
+	end
+	return squeeze(at, size, free, card) or place
 end
 
 --[[
