@@ -184,6 +184,8 @@ class Hall:
     """The numbers of `buildHall.luau`. Openings are (side, kind, at, width, bottom, top), and `at` counts to the right
     for somebody who looks at the wall from outside."""
 
+    WALL, FLOOR, FRAME, FOOT = WALL, FLOOR, FRAME, FOOT
+
     def __init__(self, size, rise, openings):
         self.wide, self.high, self.deep = size
         self.rise, self.openings = rise, openings
@@ -203,12 +205,12 @@ class Hall:
         shapes = []
         for number, side in enumerate(WAYS):
             out, right, away, length = self.wall(side)
-            for skin, way, at, long, shift in ((outside, out, away, length, 0.0), (inside, -out, away - WALL, length - 2 * WALL, 3.0)):
+            for skin, way, at, long, shift in ((outside, out, away, length, 0.0), (inside, -out, away - self.WALL, length - 2 * self.WALL, 3.0)):
                 for a, b, low, top in pieces(long, self.high, self.holes(side)):
                     if way == out:
-                        low = max(low, FOOT if low == 0 else low)
+                        low = max(low, self.FOOT if low == 0 else low)
                     points = [out * at + right * x + Vector((0, y, 0)) for x, y in ((a, low), (b, low), (b, top), (a, top))]
-                    base = FOOT - 0.6 if way == out else FLOOR
+                    base = self.FOOT - 0.6 if way == out else self.FLOOR
                     shapes += cover(points, way, skin, base=base, shift=shift + number * 5.0)
         return shapes
 
@@ -217,17 +219,17 @@ class Hall:
         shapes = []
         for number, side in enumerate(WAYS):
             out, right, away, length = self.wall(side)
-            doors = [(at, wide + 2 * FRAME, -9.0, FOOT) for s, kind, at, wide, _, _ in self.openings if s == side and kind == "Door"]
-            for a, b, _, _ in pieces(length + 0.6, FOOT, [(at, wide, 0.0, FOOT) for at, wide, _, _ in doors]):
+            doors = [(at, wide + 2 * self.FRAME, -9.0, self.FOOT) for s, kind, at, wide, _, _ in self.openings if s == side and kind == "Door" and self.FLOOR < self.FOOT]
+            for a, b, _, _ in pieces(length + 0.6, self.FOOT, [(at, wide, 0.0, self.FOOT) for at, wide, _, _ in doors]):
                 spot = lambda x, y, more: out * (away + more) + right * x + Vector((0, y, 0))
-                shapes += cover([spot(a, -1.8, 0.3), spot(b, -1.8, 0.3), spot(b, FOOT, 0.3), spot(a, FOOT, 0.3)], out, [strip], base=-1.8, shift=number * 3.0)
-                shapes += cover([spot(a, FOOT, 0.3), spot(b, FOOT, 0.3), spot(b, FOOT, -0.1), spot(a, FOOT, -0.1)], (0, 1, 0), [strip], up=out, base=away - 0.5)
+                shapes += cover([spot(a, -1.8, 0.3), spot(b, -1.8, 0.3), spot(b, self.FOOT, 0.3), spot(a, self.FOOT, 0.3)], out, [strip], base=-1.8, shift=number * 3.0)
+                shapes += cover([spot(a, self.FOOT, 0.3), spot(b, self.FOOT, 0.3), spot(b, self.FOOT, -0.1), spot(a, self.FOOT, -0.1)], (0, 1, 0), [strip], up=out, base=away - 0.5)
             for at, wide, _, _ in doors:
                 a, b = at - wide / 2, at + wide / 2
                 shapes += cover([spot(a, -1.8, 0.3), spot(b, -1.8, 0.3), spot(b, 0.05, 0.3), spot(a, 0.05, 0.3)], out, [strip], base=-1.8)
                 shapes += cover([spot(a, 0.05, 0.3), spot(b, 0.05, 0.3), spot(b, 0.05, 0.0), spot(a, 0.05, 0.0)], (0, 1, 0), [strip], up=out, base=away - 0.5)
                 for x, way in ((a, 1), (b, -1)):
-                    shapes += cover([spot(x, 0.0, 0.3), spot(x, FOOT, 0.3), spot(x, FOOT, 0.0), spot(x, 0.0, 0.0)], right * way, [strip], base=-0.6)
+                    shapes += cover([spot(x, 0.0, 0.3), spot(x, self.FOOT, 0.3), spot(x, self.FOOT, 0.0), spot(x, 0.0, 0.0)], right * way, [strip], base=-0.6)
         return shapes
 
     def gables(self, outside):
@@ -288,7 +290,7 @@ class Hall:
 
     def level(self, high, strip, way, shift=0.0):
         """The floor or the ceiling of the room."""
-        x, z = self.wide / 2 - WALL, self.deep / 2 - WALL
+        x, z = self.wide / 2 - self.WALL, self.deep / 2 - self.WALL
         return cover([(-x, high, -z), (x, high, -z), (x, high, z), (-x, high, z)], (0, way, 0), [strip], up=(0, 0, 1), base=-z, shift=shift)
 
     def frames(self, strip):
@@ -296,12 +298,12 @@ class Hall:
         shapes = []
         for side, kind, at, wide, low, top in self.openings:
             out, right, away, _ = self.wall(side)
-            spot = lambda x, y: out * (away - WALL / 2) + right * (at + x) + Vector((0, y, 0))
-            deep = WALL + 0.2
+            spot = lambda x, y: out * (away - self.WALL / 2) + right * (at + x) + Vector((0, y, 0))
+            deep = self.WALL + 0.2
             for x in (-1, 1):
-                shapes += bar(spot(x * (wide + FRAME) / 2, low), spot(x * (wide + FRAME) / 2, top), FRAME, deep, strip, out, hide=("start", "end") if low else ("end",))
-            for y in ((low - FRAME / 2, top + FRAME / 2) if kind == "Window" else (top + FRAME / 2,)):
-                shapes += bar(spot(-wide / 2 - FRAME, y), spot(wide / 2 + FRAME, y), FRAME, deep, strip, out)
+                shapes += bar(spot(x * (wide + self.FRAME) / 2, low), spot(x * (wide + self.FRAME) / 2, top), self.FRAME, deep, strip, out, hide=("start", "end") if low else ("end",))
+            for y in ((low - self.FRAME / 2, top + self.FRAME / 2) if kind == "Window" else (top + self.FRAME / 2,)):
+                shapes += bar(spot(-wide / 2 - self.FRAME, y), spot(wide / 2 + self.FRAME, y), self.FRAME, deep, strip, out)
             if kind == "Window":
                 shapes += bar(spot(0, low), spot(0, top), 0.2, 0.2, strip, out, hide=("start", "end"))
                 middle = low + (top - low) * 0.62
@@ -315,7 +317,7 @@ class Hall:
             if kind == "Window":
                 out, right, away, _ = self.wall(side)
                 for way in (1, -1):
-                    points = [out * (away - WALL / 2 + 0.02 * way) + right * (at + x * wide / 2) + Vector((0, y, 0)) for x, y in ((-1, low), (1, low), (1, top), (-1, top))]
+                    points = [out * (away - self.WALL / 2 + 0.02 * way) + right * (at + x * wide / 2) + Vector((0, y, 0)) for x, y in ((-1, low), (1, low), (1, top), (-1, top))]
                     shapes.append(facing(points, [(0, 0)] * 4, out * way, "glass"))
         return shapes
 
@@ -325,6 +327,6 @@ class Hall:
         x, z, top = self.wide / 2, self.deep / 2, top or self.high
         for a in (-1, 1):
             for b in (-1, 1):
-                shapes += bar((a * (x - wide / 2 + 0.1), FOOT, b * (z + 0.05)), (a * (x - wide / 2 + 0.1), top, b * (z + 0.05)), wide, 0.1, strip, (0, 0, b), hide=("back",))
-                shapes += bar((a * (x + 0.05), FOOT, b * (z - wide / 2)), (a * (x + 0.05), top, b * (z - wide / 2)), wide, 0.1, strip, (a, 0, 0), hide=("back",))
+                shapes += bar((a * (x - wide / 2 + 0.1), self.FOOT, b * (z + 0.05)), (a * (x - wide / 2 + 0.1), top, b * (z + 0.05)), wide, 0.1, strip, (0, 0, b), hide=("back",))
+                shapes += bar((a * (x + 0.05), self.FOOT, b * (z - wide / 2)), (a * (x + 0.05), top, b * (z - wide / 2)), wide, 0.1, strip, (a, 0, 0), hide=("back",))
         return shapes

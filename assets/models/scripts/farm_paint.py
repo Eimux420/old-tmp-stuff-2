@@ -306,12 +306,13 @@ RULES = {
 }
 
 
-def sheet(name):
-    """The finished pixels of a sheet."""
-    pixels = np.ones((SHEET, SHEET, 3))
+def sheet(name, rules=RULES):
+    """The finished pixels of a sheet. A rule may add a fourth column: how much it covers the colour of the part."""
+    pixels = np.ones((SHEET, SHEET, 4))
     for label, strip in STRIPS.items():
         if strip.sheet == name:
             field = Field(strip)
-            colour = np.clip(RULES[label](field), 0, 1).reshape(strip.pixels, FINE, SHEET, FINE, 3).mean((1, 3))
-            pixels[strip.top : strip.top + strip.pixels] = colour
-    return pixels
+            colour = np.clip(rules[label](field), 0, 1)
+            colour = colour.reshape(strip.pixels, FINE, SHEET, FINE, -1).mean((1, 3))
+            pixels[strip.top : strip.top + strip.pixels, :, : colour.shape[-1]] = colour
+    return pixels if pixels[..., 3].min() < 1 else pixels[..., :3]
