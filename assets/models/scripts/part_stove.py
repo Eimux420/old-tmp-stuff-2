@@ -1,7 +1,7 @@
 """The stove of the house, 3 x 4 x 3 studs like the grey one, with its door to the front (-z), and its pipe.
 
-The door is a mesh of its own and turns around `DoorHinge`. `GlowFire` lies behind it, and is for the material Neon.
-The game shows it only while the stove burns. The pipe goes up to the ceiling, 10 studs above the ground.
+The door is a mesh of its own and turns around `DoorHinge`, with `GlowDoor`. `GlowFire` lies behind it. Both are for the
+material Neon, and the game shows them only while the stove burns. The pipe goes up to the ceiling, 10 studs above the ground.
 """
 
 import sys
@@ -48,7 +48,9 @@ def build():
     door = [box("door", (-0.98, 1.40, -1.44), (0.98, 2.98, -1.31), "door"), box("hinge", (-1.06, 1.60, -1.42), (-0.92, 1.80, -1.32), "iron"), box("hinge", (-1.06, 2.58, -1.42), (-0.92, 2.78, -1.32), "iron"),
             post("latch", (0.80, 2.19, -1.42), (0, 0, -1), 0.05, 0.14, 6, "brass"), box("latch", (0.74, 1.95, -1.60), (0.86, 2.43, -1.54), "brass")]
     fire = [box("glow", (-0.84, 1.53, 0.0), (0.84, 2.2, 0.66), "glow", top=(0.2, 0.2))]
-    return {"meshes": {"Stove": stove + rings + kettle, "Pipe": pipe, "Door": door, "GlowFire": fire}, "models": {"stove": ("Stove", "Pipe", "Door", "GlowFire")},
+    # Bars of light in the slots of the door. They turn with the door, and the game shows them only while it burns.
+    light = [box("glow", (x - 0.052, 1.83, -1.446), (x + 0.052, 2.55, -1.43), "glow") for x in (-0.315, -0.105, 0.105, 0.315)]
+    return {"meshes": {"GlowDoor": light, "Stove": stove + rings + kettle, "Pipe": pipe, "Door": door, "GlowFire": fire}, "models": {"stove": ("Stove", "Pipe", "Door", "GlowDoor", "GlowFire")},
             "points": {"stove": {"DoorHinge": ((-0.99, 2.19, -1.375), (-1.0, 0.0, 0.0)), "Fire": ((0.0, 2.1, -0.2), (0.0, 0.0, -1.0)), "Smoke": ((0.0, CEILING, 0.8), (0.0, 1.0, 0.0))}},
             "sizes": {"hearth": 0.35, "body.bottom": 0.1, "body.top": 0.1, "body.back": 0.5, "foot.bottom": 0.1, "plate.bottom": 0.15, "pipe": 0.45, "leg": 0.6, "door.back": 0.5, "door.front": 1.3, "rose": 0.5,
                       "cuff": 0.5, "rail": 0.6}}
@@ -67,8 +69,8 @@ def door(some):
     a, b = np.abs(x) - 0.80, np.abs(y - 2.19) - 0.62
     coat.add(rgb("#8D9095"), 0.5 * front * smooth(0.03, 0.01, np.abs(np.maximum(a, b))))
     inside = (np.abs(x) < 0.52) & (np.abs(y - 2.19) < 0.38)
-    slots = smooth(0.32, 0.26, np.abs((x / 0.21) % 1 - 0.5))
-    return coat.add(rgb("#C8501C"), 0.95 * front * inside * slots)
+    slots = smooth(0.32, 0.26, np.abs((x / 0.21) % 1 - 0.5)) * (np.abs(x) < 0.42)
+    return coat.add(rgb("#0D0B0B"), 0.95 * front * inside * slots)
 
 
 def rings(some):

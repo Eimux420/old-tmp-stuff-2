@@ -40,14 +40,21 @@ VIEWS = {
     "house_snow": ("house", WIDE, (-28, 6.0, -62), (0, 8.0, 0), 38, -1, "snow,player"),
     "house_in": ("house", PHONE, (13, 5.4, -12), (-5, 3.6, 7), 72, -1, "lamp"),
     "house_beds": ("house", PHONE, (-13, 5.4, -10), (8, 3.0, 9), 66, 1, "lamp"),
-    "house_stove": ("house", WIDE, (-10, 5.0, 2), (-12.5, 2.6, 12), 58, 1, "lamp"),
+    "gate": ("gate", WIDE, (13, 6.5, -46), (0, 7.6, 0), 42, 1, "free,player"),
+    "house_free": ("house", WIDE, (24, 7.0, -62), (0, 8.0, 0), 38, 1, "free,snow"),
+    "house_stove": ("house", WIDE, (-10, 5.0, 2), (-12.5, 2.6, 12), 58, 1, "lamp,fire"),
 }
+
+
+# These shine only while the stove burns.
+FIRE = ("GlowDoor", "GlowFire")
 
 
 class Files:
     """The farm's models, opened when they are asked for."""
 
     def __init__(self, folder):
+        self.burning = False
         self.folder, self.sheets, self.things = folder, {}, {}
 
     def sheet(self, name):
@@ -69,10 +76,12 @@ class Files:
                 thing.hide_render = True
         made = []
         for thing in self.things[model]:
+            if thing.name.startswith(FIRE) and not self.burning:
+                continue
             twin = copy(thing)
             twin.data = thing.data.copy()
             sheet = thing.data.materials[0].name.split(".")[0]
-            dress(twin, plain("#9FB6C2", 0.1, 0.35) if thing.name.startswith(GLASS) else shining() if thing.name.startswith("Glow") else painted(sheet, self.sheet(sheet), colour))
+            dress(twin, plain("#9FB6C2", 0.1, 0.35) if thing.name.startswith(GLASS) else shining("#FF7A2A" if thing.name.startswith(FIRE) else "#FFE9C4") if thing.name.startswith("Glow") else painted(sheet, self.sheet(sheet), colour))
             twin.hide_render = False
             put(twin, matrix or Matrix.Identity(4))
             made.append(twin)
@@ -130,7 +139,11 @@ BLANKETS = ("#8E342C", "#34547C", "#566E46", "#B0843E")
 
 
 def add_house(files, special):
+    files.burning = "fire" in special
     files.add("house")
+    if "free" in special:
+        for x, z, turn in ((-12, -15, 0), (12, -15, 0), (-20, 0, 90), (20, 0, -90), (0, 15, 180)):
+            files.add("boards_house", place(x, 5.2, z, turn))
     files.add("house_door", place(-2.2, 0.2, -14.6, turn=-100 if "open" in special else 0))
     if "snow" in special:
         files.add("house_snow")
@@ -142,6 +155,13 @@ def add_house(files, special):
         files.add("log", place(-8, 0.2, 12) @ place(-1.8 + k % 5 * 0.9, 0.7 + k // 5 * 0.5, 0, 90))
 
 
+def add_gate(files, special):
+    files.add("gate")
+    files.add("name_koivuranta", place(0, 13, 0))
+    if "free" in special:
+        files.add("sign_free_farm", place(-8.5, 0, -9, 14))
+
+
 def main():
     folder, *rest = sys.argv[sys.argv.index("--") + 1 :]
     upload = rest[1] if len(rest) > 1 else UPLOAD
@@ -149,7 +169,7 @@ def main():
         building, size, eye, at, angle, sun, special = VIEWS[name]
         empty_scene()
         stage, files = Stage(folder), Files(upload)
-        (add_barn if building == "barn" else add_house)(files, special)
+        {"barn": add_barn, "house": add_house, "gate": add_gate}[building](files, special)
         if "lamp" in special and building == "house":
             lamp((0, 7.5, 0), 1500, 0.2)
         elif "lamp" in special:
@@ -157,7 +177,7 @@ def main():
                 lamp(spot, 2600)
             lamp((8.2, 6.3, -8.2), 1200)
         if "player" in special:
-            stage.player(*((-6, -25, 20) if building == "barn" else (5, -20, 20)))
+            stage.player(*{"barn": (-6, -25, 20), "house": (5, -20, 20), "gate": (4, -4, 20)}[building])
         stage.camera.data.angle = math.radians(angle)
         stage.camera.data.clip_start = 0.05
         stage.shoot(name, size, eye, at, sun=sun)

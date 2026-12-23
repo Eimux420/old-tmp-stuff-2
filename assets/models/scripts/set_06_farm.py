@@ -25,19 +25,21 @@ from set_01_kettu import GLASS, keep_old, points_of
 from shared import MODELS, Plan, empty_scene, make_mesh, save_glb
 from textures import Texels, finish, rgb, save_png
 
-BUILDINGS = ("part_barn", "part_house")
-# What stands in the buildings has a sheet of its own. Part: its script, and its room on that sheet as x, y, width and
+BUILDINGS = ("part_barn", "part_house", "part_gate")
+# What stands in the buildings has sheets of its own. Part: its script, its sheet, and its room there as x, y, width and
 # height in pixels. One part can become several models that share its paint.
-THINGS = "farm_things"
+THINGS = {"farm_things": 1024, "farm_signs": 512}
 PARTS = {
-    "crate": ("part_crate", (0, 0, 400, 400)),
-    "workbench": ("part_workbench", (400, 0, 368, 400)),
-    "bed": ("part_bed", (0, 400, 400, 352)),
-    "stove": ("part_stove", (400, 400, 272, 352)),
-    "woodbox": ("part_woodbox", (672, 400, 352, 240)),
-    "house_door": ("part_house_door", (672, 640, 352, 384)),
-    "home": ("part_home", (0, 752, 400, 272)),
-    "lamps": ("part_lamps", (768, 0, 256, 304)),
+    "crate": ("part_crate", "farm_things", (0, 0, 400, 400)),
+    "workbench": ("part_workbench", "farm_things", (400, 0, 368, 400)),
+    "bed": ("part_bed", "farm_things", (0, 400, 400, 352)),
+    "stove": ("part_stove", "farm_things", (400, 400, 272, 352)),
+    "woodbox": ("part_woodbox", "farm_things", (672, 400, 352, 240)),
+    "house_door": ("part_house_door", "farm_things", (672, 640, 352, 384)),
+    "home": ("part_home", "farm_things", (0, 752, 400, 272)),
+    "names": ("part_names", "farm_signs", (0, 0, 512, 200)),
+    "free": ("part_free", "farm_signs", (0, 200, 512, 312)),
+    "lamps": ("part_lamps", "farm_things", (768, 0, 256, 304)),
 }
 # A mesh whose name starts like this has no picture on it. Roblox makes it clear, or lets it shine.
 PLAIN = (GLASS, "Glow")
@@ -87,20 +89,21 @@ def main():
     for part in BUILDINGS:
         for name, made in importlib.import_module(part).build().items():
             models[name] = save(folder, name, made["meshes"], Strips(), strip_sheet, made.get("points", {}))
-    pixels = np.ones((SHEET, SHEET, 4))
-    for part, room in PARTS.values():
+    sheets = {name: np.ones((size, size, 4)) for name, size in THINGS.items()}
+    for part, sheet, room in PARTS.values():
         script = importlib.import_module(part)
         made = script.build()
         skins = [shape for name, shapes in made["meshes"].items() if not name.startswith(PLAIN) for shape in shapes]
-        plan = Plan(skins, room, SHEET, made["sizes"])
+        plan = Plan(skins, room, THINGS[sheet], made["sizes"])
         texels = Texels(skins, plan)
         rules = {**coats.COMMON, **script.SURFACES}
         done = [(some, (coats.grey_coat("#A9ADB3") if grey else rules[name])(some)) for name, some in ((n, texels.only(n)) for n in texels.names)]
         x, y, wide, high = room
-        pixels[y : y + high, x : x + wide] = finish(texels, done)
+        sheets[sheet][y : y + high, x : x + wide] = finish(texels, done)
         for name, meshes in made["models"].items():
-            models[name] = save(folder, name, {m: made["meshes"][m] for m in meshes}, plan, lambda *_: THINGS, made.get("points", {}).get(name, {}))
-    save_png(os.path.join(folder, THINGS + ".png"), pixels)
+            models[name] = save(folder, name, {m: made["meshes"][m] for m in meshes}, plan, lambda *_, sheet=sheet: sheet, made.get("points", {}).get(name, {}))
+    for sheet, pixels in sheets.items():
+        save_png(os.path.join(folder, sheet + ".png"), pixels)
     for sheet in sorted({strip.sheet for strip in STRIPS.values()}):
         # The strips take long. "things" keeps them as they are.
         if "things" in after:
