@@ -364,6 +364,33 @@ local function getCar(model: Model): Car
 	error("The model is no car in use: " .. model:GetFullName())
 end
 
+--[[
+	Sets a car that Put brought down at another place, at rest and with all that is
+	fixed to it. Answers whether it did: it does nothing while somebody sits in it.
+]]
+function Module:Move(uid: string, place: CFrame): boolean
+	local parked = placed[uid]
+	local model = if parked then parked.Model else nil
+	if model == nil or model.Parent == nil then
+		return false
+	end
+	for _, seat in model:GetChildren() do
+		if seat:IsA("Seat") and seat.Occupant then
+			return false
+		end
+	end
+	Module:Untie(model)
+	local car = getCar(model)
+	local wasHeld = car.IsHeld
+	ServerCar.hold(car)
+	model:PivotTo(place)
+	if not wasHeld then
+		ServerCar.letGo(car)
+		wake(car)
+	end
+	return true
+end
+
 -- Ties a rope from the first car's tail to the second one's nose.
 function Module:Tow(towCar: Model, towed: Model)
 	local pulling, pulled = getCar(towCar), getCar(towed)
