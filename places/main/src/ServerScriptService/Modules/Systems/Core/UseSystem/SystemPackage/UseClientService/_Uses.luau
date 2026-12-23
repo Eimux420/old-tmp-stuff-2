@@ -56,7 +56,7 @@ function Module.ofServer(from: Vector3): { Use }
 		end
 		local reach = thing:GetAttribute(USE.Reach)
 		local most = if typeof(reach) == "number" then reach else UseSharedService.Reach
-		if (UseSharedService.positionOf(thing) - from).Magnitude > most then
+		if not UseSharedService.isInReach(thing, from, most) then
 			continue
 		end
 		table.insert(uses, {

@@ -39,6 +39,8 @@ type Person = {
 }
 
 const uses: { [string]: UseSharedService.Use? } = {}
+-- Hears when the thing of a use is destroyed, by the use's id.
+const endings: { [string]: RBXScriptConnection? } = {}
 const people: { [Player]: Person? } = {}
 
 local function personOf(player: Player): Person
@@ -79,7 +81,7 @@ local function setSlowDown(player: Player, reason: string, slowDown: SpeedRules.
 		return
 	end
 	local person = personOf(player)
-	if person.SlowDowns[reason] == slowDown then
+	if slowDown == nil and person.SlowDowns[reason] == nil then
 		return
 	end
 	person.SlowDowns[reason] = slowDown
@@ -87,6 +89,15 @@ local function setSlowDown(player: Player, reason: string, slowDown: SpeedRules.
 	player:SetAttribute(PLAYER.Factor, total.Factor)
 	player:SetAttribute(PLAYER.NoRun, total.NoRun)
 	player:SetAttribute(PLAYER.NoJump, total.NoJump)
+end
+
+local function forget(id: string)
+	uses[id] = nil
+	local ending = endings[id]
+	if ending then
+		ending:Disconnect()
+		endings[id] = nil
+	end
 end
 
 --[[
@@ -105,23 +116,24 @@ function Module:Add(use: UseSharedService.Use)
 	elseif CollectionService:HasTag(at, UseSharedService.Tag) then
 		error(`[Use] {at:GetFullName()} already has a use`, 2)
 	end
+	forget(id)
 	uses[id] = use
 	at:SetAttribute(USE.Id, id)
 	at:SetAttribute(USE.Text, use.Text)
 	at:SetAttribute(USE.Note, use.Note)
 	at:SetAttribute(USE.Reach, use.Reach)
 	at:SetAttribute(USE.WithFullHands, use.WithFullHands)
-	at.Destroying:Connect(function()
-		if uses[id] == use then
-			uses[id] = nil
-		end
+	endings[id] = at.Destroying:Once(function()
+		forget(id)
 	end)
 	-- The tag comes last, so a device that hears of it can read the rest.
 	CollectionService:AddTag(at, UseSharedService.Tag)
 end
 
 --[[
-	Changes what the button says, such as from "Open" to "Close".
+	Changes what the button says, such as from "Open" to "Close". Something that
+	is not the same thing any more, such as the next thing for sale, needs a new
+	id instead: a press that is on its way still means the old one.
 ]]
 function Module:SetText(id: string, text: string, note: string?)
 	local use = uses[id]
@@ -137,7 +149,7 @@ end
 function Module:Remove(id: string)
 	local use = uses[id]
 	if use then
-		uses[id] = nil
+		forget(id)
 		CollectionService:RemoveTag(use.At, UseSharedService.Tag)
 	end
 end
@@ -199,11 +211,11 @@ function Module:Interact(player: Player, id: string)
 	if body == nil or not use.At:IsDescendantOf(workspace) then
 		return
 	end
-	local distance = (UseSharedService.positionOf(use.At) - body.Position).Magnitude
-	if distance > (use.Reach or UseSharedService.Reach) + SLACK then
-		return
-	end
-	if Permissions:May(player, "Use", use.FarmId) then
+	local reach = (use.Reach or UseSharedService.Reach) + SLACK
+	if
+		UseSharedService.isInReach(use.At, body.Position, reach)
+		and Permissions:May(player, "Use", use.FarmId)
+	then
 		use.OnUse(player)
 	end
 end

@@ -53,7 +53,14 @@ Module.Rules = {
 		StandsStill = true,
 		Borrows = { "Thumbstick", "Chat", "Jump" },
 	},
-	Down = { Uses = "None", CanRun = false, StandsStill = false, Borrows = {} },
+	-- For somebody who is knocked out. A dead player needs nobody to say it, and
+	-- so loses nothing.
+	Down = {
+		Uses = "None",
+		CanRun = false,
+		StandsStill = true,
+		Borrows = { "Thumbstick", "Jump" },
+	},
 } :: { [State]: Rule }
 
 function Module.stronger(one: State, other: State): State
