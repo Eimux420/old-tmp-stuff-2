@@ -3,11 +3,17 @@
 const NetClientService = require(
 	"@game/ServerScriptService/Modules/Systems/Core/NetSystem/SystemPackage/NetClientService"
 )
+const UseClientService = require(
+	"@game/ServerScriptService/Modules/Systems/Core/UseSystem/SystemPackage/UseClientService"
+)
 const Vide = require("@game/ReplicatedStorage/Packages/vide")
 
 const SurvivalSharedService = require("./SurvivalSharedService")
 
 const source = Vide.source
+
+-- Who says that the player is down
+const WHO = "Survival"
 
 --[[
 	What this player's device knows of their own warmth. The server tells it.
@@ -29,6 +35,8 @@ function Module:Init()
 		elseif name == SurvivalSharedService.ChangeMessage then
 			Module.Change(value)
 		elseif name == SurvivalSharedService.FaintMessage then
+			-- So no key does anything behind the white screen.
+			UseClientService:SetState(WHO, if value == 1 then "Down" else nil)
 			Module.IsOut(value == 1)
 		end
 	end)
