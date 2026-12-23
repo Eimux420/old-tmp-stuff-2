@@ -5,6 +5,8 @@ in the car's axes: x right, y up, z back (the nose is at minus z). The zero poin
 in the middle between the four wheels. Most functions give the car's right half, so x is positive.
 """
 
+import engine_shape
+
 AXLE, TRACK, RADIUS = 4.286, 2.357, 1.036
 NOSE, TAIL = -6.93, 7.53
 
@@ -101,6 +103,10 @@ SLOTS = {
     "heater": ((0.0, 2.0, -2.215), 0),
     "dash": ((0.0, 2.68, -2.09), 0),
     "windscreen": ((0.0, 3.22, -1.953), 0),
+    # Set 5: the seats, whose zero points are on the floor, and the engine's parts, which are built to engine_shape.py.
+    "seat_d": ((-1.38, 0.80, 0.30), 0),
+    "seat_p": ((1.38, 0.80, 0.30), 0),
+    **{name: (tuple(round(a + b, 4) for a, b in zip(at, engine_shape.IN_CAR)), 0) for name, at in engine_shape.SLOTS.items()},
 }
 
 # Where the four stacks of beams stand under the body in the barn. They are no parts of the car.

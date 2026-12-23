@@ -71,14 +71,6 @@ def later():
             thing("Test turn lamps", turn_lamps, AMBER, 0.3), thing("Test rear lamps", rear_lamps, RED, 0.3)]
 
 
-def engine():
-    """A block in the place of the engine. The carburettor sits on it."""
-    return thing("Test engine", [
-        box("block", (-0.32, 1.0, -4.95), (0.32, 2.42, -3.05), "x"),
-        box("head", (-0.26, 2.40, -4.85), (0.26, 2.62, -3.15), "x"),
-    ], "#8A9098", 0.8)
-
-
 def build(body=True):
     """Without `body` there is room for the painted one."""
-    return [*(shell() if body else ()), engine(), *later()]
+    return [*(shell() if body else ()), *later()]
