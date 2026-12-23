@@ -3,6 +3,7 @@
 const ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 const Data = require("@self/Data")
+const Road = require("@self/Road")
 const World = require("@self/World")
 
 --[[
@@ -32,8 +33,10 @@ type About = {
 export type Slot = { at: Numbers, turn: number, model: string? }
 
 const Models: { [string]: any } = table.clone(Data.models :: any)
-for name, about in World.models :: { [string]: any } do
-	Models[name] = about
+for _, more in { World.models, Road.models } :: { any } do
+	for name, about in more do
+		Models[name] = about
+	end
 end
 const FOLDER = "Models"
 const PICTURE = "rbxassetid://93458529212632"
