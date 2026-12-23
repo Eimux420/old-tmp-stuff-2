@@ -2,9 +2,12 @@
 
 const GuiService = game:GetService("GuiService")
 
+const Icon = require("@game/ServerScriptService/Modules/Shared/Look/Icon")
 const KeyHint =
 	require("@game/ServerScriptService/Modules/Systems/Core/UseSystem/SystemPackage/KeyHint")
+const PenRing = require("@game/ServerScriptService/Modules/Shared/Look/PenRing")
 const Screen = require("@game/ServerScriptService/Modules/Utilities/Screen")
+const Tape = require("@game/ServerScriptService/Modules/Shared/Look/Tape")
 const Theme = require("@game/ServerScriptService/Modules/Shared/Theme")
 const Vide = require("@game/ReplicatedStorage/Packages/vide")
 
@@ -13,8 +16,9 @@ const ItemSharedService = require("../ItemSharedService")
 const create, source = Vide.create, Vide.source
 
 --[[
-	The list of what is inside a box, over the middle of the screen. One tap on a
-	thing takes it out. It draws what it is told, and passes on what is pressed.
+	The list of what is inside a box, over the middle of the screen: the open box from
+	above, with a strip of tape on each thing. One tap on a strip takes the thing out.
+	It draws what it is told, and passes on what is pressed.
 ]]
 local Module = {}
 
@@ -26,22 +30,32 @@ export type Handlers = {
 const CLOSE_KEYS: KeyHint.Keys = { Key = Enum.KeyCode.Q, PadKey = Enum.KeyCode.ButtonB }
 
 -- One thing's button, in units. It is a little higher than a finger needs.
-const CELL = Vector2.new(204, 52)
+const CELL = Vector2.new(212, 54)
 const MOST_COLUMNS = 3
 const HEAD = Theme.Finger
 const EDGE, GAP = Theme.Edge, Theme.Gap
-const STATE_COLOURS: { [ItemSharedService.State]: Color3 } = {
-	good = Theme.Green,
-	worn = Theme.Yellow,
-	broken = Theme.Red,
+-- The room at the torn ends of a strip
+const SIDE = 12
+const SIGN = 20
+-- The wood of the box, and the dark in it
+const WOOD, WOOD_WIDTH = Color3.fromRGB(138, 107, 63), 6
+const DARK = Color3.fromRGB(48, 36, 25)
+-- In degrees. Nobody sticks tape on straight.
+const TURNS = { -1, 0.8, -0.6, 1 }
+-- How much darker a strip is while it is pressed
+const PRESSED_DARK = 0.18
+-- The word says the state too. A worn thing works, so it has no sign.
+const STATE_SIGNS: { [ItemSharedService.State]: { Icon: Icon.Name, Colour: Color3 }? } = {
+	good = { Icon = "Tick", Colour = Theme.Ink },
+	broken = { Icon = "Cross", Colour = Theme.RedPen },
 }
 
 const title = source("")
 const inside = source({} :: { ItemSharedService.Inside })
 const isOpen = source(false)
 
-local function corner(): Instance
-	return create("UICorner")({ CornerRadius = Theme.Corner })
+local function cream(): Tape.Kind
+	return "Cream"
 end
 
 -- How many buttons stand side by side on this screen.
@@ -59,25 +73,45 @@ local function listHeight(): number
 	return math.min(rows * (CELL.Y + GAP), free)
 end
 
-local function words(
-	name: string,
-	order: number,
-	size: number,
-	text: () -> string,
-	colour: () -> Color3
-)
+-- A long name gets as small as this before it is cut off.
+const LEAST_WORDS = 14
+
+type WordsSpec = { Name: string, Order: number, Font: Enum.Font, Size: number, Text: () -> string }
+
+local function words(spec: WordsSpec): Instance
 	return create("TextLabel")({
-		Name = name,
-		LayoutOrder = order,
-		Size = UDim2.new(1, 0, 0, size + 4),
+		Name = spec.Name,
+		LayoutOrder = spec.Order,
+		Size = UDim2.new(1, 0, 0, spec.Size + 4),
 		BackgroundTransparency = 1,
-		Font = Theme.Bold,
-		TextSize = size,
+		Font = spec.Font,
+		TextScaled = true,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		TextTruncate = Enum.TextTruncate.AtEnd,
-		TextColor3 = colour,
-		Text = text,
+		TextColor3 = Theme.Ink,
+		Text = spec.Text,
+		create("UITextSizeConstraint")({ MinTextSize = LEAST_WORDS, MaxTextSize = spec.Size }),
 	} :: any)
+end
+
+-- The tape and what is on it. What lies in a list layout isn't drawn turned, so a
+-- strip is one step further in than its button.
+local function strip(turn: number, isPressed: () -> boolean, on: { Instance }): Instance
+	return create("Frame")({
+		Name = "Strip",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		Rotation = turn,
+		Tape.tape({
+			Kind = cream,
+			Dark = function()
+				return if isPressed() then PRESSED_DARK else 0
+			end,
+		}),
+		on,
+	} :: { any })
 end
 
 local function thingButton(
@@ -85,30 +119,136 @@ local function thingButton(
 	index: number,
 	handlers: Handlers
 ): Instance
+	const isPressed, isChosen = source(false), source(false)
 	return create("TextButton")({
 		Name = "Thing",
 		LayoutOrder = index,
 		Text = "",
-		BackgroundColor3 = Theme.Raised,
+		AutoButtonColor = false,
+		BackgroundTransparency = 1,
+		-- The red pen shows a gamepad where it is, in place of Roblox's frame.
+		SelectionImageObject = create("Frame")({ BackgroundTransparency = 1 }),
+		SelectionGained = function()
+			isChosen(true)
+		end,
+		SelectionLost = function()
+			isChosen(false)
+		end,
+		Vide.changed("GuiState", function(state: Enum.GuiState)
+			isPressed(state == Enum.GuiState.Press)
+		end),
 		Activated = function()
 			handlers.Take(thing().Uid)
 		end,
-		corner(),
-		create("UIPadding")({ PaddingLeft = UDim.new(0, EDGE), PaddingRight = UDim.new(0, EDGE) }),
-		create("UIListLayout")({
-			VerticalAlignment = Enum.VerticalAlignment.Center,
-			SortOrder = Enum.SortOrder.LayoutOrder,
+		strip(TURNS[index % #TURNS + 1], isPressed, {
+			create("Frame")({
+				Name = "Sign",
+				AnchorPoint = Vector2.new(0, 0.5),
+				Position = UDim2.new(0, SIDE, 0.5, 0),
+				Size = UDim2.fromOffset(SIGN, SIGN),
+				BackgroundTransparency = 1,
+				Icon.icon({
+					Icon = function()
+						local sign = STATE_SIGNS[thing().State]
+						return if sign then sign.Icon else "Tick"
+					end,
+					Colour = function()
+						local sign = STATE_SIGNS[thing().State]
+						return if sign then sign.Colour else Theme.Ink
+					end,
+					Size = SIGN,
+					IsShown = function()
+						return STATE_SIGNS[thing().State] ~= nil
+					end,
+				}),
+			} :: any),
+			create("Frame")({
+				Name = "Lines",
+				Position = UDim2.fromOffset(SIDE + SIGN + GAP, 0),
+				Size = UDim2.new(1, -2 * SIDE - SIGN - GAP, 1, 0),
+				BackgroundTransparency = 1,
+				create("UIListLayout")({
+					VerticalAlignment = Enum.VerticalAlignment.Center,
+					SortOrder = Enum.SortOrder.LayoutOrder,
+				}),
+				words({
+					Name = "Name",
+					Order = 1,
+					Font = Theme.Marker,
+					Size = 16,
+					Text = function()
+						return ItemSharedService:NameOf(thing().Type)
+					end,
+				}),
+				words({
+					Name = "State",
+					Order = 2,
+					Font = Theme.Hand,
+					Size = 16,
+					Text = function()
+						return thing().State
+					end,
+				}),
+			} :: any),
+			PenRing.penRing(isChosen),
 		}),
-		words("Name", 1, 17, function()
-			return ItemSharedService:NameOf(thing().Type)
-		end, function()
-			return if thing().State == "broken" then Theme.Quiet else Theme.Words
+	} :: any)
+end
+
+local function closeButton(handlers: Handlers): Instance
+	const isPressed = source(false)
+	return create("TextButton")({
+		Name = "Close",
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.fromScale(1, 0),
+		Size = UDim2.new(0, 116, 1, 0),
+		AutoButtonColor = false,
+		BackgroundTransparency = 1,
+		Text = "",
+		-- In first person the mouse is locked, and a visible Modal button frees it.
+		Modal = true,
+		-- The gamepad has a button of its own for it.
+		Selectable = false,
+		Activated = handlers.Close,
+		Vide.changed("GuiState", function(state: Enum.GuiState)
+			isPressed(state == Enum.GuiState.Press)
 		end),
-		words("State", 2, 14, function()
-			return thing().State
-		end, function()
-			return STATE_COLOURS[thing().State]
-		end),
+		strip(1, isPressed, {
+			create("Frame")({
+				Name = "Row",
+				Size = UDim2.fromScale(1, 1),
+				BackgroundTransparency = 1,
+				create("UIListLayout")({
+					FillDirection = Enum.FillDirection.Horizontal,
+					HorizontalAlignment = Enum.HorizontalAlignment.Center,
+					VerticalAlignment = Enum.VerticalAlignment.Center,
+					SortOrder = Enum.SortOrder.LayoutOrder,
+					Padding = UDim.new(0, GAP),
+				}),
+				Icon.icon({
+					Icon = function()
+						return "Cross"
+					end,
+					Colour = function()
+						return Theme.Ink
+					end,
+					Size = 20,
+					IsShown = Screen.isTouch,
+				}),
+				KeyHint.keyHint(CLOSE_KEYS, nil, true),
+				create("TextLabel")({
+					Name = "Words",
+					LayoutOrder = 2,
+					AutomaticSize = Enum.AutomaticSize.X,
+					Size = UDim2.fromScale(0, 1),
+					BackgroundTransparency = 1,
+					Font = Theme.Marker,
+					TextSize = 18,
+					TextColor3 = Theme.Ink,
+					Text = "Close",
+				}),
+			} :: any),
+		}),
 	} :: any)
 end
 
@@ -122,48 +262,16 @@ local function head(handlers: Handlers): Instance
 			Position = UDim2.fromOffset(4, 0),
 			Size = UDim2.new(1, -130, 1, 0),
 			BackgroundTransparency = 1,
-			Font = Theme.Bold,
+			Font = Theme.Marker,
 			TextSize = 20,
 			TextXAlignment = Enum.TextXAlignment.Left,
 			TextTruncate = Enum.TextTruncate.AtEnd,
-			TextColor3 = Theme.Words,
+			TextColor3 = Theme.Chalk,
 			Text = function()
 				return `Inside the box {title()}`
 			end,
 		}),
-		create("TextButton")({
-			Name = "Close",
-			AnchorPoint = Vector2.new(1, 0),
-			Position = UDim2.fromScale(1, 0),
-			Size = UDim2.new(0, 116, 1, 0),
-			BackgroundColor3 = Theme.Raised,
-			Text = "",
-			-- In first person the mouse is locked, and a visible Modal button
-			-- frees it.
-			Modal = true,
-			-- The gamepad has a button of its own for it.
-			Selectable = false,
-			Activated = handlers.Close,
-			corner(),
-			create("UIListLayout")({
-				FillDirection = Enum.FillDirection.Horizontal,
-				HorizontalAlignment = Enum.HorizontalAlignment.Center,
-				VerticalAlignment = Enum.VerticalAlignment.Center,
-				Padding = UDim.new(0, GAP),
-			}),
-			KeyHint.keyHint(CLOSE_KEYS),
-			create("TextLabel")({
-				Name = "Words",
-				LayoutOrder = 2,
-				AutomaticSize = Enum.AutomaticSize.X,
-				Size = UDim2.fromScale(0, 1),
-				BackgroundTransparency = 1,
-				Font = Theme.Bold,
-				TextSize = 17,
-				TextColor3 = Theme.Words,
-				Text = "Close",
-			}),
-		}),
+		closeButton(handlers),
 	} :: any)
 end
 
@@ -194,6 +302,7 @@ function Module:Mount(playerGui: Instance, handlers: Handlers)
 			BackgroundTransparency = 1,
 			BorderSizePixel = 0,
 			ScrollBarThickness = 6,
+			ScrollBarImageColor3 = Theme.Tape,
 			ScrollingDirection = Enum.ScrollingDirection.Y,
 			AutomaticCanvasSize = Enum.AutomaticSize.Y,
 			CanvasSize = UDim2.new(),
@@ -242,13 +351,15 @@ function Module:Mount(playerGui: Instance, handlers: Handlers)
 						HEAD + GAP + listHeight() + 2 * EDGE
 					)
 				end,
-				BackgroundColor3 = Theme.Panel,
-				BackgroundTransparency = function()
-					return Screen.seeThrough(0.1)
-				end,
+				BackgroundColor3 = DARK,
+				BorderSizePixel = 0,
 				-- A tap beside a button goes no further.
 				Active = true,
-				corner(),
+				create("UIStroke")({
+					Color = WOOD,
+					Thickness = WOOD_WIDTH,
+					LineJoinMode = Enum.LineJoinMode.Miter,
+				}),
 				create("UIPadding")({
 					PaddingLeft = UDim.new(0, EDGE),
 					PaddingRight = UDim.new(0, EDGE),
