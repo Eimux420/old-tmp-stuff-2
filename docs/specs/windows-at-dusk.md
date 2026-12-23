@@ -28,5 +28,5 @@ and by five all of them are lit, with a warm light on the snow before each house
 ## Looked at on 23 December
 
 In Studio, from the loop road at 12:00, 15:54, 17:00, 17:12 and 01:00. By day all windows were dark, at 15:54 some were lit, and at
-17:12 all that I could see. The first lights of the village show from about 750 studs away. After these pictures the colour of the light
-became a little warmer, because it looked green. Not tried: a phone.
+17:12 all that I could see. The first lights of the village show from about 750 studs away. Then the colour of the light became warmer,
+because it looked green. Looked at again at 17:12, it is yellow with a touch of green left. Not tried: a phone.
