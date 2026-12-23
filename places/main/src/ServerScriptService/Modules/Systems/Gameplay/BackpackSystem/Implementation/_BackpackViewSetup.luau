@@ -19,7 +19,7 @@ const Vide = require("@game/ReplicatedStorage/Packages/vide")
 const create, source = Vide.create, Vide.source
 
 --[[
-	The button Food, which stands under Note, and the list of what the player has
+	The button Food, which stands beside View, and the list of what the player has
 	with them. One tap on a food eats it. The list stands at the side and stops
 	nobody from walking.
 ]]
@@ -27,12 +27,11 @@ local Module = {}
 
 const NAME = "Backpack"
 const BUTTON = Vector2.new(92, Theme.Finger)
--- How high the button View is at most, which stands above Note: under a finger,
--- and else
-const VIEW_FINGER, VIEW = 70, 48
 const LIST_WIDTH = 236
 const HEAD = 30
 const ROW = Theme.Finger
+-- Kept free under the list, for putting down and a phone's buttons to jump and run
+const BOTTOM = 96
 const EATEN = TweenInfo.new(BackpackSharedService.EatSeconds, Enum.EasingStyle.Linear)
 
 const isOpen = source(false)
@@ -56,19 +55,12 @@ local function foodButtonWords(): string
 	return if Screen.isGamepad() then "Food  ◀" else "Food  B"
 end
 
--- Its top, in units: under View and Note
-local function top(): number
-	local above = if Screen.isTouch() then VIEW_FINGER else VIEW
-	return Theme.Edge + above + Theme.Gap + Theme.Finger + Theme.Gap
-end
-
 local function openButton(): Instance
 	return create("TextButton")({
 		Name = "Food",
 		AnchorPoint = Vector2.new(1, 0),
-		Position = function()
-			return UDim2.new(1, -Theme.Edge, 0, top())
-		end,
+		-- View has the corner itself, and is as wide.
+		Position = UDim2.new(1, -Theme.Edge - BUTTON.X - Theme.Gap, 0, Theme.Edge),
 		Size = UDim2.fromOffset(BUTTON.X, BUTTON.Y),
 		BackgroundColor3 = function()
 			return if isOpen() then Theme.Pressed else Theme.Panel
@@ -164,6 +156,19 @@ local function row(food: FoodCatalog.Food, order: number): Instance
 	} :: any)
 end
 
+-- As high as its rows, or as the screen has room for. The rest scrolls.
+local function rowsHeight(): number
+	local contents, rows = BackpackClientService.Contents(), 0
+	for _, food in FoodCatalog.List do
+		if BackpackRules.count(contents, food.Id) > 0 then
+			rows += 1
+		end
+	end
+	local free = (Screen.view().Y - Screen.topBar()) / Screen.scale()
+	local above = 2 * Theme.Edge + HEAD + 2 * Theme.Gap
+	return math.clamp(rows * (ROW + Theme.Gap) - Theme.Gap, 0, math.max(free - above - BOTTOM, ROW))
+end
+
 local function list(): GuiObject
 	local function places(): number
 		return #BackpackClientService.Contents()
@@ -179,11 +184,34 @@ local function list(): GuiObject
 	empty.Visible = function()
 		return places() == 0
 	end
-	local panel = create("Frame")({
+	local foods = create("ScrollingFrame")({
+		Name = "Foods",
+		LayoutOrder = 3,
+		Size = function()
+			return UDim2.new(1, 0, 0, rowsHeight())
+		end,
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		ScrollBarThickness = 4,
+		ScrollingDirection = Enum.ScrollingDirection.Y,
+		AutomaticCanvasSize = Enum.AutomaticSize.Y,
+		CanvasSize = UDim2.new(),
+		Visible = function()
+			return places() > 0
+		end,
+		create("UIListLayout")({
+			SortOrder = Enum.SortOrder.LayoutOrder,
+			Padding = UDim.new(0, Theme.Gap),
+		}),
+	} :: any)
+	for order, food in FoodCatalog.List do
+		row(food, order).Parent = foods
+	end
+	return create("Frame")({
 		Name = "List",
 		AnchorPoint = Vector2.new(1, 0),
-		-- Beside the button, and as high as the screen allows
-		Position = UDim2.new(1, -Theme.Edge - BUTTON.X - Theme.Gap, 0, Theme.Edge),
+		-- Beside the button
+		Position = UDim2.new(1, -Theme.Edge - 2 * (BUTTON.X + Theme.Gap), 0, Theme.Edge),
 		Size = UDim2.fromOffset(LIST_WIDTH, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
 		BackgroundColor3 = Theme.Panel,
@@ -206,11 +234,8 @@ local function list(): GuiObject
 		}),
 		create("TextLabel")(head :: any),
 		create("TextLabel")(empty :: any),
+		foods,
 	} :: any) :: GuiObject
-	for order, food in FoodCatalog.List do
-		row(food, order + 2).Parent = panel
-	end
-	return panel
 end
 
 -- A gamepad needs one that is chosen, and goes back to the game afterwards.

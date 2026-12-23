@@ -52,9 +52,9 @@ const LIFT = Vector3.new(0, 1.5, 0)
 -- Kept free at the bottom of the screen, for putting down. On a touch screen the
 -- buttons for jumping and running are there too.
 const BOTTOM = 96
--- The buttons "View" and "Note" stand below each other in the top right corner.
--- View is as high as ours, and Note as high as a finger needs.
-const CORNER_WIDTH = 92
+-- The buttons "View" and "Note" stand below each other in the top right corner, and
+-- "Food" beside View. View is as high as ours, and Note as high as a finger needs.
+const CORNER_WIDTH = 2 * 92 + Theme.Gap
 const NOTE_HEIGHT = Theme.Finger
 
 -- A button that is held fills up from the left. The edge is in the middle, and

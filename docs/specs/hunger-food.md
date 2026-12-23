@@ -26,8 +26,8 @@ Branch `hunger-food`, on top of `warmth-fixes`. Order 6 of Phase 1 (`docs/game-d
 - `ShopServerService` sells goods with `Give` straight to the buyer. They take no spot on the counter, and somebody with
   full hands can buy them. When the backpack is full, no money goes.
 - The food stands on a board above the shelf on Mirja's counter, out of plain shapes.
-- On the screen: the bowl beside the snowflake, and the button **Food** (B, or left on the gamepad's cross) under Note
-  with the list.
+- On the screen: the bowl beside the snowflake, and the button **Food** (B, or left on the gamepad's cross) beside View
+  with the list. The button of `UseSystem` keeps clear of it.
 
 ## Chosen while the developer slept
 
@@ -45,4 +45,6 @@ Branch `hunger-food`, on top of `warmth-fixes`. Order 6 of Phase 1 (`docs/game-d
 
 - Specs cover the rules, the save's drawer, eating, the shop, the bar's messages and the buffs.
 - **Not played yet.** No Studio window was allowed. To look at first: the bowl's shape, the food's cards above the shelf,
-  the list on a Galaxy A06, and the gamepad's choice in the list.
+  the list on a Galaxy A06, and the gamepad: whether the stick still walks while a food is chosen, and whether A eats
+  without a jump.
+- One review by a helper: two overlaps on small phones and a late warning, all fixed.

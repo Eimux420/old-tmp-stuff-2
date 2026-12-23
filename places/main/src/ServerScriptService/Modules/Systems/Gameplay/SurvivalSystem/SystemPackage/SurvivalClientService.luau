@@ -37,7 +37,11 @@ Module.IsStarved = source(false)
 ]]
 function Module.HungerStage(): Needs.HungerStage
 	local bars = Needs.forNewPlayer()
-	bars.Hunger = Module.Hunger() or bars.Hunger
+	local hunger = Module.Hunger()
+	if hunger then
+		-- The server rounds up, so 19.9% comes as 20, and that is below 20 as well.
+		bars.Hunger = hunger - 0.5
+	end
 	return Needs.hungerStage(bars)
 end
 
