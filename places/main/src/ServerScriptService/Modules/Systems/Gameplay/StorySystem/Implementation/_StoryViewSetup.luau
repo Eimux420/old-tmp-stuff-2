@@ -18,6 +18,8 @@ const StateRules =
 	require("@game/ServerScriptService/Modules/Systems/Core/UseSystem/SystemPackage/StateRules")
 const StorySharedService = require("../SystemPackage/StorySharedService")
 const Tape = require("@game/ServerScriptService/Modules/Shared/Look/Tape")
+const ThankYou = require("../SystemPackage/ThankYou")
+const ThankYouCard = require("./ThankYouCard")
 const Theme = require("@game/ServerScriptService/Modules/Shared/Theme")
 const UseClientService = require(
 	"@game/ServerScriptService/Modules/Systems/Core/UseSystem/SystemPackage/UseClientService"
@@ -29,7 +31,8 @@ const create, source = Vide.create, Vide.source
 --[[
 	The goal at the top, and Halvor's note as a card. The card opens when the player
 	reads the paper, or with a tap on the goal, which has a red ring at its corner
-	while there is a note that nobody read here.
+	while there is a note that nobody read here. The thank-you card takes the place
+	of a note when the server says so, and closes the same way.
 ]]
 local Module = {}
 
@@ -49,13 +52,15 @@ const NO_GOAL = "Halvor's note"
 -- The note of the farm where this player is at home
 const noteId = source(nil :: string?)
 const readId = source(nil :: string?)
--- The note on the card, when it hangs on another farm and is not the same as at home
+-- The note on the card, when it hangs on another farm and is not the same as at home,
+-- or the id of the thank-you card (ThankYou)
 const foreignId = source(nil :: string?)
 const isOpen = source(false)
 const isWalking = source(false)
 -- Seconds that the open card takes no tap and no E, because the second tap of a
--- double one was for the button Read
-const SETTLE = 0.4
+-- double one was for the button Read. The thank-you card comes by itself and only
+-- once, so a press that was for something else must not close it.
+const SETTLE, THANKS_SETTLE = 0.4, 1
 local openedAt = 0
 
 -- paperId is the note of the paper that the player read, or nil for the one at home.
@@ -75,8 +80,15 @@ local function setOpen(isNowOpen: boolean, paperId: string?)
 	end
 end
 
+-- The lines of the thank-you card, or nil while the card is a note
+local function thanks(): { string }?
+	local id = foreignId()
+	return if id then ThankYou.linesOf(id) else nil
+end
+
 local function closeByPress()
-	if isOpen() and os.clock() - openedAt >= SETTLE then
+	local settle = if thanks() then THANKS_SETTLE else SETTLE
+	if isOpen() and os.clock() - openedAt >= settle then
 		setOpen(false)
 	end
 end
@@ -137,7 +149,10 @@ local function card(): Instance
 		Name = "Card",
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromOffset(CARD_SCALE * Page.Size.X, CARD_SCALE * Page.Size.Y),
+		Size = function()
+			const size = if thanks() then ThankYouCard.Size else CARD_SCALE * Page.Size
+			return UDim2.fromOffset(size.X, size.Y)
+		end,
 		AutoButtonColor = false,
 		BackgroundTransparency = 1,
 		Text = "",
@@ -148,6 +163,9 @@ local function card(): Instance
 			Name = "Page",
 			Size = UDim2.fromOffset(Page.Size.X, Page.Size.Y),
 			BackgroundTransparency = 1,
+			Visible = function()
+				return thanks() == nil
+			end,
 			create("UIScale")({ Scale = CARD_SCALE }),
 			Page.page(),
 			Page.writing(words, WRITING),
@@ -165,6 +183,7 @@ local function card(): Instance
 				TextXAlignment = Enum.TextXAlignment.Right,
 			} :: any),
 		} :: any),
+		ThankYouCard.strips(thanks) :: any,
 		closeScrap(),
 	} :: any) :: TextButton
 	Vide.effect(function()

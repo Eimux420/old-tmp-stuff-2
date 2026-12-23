@@ -148,6 +148,14 @@ describe("NoteRules", function()
 		expect(NoteRules.settle(story, built)).toBe(false)
 	end)
 
+	it("thanks a farm once, also one whose save is from before the card", function()
+		local story = at("engine")
+
+		expect(NoteRules.thank(story)).toBe(true)
+		expect(story.thanked).toBe(true)
+		expect(NoteRules.thank(story)).toBe(false)
+	end)
+
 	it("teaches the first wheel in three steps, and only that one", function()
 		local built = everything()
 		local story = at("wheels")

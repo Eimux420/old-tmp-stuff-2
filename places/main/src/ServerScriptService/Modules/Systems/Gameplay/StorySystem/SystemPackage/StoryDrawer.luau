@@ -22,6 +22,8 @@ local Module: SaveTypes.Drawer<Story> = {
 			return `there is no note {story.note}`
 		elseif typeof(story.facts) ~= "table" then
 			return `its facts are {story.facts}`
+		elseif story.thanked ~= nil and story.thanked ~= true then
+			return `its thanked is {story.thanked}`
 		end
 		for fact, isTrue in story.facts do
 			if not NoteCatalog.isFact(fact) or isTrue ~= true then
@@ -47,6 +49,12 @@ local Module: SaveTypes.Drawer<Story> = {
 					table.insert(notes, `the fact {fact} = {isTrue} is left out`)
 				end
 			end
+		end
+		-- A save from before the thank-you card has nothing there.
+		if story.thanked == true then
+			mended.thanked = true
+		elseif story.thanked ~= nil then
+			table.insert(notes, `its thanked = {story.thanked} is left out`)
 		end
 		return mended, notes
 	end,

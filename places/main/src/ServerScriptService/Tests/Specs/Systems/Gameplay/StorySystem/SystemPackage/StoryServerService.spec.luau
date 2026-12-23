@@ -55,6 +55,7 @@ describe("StoryServerService", function()
 		service:Open("other")
 
 		expect(service:GetLine("other")).toBeNil()
+		expect(service:Thank("other")).toBe(false)
 		expect(changed).toEqual({})
 	end)
 

@@ -345,6 +345,68 @@ describe("the cabin of the Kettu", function()
 		expect(CollectionService:HasTag(back, "Use")).toBe(true)
 	end)
 
+	-- Lets a player sit down with the button. What this gives gets them up again.
+	local function seatPlayer(): (Player, () -> ())
+		add("seat_front", "seat_d", "8888")
+		local seat = kettu:FindFirstChildOfClass("Seat") :: Seat
+		local player = newPlayer(seat.Position + Vector3.new(0, 3, 0))
+		local character = player.Character :: Model
+		const root = character.PrimaryPart :: BasePart
+		root.Anchored = false
+		uses:Interact(player, `sit:{KETTU}`)
+		task.wait(0.2)
+		expect(seat.Occupant).toBe(character:FindFirstChildOfClass("Humanoid"))
+		local function getOut()
+			const hold = seat:FindFirstChild("SeatWeld") :: Instance
+			hold:Destroy()
+			task.wait(0.2)
+			expect(seat.Occupant).toBeNil()
+		end
+		return player, getOut
+	end
+
+	-- Everybody of whom the farm system says that they left a glowing Kettu
+	local function hearLeavers(): { Player }
+		local leavers: { Player } = {}
+		farms.LeftGlowingKettu:Connect(function(farmId: string, player: Player)
+			expect(farmId).toBe(FARM)
+			table.insert(leavers, player)
+		end)
+		return leavers
+	end
+
+	it("tells who got out of it while the dashboard glowed", function()
+		local leavers = hearLeavers()
+		add("battery_std", "battery", "888")
+		local player, getOut = seatPlayer()
+		expect(#leavers).toBe(0)
+
+		getOut()
+
+		expect(#leavers).toBe(1)
+		expect(leavers[1]).toBe(player)
+	end)
+
+	it("tells nothing when somebody gets out of a dark one", function()
+		local leavers = hearLeavers()
+		local _, getOut = seatPlayer()
+
+		getOut()
+
+		expect(#leavers).toBe(0)
+	end)
+
+	it("tells nothing of somebody who faints in the seat", function()
+		local leavers = hearLeavers()
+		add("battery_std", "battery", "888")
+		local player, getOut = seatPlayer()
+
+		uses:SetState(player, "Survival", "Down")
+		getOut()
+
+		expect(#leavers).toBe(0)
+	end)
+
 	it("lets a player at the door mean the seat or its bolts", function()
 		add("seat_front", "seat_d", "8888")
 		local root = kettu.PrimaryPart :: BasePart
