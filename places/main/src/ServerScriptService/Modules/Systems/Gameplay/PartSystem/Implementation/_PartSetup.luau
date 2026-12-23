@@ -1,11 +1,15 @@
 --!strict
 
 const PartSharedService = require("../SystemPackage/PartSharedService")
+const SurvivalSharedService = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/SurvivalSystem/SystemPackage/SurvivalSharedService"
+)
 
 --[[
 	The Kettu's own places for the part system: what is worked on together, the
 	words for slots that take the same part, from where to look at those whose
-	bolts face up, and what Halvor says about each kind of part.
+	bolts face up, what Halvor says about each kind of part, and how much the
+	cold slows a player's hands.
 ]]
 local Module = {}
 
@@ -60,7 +64,14 @@ const ADVICE: { [string]: PartSharedService.Advice? } = {
 	},
 }
 
+-- File 01, section 5.3
+const COLD_HANDS: PartSharedService.Slowness = {
+	Attribute = SurvivalSharedService.StageAttribute,
+	Factors = { Shivering = 1.3, Frostnip = 1.6 },
+}
+
 function Module:Init()
+	PartSharedService:SetSlowness(COLD_HANDS)
 	PartSharedService:SetAdvice(ADVICE)
 	PartSharedService:SetAreas(AREAS)
 	PartSharedService:SetSides(SIDES)

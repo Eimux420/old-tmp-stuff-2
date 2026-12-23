@@ -1,5 +1,7 @@
 --!strict
 
+const Players = game:GetService("Players")
+
 const Bolting = require("@game/ServerScriptService/Modules/Shared/Sim/Bolting")
 const NetClientService = require(
 	"@game/ServerScriptService/Modules/Systems/Core/NetSystem/SystemPackage/NetClientService"
@@ -106,7 +108,8 @@ local function start(bolt: Bolt, sign: number): (Bolting.Turn?, Refusal?)
 	local step = restingStep(bolt, now)
 	local tool = PartConfig.ToolById[toolId]
 	assert(tool, "UseTool only gets tools from PartConfig")
-	local seconds = PartConfig.boltSeconds(tool, sign)
+	local slowness = PartSharedService:SlownessOf(Players.LocalPlayer)
+	local seconds = PartConfig.boltSeconds(tool, sign) * slowness
 	local turn = Bolting.push(queue, bolt.CarPart.Uid, bolt.Number, step, sign, seconds, now)
 	if turn == nil then
 		return nil, "AtEnd"

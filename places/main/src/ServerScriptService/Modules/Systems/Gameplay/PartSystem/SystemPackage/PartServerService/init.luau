@@ -238,7 +238,7 @@ local function startTurn(
 		return
 	end
 	local step = Bolting.stepOf(carPart:Bolts(), bolt)
-	local seconds = PartConfig.boltSeconds(tool, sign)
+	local seconds = PartConfig.boltSeconds(tool, sign) * PartSharedService:SlownessOf(player)
 	if Bolting.push(queue, carPart.Item.Record.u, bolt, step, sign, seconds, now) then
 		carPart:SetTurner(bolt, player)
 		UseServerService:SetState(player, BOLTS, "Bolting")
@@ -530,17 +530,13 @@ function Module:Drop(player: Player)
 end
 
 --[[
-	Gives a player a tool, and answers whether there is one with this id. Every
-	player has all the tools in this test. The real game uses your fastest one by
-	itself.
+	Puts a tool in a player's hand. In Phase 1 everybody only has the wrench. The
+	real game will use your fastest one by itself.
 ]]
-function Module:PickTool(player: Player, toolId: string): boolean
-	if PartConfig.ToolById[toolId] == nil then
-		return false
-	end
+function Module:SetTool(player: Player, toolId: string)
+	assert(PartConfig.ToolById[toolId], `there is no tool {toolId}`)
 	tools[player] = toolId
 	player:SetAttribute("Tool", toolId)
-	return true
 end
 
 --[[
@@ -647,9 +643,6 @@ function Module:Init()
 		end,
 		TakeOff = takeOff,
 	})
-	ItemServerService:SetToolPicker(function(player: Player, id: string): boolean
-		return Module:PickTool(player, id)
-	end)
 	NetServerService:On("FitPart", function(player: Player, partUid: string, slotId: string)
 		Module:Fit(player, partUid, slotId)
 	end)
