@@ -3,6 +3,9 @@
 const Players = game:GetService("Players")
 
 const ColdStart = require("@game/ServerScriptService/Modules/Shared/Sim/ColdStart")
+const DevToolsServerService = require(
+	"@game/ServerScriptService/Modules/Systems/Tooling/DevToolsSystem/SystemPackage/DevToolsServerService"
+)
 const SaveServerService = require(
 	"@game/ServerScriptService/Modules/Systems/Core/SaveSystem/SystemPackage/SaveServerService"
 )
@@ -76,9 +79,13 @@ local function feelAir()
 end
 
 local function onDriverChanged(engine: Engine)
+	local driver = getDriver(engine)
+	if driver and not DevToolsServerService:IsDeveloper(driver) then
+		TestControls.undo(engine)
+	end
 	local isTried = engine.Model:GetAttribute(ColdStartTest.FirstStartAttribute) == true
 	local isStarted = engine.State.Phase == "Running"
-	if not (isTried or isStarted) and getDriver(engine) and not isNewDriver(engine) then
+	if not (isTried or isStarted) and driver and not isNewDriver(engine) then
 		engine.State.FirstTry = 0
 	end
 	helpNewDrivers()
