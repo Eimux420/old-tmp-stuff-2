@@ -193,9 +193,9 @@ local function choose(uses: { Use }, from: Vector3): Use?
 end
 
 -- What the button says where nothing works with full hands, or nil.
-local function refuse(needsHands: { Use }, from: Vector3): Use?
-	local cameTo = fullHands:CameTo(needsHands, from, workspace.CurrentCamera.CFrame)
-	local use = choose(cameTo, from)
+local function refuse(needsHands: { Use }, body: CFrame): Use?
+	local view = workspace.CurrentCamera.CFrame
+	local use = choose(fullHands:CameTo(needsHands, body, view, os.clock()), body.Position)
 	return if use then FullHands.refusal(use, if readHands then readHands() else nil) else nil
 end
 
@@ -248,11 +248,12 @@ local function refresh()
 		Button:Show({})
 		return
 	end
-	fullHands:Follow(state == "Carrying", body.Position)
+	local speed = body.AssemblyLinearVelocity.Magnitude
+	fullHands:Follow(state == "Carrying", body.Position, speed, os.clock())
 	local uses, needsHands = collect(body.Position)
 	best = choose(uses, body.Position)
 	if best == nil then
-		best = refuse(needsHands, body.Position)
+		best = refuse(needsHands, body.CFrame)
 		uses = if best then { best } else {}
 	end
 	local marks: { Button.Mark } = {}

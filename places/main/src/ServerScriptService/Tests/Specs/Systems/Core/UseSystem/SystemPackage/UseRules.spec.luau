@@ -197,11 +197,13 @@ describe("UseRules.isFaced", function()
 		{ Case = "a little to the side", At = NORTH * 4 + EAST * 2, Is = true },
 		{ Case = "far down, but ahead", At = NORTH * 2 - Vector3.yAxis * 4, Is = true },
 		{ Case = "at the player's feet", At = Vector3.new(0, -3, 0), Is = true },
-		{ Case = "halfway to the side", At = NORTH * 4 + EAST * 4, Is = false },
+		{ Case = "halfway to the side", At = NORTH * 4 + EAST * 4, Is = true },
+		{ Case = "far to the side", At = NORTH * 2 + EAST * 4, Is = false },
 		{ Case = "beside the player", At = EAST * 4, Is = false },
 		{ Case = "behind the player", At = -NORTH * 4, Is = false },
 	})("answers $Is for something $Case", function(row)
-		expect(UseRules.isFaced(BODY + row.At, BODY, throughEyes(NORTH))).toBe(row.Is)
-		expect(UseRules.isFaced(BODY + row.At, BODY, fromBehind(NORTH))).toBe(row.Is)
+		expect(UseRules.isFaced(BODY + row.At, BODY, NORTH)).toBe(row.Is)
+		-- A camera from behind looks down as well.
+		expect(UseRules.isFaced(BODY + row.At, BODY, fromBehind(NORTH).LookVector)).toBe(row.Is)
 	end)
 end)
