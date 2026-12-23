@@ -32,7 +32,7 @@ describe("FoodSamples", function()
 
 	it("has the prices that are painted on the finished price board", function()
 		-- PRICES in assets/models/scripts/part_shop_boards.py. Paint it again with a new one.
-		local PAINTED = {
+		local painted: { [string]: number } = {
 			battery_std = 120,
 			oilpump = 140,
 			headgasket = 45,
@@ -41,9 +41,9 @@ describe("FoodSamples", function()
 			cinnamon_bun = 6,
 			coffee_cup = 5,
 		}
-		for id, painted in PAINTED do
+		for id, price in painted do
 			local thing = Parts.Types[id] or Prices.Items[id]
-			expect(thing and thing.Price).toBe(painted)
+			expect(thing and thing.Price).toBe(price)
 		end
 	end)
 
