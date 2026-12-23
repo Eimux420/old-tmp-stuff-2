@@ -79,7 +79,8 @@ def crust(some):
     coat.add(rgb("#C99D66"), 0.75 * high * smooth(0.050, 0.030, cut) * smooth(0.36, 0.30, np.abs(z)))
     coat.add(rgb("#3A2012"), 0.6 * high * smooth(0.014, 0.0, np.abs(cut - 0.052)) * smooth(0.36, 0.30, np.abs(z)))
     coat.add(rgb("#EFE4CF"), 0.62 * high * smooth(0.42, 0.72, clouds(some.place, 0.16, 773)) * smooth(0.04, 0.07, cut))
-    return coat.shade(0.5 + 0.5 * some.light)
+    # Its low sides lean out a little, and the ground's shadow made one dark patch with hard edges there. So it gets a soft foot.
+    return coat.shade(0.78 + 0.22 * smooth(0.0, 0.35, y))
 
 
 def pastry(some):
