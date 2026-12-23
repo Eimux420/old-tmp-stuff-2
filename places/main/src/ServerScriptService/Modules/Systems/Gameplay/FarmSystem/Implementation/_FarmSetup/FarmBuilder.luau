@@ -135,7 +135,9 @@ function Module.build(farmId: string, plot: MapCatalog.Plot, parent: Instance)
 	Arrival.clearVanPlace(frame)
 	VehicleServerService:Put(VAN, van.v, Arrival.standOnGround(frame, FarmLayout.Van))
 
-	ItemServerService:PutBack(farmId, FarmLayout.getYard(plot))
+	local yard = FarmLayout.getYard(plot)
+	yard.Return = Arrival.standOnGround(frame, FarmLayout.Return).Position
+	ItemServerService:PutBack(farmId, yard)
 	for _, box in FarmLayout.Boxes do
 		if box.Nailed == nil then
 			ItemServerService:AddBox({
