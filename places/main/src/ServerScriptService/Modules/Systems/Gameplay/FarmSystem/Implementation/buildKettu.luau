@@ -145,7 +145,7 @@ const FITTED: { [string]: (add: Add) -> () } = {
 			STEEL,
 			Material.Metal
 		)
-		local column = CFrame.new(-1.15, 2.4, -1.6) * CFrame.Angles(math.rad(-22), 0, 0)
+		local column = CFrame.new(-1.38, 2.35, -1.6) * CFrame.Angles(math.rad(-22), 0, 0)
 		add("Column", Vector3.new(0.2, 0.2, 1), column, RUBBER)
 	end,
 	heater = function(add: Add)
@@ -168,8 +168,8 @@ const FITTED: { [string]: (add: Add) -> () } = {
 			add("Needle", Vector3.new(0.03, 0.2, 0.02), needle, NEEDLE)
 		end
 		for index, colour in LAMPS do
-			local place = CFrame.new(-1.38 + (index - 2.5) * 0.2, 2.5, -1.62)
-			local lamp = add(LAMP, Vector3.new(0.1, 0.07, 0.06), place, DIM)
+			local place = CFrame.new(-0.72 + index * 0.22, 2.84, -1.63)
+			local lamp = add(LAMP, Vector3.new(0.14, 0.1, 0.06), place, DIM)
 			lamp:SetAttribute(GLOW, colour)
 		end
 		local shine = add("Shine", Vector3.one * 0.1, CFrame.new(-1.38, 2.9, -1.2), DIAL)
