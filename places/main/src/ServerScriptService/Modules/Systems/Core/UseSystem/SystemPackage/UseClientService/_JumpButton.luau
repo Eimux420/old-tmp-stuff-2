@@ -17,11 +17,21 @@ const ON_TABLET: Place = { Size = 120, Left = 170, Up = 210 }
 const LARGEST_PHONE = 500
 
 -- Pixels between the jump button and one of ours.
-Module.Gap = 12
+const GAP = 12
+Module.Gap = GAP
 
 function Module.find(): Place
 	local view = Screen.view()
 	return if math.min(view.X, view.Y) <= LARGEST_PHONE then ON_PHONE else ON_TABLET
+end
+
+--[[
+	How much of the bottom right corner it takes, together with our Run button
+	beside it, in pixels.
+]]
+function Module.corner(): Vector2
+	local jump = Module.find()
+	return Vector2.new(jump.Left + GAP + jump.Size, jump.Up)
 end
 
 return Module

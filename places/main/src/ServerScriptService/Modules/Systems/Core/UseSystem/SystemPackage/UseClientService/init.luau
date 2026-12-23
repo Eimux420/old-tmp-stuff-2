@@ -47,9 +47,9 @@ const TAP_TIME = 3
 const TAP_WEIGHT = -1000
 -- Times a second a button that is held fills up.
 const HOLD_HZ = 60
--- The same as TAP_WEIGHT for a button that is held, so that a small turn of the
--- head does not move it away from under the finger.
-const HOLD_WEIGHT = -500
+-- Counts for a button that is held, more than a tap does. So nothing moves it
+-- away from under the finger.
+const HOLD_WEIGHT = -2000
 -- Seconds that the button says how long to hold it, after a press that was too
 -- short.
 const HINT_TIME = 2
@@ -168,10 +168,10 @@ local function choose(uses: { Use }, from: Vector3): Use?
 	local byKey: { [string]: Use } = {}
 	for _, use in uses do
 		local weight = use.Weight or 0
-		if tapped and tapped.Key == use.Key and os.clock() < tapped.Until then
-			weight += TAP_WEIGHT
-		elseif longPress:IsOn(use.Key) then
+		if longPress:IsOn(use.Key) then
 			weight += HOLD_WEIGHT
+		elseif tapped and tapped.Key == use.Key and os.clock() < tapped.Until then
+			weight += TAP_WEIGHT
 		end
 		byKey[use.Key] = use
 		table.insert(choices, {
@@ -273,7 +273,8 @@ end
 local function updateHold(dt: number)
 	local use = best
 	if longPress:Update(dt, if use then use.Key else nil) and use then
-		act(use)
+		-- What a system does then may wait, and this loop must not.
+		task.spawn(act, use)
 	end
 	Button:SetHold(longPress:Filled(), os.clock() < hintUntil)
 end

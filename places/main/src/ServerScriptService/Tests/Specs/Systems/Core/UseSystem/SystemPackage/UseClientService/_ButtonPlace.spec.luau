@@ -52,3 +52,19 @@ describe("ButtonPlace.find", function()
 		expect(ButtonPlace.find(Vector2.new(0, 0), SIZE, small).X).toBe(75)
 	end)
 end)
+
+describe("ButtonPlace.isInCorner", function()
+	-- Jump and Run on a small phone, and a dot that a finger can hit.
+	local CORNER, DOT = Vector2.new(177, 90), Vector2.new(44, 44)
+
+	it.each({
+		{ Case = "on Jump", X = 650, Y = 290, Is = true },
+		{ Case = "beside Run, so that they touch", X = 507, Y = 290, Is = true },
+		{ Case = "left of Run", X = 506, Y = 290, Is = false },
+		{ Case = "over them", X = 650, Y = 226, Is = false },
+		{ Case = "in the middle of the screen", X = 350, Y = 170, Is = false },
+	})("answers $Is $Case", function(row)
+		local at = Vector2.new(row.X, row.Y)
+		expect(ButtonPlace.isInCorner(at, DOT, PHONE.View, CORNER)).toBe(row.Is)
+	end)
+end)

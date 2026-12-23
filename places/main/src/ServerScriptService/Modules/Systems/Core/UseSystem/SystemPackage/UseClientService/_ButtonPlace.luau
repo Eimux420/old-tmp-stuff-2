@@ -36,4 +36,13 @@ function Module.find(at: Vector2, size: Vector2, free: Free): Vector2
 	return Vector2.new(x, keepInside(at.Y, top + half.Y, free.View.Y - half.Y - free.Bottom))
 end
 
+--[[
+	Whether something of this size at this point lies in the bottom right corner
+	of the screen.
+]]
+function Module.isInCorner(at: Vector2, size: Vector2, view: Vector2, corner: Vector2): boolean
+	local side = at + size / 2
+	return side.X > view.X - corner.X and side.Y > view.Y - corner.Y
+end
+
 return Module

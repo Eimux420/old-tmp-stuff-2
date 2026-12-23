@@ -45,10 +45,12 @@ a quarter turn like 15, and so on. So also in an engine bay, where parts are hal
 middle of the screen wins. The button stays where it is until something else is better by one stud, so it
 doesn't jump between two things. What is behind the camera is not on the list.
 
-A thing is in reach when its nearest side is, so a barn door can be used from as far away as a small one. On
-something taller than 8 studs the button is 4 studs over its foot, where a handle would be.
+A thing is in reach when its nearest side is, so a barn door can be used from as far away as a small one. The
+dot is on its middle, and on something taller than 8 studs it is 4 studs over the foot, where a handle would
+be. The button floats 1.5 studs higher than the dot.
 
-The button never lies on View in the top right corner, and on a touch screen not on Jump or Run either.
+The button never lies on View in the top right corner, and on a touch screen not on Jump or Run either. A dot
+that would lie on Jump or Run is hidden.
 
 A button that is held stays where it is until the player lets go, walks out of reach or turns away.
 
@@ -225,6 +227,8 @@ and copy of the screen facts are gone: it uses `UseSystem`, `Shared/Theme` and `
 - **Doors shut by themselves, and everybody may open the village's doors.** The plan says neither.
 - **A button that has to be held says so before the first press:** "hold 3 seconds" stands beside the words,
   unless the use has a note of its own. After a short tap it says "Hold it for 3 seconds" for two seconds.
+- **A dot leaves Jump and Run free on a touch screen.** Otherwise a tap for a jump would go to the dot. The
+  player turns a little, and the dot is back.
 - **Roblox's own list of players is off.** On a computer it hung over View, Get out and the test panel. The
   Friends and Global boards are the same list, so the board of lap times has to switch it on again.
 - **The two houses are numbers 3 and 4,** the nearest ones across the street from the shop. Their rooms are
@@ -246,14 +250,26 @@ In Studio, alone, with keys and mouse and as a simulated Galaxy A06:
   The doorway is 22 studs wide, so from its middle no open leaf is in reach.
 - The van's back: with a wheel in the hands only Load shows, and no seat. The server refuses the seat too when
   a device asks for it. With empty hands the button is on what you look at, and the rest are dots.
-- Shift held while sitting down, and while Roblox's menu opens: 12 afterwards.
+- Shift held while sitting down, and while Roblox's menu opens: 12 afterwards. The same when Shift goes up
+  while the chat is open.
+- A button that has to be held for 3 seconds, with E. It fills evenly and runs once, and nothing more happens
+  while the key stays down. Let go after one second, walking out of reach and Roblox's menu all stop it. Looking
+  over at another thing doesn't.
+- The same with a finger on the phone, also one that slides off the button. When the thing takes only a tap
+  after that, lifting the finger doesn't press it.
+- On the computer a thing under View, on the phone one on Jump, and one at the right edge of a screen as large
+  as a tablet's.
 
 ## What was not tried
 
 - **A real gamepad.** The tools send its buttons as keys of a keyboard, so nobody has pressed X or the left
   stick yet.
 - **Two players at one door.** The specs have a second player, but nobody has watched it.
-- **A real phone.** The simulated one has no real touch and no slow connection.
+- **A real phone or tablet.** The simulated ones have no real touch and no slow connection. One thing to look
+  at there: tap the sky, and then hold a button at once. In the simulator that press was lost now and then, and
+  it was lost on Run too. So it looks like the simulator's own fault, but nobody has made sure.
+- **No spec loads `UseClientService` itself or its `_Button`.** Their rules have specs, and the rest was only
+  played by hand.
 
 ## Not in this piece
 
