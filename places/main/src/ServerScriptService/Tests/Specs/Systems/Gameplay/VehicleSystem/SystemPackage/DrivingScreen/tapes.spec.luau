@@ -41,11 +41,11 @@ describe("a piece of tape at the top", function()
 				LayoutOrder = 1,
 			})
 		end, function(tab)
-			local icon = tab.Turned.Signs.Icon
-			local stop = icon.ImageRectOffset
+			local sign = tab.Turned.Signs.Icon.Sign
+			local stop = sign.ImageRectOffset
 			canStop(false)
 			expect(tab.Turned.Word.Text).toBe("Start")
-			expect(icon.ImageRectOffset).never.toEqual(stop)
+			expect(sign.ImageRectOffset).never.toEqual(stop)
 		end)
 	end)
 
