@@ -13,7 +13,6 @@ const SeasonSharedService = require(
 )
 const Shapes = require("../SystemPackage/Shapes")
 const Signs = require("@self/_Signs")
-const TestCar = require("@self/_TestCar")
 const TestGrounds = require("@self/_TestGrounds")
 const Village = require("@self/_Village")
 const Yards = require("@self/_Yards")
@@ -80,7 +79,6 @@ function Module:Init()
 end
 
 function Module:Start()
-	TestCar.add()
 	task.spawn(buildAsync)
 end
 
