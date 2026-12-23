@@ -39,3 +39,16 @@ front leg and the back leg across from it go together, as `road-models.md` asks.
 | How big is what a car hits? | One upright block, 2.6 x 8.4 x 8.6 studs. The antlers and the front of the head go through | A flat side stops a car and never lifts it |
 | Honking at it | Left out | No car has a horn yet |
 
+
+## Played on 23 December
+
+- **Not braking, 47 km/h:** the van stood within half a second, level and on its wheels. The moose shook its head and walked on.
+- **Braking at 150 studs, at night with the lights on:** the van stood 71 studs before it, and the moose walked by.
+- **A van that stays in its way:** the moose stood 10 seconds, turned round and went back. The van didn't move.
+- **A person in its way:** the same, and they lost no health.
+- **Two players in one van, without the test panel:** both saw the moose at the same places, at most 0.04 studs apart, and the same
+  shake of the head. The same drive once more brought no second moose.
+
+Not tried: a phone, the switch turned off, and the whole way from the farm. In a Studio window in the background, which draws only 15
+pictures a second, the van's headlights go out above about 20 km/h. With 60 pictures they stay on. A very weak phone may show
+the same (`phone-pass`).
