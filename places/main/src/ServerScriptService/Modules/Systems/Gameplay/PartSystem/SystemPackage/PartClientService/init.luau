@@ -33,7 +33,9 @@ const PartSharedService = require("./PartSharedService")
 const PartWorld = require("@self/_PartWorld")
 const TightenAll = require("@self/_TightenAll")
 const Turning = require("@self/_Turning")
+const WaitingWork = require("@self/_WaitingWork")
 const WalkView = require("@self/_WalkView")
+const WorkMarks = require("@self/_WorkMarks")
 const WorkMode = require("@self/_WorkMode")
 
 --[[
@@ -318,6 +320,19 @@ local function findUndoPart(
 	return if workPart == nil or workPart.Uid == carPart.Uid then carPart else nil
 end
 
+-- The small wrenches. In Work mode the rings show what to do, and somebody who
+-- reads or sits does not look for work.
+local function showMarks(
+	carParts: { PartWorld.CarPart },
+	cars: { PartWorld.Car },
+	from: Vector3,
+	carriedType: string?
+)
+	local mode = HudState.Mode()
+	local isLooking = mode == "OnFoot" or mode == "Carrying"
+	WorkMarks:Show(if isLooking then WaitingWork.find(carParts, cars, from, carriedType) else {})
+end
+
 local function lookFrom(from: Vector3)
 	local carParts = PartWorld.carParts(from)
 	local cars = PartWorld.cars(carParts, from)
@@ -329,6 +344,7 @@ local function lookFrom(from: Vector3)
 	end
 	carriedUid = if carried then carried.Uid else nil
 	HudState.CardOf(if carried then carried.Type else "")
+	showMarks(carParts, cars, from, if carried then carried.Type else nil)
 
 	if WorkMode:IsOpen() then
 		updateWork(carParts, cars, from)
@@ -356,6 +372,7 @@ local function look()
 		carriedUid = nil
 		undoPart = nil
 		WorkMode:Close()
+		WorkMarks:Show({})
 		stopOffering()
 		HudState.UndoLeft(0)
 	end
