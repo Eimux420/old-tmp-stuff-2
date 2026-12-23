@@ -20,7 +20,7 @@ export type Keys = {
 	PadKey: Enum.KeyCode?,
 }
 
-const SIZE = 22
+const SIZE, TAPE_SIZE = 22, 28
 
 -- What a keyboard types with these keys can be a letter, as on a Lithuanian
 -- one. The number is on the key all the same.
@@ -37,23 +37,26 @@ local function nameOf(key: Enum.KeyCode): string
 end
 
 --[[
-	A component. isShown can hide it.
+	A component. isShown can hide it. On tape it is drawn with the pen.
 ]]
-function Module.keyHint(keys: Keys, isShown: (() -> boolean)?): Instance
+function Module.keyHint(keys: Keys, isShown: (() -> boolean)?, isOnTape: boolean?): Instance
 	local function keyNow(): Enum.KeyCode?
 		if Screen.isTouch() then
 			return nil
 		end
 		return if Screen.isGamepad() then keys.PadKey else keys.Key
 	end
+	const size = if isOnTape then TAPE_SIZE else SIZE
 	return create("ImageLabel")({
 		Name = "KeyHint",
 		LayoutOrder = 1,
-		Size = UDim2.fromOffset(SIZE, SIZE),
+		Size = UDim2.fromOffset(size, size),
 		BackgroundColor3 = Theme.Words,
 		BackgroundTransparency = function()
-			return if Screen.isGamepad() then 1 else 0
+			return if isOnTape or Screen.isGamepad() then 1 else 0
 		end,
+		-- Roblox's pictures of the buttons are white.
+		ImageColor3 = if isOnTape then Theme.Ink else nil,
 		Image = function()
 			local key = keyNow()
 			return if key and Screen.isGamepad()
@@ -64,13 +67,24 @@ function Module.keyHint(keys: Keys, isShown: (() -> boolean)?): Instance
 			return keyNow() ~= nil and (isShown == nil or isShown())
 		end,
 		create("UICorner")({ CornerRadius = UDim.new(0, 5) }),
+		if isOnTape
+			then create("UIStroke")({
+				ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+				BorderStrokePosition = Enum.BorderStrokePosition.Inner,
+				Thickness = 2.5,
+				Color = Theme.Ink,
+				Enabled = function()
+					return not Screen.isGamepad()
+				end,
+			} :: any)
+			else nil,
 		create("TextLabel")({
 			Name = "Key",
 			Size = UDim2.fromScale(1, 1),
 			BackgroundTransparency = 1,
-			Font = Theme.Bold,
-			TextSize = 14,
-			TextColor3 = Theme.Panel,
+			Font = if isOnTape then Theme.Marker else Theme.Bold,
+			TextSize = if isOnTape then 19 else 14,
+			TextColor3 = if isOnTape then Theme.Ink else Theme.Panel,
 			Text = function()
 				local key = keyNow()
 				return if key and not Screen.isGamepad() then nameOf(key) else ""

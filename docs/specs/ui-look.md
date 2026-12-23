@@ -69,7 +69,7 @@ Each is a component of Vide without a state of its own, so a screen only says wh
 ## How it moves
 
 - A new strip is pulled on from the left in 0.15 s, and pressed on with a small tap: 104 % and back.
-- Pressed: the strip gets darker, lies flat, and one corner comes up.
+- Pressed: the strip gets darker and a little smaller, as if pushed on. A corner that comes up has no picture yet.
 - Done: it peels off to the right and falls out of the picture in 0.3 s.
 - The pen ring is drawn around the thing in 0.2 s.
 - With `Screen.isCalm()` all of this happens at once, without a movement.
@@ -100,7 +100,7 @@ developer said yes to this one upload on 23 December 2026. A changed sheet is a 
 | 10 | the rest: boxes, mailboxes, fainting, arriving | `ItemSystem`, `JobSystem`, `SurvivalSystem`, `ArrivalSystem` |
 
 Step 1 comes first. After it, steps in different systems can go at the same time. Jump and the thumbstick belong to
-Roblox's own controls: find out in step 2 whether they can wear the new look at all.
+Roblox's own controls. Step 2 puts our pictures on them (`docs/specs/ui-buttons.md`).
 
 ## Still to find out
 
