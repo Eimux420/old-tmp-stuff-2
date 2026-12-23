@@ -71,11 +71,10 @@ the stove with a tap, warming up beside it, the barn, the van's heater, "Leave a
 iPhone 13. Fainting in the village in the driver's seat and in the passenger seat, sitting down again while the screen
 turned white: you wake up beside the stove, and the van stands at the gate.
 
-Not tried: two players, a real phone, what you hold when you faint, and a whole cold start and drive until the heater
+Not tried: two players, a real phone, fainting with something in your hands (`hands-cargo` came in after the window was closed), and a whole cold start and drive until the heater
 blows warm (only with "Warm engine").
 
 ## Not in this piece
 
-- Before `hands-cargo`, a part that you bought and held far from where it first stood jumps back there.
 - The garage heater, the better stove, matches, wet clothes and wind.
 - Coming back within a minute also fills the bar, because the save doesn't know how long you were away.
