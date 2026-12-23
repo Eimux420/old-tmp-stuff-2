@@ -1,6 +1,7 @@
 --!strict
 
 const Signal = require("@game/ServerScriptService/Modules/Utilities/Signal")
+const ThingId = require("@game/ServerScriptService/Modules/Shared/ThingId")
 
 export type Farm = {
 	Id: string,
@@ -95,6 +96,15 @@ function Module:GetFarms(): { Farm }
 		table.insert(list, farm)
 	end
 	return list
+end
+
+--[[
+	The farm that a player plays on: their own if it stands, or else the one where
+	they are a guest. Its goal is theirs, and what they buy belongs to it. Phase 1 has
+	no crews yet, so a guest is on the one that stands. Nil while none does.
+]]
+function Module:GetFarmOf(player: Player): Farm?
+	return farms[ThingId.farmOfPlayer(player.UserId)] or Module:GetFarms()[1]
 end
 
 --[[

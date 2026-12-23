@@ -26,6 +26,13 @@ local function newFarm(id: string): FarmServerService.Farm
 	}
 end
 
+const ThingId = require("@game/ServerScriptService/Modules/Shared/ThingId")
+
+-- All the service asks of a player is their id.
+local function newPlayer(userId: number): Player
+	return { UserId = userId } :: any
+end
+
 describe("FarmServerService", function()
 	beforeEach(function()
 		-- The service remembers its farms.
@@ -66,6 +73,21 @@ describe("FarmServerService", function()
 		service:Remove("a")
 		service:Add(newFarm("a"))
 		expect(service:GetFarm("a")).never.toBe(nil)
+	end)
+
+	it("puts a player on their own farm, and a guest on the one that stands", function()
+		local owner, guest = newPlayer(1), newPlayer(2)
+		expect(service:GetFarmOf(owner)).toBeNil()
+
+		local farm = newFarm(ThingId.farmOfPlayer(1))
+		service:Add(farm)
+		expect(service:GetFarmOf(owner)).toBe(farm)
+		expect(service:GetFarmOf(guest)).toBe(farm)
+
+		local own = newFarm(ThingId.farmOfPlayer(2))
+		service:Add(own)
+		expect(service:GetFarmOf(owner)).toBe(farm)
+		expect(service:GetFarmOf(guest)).toBe(own)
 	end)
 
 	it("asks its keeper to bring a farm back and a van home", function()
