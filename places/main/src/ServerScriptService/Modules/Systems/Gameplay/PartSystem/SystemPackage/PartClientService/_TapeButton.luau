@@ -49,6 +49,8 @@ const PRESSED_SCALE, PRESSED_DARK = 0.96, 0.18
 -- On black tape a little darker shows nothing.
 const PRESSED_BLACK = 0.45
 const WORDS, NOTE = 18, 15
+-- What the words of a flat one are written with, unless WordSize says otherwise
+Module.WordSize = WORDS
 const SIGN, NOTE_HEIGHT = 22, 15
 -- A strip hides less than the finger can hit, as on the one button on a thing.
 const MOST_STRIP = 54
