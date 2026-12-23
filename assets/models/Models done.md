@@ -376,6 +376,9 @@ To make a new part:
 
 ## Getting a model into Roblox
 
+Since 23 December the models go up in packs, one for each sheet. `done/upload.md` has the files and their order. In the steps below
+a pack counts as a model: `studio.py` takes its name.
+
 1. Show the developer the pictures, name every file, and wait for their yes. An upload stays in their
    account until they delete it, and Roblox makes a separate mesh there for each mesh in a model.
 2. Upload with the Studio MCP's `open_cloud_invoke`, never with an API key. Studio's Assistant needs

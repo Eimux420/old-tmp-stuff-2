@@ -1,13 +1,15 @@
 """Turns uploaded models into finished parts in Studio, and brings them home as .rbxm files.
 
-python -X utf8 studio.py part <model> <model> ...         puts uploaded models together and checks them
+python -X utf8 studio.py part <file> <file> ...           puts uploaded models together and checks them
 python -X utf8 studio.py car                              puts every part into its slot and measures it
-python -X utf8 studio.py pack <model> <model> ...         packs finished parts as text
-python -X utf8 studio.py save <file> <model> <model> ...  writes these packed parts to ../rbxm
+python -X utf8 studio.py pack <file> <file> ...           packs finished parts as text
+python -X utf8 studio.py save <log> <file> <file> ...     writes these packed parts to ../rbxm
 
 Give what the first three print to the Studio MCP's `execute_luau`, in Edit mode, in a new empty
-Baseplate. Before "part", `insert_asset` has to put the uploaded models into Workspace.Imports, each
-under the name of its file. ../assets.json has the numbers that Roblox gave the uploads. "save" reads
+Baseplate. A <file> is one of the uploaded files without its .glb, such as pack_engine_3, and stands for all
+models in it. The name of a single model, such as oilpump, does too. Before "part", `insert_asset` has to put
+the uploaded files into Workspace.Imports, each under its name. ../upload/packs.json says which model is in
+which file, and ../assets.json has the numbers that Roblox gave the uploads. "save" reads
 the answer of "pack", from any file that holds it: the chat's own log (.jsonl) will do.
 `check_rbxm.luau` checks the saved files.
 
@@ -24,7 +26,10 @@ import struct
 import sys
 
 MODELS = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-FOX_ORANGE, VAN_BLUE, GLASS_COLOUR, GLASS_CLEAR = "D9641E", "7FA3AD", "9FB6C2", 0.65
+GLASS_COLOUR, GLASS_CLEAR = "9FB6C2", 0.65
+LISTS = ("points", "farm_points", "land_points", "road_points", "shop_points", "village_points")
+# These move in their joints, so nothing may hold their parts together like one block.
+JOINTED = ("mirja", "moose")
 
 # Every number in the list counts from the model's zero point.
 PART = r'''
@@ -41,29 +46,34 @@ end
 
 local function addMesh(model, about, name, mesh)
 	-- The importer gives a mesh its name from Blender, inside a model with "_Node" behind that name.
-	local source = workspace.Imports[about.name]:FindFirstChild(name, true)
-	-- A copy that isn't in the world yet would silently keep its old collision shape.
-	local shape = { CollisionFidelity = Enum.CollisionFidelity.Hull }
+	local source = workspace.Imports[about.file]:FindFirstChild(mesh.source, true)
+	-- What nobody bumps into gets the simplest shape. A copy that isn't in the world yet would silently keep its old collision shape.
+	local shape = { CollisionFidelity = if about.collides then Enum.CollisionFidelity.Hull else Enum.CollisionFidelity.Box }
 	local part = AssetService:CreateMeshPartAsync(source.MeshContent, shape)
 	part.Name = name
 	-- Roblox turns a .glb half around when it comes in, so this turns it back.
 	part.CFrame = CFrame.fromMatrix(vector(mesh.middle), -Vector3.xAxis, Vector3.yAxis, -Vector3.zAxis)
 	part.Material = Enum.Material.SmoothPlastic
 	-- The hull of the car's body is one solid block without a cabin. So the body lets everything through,
-	-- rays too, and the car needs simple blocks of its own to collide.
+	-- rays too, and the car needs simple blocks of its own to collide. Buildings, trees and what stands in
+	-- the rooms do so too, because the grey blocks stay there for bumping.
 	part.CanCollide, part.CanQuery = about.collides, about.collides
 	part.Color = Color3.new(1, 1, 1)
-	if string.sub(name, 1, 5) == "Glass" then
+	if mesh.look == "glass" then
 		part.Color = Color3.fromHex(about.glass.colour)
 		part.Transparency = about.glass.clear
-	elseif about.paint then
-		part.Color = Color3.fromHex(about.paint)
+	elseif mesh.look == "glow" then
+		part.Color = Color3.fromHex(mesh.colour)
+		part.Material = Enum.Material.Neon
+	elseif mesh.look == "paint" then
+		-- Studio stores a texture pack for a SurfaceAppearance, so only see-through paint gets one.
+		part.Color = Color3.fromHex(mesh.colour)
 		local surface = Instance.new("SurfaceAppearance")
-		surface.ColorMap = about.picture
+		surface.ColorMap = mesh.picture
 		surface.AlphaMode = Enum.AlphaMode.Overlay
 		surface.Parent = part
 	else
-		part.TextureID = about.picture
+		part.TextureID = mesh.picture
 	end
 	part.Parent = model
 
@@ -90,7 +100,7 @@ for _, about in List do
 	local main = parts[about.main]
 	model.PrimaryPart = main
 	for name, part in parts do
-		if part ~= main then
+		if part ~= main and not about.jointed then
 			local weld = Instance.new("WeldConstraint")
 			weld.Name = name .. "Weld"
 			weld.Part0, weld.Part1 = main, part
@@ -162,7 +172,14 @@ for name, slot in Slots do
 	model.Parent = car
 	for _, point in main:GetChildren() do
 		if point:IsA("Attachment") and point.Name ~= "Mount" then
-			table.insert(bolts, string.format("%%s %%.3f", point.Name, distance(main, point.Position)))
+			-- A bolt can sit on another mesh than the main one, such as a clamp on the radiator's hose.
+			local place, far = main.CFrame * point.CFrame.Position, math.huge
+			for _, mesh in model:GetChildren() do
+				if mesh:IsA("MeshPart") then
+					far = math.min(far, distance(mesh, mesh.CFrame:PointToObjectSpace(place)))
+				end
+			end
+			table.insert(bolts, string.format("%%s %%.3f", point.Name, far))
 		end
 	end
 	table.sort(bolts)
@@ -233,29 +250,54 @@ def telling(places, middle, count=8):
     return picked
 
 
+def points():
+    """Every model of every set: its meshes and its named places."""
+    found = {}
+    for name in LISTS:
+        found.update(read("upload", name + ".json")["models"])
+    return found
+
+
+def models_in(names):
+    """The models in these files. The name of a model stands for itself."""
+    packs, found = read("upload", "packs.json")["models"], []
+    for name in names:
+        inside = [name] if name in packs else [model for model, about in packs.items() if about["file"] == name]
+        if not inside:
+            sys.exit(f"No file and no model is called {name}")
+        found += [model for model in inside if model not in found]
+    return found
+
+
 def part(*names):
     numbers, parts = read("assets.json"), []
-    for name in names:
-        about = read("upload", "points.json")["models"][name]
-        wanted = read("scripts", "wanted.json")["models"][name]
-        shape = corners(name)
-        meshes = {mesh: {**box, "corners": telling(shape[mesh], box["middle"])}
-                  for mesh, box in about["meshes"].items()}
+    places, packs, listed = points(), read("upload", "packs.json")["models"], read("scripts", "wanted.json")["models"]
+    for name in models_in(names):
+        for look in packs[name]["meshes"].values():
+            if look.get("sheet", "wheel") not in numbers["pictures"]:
+                sys.exit(f"Upload {look['sheet']}.png first, and write its number into assets.json")
+        about, wanted, packed = places[name], listed.get(name, {"collides": False}), packs[name]
+        shape, meshes = corners(name), {}
+        for mesh, box in about["meshes"].items():
+            look = packed["meshes"][mesh]
+            meshes[mesh] = {**box, "corners": telling(shape[mesh], box["middle"]), "look": look["look"], "colour": look.get("colour"),
+                            "source": mesh if packed["file"] == name else f"{name}__{mesh}",
+                            # Glass and what glows have no sheet.
+                            "picture": f"rbxassetid://{numbers['pictures'][look['sheet']]}" if "sheet" in look else None}
         low, high = ([side(box["middle"][i] + end * box["size"][i] / 2 for box in meshes.values()) for i in range(3)]
                      for side, end in ((min, -1), (max, 1)))
         parts.append({
             "name": name,
+            "file": packed["file"],
+            "jointed": name in JOINTED,
             "middle": [round((a + b) / 2, 4) for a, b in zip(low, high)],
             **({"held": wanted["held"]} if "held" in wanted else {}),
             "collides": wanted.get("collides", True),
             # The bolts sit in the rim and in the door, never in the tyre or the glass. So the first other
             # mesh in the model's build() holds them, and only a model of bare glass has no other one.
-            "main": min(meshes, key=lambda mesh: mesh == "Tyre" or mesh.startswith("Glass")),
+            "main": min(meshes, key=lambda mesh: (mesh == "Tyre" or mesh.startswith(("Glass", "Glow")), name in JOINTED and mesh not in ("Body", "LowerTorso"))),
             "meshes": meshes,
             "points": about["points"],
-            # A model of bare glass has no sheet.
-            "picture": about["sheet"] and f"rbxassetid://{numbers['pictures'][about['sheet']]}",
-            "paint": (VAN_BLUE if wanted.get("car") == "van" else FOX_ORANGE) if (about["sheet"] or "").startswith("body") else None,
             "glass": {"colour": GLASS_COLOUR, "clear": GLASS_CLEAR},
         })
     return PART % json.dumps(parts)
@@ -275,7 +317,7 @@ def car():
 
 
 def pack(*names):
-    return PACK % " ".join(names)
+    return PACK % " ".join(models_in(names))
 
 
 def save(answers, *names):
@@ -292,6 +334,7 @@ def save(answers, *names):
                 if end and (len(data), sum(data)) == newest[name]:
                     found[name] = data
     # A log may show a part of an answer again. That does no harm, unless it is a newer answer.
+    names = models_in(names)
     missing = [name for name in names if name not in found or (len(found[name]), sum(found[name])) != newest[name]]
     if missing or not names:
         why = f"no whole newest answer of pack for {', '.join(missing)}" if names else "say which models"

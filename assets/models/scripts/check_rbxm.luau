@@ -5,8 +5,9 @@ local process = require("@lune/process")
 local roblox = require("@lune/roblox")
 local serde = require("@lune/serde")
 
--- Compares the finished parts in rbxm with the files from Blender (upload/points.json), with the
--- numbers of the uploads (assets.json) and with the list (scripts/wanted.json). Run it from the top
+-- Compares the finished parts in rbxm with the files from Blender (the points lists in upload), with the
+-- looks (upload/packs.json), the numbers of the uploads (assets.json) and the list (scripts/wanted.json).
+-- Run it from the top
 -- of the repo: lune run assets/models/scripts/check_rbxm.luau
 -- It can't read a mesh's collision shape. "studio.py part" says that one, in Studio.
 -- Everything else that "For the coders" in Models done.md promises about a file is asked here.
@@ -15,12 +16,24 @@ local MODELS = "assets/models/"
 -- Roblox rounds sizes and turns a little.
 local CLOSE = 0.0006
 -- The looks that studio.py gives the meshes. White leaves a plain picture as it is.
-local FOX_ORANGE, WHITE, GLASS_COLOUR, GLASS_CLEAR = "D9641E", "FFFFFF", "9FB6C2", 0.65
+local WHITE, GLASS_COLOUR, GLASS_CLEAR = "FFFFFF", "9FB6C2", 0.65
 local MESH = { Anchored = false, CanTouch = true, CastShadow = true }
 local BELONGS =
 	{ MeshPart = true, SurfaceAppearance = true, WeldConstraint = true, Attachment = true }
 
-local points = serde.decode("json", fs.readFile(MODELS .. "upload/points.json"))
+local LISTS =
+	{ "points", "farm_points", "land_points", "road_points", "shop_points", "village_points" }
+-- These move in their joints, so nothing holds their meshes together.
+local JOINTED = { mirja = true, moose = true }
+
+local points: any = { models = {} }
+for _, list in LISTS do
+	local found = serde.decode("json", fs.readFile(`{MODELS}upload/{list}.json`))
+	for name, about in found.models do
+		points.models[name] = about
+	end
+end
+local packs = serde.decode("json", fs.readFile(MODELS .. "upload/packs.json"))
 local assets = serde.decode("json", fs.readFile(MODELS .. "assets.json"))
 local wanted = serde.decode("json", fs.readFile(MODELS .. "scripts/wanted.json"))
 
@@ -68,25 +81,28 @@ local function checkMesh(name: string, about: any, part: any)
 	for property, value in MESH do
 		same(`{what}, {property}`, part[property], value)
 	end
-	-- The body lets everything through, because its hull has no cabin.
-	local collides = wanted.models[name].collides ~= false
+	-- The body lets everything through, because its hull has no cabin. So does everything outside the
+	-- list of the car, because the grey blocks stay there for bumping.
+	local listed = wanted.models[name]
+	local collides = listed ~= nil and listed.collides ~= false
 	same(`{what}, CanCollide`, part.CanCollide, collides)
 	same(`{what}, CanQuery`, part.CanQuery, collides)
+	local look = packs.models[name].meshes[part.Name]
 	-- Behind the material Glass everything see-through vanishes.
-	same(`{what}, material`, part.Material.Name, "SmoothPlastic")
+	local material = if look.look == "glow" then "Neon" else "SmoothPlastic"
+	same(`{what}, material`, part.Material.Name, material)
 
 	local surface = part:FindFirstChildOfClass("SurfaceAppearance")
-	local isPaint = string.sub(about.sheet or "", 1, 4) == "body"
-	local picture = link(assets.pictures[about.sheet])
-	local isGlass = part.Name == "Glass"
-	local colour = if isGlass then GLASS_COLOUR elseif isPaint then FOX_ORANGE else WHITE
+	local picture = if look.sheet then link(assets.pictures[look.sheet]) else nil
+	local isGlass, isPaint = look.look == "glass", look.look == "paint"
+	local colour = if isGlass then GLASS_COLOUR else look.colour or WHITE
 	same(`{what}, colour`, string.upper(part.Color:ToHex()), colour)
 	same(
 		`{what}, see-through`,
 		string.format("%.2f", part.Transparency),
 		string.format("%.2f", if isGlass then GLASS_CLEAR else 0)
 	)
-	if isGlass then
+	if not picture then
 		same(`{what}, has a picture`, surface ~= nil or part.TextureContent.Uri ~= nil, false)
 	elseif isPaint then
 		same(`{what}, picture under the paint`, surface and surface.ColorMapContent.Uri, picture)
@@ -96,6 +112,12 @@ local function checkMesh(name: string, about: any, part: any)
 		same(`{what}, picture`, part.TextureContent.Uri, picture)
 		same(`{what}, picture under paint`, surface, nil)
 	end
+end
+
+-- Never the tyre, the glass or what glows, unless a model has nothing else.
+local function holds(mesh: string): boolean
+	local start = string.sub(mesh, 1, 4)
+	return mesh ~= "Tyre" and start ~= "Glas" and start ~= "Glow"
 end
 
 local function checkPoints(name: string, about: any, main: any)
@@ -132,7 +154,8 @@ local function checkHold(name: string, about: any, model: any, main: any)
 		low = low:Min(vector(mesh.middle) - vector(mesh.size) / 2)
 		high = high:Max(vector(mesh.middle) + vector(mesh.size) / 2)
 	end
-	local held, hold = wanted.models[name].held, model:GetAttribute("Hold")
+	local listed = wanted.models[name]
+	local held, hold = listed and listed.held, model:GetAttribute("Hold")
 	-- Nobody carries the body.
 	same(`{name}, has a Hold`, hold ~= nil, held ~= nil)
 	if held and hold then
@@ -193,12 +216,11 @@ for name, about in points.models do
 	local count, others = 0, 0
 	for mesh in about.meshes do
 		count += 1
-		others += if mesh == "Tyre" or mesh == "Glass" then 0 else 1
+		others += if holds(mesh) then 1 else 0
 	end
-	local isOther = main.Name ~= "Tyre" and main.Name ~= "Glass"
-	same(`{name}, {main.Name} may hold the bolts`, isOther or others == 0, true)
+	same(`{name}, {main.Name} may hold the bolts`, holds(main.Name) or others == 0, true)
 	same(`{name}, number of meshes`, meshes, count)
-	same(`{name}, number of welds`, welded, count - 1)
+	same(`{name}, number of welds`, welded, if JOINTED[name] then 0 else count - 1)
 	checkPoints(name, about, main)
 	checkHold(name, about, model, main)
 end
