@@ -99,7 +99,8 @@ function Module:Keep(farmId: string, isKept: boolean)
 end
 
 --[[
-	The owner of a farm has gone, and it will go too. New guests go elsewhere.
+	The owner of a farm has gone, and it will go too. New guests go elsewhere, if
+	another farm stands.
 ]]
 function Module:StopHosting(farmId: string)
 	book:StopHosting(farmId)

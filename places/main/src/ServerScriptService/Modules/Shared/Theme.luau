@@ -30,6 +30,31 @@ return {
 	Main = Color3.fromRGB(62, 124, 222),
 	TakeBack = Color3.fromRGB(206, 66, 56),
 
+	-- Tape and marker pen, the look that takes the place of all of the above, one
+	-- screen after the other (docs/specs/ui-look.md). Cream tape tells something or
+	-- is what you can do here, black tape lies under the thumbs, red tape warns, and
+	-- grey tape is not possible yet.
+	Tape = Color3.fromRGB(236, 221, 174),
+	BlackTape = Color3.fromRGB(38, 40, 44),
+	RedTape = Color3.fromRGB(163, 42, 29),
+	GreyTape = Color3.fromRGB(191, 186, 173),
+	-- The words on cream, on black and red, and on grey tape.
+	Ink = Color3.fromRGB(27, 24, 19),
+	Chalk = Color3.fromRGB(251, 244, 220),
+	GreyInk = Color3.fromRGB(43, 39, 29),
+	-- Halvor's notepad and the words on it, and the envelope with money.
+	Page = Color3.fromRGB(251, 247, 232),
+	PenBlue = Color3.fromRGB(28, 44, 88),
+	Envelope = Color3.fromRGB(200, 160, 106),
+	-- Red is around what is picked or on. Yellow marks what is done, and fills a
+	-- button that is held.
+	RedPen = Color3.fromRGB(208, 48, 31),
+	YellowPen = Color3.fromRGB(227, 181, 5),
+
+	-- A few words with the marker pen, and everything longer or smaller.
+	Marker = Enum.Font.PermanentMarker,
+	Hand = Enum.Font.PatrickHand,
+
 	Plain = Enum.Font.BuilderSansMedium,
 	Bold = Enum.Font.BuilderSansBold,
 

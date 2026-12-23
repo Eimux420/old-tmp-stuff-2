@@ -67,10 +67,7 @@ The finished bodies go over the plain blocks as soon as their files are there. U
 
 For the owner of `EngineSystem` and `VehicleSystem`, then:
 
-- The choke knob of the finished van has a rod for 0.38 studs, and `VanView` pulls it out by 0.6 (`CHOKE_TRAVEL`).
-- `WheelRig` lifts a wheel past its bump stop. The model maker asks for 0.08 m at the most, or the tyre comes through
-  the wing of the Kettu.
-- The eye of the test Kettu's driver is at x -1.15 (`VehicleCatalog`), and the finished seat is at -1.38.
+- Mended in `real-look`: the way of the choke knob, how far a wheel lifts, and the eye of the test Kettu's driver.
 
 ## Chosen while the developer slept
 

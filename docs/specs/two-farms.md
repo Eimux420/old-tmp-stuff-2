@@ -37,11 +37,14 @@ They read who has left. Everybody else notices nothing.
 - **Leaving.** The farm is saved at once, and its owner can join another server right away. The farm itself stays for two
   more minutes, and then it goes dark.
 - **The two minutes.** Doors, seats, the stove and carrying still work. Nobody can fit or loosen a part on its cars, because
-  it would be lost. Its guests, whoever sits in its van and whoever stands on its land read "Anna has left. Their farm and van
-  go in two minutes."
+  it would be lost, and whoever tries reads why. Its guests, whoever sits in its van and whoever stands on its land read "Anna
+  has left. Their farm and van go in two minutes, and nobody can work on their cars any more."
 - **Back in time.** An owner who is back within the two minutes gets the same plot. What still stands there goes, and the farm
-  is built from its record. So nothing is lost, and nothing is there twice.
-- Nobody new becomes a guest on a farm whose owner has gone. What a guest buys then belongs to their own farm.
+  is built from its record. So nothing is lost, and nothing is there twice. A friend from the other farm who sat in the van
+  arrives at home and reads that Anna is back.
+- Nobody new becomes a guest on a farm whose owner has gone, as long as another farm stands. When both owners have gone, a new
+  player comes to the farm that goes last, and reads that it goes soon. What a guest buys then belongs to their own farm.
+- A farm that could not be built doesn't stay. It goes as soon as its owner has been sent out, and the plot is free.
 
 ## Nothing is shared
 
@@ -82,6 +85,8 @@ A plot that nobody has shows the same house and barn as every farm (`FreeFarm`).
 | Is there snow up to the windows, a full mailbox and a snowed-in Kettu? | Not yet | File 03 wants them, but there are no models for them in Phase 1 |
 | Does an owner who is back early walk into the farm that still stands? | No, it is built again from the record | The two could differ, and then something would be there twice |
 | What can friends do in the two minutes? | Everything except work on the cars | They have to get out of the van and the house. Work on a car would be lost |
+| Where does a new player go when both owners have gone? | To the farm that goes last, as a guest like any other | Better a warm house for a minute than two minutes of a dark screen |
+| Do the buttons for the bolts go away in the two minutes? | No, but whoever presses one reads why nothing happens | The words come from the server, which knows it. The screen would have to learn it first |
 | Does a guest move when their own farm comes? | No, they only read about it | They may be driving, or carrying something |
 
 ## How it was tested
@@ -99,5 +104,15 @@ Played with one player, in a built file with `day-base-11` (23 December):
   was taken away meanwhile, and none twice. Then it went dark after 120 seconds, and van and things were gone. Back after
   that, it stood again with all 30.
 
-Not played: everything that needs two players. No spec covers the words to friends who stand on a farm that goes, or how
-they are brought out of its house.
+Played again with one player and `day-base-11` after the review (23 December), with made-up owners who came and left by a
+server command:
+
+- As a guest: arriving in the passenger seat of Ben's van. When Ben left, the news came at once, and a wheel in the hands
+  didn't go on his Kettu any more and said why.
+- Both owners gone: a new player came to the farm that was left and read that it goes soon. When it went, they were on their
+  own farm.
+- A rider in Anna's van, while Anna left and came back: at home, with the words that Anna is back.
+- 60 pictures a second everywhere, on the farm and on the road, in Studio on the developer's PC. That is Studio's limit, and
+  the PC needed at most 15 of the 16.7 ms.
+
+Not played: everything that needs two real players.

@@ -4,6 +4,9 @@ const CollectionService = game:GetService("CollectionService")
 const Players = game:GetService("Players")
 
 const Bolting = require("@game/ServerScriptService/Modules/Shared/Sim/Bolting")
+const HudServerService = require(
+	"@game/ServerScriptService/Modules/Systems/Core/HudSystem/SystemPackage/HudServerService"
+)
 const ItemServerService = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/ItemSystem/SystemPackage/ItemServerService"
 )
@@ -337,8 +340,13 @@ local function placeOf(car: Car, slotId: string): string
 		else PartSharedService:AtSlot(car.Uid, slotId)
 end
 
+-- Whoever may not reads why, because the bolt turned on their own screen already.
 local function mayWork(player: Player, action: Permissions.Action, carUid: string): boolean
-	return Permissions:May(player, action, ThingId.farmOf(carUid))
+	local isAllowed, why = Permissions:May(player, action, ThingId.farmOf(carUid))
+	if not isAllowed and why then
+		HudServerService:Refuse(player, why)
+	end
+	return isAllowed
 end
 
 local function add(carUid: string, model: Model, builtIn: { string }, isStand: boolean)

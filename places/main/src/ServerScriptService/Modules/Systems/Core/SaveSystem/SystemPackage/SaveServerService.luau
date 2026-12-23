@@ -67,6 +67,8 @@ local openOfFarm: { [string]: Open? } = {}
 local leaving: { [string]: thread? } = {}
 -- Seconds that a farm stays after its owner has gone
 local stay = 0
+-- The farms that don't stay (SkipStay)
+local skipsStay: { [string]: boolean? } = {}
 -- The newest player who asked for each save.
 local visitors: { [string]: Player? } = {}
 
@@ -76,6 +78,7 @@ end
 
 local function closeFarm(farmId: string)
 	leaving[farmId] = nil
+	skipsStay[farmId] = nil
 	openOfFarm[farmId] = nil
 	Module.FarmClosed:Fire(farmId)
 end
@@ -164,6 +167,20 @@ function Module:SetStay(seconds: number)
 end
 
 --[[
+	Says that a farm is not worth staying for, such as one that could not be built.
+	It closes as soon as its owner has gone, and now if they have gone already.
+]]
+function Module:SkipStay(farmId: string)
+	local closing = leaving[farmId]
+	if closing then
+		task.cancel(closing)
+		closeFarm(farmId)
+	elseif openOfFarm[farmId] then
+		skipsStay[farmId] = true
+	end
+end
+
+--[[
 	Whether the owner of a farm has gone, while it still stays.
 ]]
 function Module:HasLeft(farmId: string): boolean
@@ -240,7 +257,7 @@ function Module:Close(player: Player)
 	-- The same player may be back already, and that visit goes on.
 	if open and open.Owner == player then
 		keeperOf():Close(key)
-		if stay > 0 then
+		if stay > 0 and not skipsStay[open.FarmId] then
 			letStay(key, open)
 		else
 			forget(key, open)

@@ -211,6 +211,29 @@ local function distance(part: Model, position: Vector3): number
 	return (part:GetPivot().Position - position).Magnitude
 end
 
+describe("PartServerService on a car that nobody may work on", function()
+	it("does nothing, and says why", function()
+		addCar("a.1", CAR, { "corner_fl" })
+		local wheel = addPart("w1", "wheel_steel", "car:a.1:wheel_fl", "1000")
+		local alice = addPlayer(NEAR_CAR)
+		local hud = require(
+			"@game/ServerScriptService/Modules/Systems/Core/HudSystem/SystemPackage/HudServerService"
+		) :: any
+		hud.Refuse = jest.fn()
+		require("@game/ServerScriptService/Modules/Utilities/Permissions"):SetRule(function()
+			return false, "Its owner has left"
+		end)
+
+		service:Bolt(alice, "a.1", "wheel_fl", 2, TIGHTEN)
+		service:Bolt(alice, "a.1", "wheel_fl", 1, LOOSEN)
+		pass(3)
+
+		expect(bolts(wheel)).toBe("1000")
+		expect(hud.Refuse).toHaveBeenCalledTimes(2)
+		expect(hud.Refuse).toHaveBeenLastCalledWith(hud, alice, "Its owner has left")
+	end)
+end)
+
 describe("PartServerService fitting", function()
 	it("puts a part on its slot, with its bolts loose", function()
 		local car = addCar("v1", CAR, { "corner_fl" })

@@ -58,6 +58,7 @@ const NEWS_SECONDS = 10
 -- Seconds that a farm stays after its owner has left, so friends can get out of its
 -- cars, and an owner who lost the connection finds it again (file 00)
 const STAY = 120
+const OWNER_LEFT = "Its owner has left, so nobody can work on this car any more"
 
 --[[
 	Builds the farm of every player who has a plot, from its record, and takes it
@@ -146,9 +147,21 @@ local function onFarmLeft(farmId: string, leaver: Player)
 				or isOnPlot(player, site.Plot)
 			)
 		then
-			local words = `{leaver.DisplayName} has left. Their farm and van go in two minutes.`
+			local words = `{leaver.DisplayName} has left. Their farm and van go in two minutes, `
+				.. "and nobody can work on their cars any more."
 			HudServerService:Warn(player, "farm-left", "News", words, NEWS_SECONDS)
 		end
+	end
+end
+
+-- Tells a guest who came after the owner had left that the farm won't stay.
+local function tellIfGoing(player: Player)
+	local home = PlotServerService:HomeOf(player)
+	local owner = owners[home]
+	if owner and SaveServerService:HasLeft(home) then
+		local words =
+			`{owner.DisplayName} has left, so this farm goes soon. Then you get another one.`
+		HudServerService:Warn(player, "farm-left", "News", words, NEWS_SECONDS)
 	end
 end
 
@@ -167,9 +180,11 @@ local function sayFarewell(farmId: string, leaver: Player, riders: { Player })
 			local owner = owners[home]
 			if owner and home ~= farmId then
 				local other = if player == owner then nil else owner.DisplayName
-				local words = farewell(name, other)
+				-- An owner who is back early has opened the farm again by now.
+				local words = farewell(name, other, owners[farmId] ~= nil)
 				HudServerService:Warn(player, "farm-gone", "News", words, NEWS_SECONDS)
 			end
+			tellIfGoing(player)
 		end)
 	end
 end
@@ -225,13 +240,20 @@ function Module:Init()
 	SaveServerService.FarmLeft:Connect(onFarmLeft)
 	SaveServerService.FarmClosed:Connect(onFarmClosed)
 	Permissions:SetRule(function(_player: Player, action: Permissions.Action, farmId: string)
-		return action == "Use" or not SaveServerService:HasLeft(farmId)
+		if action == "Use" or not SaveServerService:HasLeft(farmId) then
+			return true, nil
+		end
+		return false, OWNER_LEFT
 	end)
-	Players.PlayerAdded:Connect(function(player: Player)
+	local function onPlayerAdded(player: Player)
 		PlotServerService:Come(player)
-	end)
+		OnceHere.tell(player, function()
+			tellIfGoing(player)
+		end)
+	end
+	Players.PlayerAdded:Connect(onPlayerAdded)
 	for _, player in Players:GetPlayers() do
-		PlotServerService:Come(player)
+		onPlayerAdded(player)
 	end
 	Players.PlayerRemoving:Connect(function(player: Player)
 		OnceHere.forget(player)
