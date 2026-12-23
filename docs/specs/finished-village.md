@@ -37,3 +37,24 @@ finished cars, see `finished-cars.md`.
 - Mirja stands still. The points for her joints are in the file, so somebody can make her move later.
 - The night bell on the sign is only to look at. It has no button yet.
 - The garden fences are solid. A fence that people walk through looks broken.
+
+## Tried in Studio
+
+One player, on 23 December, with the stand-ins and no real file:
+
+- The street: houses, church, lamps, mailboxes and board stand where the plain ones stood. All 36 steps of the garden fences
+  stand on the ground, and the way to each door is free.
+- At half past six in the evening all windows of the village were lit, and all twelve lamps. By day all were dark.
+- The shop: the door opened with its button, turned the finished leaf with it, and shut by itself. The player walked in,
+  bumped into the counter, and walked round the till desk to the wall. A battery cost 120 and came into the hands.
+- The camera stopped at the hidden wall and did not go outside.
+
+Not tried: the real shapes, a phone, a second player, buying food, the inside of house 3 and house 4, summer without snow,
+and how fast the village draws. The game without any files was not played again. The specs for the plain blocks pass.
+
+## For the look with the real files
+
+- Do `GlowAttic` and `GlowWindows` shine enough, now that all windows of a house go on together?
+- Does the plain lamp in house 3 and house 4 fit the finished room?
+- Do the food cards and samples fit `counter_shelf`, and does food in a glass or cup stand flat?
+- Triangles and draw calls from 750 studs away, on a small phone. The plain blocks out of sight still count as parts.
