@@ -17,6 +17,10 @@ const ICE_STEP = 4
 -- The room that has to be free, over the bumps of the road
 const ROOM = Vector3.new(8, 6, 18)
 const ROOM_MIDDLE = Vector3.new(0, 5, 0)
+-- Studs before and behind the car's middle where the road has to be as high, but
+-- for this many studs. The longest car is 16.
+const LENGTH_LOOK = 10
+const MOST_STEP = 3
 -- Where on the road the car can stand if something is in the way, in studs
 const ALONG = { 0, 20, -20 }
 
@@ -46,6 +50,22 @@ local function isAcrossIce(from: Vector3, to: Vector3, params: RaycastParams): b
 		end
 	end
 	return false
+end
+
+-- The ground there, or nil where the car would stand on something: a rock or
+-- another car is higher than the road before it and behind it.
+local function findRoad(place: Vector3, ahead: Vector3, params: RaycastParams): Vector3?
+	local middle = findGround(place, params)
+	if middle == nil then
+		return nil
+	end
+	for _, along in { -LENGTH_LOOK, LENGTH_LOOK } do
+		local tip = findGround(place + along * ahead, params)
+		if tip == nil or math.abs(tip.Position.Y - middle.Position.Y) > MOST_STEP then
+			return nil
+		end
+	end
+	return middle.Position
 end
 
 local function isFree(frame: CFrame, model: Model): boolean
@@ -78,11 +98,11 @@ local function findRoadPlace(model: Model): CFrame?
 	for _, along in ALONG do
 		local flatPlace = middle + along * spot.Way
 		local place = Vector3.new(flatPlace.X, from.Y, flatPlace.Y)
-		local ground = findGround(place, params)
+		local ground = findRoad(place, ahead, params)
 		if ground == nil or isAcrossIce(from, place, params) then
 			continue
 		end
-		local frame = CFrame.lookAlong(ground.Position, ahead)
+		local frame = CFrame.lookAlong(ground, ahead)
 		if isFree(frame, model) then
 			return frame
 		end

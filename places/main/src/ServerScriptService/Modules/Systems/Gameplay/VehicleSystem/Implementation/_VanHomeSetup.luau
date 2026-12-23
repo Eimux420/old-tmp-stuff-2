@@ -3,6 +3,9 @@
 const FarmServerService = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/FarmSystem/SystemPackage/FarmServerService"
 )
+const HudServerService = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/HudSystem/SystemPackage/HudServerService"
+)
 const SchedulerSharedService = require(
 	"@game/ServerScriptService/Modules/Systems/Core/SchedulerSystem/SystemPackage/SchedulerSharedService"
 )
@@ -28,7 +31,6 @@ const SIGN = Color3.fromRGB(196, 152, 52)
 const AWAY = 260
 const LOOKS_HZ = 1
 const FREE = "Bring the van home"
-const TAKEN = "Somebody sits in it"
 const ID = "van-home-"
 const SEARCH = 60
 
@@ -95,15 +97,6 @@ local function findVan(farmId: string): Model?
 	return if farm then VehicleServerService:Find(farm.VanId) else nil
 end
 
-local function isTaken(van: Model): boolean
-	for _, seat in van:GetChildren() do
-		if seat:IsA("Seat") and seat.Occupant then
-			return true
-		end
-	end
-	return false
-end
-
 local function lookAt(bell: Bell)
 	local van = findVan(bell.FarmId)
 	local isAway = van ~= nil and (van:GetPivot().Position - bell.Sign.Position).Magnitude > AWAY
@@ -114,9 +107,9 @@ local function lookAt(bell: Bell)
 			At = bell.Sign,
 			Text = FREE,
 			FarmId = bell.FarmId,
-			OnUse = function()
-				if FarmServerService:BringVanHome(bell.FarmId) then
-					lookAt(bell)
+			OnUse = function(player: Player)
+				if not FarmServerService:BringVanHome(bell.FarmId) then
+					HudServerService:Refuse(player, "Somebody sits in the van")
 				end
 			end,
 		})
@@ -124,9 +117,6 @@ local function lookAt(bell: Bell)
 		UseServerService:Remove(id)
 	end
 	bell.IsOn = isAway
-	if isAway and van then
-		UseServerService:SetText(id, FREE, if isTaken(van) then TAKEN else nil)
-	end
 end
 
 function Module:Init()
