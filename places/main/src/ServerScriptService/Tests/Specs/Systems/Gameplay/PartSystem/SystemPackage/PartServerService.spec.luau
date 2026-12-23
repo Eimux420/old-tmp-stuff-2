@@ -579,6 +579,30 @@ describe("PartServerService Know-how", function()
 	end)
 end)
 
+describe("PartServerService Know-how of a part from a save", function()
+	it("counts for who finishes it", function()
+		addFittedWheel("8880")
+		local alice = addPlayer(NEAR_CAR)
+
+		turn(alice, 4, TIGHTEN)
+		pass(2.5)
+
+		expect(PartSharedService:FitsOf(alice, "wheel_steel")).toBe(1)
+	end)
+
+	it("counts nothing for one that was tight already", function()
+		addFittedWheel("8888")
+		local alice = addPlayer(NEAR_CAR)
+
+		turn(alice, 4, LOOSEN)
+		pass(2.5)
+		turn(alice, 4, TIGHTEN)
+		pass(2.5)
+
+		expect(PartSharedService:FitsOf(alice, "wheel_steel")).toBe(0)
+	end)
+end)
+
 describe("PartServerService Know-how that is kept", function()
 	local saves: Saves
 
@@ -715,6 +739,17 @@ describe("PartServerService cars", function()
 
 		turn(alice, 4, TIGHTEN)
 		pass(2.5)
+		expect(wheel:GetAttribute("Bolts")).toBe("8888")
+	end)
+
+	it("loosens no bolt further once the part carries the car", function()
+		local wheel = addFittedWheel("8888")
+		local alice = addPlayer(NEAR_CAR)
+		turn(alice, 1, LOOSEN)
+
+		service:HoldParts("v1", { "wheel_fl" })
+		pass(2.5)
+
 		expect(wheel:GetAttribute("Bolts")).toBe("8888")
 	end)
 end)

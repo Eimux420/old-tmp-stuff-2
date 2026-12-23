@@ -70,7 +70,10 @@ function Module.new(item: ItemServerService.Item, carUid: string, slot: Attachme
 	local fromPivot = item.Model:GetPivot():ToObjectSpace(mount.WorldCFrame)
 	item:HoldFast(slot.Parent :: BasePart, slot.CFrame * fromPivot:Inverse())
 	item:Show()
-	return setmetatable({ Item = item, TurnedBy = {}, FittedAt = 0 }, Module)
+	local carPart: CarPart = setmetatable({ Item = item, TurnedBy = {}, FittedAt = 0 }, Module)
+	-- One that comes back half tight counts for whoever finishes it.
+	carPart.Helpers = if carPart:IsTight() then nil else {}
+	return carPart
 end
 
 --[[

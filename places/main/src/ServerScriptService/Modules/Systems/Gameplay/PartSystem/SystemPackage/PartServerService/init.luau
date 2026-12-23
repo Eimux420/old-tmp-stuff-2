@@ -101,9 +101,25 @@ local function sayChanged(at: string)
 	end
 end
 
+-- A part that others sit on, or that carries the car, stays put.
+local function isStuck(car: Car, slotId: string): boolean
+	return #FitRules.sitsOn(slotId, car.IsFilled) > 0 or table.find(car.Held, slotId) ~= nil
+end
+
+-- Whether a step would loosen a part that stays put by now. Its turn can be from
+-- before somebody put a wheel on it, or let the car down.
+local function isTooLate(carPart: CarPart.CarPart, bolt: number, step: number): boolean
+	local carUid, slotId = PartSharedService:ReadSlot(carPart.Item.Record.at)
+	local car = if carUid then cars[carUid] else nil
+	return car ~= nil
+		and slotId ~= nil
+		and step < Bolting.stepOf(carPart:Bolts(), bolt)
+		and isStuck(car, slotId)
+end
+
 local function onMoved(job: Bolting.Job, step: number)
 	local carPart = carParts[job.Uid]
-	if carPart then
+	if carPart and not isTooLate(carPart, job.Bolt, step) then
 		local wasTight = carPart:IsTight()
 		carPart:SetStep(job.Bolt, step)
 		local turner = carPart.TurnedBy[job.Bolt]
@@ -178,11 +194,6 @@ local function findSlotNear(player: Player, slotId: string): (Car?, Slot?)
 		end
 	end
 	return best, bestSlot
-end
-
--- A part that others sit on, or that carries the car, stays put.
-local function isStuck(car: Car, slotId: string): boolean
-	return #FitRules.sitsOn(slotId, car.IsFilled) > 0 or table.find(car.Held, slotId) ~= nil
 end
 
 -- Whether the player just fitted this part, so they may take it back.
@@ -376,6 +387,16 @@ function Module:HoldParts(carUid: string, slotIds: { string })
 	assert(car, `there is no car {carUid}`)
 	car.Held = table.clone(slotIds)
 	car.Model:SetAttribute("Held", table.concat(slotIds, ","))
+end
+
+--[[
+	The id of the part in this slot, or nil.
+]]
+function Module:PartIn(carUid: string, slotId: string): string?
+	local car = cars[carUid]
+	local slot = if car then car.Slots[slotId] else nil
+	local carPart = if slot then slot.CarPart else nil
+	return if carPart then carPart.Item.Record.u else nil
 end
 
 --[[

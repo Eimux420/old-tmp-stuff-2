@@ -35,7 +35,12 @@ const KETTU = "abc.1"
 -- Up in the air, away from everything the open place holds.
 const PLACE = CFrame.new(6000, 800, 6000)
 const WHEELS = { "wheel_fl", "wheel_fr", "wheel_rl", "wheel_rr" }
-const FITTED = { corner_fl = true, corner_fr = true, axle = true, brakes_r = true }
+const FITTED: { [string]: boolean } =
+	{ corner_fl = true, corner_fr = true, axle = true, brakes_r = true }
+const WITH_WHEELS = table.clone(FITTED)
+for _, slotId in WHEELS do
+	WITH_WHEELS[slotId] = true
+end
 
 local farmKettu: FarmKettu
 local farms: Farms
@@ -71,19 +76,19 @@ afterEach(function()
 	end
 end)
 
-local function put()
+local function put(fitted: { [string]: boolean }?)
 	farmKettu.put({
 		FarmId = FARM,
 		Record = record,
 		Place = PLACE,
-		Fitted = FITTED,
+		Fitted = fitted or FITTED,
 		Parent = parent,
 	})
 end
 
-local function add(typeId: string, slotId: string, bolts: string)
+local function add(typeId: string, slotId: string, bolts: string, farmId: string?)
 	parts:AddPart({
-		u = `abc.{slotId}`,
+		u = `{farmId or FARM}.{slotId}`,
 		t = typeId,
 		at = `car:{KETTU}:{slotId}`,
 		b = bolts,
@@ -116,8 +121,8 @@ end
 -- What the button at the car says, or nil without one
 local function buttonText(): string?
 	local kettu = parent:FindFirstChild("Kettu") :: Model
-	local handle = (kettu.PrimaryPart :: BasePart):FindFirstChild("Handle") :: Attachment
-	return if CollectionService:HasTag(handle, "Use")
+	local handle = (kettu.PrimaryPart :: BasePart):FindFirstChild("Handle")
+	return if handle and CollectionService:HasTag(handle, "Use")
 		then handle:GetAttribute("UseText") :: string?
 		else nil
 end
@@ -137,7 +142,7 @@ describe("FarmKettu", function()
 		farmKettu.takeAway(FARM)
 
 		record.x.blk = 0
-		put()
+		put(WITH_WHEELS)
 		local kettu = parent:FindFirstChild("Kettu") :: Model
 		expect((kettu.PrimaryPart :: BasePart).Position.Y < onBlocks - 1).toBe(true)
 		expect(kettu:FindFirstChild("Blocks")).toBeNil()
@@ -177,8 +182,26 @@ describe("FarmKettu", function()
 
 	it("has no button once it is down", function()
 		record.x.blk = 0
-		put()
+		put(WITH_WHEELS)
 		addWheels("8888")
+		expect(buttonText()).toBeNil()
+	end)
+
+	it("stands on its blocks again when a wheel is missing from the save", function()
+		record.x.blk = 0
+		put()
+		expect(record.x.blk).toBe(1)
+		expect((parent:FindFirstChild("Kettu") :: Model):FindFirstChild("Blocks")).never.toBeNil()
+	end)
+
+	it("does not come down on a wheel of another farm", function()
+		put()
+		add("corner_front", "corner_fl", "88888")
+		add("corner_front", "corner_fr", "88888")
+		for _, slotId in { "wheel_fl", "wheel_fr", "wheel_rl" } do
+			add("wheel_steel", slotId, "8888")
+		end
+		add("wheel_steel", "wheel_rr", "8888", "xyz")
 		expect(buttonText()).toBeNil()
 	end)
 

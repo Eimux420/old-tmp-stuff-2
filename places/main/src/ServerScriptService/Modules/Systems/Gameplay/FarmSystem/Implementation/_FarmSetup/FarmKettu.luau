@@ -6,6 +6,8 @@ const FarmServerService = require("../../SystemPackage/FarmServerService")
 const PartServerService = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/PartSystem/SystemPackage/PartServerService"
 )
+const Permissions = require("@game/ServerScriptService/Modules/Utilities/Permissions")
+const ThingId = require("@game/ServerScriptService/Modules/Shared/ThingId")
 const Types = require("@game/ServerScriptService/Modules/Shared/Types")
 const UseServerService = require(
 	"@game/ServerScriptService/Modules/Systems/Core/UseSystem/SystemPackage/UseServerService"
@@ -32,9 +34,8 @@ type Kettu = {
 	Spec: Spec,
 	Model: Model,
 	Root: BasePart,
-	-- What the button to let it down floats over
-	Handle: Attachment,
-	CanLower: boolean,
+	-- What the button to let it down floats over, while it can come down
+	Handle: Attachment?,
 	StopListening: () -> (),
 }
 
@@ -55,16 +56,32 @@ local function isOnBlocks(record: Types.VehicleRecord): boolean
 	return record.x[ON_BLOCKS] ~= 0
 end
 
+-- A wheel of another farm goes home with that farm, so the car can't stand on it.
 local function canLower(kettu: Kettu): boolean
-	if not isOnBlocks(kettu.Spec.Record) then
+	local spec = kettu.Spec
+	if not isOnBlocks(spec.Record) then
 		return false
 	end
 	for _, slotId in WHEELS do
-		if not PartServerService:IsTight(kettu.Spec.Record.v, slotId) then
+		local uid = PartServerService:PartIn(spec.Record.v, slotId)
+		if
+			uid == nil
+			or ThingId.farmOf(uid) ~= spec.FarmId
+			or not PartServerService:IsTight(spec.Record.v, slotId)
+		then
 			return false
 		end
 	end
 	return true
+end
+
+local function hideButton(kettu: Kettu)
+	local handle = kettu.Handle
+	if handle then
+		kettu.Handle = nil
+		UseServerService:Remove(useId(kettu))
+		handle:Destroy()
+	end
 end
 
 local function lower(kettu: Kettu)
@@ -73,8 +90,7 @@ local function lower(kettu: Kettu)
 	end
 	local spec = kettu.Spec
 	spec.Record.x[ON_BLOCKS] = 0
-	kettu.CanLower = false
-	UseServerService:Remove(useId(kettu))
+	hideButton(kettu)
 	PartServerService:HoldParts(spec.Record.v, WHEELS)
 	local blocks = kettu.Model:FindFirstChild(buildKettu.Blocks)
 	if blocks then
@@ -89,24 +105,30 @@ end
 
 -- Has the button there exactly while the car can come down.
 local function update(kettu: Kettu)
-	local can = canLower(kettu)
-	if can == kettu.CanLower then
+	if not canLower(kettu) then
+		hideButton(kettu)
+		return
+	elseif kettu.Handle then
 		return
 	end
-	kettu.CanLower = can
-	if can then
-		UseServerService:Add({
-			Id = useId(kettu),
-			At = kettu.Handle,
-			Text = "Lower the car",
-			FarmId = kettu.Spec.FarmId,
-			OnUse = function()
+	local farmId = kettu.Spec.FarmId
+	local handle = Instance.new("Attachment")
+	handle.Name = "Handle"
+	handle.Position = HANDLE
+	handle.Parent = kettu.Root
+	kettu.Handle = handle
+	UseServerService:Add({
+		Id = useId(kettu),
+		At = handle,
+		Text = "Lower the car",
+		FarmId = farmId,
+		OnUse = function(player: Player)
+			-- It can't be taken back, so it needs more than the right to use things.
+			if Permissions:May(player, "Fit", farmId) then
 				lower(kettu)
-			end,
-		})
-	else
-		UseServerService:Remove(useId(kettu))
-	end
+			end
+		end,
+	})
 end
 
 --[[
@@ -119,13 +141,15 @@ function Module.put(spec: Spec)
 			table.insert(builtIn, slotId)
 		end
 	end
+	for _, slotId in WHEELS do
+		-- A wheel that is gone for any reason leaves the car without a leg.
+		if not spec.Fitted[slotId] then
+			spec.Record.x[ON_BLOCKS] = 1
+		end
+	end
 	local carUid, onBlocks = spec.Record.v, isOnBlocks(spec.Record)
 	local model = buildKettu.build(spec.Place, builtIn, onBlocks)
 	local root = model.PrimaryPart :: BasePart
-	local handle = Instance.new("Attachment")
-	handle.Name = "Handle"
-	handle.Position = HANDLE
-	handle.Parent = root
 	model.Parent = spec.Parent
 	PartServerService:AddCar(carUid, model, builtIn)
 	if not onBlocks then
@@ -137,8 +161,6 @@ function Module.put(spec: Spec)
 		Spec = spec,
 		Model = model,
 		Root = root,
-		Handle = handle,
-		CanLower = false,
 		StopListening = PartServerService.SlotChanged:Connect(function(changedUid: string)
 			if changedUid == carUid then
 				update(kettu)
@@ -160,7 +182,7 @@ function Module.takeAway(farmId: string)
 	end
 	kettus[farmId] = nil
 	kettu.StopListening()
-	UseServerService:Remove(useId(kettu))
+	hideButton(kettu)
 	PartServerService:RemoveCar(kettu.Spec.Record.v)
 	kettu.Model:Destroy()
 end

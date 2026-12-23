@@ -17,8 +17,9 @@ go. Everything is in plain blocks: the finished models come later, and `Shared/M
 
 - The two front corners are real parts too: they come off, and go on again. The other parts that are on the
   car on the first day show on it, but nobody can take them off yet.
-- Once the car stands on its wheels, a wheel can't come off, and its nuts only go tighter. Otherwise the car
-  would hang in the air.
+- Once the car stands on its wheels, a wheel can't come off. Otherwise the car would hang in the air.
+- Only the farm's own wheels carry the car. One of another farm fits and gets tight, but there is no button to
+  lower the car on it, because that wheel goes home with its own farm.
 - It stays parked there for all of Phase 1.
 
 ## The part system
@@ -29,8 +30,9 @@ go. Everything is in plain blocks: the finished models come later, and `Shared/M
 - The places get the tag `CarSlot` and the attribute `Car`, the car's id. A player's device finds them that
   way.
 - **`RemoveCar(carUid)`** forgets a car, and nothing of any other one.
-- **`HoldParts(carUid, slotIds)`** says which parts carry the car. They stay on, and their nuts only go tighter.
-- **`IsTight(carUid, slotId)`** and the signal **`SlotChanged(carUid, slotId)`**: a part went on or came off, or
+- **`HoldParts(carUid, slotIds)`** says which parts carry the car. They stay on, and their nuts only go tighter. A
+  nut that somebody was loosening in that moment stops where it is.
+- **`PartIn(carUid, slotId)`**, **`IsTight(carUid, slotId)`** and the signal **`SlotChanged(carUid, slotId)`**: a part went on or came off, or
   its bolts became tight or are not any more.
 
 ## Know-how in the player's record
@@ -40,12 +42,13 @@ go. Everything is in plain blocks: the finished models come later, and `Shared/M
 - A fit counts when the part gets tight and the player turned at least one of its bolts. Everybody who helped
   gets it. The same part counts once per in-game hour for each player.
 - That hour is not in the save. Somebody who leaves and comes back can count a part again sooner.
+- A part that comes back from the save half tight counts for whoever finishes it.
 - What a player learned before their save was open goes into it when it opens.
 
 ## On its blocks or not
 
 - The vehicle's value `blk` (`Data/PartValues`) is 1 for a new farm's Kettu, and 0 once it was let down. A
-  Kettu without the value stands on its blocks.
+  Kettu without the value stands on its blocks, and so does one that lacks a wheel in the save.
 - `FarmServerService.KettuLowered` fires with the farm's id when it was let down.
 - The use is on `UseSystem`'s list only while all four wheels are tight and the car is on its blocks.
 
@@ -56,6 +59,8 @@ go. Everything is in plain blocks: the finished models come later, and `Shared/M
   later pull request makes one real by giving it a place on the car.
 - **The blocks go away** when the car comes down. They don't lie about in the barn.
 - **The car stays anchored**, on its blocks and on its wheels. A parked car that nobody drives needs no physics.
+- **The wheel and the battery to try things with are gone** from the village street. The farm and Mirja's shop
+  have real ones.
 - **No way back up.** Phase 1 has no jack. So a wheel stays on once the car is down.
 
 ## Not in here

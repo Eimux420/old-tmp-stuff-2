@@ -27,9 +27,12 @@ const HOURS_BETWEEN = 1
 local drawer: SaveTypes.Drawer<Fits>? = nil
 -- When a part last counted for a player, by the part's id
 const counted: { [Player]: { [string]: number }? } = {}
+-- Whose record this module has read. Somebody who comes back at once can still
+-- have the one of their last visit open, and nothing goes into that.
+const opened: { [Player]: boolean? } = {}
 
 local function savedOf(player: Player): Fits?
-	return if drawer then SaveServerService:PlayerDrawer(player, drawer) else nil
+	return if drawer and opened[player] then SaveServerService:PlayerDrawer(player, drawer) else nil
 end
 
 local function set(player: Player, partType: string, fits: number)
@@ -50,6 +53,7 @@ end
 	before that comes on top.
 ]]
 function Module:Open(player: Player)
+	opened[player] = true
 	local saved = savedOf(player) or {}
 	for _, partType in Parts.TypeList do
 		local fits = (saved[partType.Id] or 0) + PartSharedService:FitsOf(player, partType.Id)
@@ -77,6 +81,7 @@ end
 
 function Module:Forget(player: Player)
 	counted[player] = nil
+	opened[player] = nil
 end
 
 return Module
