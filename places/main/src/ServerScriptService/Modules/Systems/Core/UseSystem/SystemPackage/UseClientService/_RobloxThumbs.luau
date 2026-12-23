@@ -36,6 +36,8 @@ local function dressJump(button: ImageButton)
 	button.Destroying:Once(destroy)
 end
 
+const WHITE = Color3.new(1, 1, 1)
+
 -- The parts of the thumbstick, with the picture that each gets
 const STICK: { [string]: Sheet.Name? } = {
 	ThumbstickStart = "StickRing",
@@ -44,8 +46,12 @@ const STICK: { [string]: Sheet.Name? } = {
 
 local function dressStick(part: ImageLabel, name: Sheet.Name)
 	const picture = Sheet.Pictures[name]
-	-- Roblox colours its own pictures.
-	part.ImageColor3 = Color3.new(1, 1, 1)
+	-- Roblox makes its own pictures black, and again at the first touch.
+	local function clear()
+		part.ImageColor3 = WHITE
+	end
+	clear()
+	part:GetPropertyChangedSignal("ImageColor3"):Connect(clear)
 	part.Image = Sheet.Image
 	part.ImageRectOffset = Vector2.new(picture.X, picture.Y)
 	part.ImageRectSize = Vector2.new(picture.Width, picture.Height)
