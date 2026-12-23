@@ -184,10 +184,10 @@ describe("RobloxStore", function()
 		openWith(keeper)
 		failures = 2
 		for _ = 1, 2 do
-			keeper:Write(key)
 			local left = failures
+			keeper:Write(key)
 			waitUntil(function()
-				return failures == 0 or failures < left
+				return failures < left
 			end)
 		end
 		waitUntil(function()
