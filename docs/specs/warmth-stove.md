@@ -1,0 +1,69 @@
+# Warmth, frost and the stove
+
+Branch `warmth-stove`, from `order-1`. Order 4 in `docs/game-design/07_phase_1.md`. The rules of the bar come
+from `needs-first`.
+
+## What a player can do
+
+1. Stand outside. The bar at the top left falls. Below 50% frost grows in from the edges of the screen, and below
+   35% you shiver, which the others see too.
+2. Go into the house and press "Light the stove". A log goes from the woodbox into the stove, and the room is warm
+   after about a minute. Beside the stove it is warm at once.
+3. Watch the bar climb, with an orange glow at the edges, and the frost melt.
+4. Press "Add a log" for two more minutes each. Six logs fit in.
+5. Sit in the van. It gets warm once the engine has 60 °C.
+6. Stay out until the bar is empty. The screen fades to white, and you wake up at home beside the stove, with half of
+   the bar. What you held lies beside you.
+
+## How warm it is where
+
+| Place | Air | How fast |
+|---|---|---|
+| Outdoors | The air of the clock. There is no wind before the weather comes | |
+| House with a fire | 22 °C | From 8 °C in about a minute |
+| House without | 4 °C above outside | From 22 °C to below 10 °C in about 2 minutes 20 seconds at -20 °C, three times as fast with the door open |
+| Within 6 studs of a burning stove | 15 °C more than the room | At once |
+| Barn | 6 °C above outside | With the big door open it falls to 2 °C above |
+| Van, engine running | 3 °C above outside, and 20 °C once the engine has 60 °C | About 20 seconds |
+| Van, engine off | Outside | From 20 °C to below 0 °C in about 80 seconds at -20 °C |
+
+- The woodbox has 10 logs when the farm loads, and again at six every morning.
+- A house is not in the save. It starts at 8 °C, with the stove out.
+- The bars are in the player's drawer `needs`, with the seconds played. A new player starts with 55%, and somebody who
+  comes back has a full bar. For the first 45 minutes of play you lose 30% less warmth.
+- With frostnip you walk slower and can't run, until you are above 50% again.
+
+## For the other systems
+
+```luau
+SurvivalServerService:AddPlace(function(player, body) return air end) -- or nil when they aren't in it
+SurvivalServerService:Give(player, { Warmth = 20 }) -- a hot drink
+SurvivalServerService:GetBars(player) -- for Needs.effects, such as slower bolts
+SurvivalServerService.Fainted:Connect(function(player, need) end)
+HomeServerService.StoveLit:Connect(function(farmId, player) end)
+HomeServerService:GetHouse(farmId) -- { Air, Fire, Logs }
+```
+
+`hunger-food` takes out the line in `SurvivalServerService` that keeps hunger where it is, and puts its bar beside
+this one.
+
+## Test panel
+
+The group "Warmth" sets the bar to 100%, 52%, 30% or 1%.
+
+## Chosen while the developer slept
+
+- **Nobody gets hungry yet.** There is nothing to eat before `hunger-food`.
+- **The bar has no number and no time left.** File 02 has a time below 25%. The arrows and the frost already say it, and
+  the bar is as small as a finger.
+- **The frost is drawn from thin lines.** A real picture of frost would have to be uploaded, and that waits for your
+  yes.
+- **Everybody wakes up on the one farm there is,** guests too. `two-farms` changes one function.
+- **The Kettu has no warm cabin yet.** It has no engine and no right door. Its numbers are one line in `_CabinSetup`.
+- **The stages make no sound yet.** They come with `sounds`.
+- **Running doesn't warm you.** It would be 2% a minute, too little to notice.
+
+## Not in this piece
+
+- The garage heater, the better stove, matches, wet clothes and wind.
+- Coming back within a minute also fills the bar, because the save doesn't know how long you were away.
