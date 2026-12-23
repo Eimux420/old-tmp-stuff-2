@@ -219,6 +219,16 @@ for name, about in points.models do
 		others += if holds(mesh) then 1 else 0
 	end
 	same(`{name}, {main.Name} may hold the bolts`, holds(main.Name) or others == 0, true)
+	-- What stands in the world has its pivot on its zero point.
+	local pivot = main.CFrame * main.PivotOffset
+	local stands = wanted.models[name] == nil
+	near(
+		`{name}, pivot`,
+		pivot.Position,
+		if stands then vector({ 0, 0, 0 }) else main.CFrame.Position
+	)
+	near(`{name}, pivot looks`, pivot.LookVector, vector({ 0, 0, if stands then -1 else 1 }))
+	near(`{name}, pivot up`, pivot.UpVector, vector({ 0, 1, 0 }))
 	same(`{name}, number of meshes`, meshes, count)
 	same(`{name}, number of welds`, welded, if JOINTED[name] then 0 else count - 1)
 	checkPoints(name, about, main)

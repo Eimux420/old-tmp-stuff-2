@@ -174,7 +174,7 @@ function AssetService:CreateMeshPartAsync(content: any, options: any): any
 	local part = roblox.Instance.new("MeshPart")
 	part.MeshContent, part.MeshId = content, content.Uri
 	part.Size, part.CollisionFidelity = meshes[content.Uri].size, options.CollisionFidelity
-	part.TextureID = ""
+	part.TextureID, part.PivotOffset = "", roblox.CFrame.new()
 	part.Anchored, part.CanTouch, part.CastShadow, part.Transparency = false, true, true, 0
 	return part
 end

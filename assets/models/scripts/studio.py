@@ -99,6 +99,11 @@ for _, about in List do
 	end
 	local main = parts[about.main]
 	model.PrimaryPart = main
+	-- What stands in the world has its pivot where it stands, as Shared/Models.luau of the game wants it. A
+	-- part of the Kettu or the van has its place in Mount, and its pivot stays that of its main mesh.
+	if about.stands then
+		main.PivotOffset = main.CFrame:Inverse()
+	end
 	for name, part in parts do
 		if part ~= main and not about.jointed then
 			local weld = Instance.new("WeldConstraint")
@@ -290,6 +295,7 @@ def part(*names):
             "name": name,
             "file": packed["file"],
             "jointed": name in JOINTED,
+            "stands": name not in listed,
             "middle": [round((a + b) / 2, 4) for a, b in zip(low, high)],
             **({"held": wanted["held"]} if "held" in wanted else {}),
             "collides": wanted.get("collides", True),

@@ -95,6 +95,8 @@ What the parts are like then:
 
 - Buildings, trees, the shop and the van let everything through, because the grey blocks stay for bumping. Their collision shape is `Box`.
 - `Glow...` meshes have the material Neon. `Glass...` meshes are clear.
+- What stands in the world has its pivot on its zero point, as `Shared/Models.luau` wants it. A part of the Kettu or the van has its
+  place in `Mount`, and its pivot is the middle of its main mesh.
 - `mirja` and `moose` have no welds, so that joints can move them. All other models are welded to their main mesh.
 - Houses, van and bed have the colours of the pictures. The game sets `Color` for another one.
 - The yellow and the lower part of `shocks_rear` move apart. Its bolts 3 and 4 are on `Lower`, but their points are in `Upper`.
