@@ -99,22 +99,43 @@ function Module.onFoot(
 	return offers
 end
 
+-- The cargo place nearest to somebody who can load a vehicle from here, or nil.
+local function nearestPlace(vehicle: ItemWorld.Vehicle, from: Vector3): Attachment?
+	local nearest: Attachment? = nil
+	local least = ItemSharedService.OfferReach
+	if isBehind(vehicle, from) then
+		for _, point in vehicle.Points do
+			local distance = (point.WorldPosition - from).Magnitude
+			if distance <= least then
+				nearest, least = point, distance
+			end
+		end
+	end
+	return nearest
+end
+
 --[[
-	What a player can do with the thing in their hands at one vehicle: load it in
-	the first free place, which is the furthest from the door.
+	The vehicle whose cargo a player can reach from here.
 ]]
+function Module.open(vehicles: { ItemWorld.Vehicle }, from: Vector3): ItemWorld.Vehicle?
+	for _, vehicle in vehicles do
+		if nearestPlace(vehicle, from) then
+			return vehicle
+		end
+	end
+	return nil
+end
+
+-- What a player can do at one vehicle with the thing in their hands. It goes
+-- to the first free place, which is the furthest from the door, and the
+-- button is at the nearest one.
 local function loading(
 	thing: ItemWorld.Thing,
 	vehicle: ItemWorld.Vehicle,
-	isFull: { [string]: boolean? },
-	from: Vector3
-): Offer?
-	local nearest: Attachment? = nil
-	for number, point in vehicle.Points do
-		if not isInReach(point.WorldPosition, from) then
-			continue
-		end
-		nearest = point
+	button: Attachment,
+	isFull: { [string]: boolean? }
+): Offer
+	for number in vehicle.Points do
 		local at = Places.inCargo(vehicle.Uid, number)
 		if not isFull[at] then
 			return {
@@ -122,25 +143,26 @@ local function loading(
 				Key = `{vehicle.Uid}:Store`,
 				Uid = thing.Uid,
 				At = at,
-				Place = point,
+				Place = button,
 				Text = `Load {nameOf(thing)}`,
 				Look = "Action",
 			}
 		end
 	end
-	return if nearest
-		then {
-			Kind = "Full",
-			Key = `{vehicle.Uid}:Full`,
-			Uid = thing.Uid,
-			At = "",
-			Place = nearest,
-			Text = "No room left in here",
-			Look = "Refused",
-		}
-		else nil
+	return {
+		Kind = "Full",
+		Key = `{vehicle.Uid}:Full`,
+		Uid = thing.Uid,
+		At = "",
+		Place = button,
+		Text = "No room left in here",
+		Look = "Refused",
+	}
 end
 
+--[[
+	What a player can do with the thing in their hands.
+]]
 function Module.carrying(
 	thing: ItemWorld.Thing,
 	things: { ItemWorld.Thing },
@@ -153,9 +175,9 @@ function Module.carrying(
 	end
 	local offers: { Offer } = {}
 	for _, vehicle in vehicles do
-		local offer = if isBehind(vehicle, from) then loading(thing, vehicle, isFull, from) else nil
-		if offer then
-			table.insert(offers, offer)
+		local button = nearestPlace(vehicle, from)
+		if button then
+			table.insert(offers, loading(thing, vehicle, button, isFull))
 		end
 	end
 	return offers

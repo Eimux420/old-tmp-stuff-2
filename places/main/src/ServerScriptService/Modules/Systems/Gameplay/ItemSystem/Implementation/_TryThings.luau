@@ -1,32 +1,35 @@
 --!strict
 
+const MapCatalog =
+	require("@game/ServerScriptService/Modules/Systems/Gameplay/MapSystem/SystemPackage/MapCatalog")
+const Roads =
+	require("@game/ServerScriptService/Modules/Systems/Gameplay/MapSystem/SystemPackage/Roads")
+
 const ItemModels = require("./ItemModels")
 const ItemServerService = require("../SystemPackage/ItemServerService")
 const ItemSharedService = require("../SystemPackage/ItemSharedService")
 
 --[[
-	A wheel and a battery beside the back of the van in the village, to try the
-	cargo places with. They belong to no farm, so no save keeps them. They go when
-	Mirja's shop sells things.
+	A wheel and a battery in the village street, behind the van that waits there,
+	to try the cargo places with. They belong to no farm, so no save keeps them.
+	They go when Mirja's shop sells things.
 ]]
 local Module = {}
 
--- From the van, whose back is at +Z
+-- Studs before the middle of the village along the road, and to the right of
+-- the road's middle
 const THINGS = {
-	{ Uid = "try-wheel", Type = "wheel_steel", Beside = Vector3.new(-3, 2, 12) },
-	{ Uid = "try-battery", Type = "battery_std", Beside = Vector3.new(3, 2, 12) },
+	{ Uid = "try-wheel", Type = "wheel_steel", Before = 27, Right = 9 },
+	{ Uid = "try-battery", Type = "battery_std", Before = 27, Right = 13 },
 }
 
-function Module.layBeside(van: Model)
-	local block = van.PrimaryPart
-	assert(block, "a van needs a PrimaryPart")
+function Module:Start()
 	for _, thing in THINGS do
-		if ItemServerService:Find(thing.Uid) then
-			continue
-		end
+		local spot = Roads.at("Loop", MapCatalog.VillageAlong - thing.Before)
+		local place = spot.Place + thing.Right * Vector2.new(-spot.Way.Y, spot.Way.X)
 		local record = { u = thing.Uid, t = thing.Type, at = ItemSharedService.InWorld, c = 100 }
 		ItemServerService:Adopt(record, ItemModels.build(thing.Type))
-			:LayAt(block.CFrame:PointToWorldSpace(thing.Beside))
+			:LayAt(Vector3.new(place.X, MapCatalog.VillageHeight + 2, place.Y))
 	end
 end
 

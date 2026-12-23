@@ -81,20 +81,25 @@ local function setFree(item: Item, velocity: Vector3)
 	item.Root.AssemblyAngularVelocity = Vector3.zero
 end
 
--- Whether a thing can be put down here without ending up in something solid.
-local function hasRoom(item: Item, place: CFrame): boolean
-	local params = OverlapParams.new()
-	params.FilterType = Enum.RaycastFilterType.Exclude
+-- Whether a thing can be put down here: nothing solid is there, or between
+-- there and the body that puts it down.
+local function hasRoom(item: Item, from: Vector3, place: CFrame): boolean
 	local ignored: { Instance } = { item.Model }
 	for _, player in Players:GetPlayers() do
 		if player.Character then
 			table.insert(ignored, player.Character)
 		end
 	end
-	params.FilterDescendantsInstances = ignored
-	params.RespectCanCollide = true
+	local around = OverlapParams.new()
+	around.FilterType = Enum.RaycastFilterType.Exclude
+	around.FilterDescendantsInstances = ignored
+	around.RespectCanCollide = true
+	local way = RaycastParams.new()
+	way.FilterDescendantsInstances = ignored
+	way.RespectCanCollide = true
 	local size = item.Model:GetExtentsSize() * 0.9
-	return #workspace:GetPartBoundsInBox(place, size, params) == 0
+	return #workspace:GetPartBoundsInBox(place, size, around) == 0
+		and workspace:Raycast(from, place.Position - from, way) == nil
 end
 
 --[[
@@ -181,8 +186,12 @@ function Module.PutDown(self: Item, body: BasePart?)
 	local velocity = Vector3.zero
 	if body then
 		local place = body.CFrame * self.Hold
-		if not hasRoom(self, place) then
+		if not hasRoom(self, body.Position, place) then
 			place = body.CFrame * BEHIND
+			if not hasRoom(self, body.Position, place) then
+				-- At their feet, where they fit themselves
+				place = body.CFrame
+			end
 		end
 		self.Model:PivotTo(place)
 		velocity = body.AssemblyLinearVelocity
@@ -204,9 +213,17 @@ function Module.LayAt(self: Item, position: Vector3)
 	self.Record.b = nil
 	setSolid(self, true)
 	Lying.layDown(self.Model, position)
-	self.Rest = self.Model:GetPivot()
+	self:SetHome()
 	setFree(self, Vector3.zero)
 	self:Show()
+end
+
+--[[
+	Says that the thing is safe where it is now, also if it moves.
+]]
+function Module.SetHome(self: Item)
+	self.Rest = CFrame.new(self.Model:GetPivot().Position) * Lying.turnOf(self.Model)
+	self.Home = self.Rest
 end
 
 --[[
@@ -226,7 +243,7 @@ function Module.NoteRest(self: Item)
 	local velocity = self.Root.AssemblyLinearVelocity
 	if self.Joint then
 		if math.abs(velocity.Y) < FALLING then
-			self.Rest = CFrame.new(self.Root.Position) * Lying.turnOf(self.Model)
+			self.Rest = CFrame.new(self.Model:GetPivot().Position) * Lying.turnOf(self.Model)
 		end
 	elseif velocity.Magnitude < STILL then
 		self.Rest = self.Model:GetPivot()

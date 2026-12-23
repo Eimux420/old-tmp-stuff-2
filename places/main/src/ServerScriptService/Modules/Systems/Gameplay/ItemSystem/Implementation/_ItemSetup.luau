@@ -7,15 +7,14 @@ const VehicleServerService = require(
 const ItemModels = require("./ItemModels")
 const ItemServerService = require("../SystemPackage/ItemServerService")
 const ItemSharedService = require("../SystemPackage/ItemSharedService")
-const TryThings = require("./_TryThings")
 
 --[[
 	Gives the item system the looks of the Kettu's parts, and every vehicle in
 	the world that has cargo places.
 
 	A vehicle's Uid attribute is its id in the save. Whoever puts a farm's van
-	out sets it before VehicleServerService:AddCar. A van without one, such as
-	the one in the village, gets an id that no save uses.
+	out sets it before VehicleServerService:AddCar. A van without one gets an id
+	that no save uses.
 ]]
 local Module = {}
 
@@ -32,7 +31,6 @@ local function onCar(car: Model)
 	else
 		strays += 1
 		ItemServerService:AddCargo(`stray{strays}`, car)
-		TryThings.layBeside(car)
 	end
 end
 

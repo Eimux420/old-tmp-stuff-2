@@ -1,5 +1,6 @@
 --!strict
 
+const CollectionService = game:GetService("CollectionService")
 const ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 const JestGlobals = require("@game/ServerScriptService/Tests/Packages/JestGlobals")
@@ -94,7 +95,7 @@ afterEach(function()
 	table.clear(made)
 end)
 
-local function addCar()
+local function addCar(): Model
 	local car = Instance.new("Model")
 	local root = Instance.new("Part")
 	root.Anchored = true
@@ -109,6 +110,7 @@ local function addCar()
 	car.Parent = workspace
 	table.insert(made, car)
 	parts:AddCar(CAR, car, { "corner_fl", "corner_fr" })
+	return car
 end
 
 local function addFloor(top: Vector3)
@@ -292,6 +294,68 @@ describe("TakeAway and PutBack", function()
 
 		expect(items:Find(annas)).toBeNil()
 		expect(items:Find(bens)).never.toBeNil()
+	end)
+end)
+
+describe("Remove", function()
+	it("takes a thing out of the world and out of the save for good", function()
+		local uid = items:Add(ANNA_FARM, { Type = "battery_std", At = CFrame.new(IN_YARD) })
+		items:Add(ANNA_FARM, { Type = "oilpump", At = CFrame.new(IN_YARD) })
+		saves.FarmSaving:Fire(ANNA_FARM)
+
+		items:Remove(uid)
+		saves.FarmSaving:Fire(ANNA_FARM)
+
+		expect(items:Find(uid)).toBeNil()
+		expect(#items:List(ANNA_FARM)).toBe(1)
+		expect(#drawerOf(ANNA_FARM)).toBe(1)
+	end)
+
+	it("also takes away what nobody sees", function()
+		local uid = items:Add(ANNA_FARM, { Type = "headgasket", At = Places.inBox("motor") })
+
+		items:Remove(uid)
+
+		expect(items:List(ANNA_FARM)).toEqual({})
+	end)
+end)
+
+describe("a farm's car", function()
+	it("gets its parts back when it is made again", function()
+		local car = addCar()
+		local uid = items:Add(ANNA_FARM, {
+			Type = "wheel_steel",
+			At = Places.onCar(CAR, "wheel_fl"),
+			Bolts = "8840",
+		})
+		local before = items:List(ANNA_FARM)
+
+		car:Destroy()
+		addCar()
+
+		expect(items:Find(uid)).never.toBeNil()
+		expect(items:List(ANNA_FARM)).toEqual(before)
+	end)
+end)
+
+describe("a thing from a save", function()
+	it("never falls back to the middle of the map", function()
+		items:PutBack(ANNA_FARM, YARD)
+		drawerOf(ANNA_FARM)[1] =
+			{ u = "a.w", t = "wheel_steel", at = "world", c = 100, p = { 20, 5, -10 } }
+		items:PutBack(ANNA_FARM)
+
+		for _ = 1, 2 do
+			for _, model in CollectionService:GetTagged("CarPart") do
+				if model:GetAttribute("Uid") == "a.w" and model:IsDescendantOf(workspace) then
+					(model :: Model):PivotTo(CFrame.new(IN_YARD - Vector3.new(0, 50, 0)))
+				end
+			end
+			items:BringBackLost()
+		end
+
+		local place = items:Find("a.w") :: CFrame
+		expect((place.Position - IN_YARD).Magnitude).toBeLessThan(1)
 	end)
 end)
 

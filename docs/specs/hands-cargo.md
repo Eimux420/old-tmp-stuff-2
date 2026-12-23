@@ -27,7 +27,10 @@ you put it, however far you go.
 - What somebody holds gets a place at its farm: where the farm says (`Return` of the yard), or else the
   middle of the yard.
 - What lies in the farm's own van keeps its cargo place, `cargo:<van>:<1 to 4>`, and comes back in it.
-- What lies in a van of nobody, or of another farm, counts as lying where that van stands.
+- What lies in a van of nobody, or of another farm, counts as lying on the ground behind it.
+- A part on somebody else's car goes home, because that car may not be there next time.
+- When a farm's own car or van is gone, for example because it fell out of the world, the parts on the car
+  wait for it and come back with it. What lay in the van lies where the van was last.
 
 ## For the other systems
 
@@ -44,7 +47,7 @@ ItemServerService.Moved:Connect(function(uid, at, player) end)
 
 ItemServerService:GetCarried(player) -- the thing in their hands, or nil
 ItemServerService:Find(uid) -- where a thing is, or nil
-ItemServerService:Remove(uid) -- takes one thing out of the world for good
+ItemServerService:Remove(uid) -- takes one thing out of the world and out of the save for good
 ```
 
 The four calls of `items-first` stay as they are. A van and its things can come in any order.
@@ -64,6 +67,8 @@ The four calls of `items-first` stay as they are. A van and its things can come 
 
 - **You load from behind.** At the side of the van there is a wall between you and the things.
 - **The first free place is the one furthest from the door.** The player doesn't choose the place.
+- **The closed back door turns see-through while you stand at it,** only on your own screen. The van's doors can't
+  open yet, and without this you would not see what you loaded.
 - **One thing takes one place, however big it is.** An engine block takes one like a battery does.
 - **The wheel and the battery in the village belong to nobody,** so no save keeps them. They are only there to
   try this. They go when Mirja's shop sells things.

@@ -15,6 +15,7 @@ const UseClientService = require(
 	"@game/ServerScriptService/Modules/Systems/Core/UseSystem/SystemPackage/UseClientService"
 )
 
+const BackDoor = require("@self/_BackDoor")
 const ItemOffers = require("@self/_ItemOffers")
 const ItemWorld = require("./ItemWorld")
 
@@ -117,6 +118,7 @@ local function lookFrom(from: Vector3)
 	else
 		show(ItemOffers.onFoot(things, vehicles, from), false)
 	end
+	BackDoor.lookInto(ItemOffers.open(vehicles, from))
 	if isNew then
 		Module.Took:Fire()
 	end
@@ -131,6 +133,7 @@ local function look()
 		-- The server puts down what a dead player carries.
 		carriedUid = nil
 		UseClientService:Offer(WHO, {})
+		BackDoor.lookInto(nil)
 	end
 	debug.profileend()
 end

@@ -14,6 +14,9 @@ const Places = require("@game/ServerScriptService/Modules/Shared/Places")
 ]]
 local Module = {}
 
+-- Studs behind the last cargo place, where the vehicle has ended
+const BEHIND = 5
+
 type Vehicle = {
 	Root: BasePart,
 	Points: { Attachment },
@@ -77,21 +80,48 @@ function Module.put(item: Item.Item, at: string)
 	item:Show()
 end
 
--- Makes the place of a thing free again. Whoever calls it says where the thing
--- goes.
+-- The cargo places of the vehicle that this place is on, or none when it isn't
+-- here.
+function Module.pointsAt(at: string): { Attachment }
+	local vehicle = readPlace(at)
+	return if vehicle then vehicle.Points else {}
+end
+
+-- A place on the ground behind the vehicle, for what can't stay on it.
+function Module.behind(at: string): Vector3?
+	local vehicle = readPlace(at)
+	if vehicle == nil then
+		return nil
+	end
+	local last = vehicle.Points[#vehicle.Points].CFrame.Position
+	return vehicle.Root.CFrame:PointToWorldSpace(Vector3.new(0, last.Y, last.Z + BEHIND))
+end
+
+-- Makes the place of a thing free again, also on a vehicle that is gone.
+-- Whoever calls it says where the thing goes.
 function Module.takeOut(item: Item.Item)
-	local vehicle, number = readPlace(item.Record.at)
-	if vehicle and number and vehicle.Items[number] == item then
-		vehicle.Items[number] = nil
-		setSeen(item, true)
+	for _, vehicle in vehicles do
+		if vehicle == nil then
+			continue
+		end
+		for number, other in vehicle.Items do
+			if other == item then
+				vehicle.Items[number] = nil
+				setSeen(item, true)
+			end
+		end
 	end
 end
 
--- Forgets every vehicle that is gone, and gives what was on it.
-function Module.clearGone(): { Item.Item }
+-- Forgets every vehicle that is gone, and the one with this id, and gives what
+-- was on them.
+function Module.clearGone(replacedId: string?): { Item.Item }
 	local left: { Item.Item } = {}
 	for vehicleId, vehicle in vehicles do
-		if vehicle and not vehicle.Root:IsDescendantOf(workspace) then
+		if vehicle == nil then
+			continue
+		end
+		if vehicleId == replacedId or not vehicle.Root:IsDescendantOf(workspace) then
 			vehicles[vehicleId] = nil
 			for _, item in vehicle.Items do
 				if item then

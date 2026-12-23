@@ -1,6 +1,7 @@
 --!strict
 
 const CollectionService = game:GetService("CollectionService")
+const ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 const JestGlobals = require("@game/ServerScriptService/Tests/Packages/JestGlobals")
 const afterEach = JestGlobals.afterEach
@@ -25,6 +26,9 @@ const Types = require("@game/ServerScriptService/Modules/Shared/Types")
 type Items = typeof(require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/ItemSystem/SystemPackage/ItemServerService"
 ))
+type PartService = typeof(require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/PartSystem/SystemPackage/PartServerService"
+))
 type Saves = typeof(require(
 	"@game/ServerScriptService/Modules/Systems/Core/SaveSystem/SystemPackage/SaveServerService"
 ))
@@ -39,6 +43,7 @@ const FARM = "a"
 const VAN = "a.van"
 
 local items: Items
+local parts: PartService
 local saves: Saves
 local uses: Uses
 -- What a test made, to destroy after it.
@@ -48,6 +53,14 @@ local playerCount = 0
 beforeEach(function()
 	-- The services remember their things and players.
 	jest.resetModules()
+	require("@game/ServerScriptService/Modules/Systems/Core/NetSystem/Implementation/_NetSetup"):Init()
+	require(
+		"@game/ServerScriptService/Modules/Systems/Core/NetSystem/SystemPackage/NetServerService"
+	):Init()
+	table.insert(made, ReplicatedStorage:FindFirstChild("Remotes") :: Folder)
+	parts = require(
+		"@game/ServerScriptService/Modules/Systems/Gameplay/PartSystem/SystemPackage/PartServerService"
+	)
 	items = require(
 		"@game/ServerScriptService/Modules/Systems/Gameplay/ItemSystem/SystemPackage/ItemServerService"
 	)
@@ -58,6 +71,7 @@ beforeEach(function()
 		"@game/ServerScriptService/Modules/Systems/Core/UseSystem/SystemPackage/UseServerService"
 	)
 	items:SetModels(ItemModels.build)
+	parts:Init()
 	playerCount = 0
 end)
 
@@ -81,7 +95,9 @@ local function newModel(rootName: string, position: Vector3): (Model, Part)
 end
 
 local function addWheel(uid: string): Model
-	local wheel = newModel("Body", HERE)
+	local wheel = ItemModels.build("wheel_steel")
+	wheel:PivotTo(CFrame.new(HERE))
+	table.insert(made, wheel)
 	items:Adopt({ u = uid, t = "wheel_steel", at = "world", c = 100 }, wheel)
 	-- The service makes a folder for its things.
 	table.insert(made, wheel.Parent :: Instance)
@@ -116,6 +132,20 @@ local function addVan(uid: string, position: Vector3): Model
 	van.Parent = workspace
 	items:AddCargo(uid, van)
 	return van
+end
+
+-- A car with places for a wheel and a battery.
+local function addCar(uid: string): Model
+	local car, root = newModel("Body", HERE)
+	root.Anchored = true
+	for _, slotId in { "corner_fl", "wheel_fl", "battery" } do
+		local slot = Instance.new("Attachment")
+		slot.Name = slotId
+		slot.Parent = root
+	end
+	car.Parent = workspace
+	parts:AddCar(uid, car, { "corner_fl" })
+	return car
 end
 
 -- A table that stands in for a player, as specs cannot make a real one. The
@@ -403,6 +433,32 @@ describe("cargo places", function()
 		expect(at(first)).toBe("cargo:a.van:1")
 	end)
 
+	it("can all be reached from the nearest one", function()
+		addVan(VAN, HERE)
+		local wheel = addWheel("w1")
+		-- 7 studs from the last place, and 9 from the first
+		local alice = addPlayer(HERE + Vector3.new(0, 0, 2))
+		items:PickUp(alice, "w1")
+		moveTo(alice, HERE + Vector3.new(0, 0, 11))
+
+		items:Store(alice, "w1", "cargo:a.van:1")
+
+		expect(at(wheel)).toBe("cargo:a.van:1")
+	end)
+
+	it("give nothing from a van that is gone", function()
+		local wheel, alice, van = load()
+		van:Destroy()
+
+		items:Take(alice, "w1", "cargo:a.van:1")
+		expect(items:GetCarried(alice)).toBeNil()
+
+		items:BringBackLost()
+		items:PickUp(alice, "w1")
+		expect(at(wheel)).toBe("hands:1")
+		expect((wheel.PrimaryPart :: BasePart).CanQuery).toBe(true)
+	end)
+
 	it("are free again once their thing is out", function()
 		local wheel, alice = load()
 		items:Take(alice, "w1", "cargo:a.van:1")
@@ -448,6 +504,23 @@ describe("cargo places", function()
 
 		expect(at(wheel)).toBe("world")
 		expect(distance(wheel, HERE)).toBeLessThan(6)
+	end)
+end)
+
+describe("a car that is gone", function()
+	it("leaves somebody else's part behind", function()
+		local car = addCar("b.kettu")
+		local wheel = addWheel("w1")
+		local alice = addPlayer(HERE)
+		items:PickUp(alice, "w1")
+		parts:Fit(alice, "w1", "wheel_fl")
+		expect(at(wheel)).toBe("car:b.kettu:wheel_fl")
+
+		car:Destroy()
+		-- What the car's own signal does in the game
+		parts:AddCar("b.kettu", newModel("Body", FAR_AWAY), {})
+
+		expect(at(wheel)).toBe("world")
 	end)
 end)
 
@@ -520,6 +593,17 @@ describe("the save of a farm", function()
 
 		local place = items:Find(uid) :: CFrame
 		expect((place.Position - FAR_AWAY).Magnitude).toBeLessThan(6)
+	end)
+
+	it("has a part on somebody else's car at home", function()
+		addCar("b.kettu")
+		local uid = add()
+		items:PickUp(alice, uid)
+		parts:Fit(alice, uid, "battery")
+		expect(at(findPart(uid))).toBe("car:b.kettu:battery")
+
+		expect(record().at).toBe("world")
+		expect(record().p).toEqual({ 5, 0, 0 })
 	end)
 
 	it("sends a thing home whose carrier leaves the game", function()

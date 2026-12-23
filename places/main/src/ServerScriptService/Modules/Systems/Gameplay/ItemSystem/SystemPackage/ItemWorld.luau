@@ -45,14 +45,12 @@ function Module.things(from: Vector3): { Thing }
 	local list: { Thing } = {}
 	for _, model in CollectionService:GetTagged(ItemSharedService.Tag) do
 		local root = Module.rootNear(model, from)
+		if root == nil then
+			continue
+		end
 		local uid, partType = model:GetAttribute("Uid"), model:GetAttribute("PartType")
 		local at = model:GetAttribute("At")
-		if
-			root
-			and typeof(uid) == "string"
-			and typeof(partType) == "string"
-			and typeof(at) == "string"
-		then
+		if typeof(uid) == "string" and typeof(partType) == "string" and typeof(at) == "string" then
 			table.insert(list, {
 				Uid = uid,
 				Type = partType,

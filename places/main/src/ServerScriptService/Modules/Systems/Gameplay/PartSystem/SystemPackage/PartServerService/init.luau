@@ -10,12 +10,14 @@ const ItemServerService = require(
 const NetServerService = require(
 	"@game/ServerScriptService/Modules/Systems/Core/NetSystem/SystemPackage/NetServerService"
 )
+const Permissions = require("@game/ServerScriptService/Modules/Utilities/Permissions")
 const PlayerBody = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/ItemSystem/SystemPackage/PlayerBody"
 )
 const SchedulerSharedService = require(
 	"@game/ServerScriptService/Modules/Systems/Core/SchedulerSystem/SystemPackage/SchedulerSharedService"
 )
+const ThingId = require("@game/ServerScriptService/Modules/Shared/ThingId")
 const Types = require("@game/ServerScriptService/Modules/Shared/Types")
 const UseServerService = require(
 	"@game/ServerScriptService/Modules/Systems/Core/UseSystem/SystemPackage/UseServerService"
@@ -254,6 +256,25 @@ local function takeOff(item: ItemServerService.Item)
 	end
 end
 
+-- Forgets a car. Its parts wait for it to come back, or lie down.
+local function removeCar(car: Car)
+	if cars[car.Uid] ~= car then
+		return
+	end
+	cars[car.Uid] = nil
+	for _, slot in car.Slots do
+		local carPart = if slot then slot.CarPart else nil
+		if carPart then
+			carParts[carPart.Item.Record.u] = nil
+			ItemServerService:LoseCar(carPart.Item)
+		end
+	end
+end
+
+local function mayWork(player: Player, action: Permissions.Action, carUid: string): boolean
+	return Permissions:May(player, action, ThingId.farmOf(carUid))
+end
+
 --[[
 	Takes over a car: a model whose PrimaryPart has one attachment for each
 	slot. The slots in builtIn count as filled from the start, by parts this
@@ -268,7 +289,11 @@ function Module:AddCar(carUid: string, model: Model, builtIn: { string })
 			slots[child.Name] = { Point = child, CarPart = nil }
 		end
 	end
-	cars[carUid] = {
+	local old = cars[carUid]
+	if old then
+		removeCar(old)
+	end
+	local car: Car = {
 		Uid = carUid,
 		Root = root,
 		Slots = slots,
@@ -277,9 +302,16 @@ function Module:AddCar(carUid: string, model: Model, builtIn: { string })
 			return (slot ~= nil and slot.CarPart ~= nil) or table.find(builtIn, slotId) ~= nil
 		end,
 	}
+	cars[carUid] = car
 	model:SetAttribute("Uid", carUid)
 	model:SetAttribute("BuiltIn", table.concat(builtIn, ","))
 	CollectionService:AddTag(model, PartSharedService.CarTag)
+	root.AncestryChanged:Connect(function()
+		if not root:IsDescendantOf(workspace) then
+			removeCar(car)
+		end
+	end)
+	ItemServerService:ShowWaiting()
 end
 
 --[[
@@ -377,7 +409,12 @@ function Module:Fit(player: Player, partUid: string, slotId: string)
 		return
 	end
 	local car, slot = findSlotNear(player, slotId)
-	if car and slot and FitRules.check(item.Record.t, slotId, car.IsFilled) == "Fits" then
+	if car == nil or slot == nil or not mayWork(player, "Fit", car.Uid) then
+		return
+	end
+	if FitRules.check(item.Record.t, slotId, car.IsFilled) == "Fits" then
+		-- Before the hands are empty, so a model that can't be fitted stays there
+		CarPart.check(item.Record.t, item.Model)
 		ItemServerService:TakeFromHands(player)
 		local carPart = fitAt(item, PartSharedService:AtSlot(car.Uid, slotId))
 		carPart.FittedBy = player
@@ -396,7 +433,7 @@ function Module:LiftOff(player: Player, carUid: string, slotId: string)
 	if car == nil or slot == nil or carPart == nil or ItemServerService:GetCarried(player) then
 		return
 	end
-	if #FitRules.sitsOn(slotId, car.IsFilled) > 0 then
+	if #FitRules.sitsOn(slotId, car.IsFilled) > 0 or not mayWork(player, "Loosen", carUid) then
 		return
 	end
 	for _, turner in carPart.TurnedBy do
@@ -423,8 +460,11 @@ function Module:Bolt(player: Player, carUid: string, slotId: string, bolt: numbe
 		return
 	end
 	local steps = PartSharedService:ReadStop(mode)
+	local action: Permissions.Action = if mode == PartSharedService.Loosen then "Loosen" else "Fit"
 	if steps then
 		stopTurn(player, carPart, bolt, steps)
+	elseif not mayWork(player, action, carUid) then
+		return
 	elseif mode == PartSharedService.Tighten then
 		startTurn(player, car, slotId, carPart, bolt, 1)
 	elseif mode == PartSharedService.Loosen then

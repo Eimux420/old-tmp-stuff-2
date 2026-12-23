@@ -186,13 +186,17 @@ local function show(farm: Farm, record: Record): boolean
 		if fitter == nil or not fitter.HasRoomAt(record.at) then
 			return false
 		end
-		fitter.Fit(adopt(record, newModel(record.t)))
+		local fitted = adopt(record, newModel(record.t))
+		fitter.Fit(fitted)
+		fitted:SetHome()
 		return true
 	elseif place and place.Kind == "cargo" then
 		if Cargo.freePoint(record.at) == nil then
 			return false
 		end
-		Cargo.put(adopt(record, newModel(record.t)), record.at)
+		local loaded = adopt(record, newModel(record.t))
+		Cargo.put(loaded, record.at)
+		loaded:SetHome()
 		return true
 	end
 	local position = readPosition(farm, record)
@@ -251,6 +255,19 @@ local function putDown(player: Player)
 	end
 end
 
+local function isFitted(item: Item.Item): boolean
+	local place = Places.read(item.Record.at)
+	return place ~= nil and place.Kind == "car"
+end
+
+-- Takes a thing out of its slot or its cargo place.
+local function leaveHolder(item: Item.Item)
+	if fitter and isFitted(item) then
+		fitter.TakeOff(item)
+	end
+	Cargo.takeOut(item)
+end
+
 -- Makes a thing again whose model Roblox destroyed. A hacked device can take
 -- one that deep out of the world before BringBackLost sees it.
 local function makeAgain(item: Item.Item)
@@ -258,7 +275,7 @@ local function makeAgain(item: Item.Item)
 	if player then
 		setCarried(player, nil)
 	end
-	Cargo.takeOut(item)
+	leaveHolder(item)
 	item.Model:Destroy()
 	local record = item.Record
 	record.at = ItemSharedService.InWorld
@@ -269,39 +286,54 @@ local function makeAgain(item: Item.Item)
 	new:GoBack()
 end
 
-local function isFitted(item: Item.Item): boolean
-	local place = Places.read(item.Record.at)
-	return place ~= nil and place.Kind == "car"
+local function takeOutOfWorld(uid: string)
+	local item = items[uid]
+	if item == nil then
+		return
+	end
+	local player = carrierOf(item)
+	if player then
+		setCarried(player, nil)
+	end
+	leaveHolder(item)
+	items[uid] = nil
+	item:Destroy()
 end
 
-local function layDownLeft()
-	for _, item in Cargo.clearGone() do
+-- Lays down what was on vehicles that are gone. The one with this id gets a
+-- new model.
+local function layDownLeft(replacedId: string?)
+	for _, item in Cargo.clearGone(replacedId) do
 		if not item:IsDestroyed() then
 			item:LayAt(item.Rest.Position)
 		end
 	end
 end
 
+-- Whether a place is on a vehicle of this farm.
+local function isOf(farmId: string, place: Places.Place?): boolean
+	return place ~= nil and place.Holder ~= nil and ThingId.farmOf(place.Holder) == farmId
+end
+
 -- The record of a thing as a save can keep it, in a copy.
 local function toSaved(farmId: string, farm: Farm, thing: Thing): Record
 	local record = deepCopy(thing.Record)
 	local item = if thing.HasBody then items[record.u] else nil
-	if item == nil or isFitted(item) then
-		return record
-	end
 	local place = Places.read(record.at)
-	if place and place.Kind == "cargo" and place.Holder then
-		-- A van that isn't the farm's own may never come back. What is in it
-		-- counts as lying where it stands.
-		if ThingId.farmOf(place.Holder) == farmId then
-			return record
-		end
+	local kind = if place then place.Kind else "world"
+	const isOnVehicle = kind == "car" or kind == "cargo"
+	if item == nil or (isOnVehicle and isOf(farmId, place)) then
+		return record
 	end
 	local spot = if item:IsDestroyed() or item:HasFallen()
 		then item.Rest.Position
 		else item.Model:GetPivot().Position
-	if place and place.Kind == "hands" then
+	-- A car or van that isn't the farm's own may never come back. A part that is
+	-- on one goes home, and cargo counts as lying behind the van.
+	if kind == "hands" or kind == "car" then
 		spot = returnPlace(item) or spot
+	elseif kind == "cargo" then
+		spot = Cargo.behind(record.at) or spot
 	end
 	record.at, record.p = describe(farm, spot)
 	record.b = nil
@@ -464,36 +496,33 @@ function Module:TakeAway(farmId: string)
 	writeDrawer(farmId)
 	farms[farmId] = nil
 	for _, thing in farm.Things do
-		if thing.HasBody then
-			self:Remove(thing.Record.u)
-		end
+		takeOutOfWorld(thing.Record.u)
 	end
 end
 
 --[[
-	Takes one thing out of the world for good.
+	Takes one thing out of the world and out of its farm's save for good.
 ]]
 function Module:Remove(uid: string)
-	local item = items[uid]
-	if item == nil then
+	takeOutOfWorld(uid)
+	local farmId = ThingId.farmOf(uid)
+	if farmId == nil then
 		return
 	end
-	local player = carrierOf(item)
-	if player then
-		setCarried(player, nil)
-	end
-	if fitter and isFitted(item) then
-		fitter.TakeOff(item)
-	end
-	Cargo.takeOut(item)
-	items[uid] = nil
-	item:Destroy()
-	local farmId = ThingId.farmOf(uid)
-	local farm = if farmId then farms[farmId] else nil
+	local farm = farms[farmId]
 	if farm then
 		for index, thing in farm.Things do
 			if thing.Record.u == uid then
 				table.remove(farm.Things, index)
+				break
+			end
+		end
+	end
+	local drawer: { Record }? = SaveServerService:FarmDrawer(farmId, PartsDrawer)
+	if drawer then
+		for index, record in drawer do
+			if record.u == uid then
+				table.remove(drawer, index)
 				break
 			end
 		end
@@ -517,12 +546,42 @@ end
 	When it leaves the world, what is on it lies where it was last.
 ]]
 function Module:AddCargo(vehicleId: string, model: Model)
-	layDownLeft()
+	layDownLeft(vehicleId)
 	Cargo.add(vehicleId, model)
+	self:ShowWaiting()
+end
+
+--[[
+	Shows the things that waited for a car or a van, now that one is here.
+]]
+function Module:ShowWaiting()
 	for _, farm in farms do
 		if farm then
 			showWaiting(farm)
 		end
+	end
+end
+
+--[[
+	Tells what becomes of a part whose car is gone. One of the car's own farm
+	waits for the car to come back, and any other lies where the car was.
+]]
+function Module:LoseCar(item: Item.Item)
+	local uid, place = item.Record.u, Places.read(item.Record.at)
+	local farmId = ThingId.farmOf(uid)
+	local farm = if farmId then farms[farmId] else nil
+	if farmId and farm and isOf(farmId, place) then
+		for _, thing in farm.Things do
+			if thing.Record.u == uid then
+				thing.HasBody = false
+			end
+		end
+		items[uid] = nil
+		item:Destroy()
+	elseif item:IsDestroyed() then
+		makeAgain(item)
+	else
+		item:LayAt(item.Rest.Position)
 	end
 end
 
@@ -589,17 +648,21 @@ end
 ]]
 function Module:Store(player: Player, uid: string, at: string)
 	local item = carried[player]
-	local place, point = Places.read(at), Cargo.freePoint(at)
+	local place = Places.read(at)
 	if place == nil or not Permissions:May(player, "Use", ThingId.farmOf(place.Holder or "")) then
 		return
 	end
-	if item == nil or item.Record.u ~= uid or point == nil or item:IsDestroyed() then
+	if item == nil or item.Record.u ~= uid or item:IsDestroyed() or Cargo.freePoint(at) == nil then
 		return
 	end
-	if PlayerBody.reaches(player, point.WorldPosition, ItemSharedService.Reach) then
-		setCarried(player, nil)
-		Cargo.put(item, at)
-		Module.Moved:Fire(uid, at, player)
+	-- Whoever reaches one place can push a thing on to the ones behind it.
+	for _, point in Cargo.pointsAt(at) do
+		if PlayerBody.reaches(player, point.WorldPosition, ItemSharedService.Reach) then
+			setCarried(player, nil)
+			Cargo.put(item, at)
+			Module.Moved:Fire(uid, at, player)
+			return
+		end
 	end
 end
 
@@ -612,7 +675,7 @@ function Module:Take(player: Player, uid: string, at: string)
 	if item == nil or item.Record.at ~= at or carried[player] then
 		return
 	end
-	if place == nil or place.Kind ~= "cargo" then
+	if place == nil or place.Kind ~= "cargo" or #Cargo.pointsAt(at) == 0 then
 		return
 	end
 	local isNear = PlayerBody.reaches(player, item.Root.Position, ItemSharedService.Reach)
@@ -665,7 +728,7 @@ end
 function Module:BringBackLost()
 	layDownLeft()
 	for _, item in items do
-		if item == nil or isFitted(item) then
+		if item == nil then
 			continue
 		elseif item:IsDestroyed() then
 			makeAgain(item)
