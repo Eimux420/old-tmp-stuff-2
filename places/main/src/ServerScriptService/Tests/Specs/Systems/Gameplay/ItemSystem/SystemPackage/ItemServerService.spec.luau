@@ -58,6 +58,7 @@ local function newPlayer(userId: number): Player
 		Name = `Player{userId}`,
 		Parent = game,
 		Kick = function() end,
+		GetAttribute = function() end,
 	} :: any
 end
 
@@ -267,9 +268,9 @@ describe("TakeAway and PutBack", function()
 
 		items:PutBack(ANNA_FARM)
 
-		-- The wheel lies on its side, and is 0.58 studs wide.
+		-- The wheel lies on its side, and is 0.68 studs wide with its hub.
 		local place = items:Find("a.w") :: CFrame
-		expect(place.Y).toBeCloseTo(IN_YARD.Y + 0.29, 2)
+		expect(place.Y).toBeCloseTo(IN_YARD.Y + 0.34, 2)
 	end)
 
 	it("keep the parts of a car that isn't there until it comes", function()

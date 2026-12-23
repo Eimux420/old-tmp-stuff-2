@@ -17,11 +17,22 @@ const PartSharedService = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/PartSystem/SystemPackage/PartSharedService"
 )
 
+const FakeCloud =
+	require("@game/ServerScriptService/Modules/Systems/Core/SaveSystem/SystemPackage/FakeCloud")
+const KnowHowDrawer = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/PartSystem/Implementation/KnowHowDrawer"
+)
+const SaveSchema =
+	require("@game/ServerScriptService/Modules/Systems/Core/SaveSystem/Implementation/SaveSchema")
+
 type Items = typeof(require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/ItemSystem/SystemPackage/ItemServerService"
 ))
 type Service = typeof(require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/PartSystem/SystemPackage/PartServerService"
+))
+type Saves = typeof(require(
+	"@game/ServerScriptService/Modules/Systems/Core/SaveSystem/SystemPackage/SaveServerService"
 ))
 type Uses = typeof(require(
 	"@game/ServerScriptService/Modules/Systems/Core/UseSystem/SystemPackage/UseServerService"
@@ -143,6 +154,9 @@ local function addPlayer(position: Vector3): Player
 	local player = {
 		UserId = playerCount,
 		Character = character,
+		Name = `Player{playerCount}`,
+		Parent = game,
+		Kick = function() end,
 		CharacterRemoving = Instance.new("BindableEvent").Event,
 		SetAttribute = function(_self: any, name: string, value: any)
 			attributes:SetAttribute(name, value)
@@ -562,6 +576,181 @@ describe("PartServerService Know-how", function()
 		pass(2.5)
 
 		expect(PartSharedService:FitsOf(bob, "wheel_steel")).toBe(1)
+	end)
+end)
+
+describe("PartServerService Know-how of a part from a save", function()
+	it("counts for who finishes it", function()
+		addFittedWheel("8880")
+		local alice = addPlayer(NEAR_CAR)
+
+		turn(alice, 4, TIGHTEN)
+		pass(2.5)
+
+		expect(PartSharedService:FitsOf(alice, "wheel_steel")).toBe(1)
+	end)
+
+	it("counts nothing for one that was tight already", function()
+		addFittedWheel("8888")
+		local alice = addPlayer(NEAR_CAR)
+
+		turn(alice, 4, LOOSEN)
+		pass(2.5)
+		turn(alice, 4, TIGHTEN)
+		pass(2.5)
+
+		expect(PartSharedService:FitsOf(alice, "wheel_steel")).toBe(0)
+	end)
+end)
+
+describe("PartServerService Know-how that is kept", function()
+	local saves: Saves
+
+	beforeEach(function()
+		saves = require(
+			"@game/ServerScriptService/Modules/Systems/Core/SaveSystem/SystemPackage/SaveServerService"
+		)
+		saves:Use(FakeCloud.new():AddServer().Store, SaveSchema)
+		service:UseKnowHow(KnowHowDrawer)
+	end)
+
+	-- Fits this wheel, tightens its four nuts, and takes it off again.
+	local function fitAndTakeOff(player: Player, uid: string)
+		items:PickUp(player, uid)
+		service:Fit(player, uid, "wheel_fl")
+		for bolt = 1, 4 do
+			turn(player, bolt, TIGHTEN)
+			pass(2.5)
+		end
+		for bolt = 1, 4 do
+			turn(player, bolt, LOOSEN)
+			pass(2.5)
+		end
+		service:LiftOff(player, "v1", "wheel_fl")
+		items:Drop(player)
+	end
+
+	it("counts the same part once per hour of the game", function()
+		addCar("v1", CAR, { "corner_fl" })
+		addLooseWheel("w1")
+		addLooseWheel("w2")
+		local alice = addPlayer(NEAR_CAR)
+
+		fitAndTakeOff(alice, "w1")
+		fitAndTakeOff(alice, "w1")
+		expect(PartSharedService:FitsOf(alice, "wheel_steel")).toBe(1)
+
+		fitAndTakeOff(alice, "w2")
+		expect(PartSharedService:FitsOf(alice, "wheel_steel")).toBe(2)
+	end)
+
+	it("keeps a fit in the player's record", function()
+		addCar("v1", CAR, { "corner_fl" })
+		addLooseWheel("w1")
+		local alice = addPlayer(NEAR_CAR)
+		saves:OpenAsync(alice)
+
+		fitAndTakeOff(alice, "w1")
+
+		expect(saves:PlayerDrawer(alice, KnowHowDrawer)).toEqual({ wheel_steel = 1 })
+	end)
+
+	it("adds what was learned before the record was open", function()
+		addCar("v1", CAR, { "corner_fl" })
+		addLooseWheel("w1")
+		local alice = addPlayer(NEAR_CAR)
+		fitAndTakeOff(alice, "w1")
+
+		saves:OpenAsync(alice)
+
+		expect(saves:PlayerDrawer(alice, KnowHowDrawer)).toEqual({ wheel_steel = 1 })
+		expect(PartSharedService:FitsOf(alice, "wheel_steel")).toBe(1)
+	end)
+end)
+
+describe("PartServerService cars", function()
+	it("finds a slot on any part of the car", function()
+		local car, root = newModel("Body", CAR)
+		root.Anchored = true
+		local arm = Instance.new("Part")
+		arm.Size = Vector3.one
+		arm.Position = CAR + Vector3.new(2, 0, 0)
+		arm.Anchored = true
+		arm.Parent = car
+		addPoint(arm, "wheel_fl", Vector3.new(1, 0, 0))
+		service:AddCar("v1", car, { "corner_fl" })
+		local wheel = addPart("w1", "wheel_steel", "car:v1:wheel_fl")
+
+		local mount = (wheel.PrimaryPart :: BasePart):FindFirstChild("Mount") :: Attachment
+		expect((mount.WorldPosition - (CAR + Vector3.new(3, 0, 0))).Magnitude < 0.01).toBe(true)
+	end)
+
+	it("refuses a car with two places for one slot", function()
+		local car, root = newModel("Body", CAR)
+		addPoint(root, "wheel_fl", Vector3.zero)
+		addPoint(root, "wheel_fl", Vector3.xAxis)
+
+		expect(function()
+			service:AddCar("v1", car, {})
+		end).toThrow("two places for wheel_fl")
+	end)
+
+	it("forgets one car and leaves the other", function()
+		addFittedWheel("8888")
+		addCar("v2", CAR + Vector3.new(0, 0, 20), { "corner_fl" })
+		addPart("w2", "wheel_steel", "car:v2:wheel_fl", "8888")
+
+		service:RemoveCar("v1")
+
+		expect(service:HasRoomAt("car:v1:wheel_fl")).toBe(false)
+		expect(service:IsTight("v1", "wheel_fl")).toBe(false)
+		expect(service:IsTight("v2", "wheel_fl")).toBe(true)
+	end)
+
+	it("says when a slot changes", function()
+		addCar("v1", CAR, { "corner_fl" })
+		local heard: { string } = {}
+		service.SlotChanged:Connect(function(carUid: string, slotId: string)
+			table.insert(heard, `{carUid} {slotId} {service:IsTight(carUid, slotId)}`)
+		end)
+		addPart("w1", "wheel_steel", "car:v1:wheel_fl", "8880")
+		local alice = addPlayer(NEAR_CAR)
+
+		turn(alice, 4, TIGHTEN)
+		pass(2.5)
+		turn(alice, 4, LOOSEN)
+		pass(2.5)
+
+		expect(heard).toEqual({
+			"v1 wheel_fl false",
+			"v1 wheel_fl true",
+			"v1 wheel_fl false",
+		})
+	end)
+
+	it("keeps on what carries the car", function()
+		local wheel = addFittedWheel("8880")
+		service:HoldParts("v1", { "wheel_fl" })
+		local alice = addPlayer(NEAR_CAR)
+
+		turn(alice, 1, LOOSEN)
+		pass(2.5)
+		expect(wheel:GetAttribute("Bolts")).toBe("8880")
+
+		turn(alice, 4, TIGHTEN)
+		pass(2.5)
+		expect(wheel:GetAttribute("Bolts")).toBe("8888")
+	end)
+
+	it("loosens no bolt further once the part carries the car", function()
+		local wheel = addFittedWheel("8888")
+		local alice = addPlayer(NEAR_CAR)
+		turn(alice, 1, LOOSEN)
+
+		service:HoldParts("v1", { "wheel_fl" })
+		pass(2.5)
+
+		expect(wheel:GetAttribute("Bolts")).toBe("8888")
 	end)
 end)
 

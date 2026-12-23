@@ -60,12 +60,7 @@ end
 	Puts a thing in the slot of a car, with its bolts as they are in the record,
 	or loose.
 ]]
-function Module.new(
-	item: ItemServerService.Item,
-	carUid: string,
-	carRoot: BasePart,
-	slot: Attachment
-): CarPart
+function Module.new(item: ItemServerService.Item, carUid: string, slot: Attachment): CarPart
 	local record = item.Record
 	Module.check(record.t, item.Model)
 	record.at = PartSharedService:AtSlot(carUid, slot.Name)
@@ -73,9 +68,12 @@ function Module.new(
 	local mount = mountOf(item.Root) :: Attachment
 	-- From the pivot, which can be elsewhere than the middle of the root
 	local fromPivot = item.Model:GetPivot():ToObjectSpace(mount.WorldCFrame)
-	item:HoldFast(carRoot, slot.CFrame * fromPivot:Inverse())
+	item:HoldFast(slot.Parent :: BasePart, slot.CFrame * fromPivot:Inverse())
 	item:Show()
-	return setmetatable({ Item = item, TurnedBy = {}, FittedAt = 0 }, Module)
+	local carPart: CarPart = setmetatable({ Item = item, TurnedBy = {}, FittedAt = 0 }, Module)
+	-- One that comes back half tight counts for whoever finishes it.
+	carPart.Helpers = if carPart:IsTight() then nil else {}
+	return carPart
 end
 
 --[[
@@ -83,6 +81,10 @@ end
 ]]
 function Module.Bolts(self: CarPart): string
 	return self.Item.Record.b or ""
+end
+
+function Module.IsTight(self: CarPart): boolean
+	return Bolting.score(self:Bolts()) >= 1
 end
 
 function Module.SetStep(self: CarPart, bolt: number, step: number)

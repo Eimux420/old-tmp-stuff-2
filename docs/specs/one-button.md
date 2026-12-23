@@ -17,6 +17,8 @@ thumbstick and chat by itself. Nobody set the walking speed, so it was Roblox's 
 - **One button with words** on the best thing in reach. E, X on a gamepad, or a tap on it. It does what it
   says.
 - Other things in reach show a small dot without words. A tap on a dot brings the button there.
+- **Some things have to be held**, such as lowering a car. The key or the finger stays down, and the button
+  fills up from the left. A short tap says "Hold it for 3 seconds".
 - **With something in the hands** the button offers only what works with full hands: the spot where the part
   fits, or a door. It never says Sit.
 - **Running:** hold Shift, press the left stick, or tap the Run button. With a big part in both hands you walk
@@ -26,13 +28,15 @@ thumbstick and chat by itself. Nobody set the walking speed, so it was Roblox's 
 
 ## The new system
 
-`Modules/Systems/Core/UseSystem`. The rules are three files without any Roblox objects in them, with specs:
+`Modules/Systems/Core/UseSystem`. The rules are files without any Roblox objects in them, with specs:
 
 | File | What it answers |
 |---|---|
 | `UseRules` | Which use wins |
 | `StateRules` | What a player may do while they walk, carry, sit, bolt or read |
 | `SpeedRules` | How fast they go |
+| `RunSwitch` | Whether they want to run |
+| `LongPress` | Whether a button was held for long enough |
 
 ### Which use wins
 
@@ -41,13 +45,19 @@ a quarter turn like 15, and so on. So also in an engine bay, where parts are hal
 middle of the screen wins. The button stays where it is until something else is better by one stud, so it
 doesn't jump between two things. What is behind the camera is not on the list.
 
+A thing is in reach when its nearest side is, so a barn door can be used from as far away as a small one. On
+something taller than 8 studs the button is 4 studs over its foot, where a handle would be. On a touch screen
+it never lies on Jump or Run.
+
+A button that is held stays where it is until the player lets go, walks out of reach or turns away.
+
 ### What the player is doing
 
 The strongest one counts, from the top:
 
 | State | The button offers | Walk | Run | Taken from Roblox |
 |---|---|---|---|---|
-| Down (knocked out, or no body) | nothing | no | no | nothing |
+| Down (knocked out) | nothing | no | no | thumbstick, jump |
 | Reading | nothing | no | no | thumbstick, chat, jump |
 | Bolting | nothing, Work mode has its own keys | no | no | camera, thumbstick, chat, jump |
 | Sitting | nothing, the car has its own keys | no | no | nothing, the car does that |
@@ -55,6 +65,8 @@ The strongest one counts, from the top:
 | Walking | everything | yes | yes | nothing |
 
 A weaker state keeps what it has taken. So the close camera of Work mode stays while the player reads there.
+Nobody has to say that a player sits or is dead: the device and the server see it. A dead player loses
+nothing.
 
 ### How fast
 
@@ -79,12 +91,13 @@ UseServerService:Add({
 	At = counter, -- the part or attachment that the button floats over
 	Text = "Buy battery",
 	Note = "120 D", -- a few words in small, or nil
-	Reach = 9, -- studs to the middle of it, 7 unless it says so
+	Reach = 9, -- studs to its nearest side, 7 unless it says so
 	WithFullHands = true, -- or nil
+	Hold = 3, -- seconds that the button has to stay down, or nil for a tap
 	FarmId = farmId, -- for Permissions, or nil
 	OnUse = function(player) end,
 })
-UseServerService:SetText("shop-counter", "Buy oil pump", "140 D")
+UseServerService:SetText("shop-door", "Close") -- other words for the same thing
 UseServerService:Remove("shop-counter") -- or destroy the part
 
 UseServerService:SetHands(player, 11) -- kg, or nil for empty hands
@@ -97,6 +110,9 @@ The server checks each use again: that it exists, that the player lives and does
 they are at most 3 studs farther away than its reach, and that `Utilities/Permissions` lets them. Net limits
 it to 5 a second. `OnUse` runs only after that.
 
+For a use that has to be held the server checks no more than this. It is there against slips, and somebody who
+cheats three seconds away gains nothing. Work that has to take its time needs a clock on the server.
+
 ### On a player's device
 
 For uses with a remote of their own, and for keys:
@@ -108,6 +124,7 @@ UseClientService:Offer("Parts", {
 		Place = wheel, -- a part or an attachment
 		Text = "Pick up wheel",
 		WithFullHands = false,
+		Hold = nil, -- seconds, as above
 		Press = pickUp,
 		LetGo = nil, -- when the key or the finger goes up
 	},
@@ -117,6 +134,15 @@ UseClientService:GetState()
 UseClientService.StateChanged:Connect(function(state) end)
 UseClientService:AddKeys(context, { "Carrying" }) -- they work in these states and only then
 ```
+
+### What to look out for
+
+- **A press names the thing, and not what the button said.** So something that does something else, such as the
+  next thing for sale, gets an id of its own.
+- **There is one list of ids for the whole server.** The id of something on a farm begins with the farm's id.
+- **Say a state on both sides:** on the server, so that it refuses, and on the device, so that it shows. End it
+  too when the player dies.
+- **Uses work through walls.** The server looks at the distance and not at what is in between.
 
 ### Doors
 
@@ -147,9 +173,9 @@ A house from `Houses.build` with a `DoorId` has a room, a door and that part alr
 
 ## Seats and boards
 
-Every `ProximityPrompt` (the seats of both cars, the rowboat and the boards) keeps working underneath. The
-server takes its look and its key away, and the device puts it on the list. Our button then presses it. So
-`VehicleSystem` and `EngineSystem` stay as they are, and `van-on-the-road` can take the prompts out.
+The seats of the cars are on the server's list since `van-on-the-road`. The rowboat and the boards of the test
+grounds still have a `ProximityPrompt`, and it keeps working underneath. The server takes its look and its key
+away, the device puts it on the list, and our button presses it.
 
 ## The bolts
 
@@ -165,6 +191,8 @@ and copy of the screen facts are gone: it uses `UseSystem`, `Shared/Theme` and `
 - **It shuts by itself** 10 seconds after the last one went through, because players leave doors open.
 - For half a second after it has moved, a door takes no press. So two players who both want to open it don't
   shut it again.
+- A leaf is one part, with nothing loose welded to it. `DoorClientService.Moved` comes once for each leaf, so a
+  gate tells twice.
 
 ## The rooms
 
@@ -194,6 +222,10 @@ and copy of the screen facts are gone: it uses `UseSystem`, `Shared/Theme` and `
   server would be late. It says how much slower a player is. Checking for cheats is a later piece (file 04,
   section 12).
 - **Doors shut by themselves, and everybody may open the village's doors.** The plan says neither.
+- **A button that has to be held says so before the first press:** "hold 3 seconds" stands beside the words,
+  unless the use has a note of its own. After a short tap it says "Hold it for 3 seconds" for two seconds.
+- **Roblox's own list of players is off.** On a computer it hung over View, Get out and the test panel. The
+  Friends and Global boards are the same list, so the board of lap times has to switch it on again.
 - **The two houses are numbers 3 and 4,** the nearest ones across the street from the shop. Their rooms are
   empty.
 - **The windows are bright panes, and nobody looks through them.** Real ones come with the models.
@@ -209,7 +241,11 @@ In Studio, alone, with keys and mouse and as a simulated Galaxy A06:
 - All three doors, from both sides, by day and at night, with empty hands and with a wheel, in both views.
   On the phone with a tap and the thumbstick. Standing in the doorway for 13 seconds, and pressing Close
   there. Every frame of the swing was written down: no jump in it.
-- A gate with two leaves, built for the test only.
+- The barn door of a farm: the button from 7 studs in front, close up at every angle, and Close from inside.
+  The doorway is 22 studs wide, so from its middle no open leaf is in reach.
+- The van's back: with a wheel in the hands only Load shows, and no seat. The server refuses the seat too when
+  a device asks for it. With empty hands the button is on what you look at, and the rest are dots.
+- Shift held while sitting down, and while Roblox's menu opens: 12 afterwards.
 
 ## What was not tried
 
@@ -220,6 +256,4 @@ In Studio, alone, with keys and mouse and as a simulated Galaxy A06:
 
 ## Not in this piece
 
-- A use that has to be held. `kettu-on-blocks` needs the first one.
-- `VehicleSystem` and `EngineSystem` still switch the prompts and the thumbstick by themselves.
 - Seen from the street, flakes still fall in a room behind an open door.
