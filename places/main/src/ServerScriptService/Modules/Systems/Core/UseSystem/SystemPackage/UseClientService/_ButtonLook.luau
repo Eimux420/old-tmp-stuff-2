@@ -5,6 +5,7 @@ const TweenService = game:GetService("TweenService")
 const Icon = require("@game/ServerScriptService/Modules/Shared/Look/Icon")
 const Screen = require("@game/ServerScriptService/Modules/Utilities/Screen")
 const Sheet = require("@game/ServerScriptService/Modules/Shared/Look/Sheet")
+const SheetLoad = require("@game/ServerScriptService/Modules/Shared/Look/SheetLoad")
 const Tape = require("@game/ServerScriptService/Modules/Shared/Look/Tape")
 const Theme = require("@game/ServerScriptService/Modules/Shared/Theme")
 const Vide = require("@game/ReplicatedStorage/Packages/vide")
@@ -135,6 +136,9 @@ local function dot(spec: Spec, turn: number): Instance
 			Size = UDim2.fromOffset(size.X, size.Y),
 			ZIndex = layer,
 			ImageColor3 = colour,
+			BackgroundColor3 = colour,
+			BackgroundTransparency = SheetLoad.plain,
+			BorderSizePixel = 0,
 			Sheet.show("TapeStrip"),
 		} :: any)
 	end
