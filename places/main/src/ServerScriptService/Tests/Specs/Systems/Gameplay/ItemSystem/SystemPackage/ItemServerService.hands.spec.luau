@@ -412,6 +412,23 @@ describe("cargo places", function()
 		expect(uses:GetState(alice)).toBe("Walking")
 	end)
 
+	-- Otherwise the nearest device moves the van against the server, and it tips
+	-- over.
+	it("leave the van with the one who moves it", function()
+		local root = addVan(VAN, HERE).PrimaryPart :: BasePart
+		root.Anchored = false
+		root:SetNetworkOwner(nil)
+		addWheel("w1")
+		local alice = addPlayer(HERE + Vector3.new(0, 0, 2))
+		items:PickUp(alice, "w1")
+		moveTo(alice, HERE + Vector3.new(0, 0, 8))
+
+		items:Store(alice, "w1", "cargo:a.van:1")
+
+		expect(root:GetNetworkOwnershipAuto()).toBe(false)
+		expect(root:GetNetworkOwner()).toBeNil()
+	end)
+
 	it("give a thing back into empty hands", function()
 		local wheel, alice = load()
 
