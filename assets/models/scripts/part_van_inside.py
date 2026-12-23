@@ -152,7 +152,7 @@ def key():
     """The key in its barrel: a round head with a hole, a ring through it, and a tag on the ring."""
     x, up = KEY
     return [panel_piece("blade", x - 0.012, x + 0.012, up - 0.04, up + 0.04, 0.05, 0.108, "steel"),
-            post("bow", v.on_panel(x - 0.018, up, 0.205), (1, 0, 0), 0.10, 0.036, 10, "key", top="key"),
+            post("bow", v.on_panel(x - 0.028, up, 0.205), (1, 0, 0), 0.10, 0.056, 10, "key", top="key"),
             lathe("ring", ((-0.009, 0.050), (0.009, 0.050), (0.0, 0.066)), 8, (("ring", "strip", "chrome"),) * 3, closed=True,
                   at=v.on_panel(x, up - 0.115, 0.215), axis=OUT),
             panel_piece("tag", x - 0.052, x + 0.052, up - 0.33, up - 0.165, 0.20, 0.23, "tag")]
