@@ -12,10 +12,6 @@ const HEIGHT = 12
 -- What the map puts into a house that players can go into
 const ROOM = "Room"
 
--- Studs from the stove's middle, on the floor. That is 6 from its front, so
--- whoever can put a log in gets warm there too.
-const BESIDE = 7.5
-
 --[[
 	Whether somebody is inside a building. Its PrimaryPart is its floor.
 ]]
@@ -44,12 +40,15 @@ function Module.isInsideOne(houses: Instance, body: Vector3): boolean
 	return false
 end
 
-function Module.isBeside(stove: Model?, body: Vector3): boolean
-	if stove == nil then
+--[[
+	Whether somebody is within so many studs of a thing's middle, on the floor.
+]]
+function Module.isNear(thing: Model?, body: Vector3, reach: number): boolean
+	if thing == nil then
 		return false
 	end
-	local from = stove:GetPivot().Position - body
-	return Vector2.new(from.X, from.Z).Magnitude <= BESIDE
+	local from = thing:GetPivot().Position - body
+	return Vector2.new(from.X, from.Z).Magnitude <= reach
 end
 
 return Module
