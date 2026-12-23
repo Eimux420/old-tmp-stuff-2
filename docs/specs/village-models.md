@@ -2,7 +2,7 @@
 
 Branch `village-models`, on top of `farm-models`. Set 10 of the models. The shop and Mirja are in `shop-models`.
 
-**State:** all models are made and painted. The shapes, the paint and the upload each wait for the developer's yes.
+**State:** all models are made and painted. The developer said yes to the look on 23 December 2026. The upload to Roblox still waits for a yes of its own.
 
 ## What is there
 
