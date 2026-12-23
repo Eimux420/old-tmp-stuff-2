@@ -66,7 +66,12 @@ end
 ]]
 local function speedometer(props: Props): Frame
 	local function getHint(): string
-		return if props.HasAutomaticGearbox() then "" else getShiftHint(props.Readings())
+		-- On a phone it would lie under the buttons for the gears, which say enough.
+		local hasRoom = props.HasTestTools() or not ScreenFacts.isTouch()
+		if props.HasAutomaticGearbox() or not hasRoom then
+			return ""
+		end
+		return getShiftHint(props.Readings())
 	end
 
 	return create("Frame")({

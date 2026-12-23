@@ -9,8 +9,9 @@ Branch `van-screen`, from `order-1`. Three things the main chat's tester saw.
 2. **The windscreen is clear.** The speed box is smaller and stands at the top left, off the dials and the road. On a touch
    screen the buttons at the top are less high, and **Unstuck** is only there while it does something. So four are left:
    Stop, Lights, View and Get out.
-3. **In R the van stops soon** after you let go of S or BRAKE. With no pedal pressed in R the brake goes down to 30% by
-   itself. Going forward it rolls on as before.
+3. **In R the van stops soon** after you let go of S or BRAKE. With no pedal pressed in R the brake goes down to 60% by
+   itself. Going forward it rolls on as before. This brake
+   never locks the wheels, so the van can still be steered on ice.
 
 ## Chosen while the developer slept
 
@@ -21,4 +22,13 @@ Branch `van-screen`, from `order-1`. Three things the main chat's tester saw.
 
 ## What was tried
 
-Two new specs: one backs up, lets go and stands; one rolls on forward with no brake. Not played in Studio yet.
+One review with six findings, five of them worked in. The sixth: in the season test on a PC, the speed box lies on the
+"Season test" button at the top left. That button is in `SeasonSystem`, so it is not changed here.
+
+All 155 specs of the vehicles pass in Studio, three of them new. Played on the test ground, on dry asphalt, with keys:
+
+- **In R:** from 40 km/h the van stood after 56 studs and 2.8 seconds. With 30% brake, my first try, it was 91 studs.
+- **On a PC and on a Galaxy A06 screen:** the dials can be read, and the road is free. The phone has four buttons.
+- **Driving tools** brought the grip boxes, the Setup button and the last stop.
+
+Not tried: a real phone, a gamepad, ice and snow (only a spec for ice), and a car stuck on a phone, where **Unstuck** should come.

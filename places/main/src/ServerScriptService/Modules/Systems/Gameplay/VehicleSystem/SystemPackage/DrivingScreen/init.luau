@@ -50,7 +50,7 @@ const PLAYSTATION_SETUP_KEY = "Create button setup"
 const HINT_TEXT_SIZE = 16
 const BUTTON_SIZE = Vector2.new(78, 72)
 -- On a phone every bit of the windscreen counts. A thumb needs 44.
-const TOUCH_BUTTON_SIZE = Vector2.new(68, 46)
+const SMALL_BUTTON_SIZE = Vector2.new(64, 46)
 
 export type StarterButton = {
 	Name: string,
@@ -144,7 +144,8 @@ local function topButton(
 		Name = props.Name,
 		LayoutOrder = props.LayoutOrder,
 		Size = function()
-			local size = if ScreenFacts.isTouch() then TOUCH_BUTTON_SIZE else BUTTON_SIZE
+			local isSmall = ScreenFacts.isTouch() or ScreenFacts.isNarrow()
+			local size = if isSmall then SMALL_BUTTON_SIZE else BUTTON_SIZE
 			return UDim2.fromOffset(size.X, size.Y)
 		end,
 		Visible = props.Visible or true,
@@ -209,10 +210,10 @@ local function topButtons(
 		-- is only there while it does something.
 		Visible = function()
 			local help = props.Help()
-			return (props.IsMoving() and not ScreenFacts.isTouch())
-				or props.IsTipped()
-				or help.IsWaiting
-				or help.IsReady
+			if ScreenFacts.isTouch() then
+				return props.IsTipped() or help.IsReady
+			end
+			return props.IsMoving() or props.IsTipped() or help.IsWaiting or help.IsReady
 		end,
 	})
 	cleanup(props.Controls:BindButton("PutUpright", upright))
