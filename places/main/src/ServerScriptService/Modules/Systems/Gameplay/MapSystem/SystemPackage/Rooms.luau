@@ -1,5 +1,6 @@
 --!strict
 
+const DoorServerService = require("./DoorServerService")
 const Shapes = require("./Shapes")
 
 const Material = Enum.Material
@@ -8,6 +9,7 @@ const rgb = Color3.fromRGB
 const WHITE = rgb(238, 236, 228)
 const PLASTER = rgb(226, 220, 206)
 const BOARDS = rgb(134, 100, 70)
+const DOOR = rgb(72, 54, 42)
 const BULB = rgb(255, 226, 180)
 const GLASS = rgb(255, 226, 150)
 
@@ -20,7 +22,7 @@ const LAMP_RANGE = 40
 
 --[[
 	The inside of a house that players can go into: one empty room behind a
-	doorway in the middle of the front, with lamps and windows. What stands in it
+	door in the middle of the front, with lamps and windows. What stands in it
 	comes from whoever the house belongs to.
 ]]
 local Module = {}
@@ -80,6 +82,23 @@ local function buildFrame(model: Model, doorway: CFrame)
 	)
 end
 
+local function buildDoor(model: Model, doorway: CFrame, id: string)
+	local size = Vector3.new(DOORWAY.X - 0.2, DOORWAY.Y - 0.2, 0.3)
+	local leaf = Shapes.box(
+		model,
+		"DoorLeaf",
+		size,
+		doorway * CFrame.new(0, DOORWAY.Y / 2, 0),
+		DOOR,
+		Material.Wood
+	)
+	local hinge = Instance.new("Attachment")
+	hinge.Name = "Hinge"
+	hinge.Position = Vector3.new(size.X / 2, 0, 0)
+	hinge.Parent = leaf
+	DoorServerService:Add({ Id = id, Leaves = { leaf } })
+end
+
 local function buildWindows(model: Model, size: Vector3, place: CFrame)
 	for _, side in { -1, 1 } do
 		for _, face in { 0, math.pi } do
@@ -126,14 +145,21 @@ local function buildLamps(model: Model, size: Vector3, place: CFrame)
 end
 
 --[[
-	Builds the walls of a house of this size and what is between them. Answers
-	the floor. Its middle is the middle of the room, and its front looks to the
-	door.
+	Builds the walls of a house of this size and what is between them, with a
+	door of this id. Answers the floor. Its middle is the middle of the room, and
+	its front looks to the door.
 ]]
-function Module.build(model: Model, size: Vector3, colour: Color3, place: CFrame): Part
+function Module.build(
+	model: Model,
+	size: Vector3,
+	colour: Color3,
+	place: CFrame,
+	doorId: string
+): Part
 	buildWalls(model, size, colour, place)
 	local doorway = place * CFrame.new(0, Module.FloorHeight, (WALL - size.Z) / 2)
 	buildFrame(model, doorway)
+	buildDoor(model, doorway, doorId)
 	buildWindows(model, size, place)
 	buildLamps(model, size, place)
 	Shapes.box(

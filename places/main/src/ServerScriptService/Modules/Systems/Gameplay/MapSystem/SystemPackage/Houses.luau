@@ -126,7 +126,7 @@ function Module.build(parent: Instance, name: string, house: House, place: CFram
 		Material.Concrete
 	)
 	model.PrimaryPart = if house.DoorId
-		then Rooms.build(model, size, house.Colour, place)
+		then Rooms.build(model, size, house.Colour, place, house.DoorId)
 		else Shapes.box(
 			model,
 			"Walls",
