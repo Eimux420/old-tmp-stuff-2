@@ -21,7 +21,7 @@ const BANK_STEP = 20
 const BANK_LENGTH = BANK_STEP + 3
 const POLE_STEP = 100
 const POLE_HEIGHT = 6
--- Studs that stay free around another road and a gate
+-- How near another road or a plot is asked about
 const FREE = 12
 
 --[[
@@ -63,7 +63,13 @@ function Module.build(parent: Instance)
 		eachSide(road.Id, BANK_STEP, function(spot, side)
 			local width = random:NextNumber(4.4, 6.4)
 			local place = Ground.beside(spot, side, (spot.Piece.Width + width) / 2 - 0.6)
-			if isFree(place, road.Id) then
+			local reach = BANK_LENGTH / 2 * Vector3.new(spot.Way.X, 0, spot.Way.Y)
+			-- A bank that only reaches into a lane hides where it begins too.
+			if
+				isFree(place, road.Id)
+				and isFree(place - reach, road.Id)
+				and isFree(place + reach, road.Id)
+			then
 				local bank = Shapes.bar(
 					banks,
 					"Snowbank",
@@ -80,16 +86,24 @@ function Module.build(parent: Instance)
 				-- the air.
 				bank.CanCollide = false
 				bank.CanQuery = false
+				bank.CastShadow = false
 			end
 		end)
 		eachSide(road.Id, POLE_STEP, function(spot, side)
 			local place = Ground.beside(spot, side, spot.Piece.Width / 2 + 3)
 			if isFree(place, road.Id) then
 				local foot = CFrame.new(place)
-				-- It bends away under a car.
-				Shapes.post(poles, "Pole", POLE_HEIGHT, 0.5, foot, POLE).CanCollide = false
 				local band = foot * CFrame.new(0, POLE_HEIGHT - 1.4, 0)
-				Shapes.post(poles, "Band", 0.8, 0.6, band, BAND, Material.Neon).CanCollide = false
+				for _, part in
+					{
+						Shapes.post(poles, "Pole", POLE_HEIGHT, 0.5, foot, POLE),
+						Shapes.post(poles, "Band", 0.8, 0.6, band, BAND, Material.Neon),
+					}
+				do
+					-- It bends away under a car.
+					part.CanCollide = false
+					part.CastShadow = false
+				end
 			end
 		end)
 	end

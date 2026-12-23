@@ -14,6 +14,8 @@ const GATE = rgb(92, 34, 28)
 const POST_STEP = 20
 const POST_HEIGHT = 4.5
 const GATE_HEIGHT = 15
+-- A gate so many studs from a side of the plot stands in that side.
+const GATE_NEAR = 2
 
 --[[
 	The two empty farm yards: a fence around each plot, and a gate where the lane
@@ -35,16 +37,11 @@ function Module.getGate(plot: MapCatalog.Plot): (Vector2, Vector2)
 	error(`{plot.Lane} does not reach {plot.Name}`)
 end
 
-local function fence(parent: Instance, from: Vector2, to: Vector2, gate: Vector2, opening: number)
-	local length = (to - from).Magnitude
-	local way = (to - from).Unit
-	for along = 0, length - POST_STEP / 2, POST_STEP do
-		local start, stop = from + along * way, from + math.min(along + POST_STEP, length) * way
-		local middle = (start + stop) / 2
-		if (middle - gate).Magnitude < opening / 2 + POST_STEP / 2 then
-			continue
-		end
-		local low, high = Ground.toWorld(start), Ground.toWorld(stop)
+local function buildFence(parent: Instance, from: Vector2, to: Vector2)
+	local pieces = math.ceil((to - from).Magnitude / POST_STEP)
+	for number = 1, pieces do
+		local low = Ground.toWorld(from:Lerp(to, (number - 1) / pieces))
+		local high = Ground.toWorld(from:Lerp(to, number / pieces))
 		Shapes.post(parent, "Post", POST_HEIGHT, 0.7, CFrame.new(low), FENCE, Wood)
 		for _, height in { 2, 3.6 } do
 			local up = Vector3.new(0, height, 0)
@@ -58,6 +55,24 @@ local function fence(parent: Instance, from: Vector2, to: Vector2, gate: Vector2
 			)
 		end
 	end
+end
+
+-- One side of a plot. The side with the gate stays open between its posts.
+local function buildSide(
+	parent: Instance,
+	from: Vector2,
+	to: Vector2,
+	gate: Vector2,
+	opening: number
+)
+	local way = (to - from).Unit
+	if math.abs(way:Cross(gate - from)) > GATE_NEAR then
+		buildFence(parent, from, to)
+		return
+	end
+	local along = way:Dot(gate - from)
+	buildFence(parent, from, from + (along - opening / 2) * way)
+	buildFence(parent, from + (along + opening / 2) * way, to)
 end
 
 local function buildGate(parent: Instance, place: Vector2, way: Vector2, width: number)
@@ -89,7 +104,7 @@ function Module.build(parent: Instance)
 			plot.Middle + Vector2.new(-half.X, half.Y),
 		}
 		for index, corner in corners do
-			fence(yard, corner, corners[index % 4 + 1], gate, opening)
+			buildSide(yard, corner, corners[index % 4 + 1], gate, opening)
 		end
 		buildGate(yard, gate, way, opening)
 	end

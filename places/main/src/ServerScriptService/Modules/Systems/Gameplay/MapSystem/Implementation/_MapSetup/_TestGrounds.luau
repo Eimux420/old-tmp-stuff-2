@@ -18,6 +18,9 @@ const SIZE = Vector2.new(18, 6)
 ]]
 local Module = {}
 
+-- Who is on the way. A second press would pull them back later.
+local isMoving: { [Player]: boolean } = {}
+
 local function buildBoard(
 	parent: Instance,
 	text: string,
@@ -38,7 +41,13 @@ local function buildBoard(
 	prompt.RequiresLineOfSight = false
 	prompt.Parent = eyes
 	prompt.Triggered:Connect(function(player: Player)
-		bringPlayerAsync(player, getGoal())
+		if isMoving[player] then
+			return
+		end
+		isMoving[player] = true
+		-- It fails when the player leaves meanwhile.
+		pcall(bringPlayerAsync, player, getGoal())
+		isMoving[player] = nil
 	end)
 end
 

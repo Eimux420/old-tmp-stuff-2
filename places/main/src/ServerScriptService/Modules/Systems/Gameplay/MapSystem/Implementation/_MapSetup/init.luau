@@ -1,10 +1,15 @@
 --!strict
 
+const CollectionService = game:GetService("CollectionService")
+
 const Forest = require("@self/_Forest")
 const Land = require("@self/_Land")
 const Roadside = require("@self/_Roadside")
 const SeasonServerService = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/SeasonSystem/SystemPackage/SeasonServerService"
+)
+const SeasonSharedService = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/SeasonSystem/SystemPackage/SeasonSharedService"
 )
 const Shapes = require("../SystemPackage/Shapes")
 const Signs = require("@self/_Signs")
@@ -26,13 +31,25 @@ local Module = {}
 
 local map: Folder
 
+-- Phase 1 has no summer, so the season test's turn leaves this map alone. Its
+-- thousands of trees would make every turn twice as slow.
+local function keepWinter()
+	for _, tag in SeasonSharedService.Tags.Winter do
+		for _, thing in CollectionService:GetTagged(tag) do
+			if thing:IsDescendantOf(map) then
+				thing:RemoveTag(tag)
+			end
+		end
+	end
+end
+
 local function buildAsync()
 	local from = os.clock()
 	local rest = newRest()
-	Shapes.makeConeAsync()
-	Village.build(map)
 	Signs.build(map)
 	TestGrounds.build(map)
+	Shapes.makeConeAsync()
+	Village.build(map)
 	rest()
 	Land.write(FIRST + 1, math.huge, rest)
 	Land.layIce(map)
@@ -42,6 +59,7 @@ local function buildAsync()
 	Yards.build(map)
 	rest()
 	local trees = Forest.build(map, rest)
+	keepWinter()
 	print(
 		string.format(
 			"[Map] built in %.1f s: %d pieces of land, %d trees, %d things",
