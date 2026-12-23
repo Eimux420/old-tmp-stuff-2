@@ -44,6 +44,7 @@ Mended:
   pump and the head gasket. Their price cards hid them before.
 - The camera looks down on the battery more steeply, so the nose of the Kettu no longer hides it.
 - The stove's light is half as strong (0.8). With low graphics it had turned the whole room yellow.
+- The lit windows of the village are warm gold and no longer a bit green. This colour was tried in the first play.
 
 ## Not tried
 
@@ -54,8 +55,3 @@ Mended:
 ## Chosen while the developer slept
 
 - The lamps of the barn are a middle way. With low graphics the barn is still a little pale.
-
-## Left for others
-
-- The lit windows of the village look a bit green. `GLOW` in `_WindowsViewSetup.luau` as 255, 120, 40 gave warm gold. The
-  file was not part of this piece.
