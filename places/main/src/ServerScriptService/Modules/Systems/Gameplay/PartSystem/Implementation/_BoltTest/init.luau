@@ -102,10 +102,7 @@ end
 -- Adds a part that lies on the bench.
 local function addLoose(uid: string, partType: string, model: Model, x: number, height: number)
 	layDown(model, BENCH + Vector3.new(x, BENCH_TOP + height, 0))
-	PartServerService:AddPart(
-		{ u = uid, t = partType, at = PartSharedService.InWorld, c = 100 },
-		model
-	)
+	PartServerService:AddPart({ u = uid, t = partType, at = "world", c = 100 }, model)
 end
 
 function Module:Start()

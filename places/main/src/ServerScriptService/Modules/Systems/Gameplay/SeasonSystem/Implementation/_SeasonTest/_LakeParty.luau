@@ -208,6 +208,13 @@ local function isOnShore(person: Person): boolean
 	return inland > 0 and inland < SHORE_WIDTH
 end
 
+-- The test itself lets a player leave in its third turn. Nobody can say where
+-- that one stands.
+local function hasLeft(person: Person): boolean
+	local player = person.Player
+	return player ~= nil and player.Parent == nil
+end
+
 --[[
 	Watches the people from the lake and every car for some seconds, from the
 	end of the fade on, and notes whether all are safe.
@@ -217,7 +224,7 @@ function Module.watchAsync(run: RunState.Run, party: Party, seconds: number)
 	local ends = os.clock() + seconds
 	while os.clock() < ends do
 		for _, member in party.Members do
-			if isOnLake(member.Person) then
+			if not hasLeft(member.Person) and isOnLake(member.Person) then
 				swam[Module.nameOf(member.Person)] = true
 			end
 		end
@@ -233,6 +240,9 @@ function Module.watchAsync(run: RunState.Run, party: Party, seconds: number)
 	run.List:Check(2, next(swam) == nil, `{turn}{next(swam)} was on the lake after the fade`)
 	for _, member in party.Members do
 		local person = member.Person
+		if hasLeft(person) then
+			continue
+		end
 		local name = `{Module.nameOf(person)}, who was {member.Role.Name},`
 		local isAlive = person.Body.Parent ~= nil
 			and person.Humanoid.Health >= math.min(member.Health, person.Humanoid.MaxHealth)
