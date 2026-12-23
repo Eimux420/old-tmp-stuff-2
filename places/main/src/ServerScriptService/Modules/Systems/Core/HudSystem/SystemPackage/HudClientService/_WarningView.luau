@@ -220,12 +220,12 @@ function Module:Mount(playerGui: Instance, warning: () -> WarningRules.Warning?,
 					return Vector2.new(0, if place() == "AtWork" then 1 else 0)
 				end,
 				Position = function()
-					local where, now = place(), warning()
-					local isLasting = now ~= nil and now.Ends == nil
-					return UDim2.new(
-						UDim.new(0, 0),
-						if where == "AtWork" and isLasting then LASTING_AT_WORK else PLACES[where]
-					)
+					local now = warning()
+					local down = PLACES[place()]
+					if place() == "AtWork" and now and now.Ends == nil then
+						down = LASTING_AT_WORK
+					end
+					return UDim2.new(UDim.new(0, 0), down)
 				end,
 				-- As wide as the screen, or Roblox would wrap the words at half of it.
 				Size = UDim2.fromScale(1, 0),
