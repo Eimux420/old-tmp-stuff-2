@@ -5,9 +5,42 @@ const describe = JestGlobals.describe
 const expect = JestGlobals.expect
 const it = JestGlobals.it
 
+const Vide = require("@game/ReplicatedStorage/Packages/vide")
+
 const GoalNote = require(
 	"@game/ServerScriptService/Modules/Systems/Core/HudSystem/SystemPackage/HudClientService/_GoalNote"
 )
+
+describe("goalNote", function()
+	it("should show that there is a note only while it can be read", function()
+		const canRead, note = Vide.source(true), Vide.source(nil :: GoalNote.Reading?)
+		const destroy, page = Vide.root(function()
+			return GoalNote.goalNote(function()
+				return "Light the stove"
+			end, note)
+		end)
+		const button = page:FindFirstChild("Note", true) :: TextButton
+		expect(button.Interactable).toBe(false)
+		expect(page:FindFirstChild("Open", true)).toBeNil()
+
+		note({
+			CanRead = canRead,
+			IsNew = function()
+				return true
+			end,
+			Keys = {},
+			Press = function() end,
+		})
+		const scrap = page:FindFirstChild("Open", true) :: Frame
+		expect(button.Interactable).toBe(true)
+		expect(scrap.Visible).toBe(true)
+
+		canRead(false)
+		expect(button.Interactable).toBe(false)
+		expect(scrap.Visible).toBe(false)
+		destroy()
+	end)
+end)
 
 describe("scaleIn", function()
 	it("should be as drawn on a phone with room for it", function()

@@ -23,6 +23,8 @@ local Module = {}
 Module.Tag = "CarPart"
 Module.CargoTag = "CargoVehicle"
 Module.BoxTag = "ItemBox"
+-- What a broken piece with a picture shows in its place
+Module.RustyTwin = "RustyTwin"
 Module.BoxAttributes = { Id = "BoxId", Title = "BoxTitle", Inside = "BoxInside" }
 Module.InWorld = "world"
 
