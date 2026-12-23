@@ -20,6 +20,7 @@ Module.UseAttributes = {
 	Note = "UseNote",
 	Reach = "UseReach",
 	WithFullHands = "UseWithFullHands",
+	Hold = "UseHold",
 }
 
 Module.PlayerAttributes = {
@@ -48,6 +49,10 @@ export type Use = {
 	Reach: number?,
 	-- Whether it works with something in the hands too, as a door does.
 	WithFullHands: boolean?,
+	-- Seconds that the button has to stay down, or nil for a tap. It is there
+	-- against slips and not against cheats: the server hears only of the end, so
+	-- work that has to take its time needs a clock of its own.
+	Hold: number?,
 	-- The farm it belongs to, for Permissions.
 	FarmId: string?,
 	-- What happens on the server. The player is near enough and may do it.

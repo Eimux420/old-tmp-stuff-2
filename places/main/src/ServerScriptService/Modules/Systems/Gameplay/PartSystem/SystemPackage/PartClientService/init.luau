@@ -288,10 +288,19 @@ end
 
 -- The part that Undo would take back. In Work mode it has to be the part that
 -- is open, as the buttons there are about that one.
-local function findUndoPart(carParts: { PartWorld.CarPart }, now: number): PartWorld.CarPart?
+local function findUndoPart(
+	carParts: { PartWorld.CarPart },
+	cars: { PartWorld.Car },
+	now: number
+): PartWorld.CarPart?
 	local carPart = if now < undoUntil then PartWorld.find(carParts, undoUid) else nil
 	if carPart == nil or carPart.SlotId == nil or carriedUid then
 		return nil
+	end
+	for _, car in cars do
+		if car.Uid == carPart.CarUid and car.IsHeld(carPart.SlotId) then
+			return nil
+		end
 	end
 	return if workPart == nil or workPart.Uid == carPart.Uid then carPart else nil
 end
@@ -311,7 +320,7 @@ local function lookFrom(from: Vector3)
 		updateWork(carParts, cars, from)
 	end
 	local now = os.clock()
-	undoPart = findUndoPart(carParts, now)
+	undoPart = findUndoPart(carParts, cars, now)
 	HudState.UndoLeft(if undoPart then math.ceil(undoUntil - now) else 0)
 	if WorkMode:IsOpen() then
 		return

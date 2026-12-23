@@ -14,9 +14,11 @@ const Parts = require("@game/ServerScriptService/Modules/Shared/Data/Parts")
 	ItemSharedService describes. While a bolt is turned, the attribute
 	TurnAttribute gives holds the user id of the player who turns it.
 
-	A car's model has the tag CarTag and a Uid. Its PrimaryPart has one
-	attachment for each slot, with the slot's id as its name. BuiltIn lists
-	the slots that count as filled though no part of this system is in them.
+	A car's model has the tag CarTag and a Uid. BuiltIn lists the slots that
+	count as filled though no part of this system is in them, and Held those
+	whose parts carry the car. Each slot is an attachment anywhere on the car,
+	with the slot's id as its name, the tag SlotTag and the car's id in the
+	attribute Car.
 
 	A player has the attributes Tool, the id of the tool in their hand, and
 	CrewNumber, which gives their colour. FitsOf reads how often they have
@@ -27,6 +29,7 @@ Module.__index = Module
 
 Module.CarPartTag = ItemSharedService.Tag
 Module.CarTag = "PartCar"
+Module.SlotTag = "CarSlot"
 
 -- What the client asks a Bolt remote for.
 Module.Tighten = "tighten"
