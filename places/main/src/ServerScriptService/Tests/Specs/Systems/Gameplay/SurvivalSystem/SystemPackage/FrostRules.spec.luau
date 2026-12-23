@@ -33,11 +33,4 @@ describe("FrostRules", function()
 		end
 		expect(arrows).toEqual({ 0, 0, 1, 2, 2, 3, 3, -1, -2, -3 })
 	end)
-
-	it("says the time left once the bar is low and falls", function()
-		expect(FrostRules.timeLeft(24, -12)).toBe("2 min")
-		expect(FrostRules.timeLeft(10, -12)).toBe("50 s")
-		expect(FrostRules.timeLeft(24, 12)).toBeNil()
-		expect(FrostRules.timeLeft(26, -12)).toBeNil()
-	end)
 end)

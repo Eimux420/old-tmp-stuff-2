@@ -18,11 +18,6 @@ const STEPS = {
 -- Changes in % a minute. A smaller one than the first shows no arrow.
 const ARROWS = { 0.5, 5, 15 }
 
-const SHOWS_TIME_BELOW = 25
-const MINUTE = 60
--- Seconds are said in tens, so the number doesn't flicker.
-const SECONDS_STEP = 10
-
 function Module.frost(warmth: number): number
 	for index = 2, #STEPS do
 		local above, below = STEPS[index - 1], STEPS[index]
@@ -47,21 +42,6 @@ function Module.arrows(change: number): number
 		end
 	end
 	return if change < 0 then -count else count
-end
-
---[[
-	How long the player still lasts here, such as "2 min", or nil while there is
-	nothing to worry about.
-]]
-function Module.timeLeft(warmth: number, change: number): string?
-	if warmth >= SHOWS_TIME_BELOW or Module.arrows(change) >= 0 then
-		return nil
-	end
-	local seconds = warmth / -change * MINUTE
-	if seconds >= MINUTE then
-		return `{seconds // MINUTE} min`
-	end
-	return `{math.ceil(seconds / SECONDS_STEP) * SECONDS_STEP} s`
 end
 
 return Module
