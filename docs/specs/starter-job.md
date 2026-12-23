@@ -7,7 +7,7 @@ van.
 
 - **At the board:** "Take 6 letters, 80 D".
 - **A mark** with an envelope stands over each mailbox that still waits. It shows from anywhere in the village and
-  through houses, and only you see your marks.
+  through houses, and only you see your marks. One that is behind you waits at the edge you have to turn to.
 - **At a mailbox:** "Post letter", with how many are left. It works with something in your hands, but not from a seat.
 - **The last letter** pays 80 D. Whoever is done before 90 seconds sees "All posted. Pay in 20 s" there first.
 - **The next morning** at 07:00 the board has new letters. Until then it says "No more letters today. New ones come at
@@ -39,7 +39,7 @@ feet and at most 11 studs from that mailbox. It alone counts the time and pays.
 
 - **Who is faster than 90 seconds waits for the pay.** File 03 says that a job done sooner pays nothing. The village is
   small: a round is about 860 studs, 50 seconds for a runner who knows the way. So the pay comes when the 90 seconds are
-  over. A small sign at the last mailbox counts down, and you can walk on meanwhile. Leaving the game doesn't lose it.
+  over. A small sign at the top counts down, and you can walk on meanwhile. Leaving the game doesn't lose it.
 - **"Once every day in the game" means until the next 07:00**, as for deliveries. The save keeps it in real time too, so
   going to another server brings no new letters (once `live-save` keeps the saves).
 - **Leaving the game puts letters you didn't post back on the board.** You can take all six again.

@@ -2,10 +2,12 @@
 
 const CollectionService = game:GetService("CollectionService")
 const Players = game:GetService("Players")
+const RunService = game:GetService("RunService")
 
 const SchedulerSharedService = require(
 	"@game/ServerScriptService/Modules/Systems/Core/SchedulerSystem/SystemPackage/SchedulerSharedService"
 )
+const Screen = require("@game/ServerScriptService/Modules/Utilities/Screen")
 const Theme = require("@game/ServerScriptService/Modules/Shared/Theme")
 const UseClientService = require(
 	"@game/ServerScriptService/Modules/Systems/Core/UseSystem/SystemPackage/UseClientService"
@@ -14,6 +16,7 @@ const Vide = require("@game/ReplicatedStorage/Packages/vide")
 
 const JobClientService = require("../SystemPackage/JobClientService")
 const JobSharedService = require("../SystemPackage/JobSharedService")
+const MarkRules = require("../SystemPackage/MarkRules")
 
 const create, source = Vide.create, Vide.source
 
@@ -26,15 +29,26 @@ local Module = {}
 
 const LOOKS_A_SECOND = 5
 const OFFER = "Letters"
--- The mark in pixels, and how many studs it is over the middle of a mailbox
-const MARK = 40
-const POINT = 12
-const ABOVE = 3.2
+const NAME = "LetterMarks"
+-- The mark and its point in units, and how many studs it is over the middle of
+-- a mailbox
+const MARK, POINT = 40, 8
+const ABOVE = 1.6
+-- Under what stands at the top of the screen
+const PAY_DOWN = 64
+-- Below the button that floats over things
+const ORDER = 5
+
+type Mailbox = {
+	At: Attachment,
+	-- Where its mark stands on the screen
+	Place: Vide.Source<Vector2>,
+	-- Whether the player can post here. The button shows it then.
+	IsNear: Vide.Source<boolean>,
+}
 
 -- By the number of the house
-local mailboxes: { [number]: Attachment } = {}
--- The mailbox that got the last letter, where the wait for the pay shows
-const lastPosted = source(nil :: number?)
+local mailboxes: { [number]: Mailbox } = {}
 const waitSeconds = source(0)
 
 local function isWaiting(house: number): boolean
@@ -67,20 +81,20 @@ local function envelope(): Instance
 	} :: any)
 end
 
-local function mark(house: number, at: Attachment): Instance
-	return create("BillboardGui")({
+local function mark(house: number, mailbox: Mailbox): Instance
+	return create("Frame")({
 		Name = `Letter{house}`,
-		Adornee = at,
-		AlwaysOnTop = true,
-		LightInfluence = 0,
-		ResetOnSpawn = false,
-		Size = UDim2.fromOffset(MARK, MARK + POINT),
-		-- Its point is on the mailbox.
-		SizeOffset = Vector2.new(0, 0.5),
-		StudsOffsetWorldSpace = Vector3.yAxis * ABOVE,
-		Enabled = function()
-			return isWaiting(house)
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = function()
+			local at = mailbox.Place()
+			return UDim2.fromOffset(at.X, at.Y)
 		end,
+		Size = UDim2.fromOffset(MARK, MARK + POINT),
+		BackgroundTransparency = 1,
+		Visible = function()
+			return isWaiting(house) and not mailbox.IsNear()
+		end,
+		create("UIScale")({ Scale = Screen.scale }),
 		create("Frame")({
 			Name = "Point",
 			AnchorPoint = Vector2.new(0.5, 0.5),
@@ -100,32 +114,38 @@ local function mark(house: number, at: Attachment): Instance
 	} :: any)
 end
 
--- Where the last letter went in before the job's shortest time was over
-local function payNote(house: number, at: Attachment): Instance
-	return create("BillboardGui")({
-		Name = `Pay{house}`,
-		Adornee = at,
-		AlwaysOnTop = true,
-		LightInfluence = 0,
+local function screenOf(name: string, insets: Enum.ScreenInsets, content: Instance): Instance
+	return create("ScreenGui")({
+		Name = name,
+		DisplayOrder = ORDER,
 		ResetOnSpawn = false,
-		Size = UDim2.fromOffset(190, 34),
-		StudsOffsetWorldSpace = Vector3.yAxis * ABOVE,
-		Enabled = function()
-			return lastPosted() == house and waitSeconds() > 0
-		end,
-		create("TextLabel")({
-			Size = UDim2.fromScale(1, 1),
-			BackgroundColor3 = Theme.Panel,
-			BackgroundTransparency = Theme.PanelTransparency,
-			Font = Theme.Bold,
-			Text = function()
-				return `All posted. Pay in {waitSeconds()} s`
-			end,
-			TextColor3 = Theme.Words,
-			TextSize = 16,
-			create("UICorner")({ CornerRadius = Theme.Corner }),
-		} :: any),
+		ScreenInsets = insets,
+		content,
 	} :: any)
+end
+
+-- For who posted the last letter before the job's shortest time was over
+local function payNote(): Instance
+	local note = create("TextLabel")({
+		Name = "Pay",
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, PAY_DOWN),
+		Size = UDim2.fromOffset(210, 34),
+		BackgroundColor3 = Theme.Panel,
+		BackgroundTransparency = Theme.PanelTransparency,
+		Font = Theme.Bold,
+		Text = function()
+			return `All posted. Pay in {waitSeconds()} s`
+		end,
+		TextColor3 = Theme.Words,
+		TextSize = 16,
+		Visible = function()
+			return waitSeconds() > 0
+		end,
+		create("UIScale")({ Scale = Screen.scale }),
+		create("UICorner")({ CornerRadius = Theme.Corner }),
+	} :: any)
+	return screenOf("LetterPay", Enum.ScreenInsets.CoreUISafeInsets, note)
 end
 
 local function addMailbox(at: Instance, playerGui: Instance)
@@ -133,10 +153,27 @@ local function addMailbox(at: Instance, playerGui: Instance)
 	if not at:IsA("Attachment") or typeof(house) ~= "number" then
 		return
 	end
-	mailboxes[house] = at
+	local mailbox: Mailbox = { At = at, Place = source(Vector2.zero), IsNear = source(false) }
+	mailboxes[house] = mailbox
 	Vide.mount(function()
-		return { mark(house, at), payNote(house, at) }
+		return screenOf(`{NAME}{house}`, Enum.ScreenInsets.None, mark(house, mailbox))
 	end, playerGui)
+end
+
+-- Moves the marks with the camera.
+local function follow()
+	if JobClientService.Left() == nil then
+		return
+	end
+	local camera = workspace.CurrentCamera
+	for house, mailbox in mailboxes do
+		if isWaiting(house) then
+			local top = mailbox.At.WorldPosition + Vector3.yAxis * ABOVE
+			local isRight = camera.CFrame:PointToObjectSpace(top).X > 0
+			local point = camera:WorldToViewportPoint(top)
+			mailbox.Place(MarkRules.place(point, isRight, camera.ViewportSize))
+		end
+	end
 end
 
 local function look()
@@ -145,25 +182,26 @@ local function look()
 
 	local character = Players.LocalPlayer.Character
 	local root = character and character.PrimaryPart
-	local left = JobClientService.Left()
+	local left = JobClientService.Left() or {}
 	local uses: { UseClientService.Use } = {}
-	if root and left then
-		for _, house in left do
-			local at = mailboxes[house]
-			local reach = JobSharedService.Reach
-			if at and (at.WorldPosition - root.Position).Magnitude <= reach then
-				table.insert(uses, {
-					Key = `letter{house}`,
-					Place = at,
-					Text = "Post letter",
-					Note = if #left == 1 then "the last one" else `{#left} left`,
-					WithFullHands = true,
-					Press = function()
-						lastPosted(house)
-						JobClientService:Post(house)
-					end,
-				})
-			end
+	for _, house in left do
+		local mailbox = mailboxes[house]
+		if root == nil or mailbox == nil then
+			continue
+		end
+		local distance = (mailbox.At.WorldPosition - root.Position).Magnitude
+		mailbox.IsNear(distance <= JobSharedService.Reach)
+		if distance <= JobSharedService.Reach then
+			table.insert(uses, {
+				Key = `letter{house}`,
+				Place = mailbox.At,
+				Text = "Post letter",
+				Note = if #left == 1 then "the last one" else `{#left} left`,
+				WithFullHands = true,
+				Press = function()
+					JobClientService:Post(house)
+				end,
+			})
 		end
 	end
 	UseClientService:Offer(OFFER, uses)
@@ -179,7 +217,9 @@ function Module:Start()
 		for _, at in CollectionService:GetTagged(JobSharedService.MailboxTag) do
 			addMailbox(at, playerGui)
 		end
+		Vide.mount(payNote, playerGui)
 		SchedulerSharedService:Every("Letters", LOOKS_A_SECOND, look)
+		RunService.PreRender:Connect(follow)
 	end)
 end
 
