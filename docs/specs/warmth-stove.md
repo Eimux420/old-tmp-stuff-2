@@ -69,10 +69,11 @@ Specs for the house, the barn and the cabin against the plan's own numbers, the 
 with a real save, frostnip, fainting and coming back. Played in Studio: the frost at 30%, 12% and 1%, shivering, lighting
 the stove with a tap, warming up beside it, the barn, the van's heater, "Leave and come back", and the screen of an
 iPhone 13. Fainting in the village in the driver's seat and in the passenger seat, sitting down again while the screen
-turned white: you wake up beside the stove, and the van stands at the gate.
+turned white: you wake up beside the stove, and the van stands at the gate. Fainting on foot with a battery in the
+hands: it lies three studs from you beside the stove, and the save has it there.
 
-Not tried: two players, a real phone, fainting with something in your hands (`hands-cargo` came in after the window was closed), and a whole cold start and drive until the heater
-blows warm (only with "Warm engine").
+Not tried: two players, a real phone, and a whole cold start and drive until the heater blows warm (only with "Warm
+engine").
 
 ## Not in this piece
 
