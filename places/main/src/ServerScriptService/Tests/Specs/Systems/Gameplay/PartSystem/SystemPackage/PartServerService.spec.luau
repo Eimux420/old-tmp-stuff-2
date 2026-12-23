@@ -781,3 +781,31 @@ describe("PartServerService requests", function()
 		expect(work).toEqual({})
 	end)
 end)
+
+describe("RemovePart", function()
+	it("takes a part out of somebody's hands", function()
+		addLooseWheel("w1")
+		local player = addPlayer(NEAR_CAR)
+		service:PickUp(player, "w1")
+
+		service:RemovePart("w1")
+
+		expect(service:IsCarrying(player)).toBe(false)
+		expect(uses:GetState(player)).toBe("Walking")
+		expect(service:FindPart("w1")).toBeNil()
+	end)
+
+	it("empties the slot of a part on a car, also while somebody turns its bolt", function()
+		addFittedWheel("0000")
+		local player = addPlayer(NEAR_CAR)
+		turn(player, 1, TIGHTEN)
+
+		service:RemovePart("w1")
+		pass(0.5)
+		addLooseWheel("w2")
+		service:PickUp(player, "w2")
+		service:Fit(player, "w2", "wheel_fl")
+
+		expect(at(findPart("w2"))).toBe("car:v1:wheel_fl")
+	end)
+end)

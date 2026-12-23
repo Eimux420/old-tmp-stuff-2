@@ -1,5 +1,6 @@
 --!strict
 
+const Rooms = require("./Rooms")
 const SeasonSharedService = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/SeasonSystem/SystemPackage/SeasonSharedService"
 )
@@ -25,6 +26,9 @@ export type House = {
 	Colour: Color3,
 	-- Whether a wide gate takes the place of the door and the windows
 	HasGate: boolean?,
+	-- The id of its door. A house with one has a room that players can go into,
+	-- and one without is solid.
+	DoorId: string?,
 }
 
 --[[
@@ -72,8 +76,10 @@ local function buildFront(model: Model, house: House, place: CFrame)
 		Shapes.box(model, "Gate", gate, at, rgb(92, 34, 28), Material.WoodPlanks)
 		return
 	end
-	local door = place * CFrame.new(0, 3.6, front)
-	Shapes.box(model, "Door", Vector3.new(3.4, 7, 0.3), door, rgb(72, 54, 42), Material.Wood)
+	if not house.DoorId then
+		local door = place * CFrame.new(0, 3.6, front)
+		Shapes.box(model, "Door", Vector3.new(3.4, 7, 0.3), door, rgb(72, 54, 42), Material.Wood)
+	end
 	Shapes.box(
 		model,
 		"Step",
@@ -108,6 +114,8 @@ end
 function Module.build(parent: Instance, name: string, house: House, place: CFrame): Model
 	local model = Instance.new("Model")
 	model.Name = name
+	-- A player must never stand in half a house.
+	model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
 	local size = house.Size
 	Shapes.box(
 		model,
@@ -117,14 +125,16 @@ function Module.build(parent: Instance, name: string, house: House, place: CFram
 		STONE,
 		Material.Concrete
 	)
-	model.PrimaryPart = Shapes.box(
-		model,
-		"Walls",
-		size,
-		place * CFrame.new(0, size.Y / 2, 0),
-		house.Colour,
-		Material.WoodPlanks
-	)
+	model.PrimaryPart = if house.DoorId
+		then Rooms.build(model, size, house.Colour, place, house.DoorId)
+		else Shapes.box(
+			model,
+			"Walls",
+			size,
+			place * CFrame.new(0, size.Y / 2, 0),
+			house.Colour,
+			Material.WoodPlanks
+		)
 	for side = 0, 1 do
 		Shapes.wedge(
 			model,
