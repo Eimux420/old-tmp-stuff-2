@@ -1369,6 +1369,7 @@ Values for each vehicle, not each part:
 | `stk` | Sticker days left, counted down only while the farm is loaded (section 10) | in-game days | 0 to 35, 0 means none | Yes |
 | `frost` | Frost on the windscreen | % | 0 to 100 | Yes |
 | `sunk` | Waiting for Bengt | | 0 or 1 | Yes |
+| `blk` | Stands on its blocks, until the wheels are on and the car is let down | | 0 or 1 | Yes |
 | Choke, wetness W, crank timer, stuck timer, ice timer | Live values | | | No |
 
 ### 14.3 Engine model numbers
