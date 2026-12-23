@@ -19,8 +19,8 @@ One player drove the van and the server moved the Kettu, both at 50 studs a seco
 | Into the side of a standing car | 1 of 1 | 0.1 studs |
 
 In a window with test code in it, 14 more crossings on asphalt and 8 on snow, and 8 crashes into the side of a standing car, all stayed
-level too. With no driver at all, a standing Kettu that was hit in the side rolled over once in two crashes, one on asphalt and one on
-snow.
+level too. With no driver at all, a standing Kettu was hit straight in the side on asphalt once without the limit, and rolled over.
+With the limit it stayed level, also once.
 
 At the old place, with the bank, 2 of 3 still went wrong.
 
