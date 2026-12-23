@@ -11,9 +11,11 @@ export type Kind =
 	| "CrewDown" -- a friend can't
 	| "Refusal" -- why what you just tried doesn't work
 	| "Weather"
+	| "Saving" -- your farm is not being saved
 	| "Hunger"
 	| "PullOver"
 	| "Frozen" -- something you have froze
+	| "News" -- nothing is wrong, but something is different now
 
 export type Warning = {
 	-- A second one with the same id takes the first one's place.
@@ -27,13 +29,15 @@ export type Warning = {
 -- The higher, the more important. A refusal answers a press and is over in a
 -- few seconds, so it covers what may stand there for minutes.
 const RANKS: { [Kind]: number } = {
-	Down = 7,
-	CrewDown = 6,
-	Refusal = 5,
-	Weather = 4,
-	Hunger = 3,
-	PullOver = 2,
-	Frozen = 1,
+	Down = 9,
+	CrewDown = 8,
+	Refusal = 7,
+	Weather = 6,
+	Saving = 5,
+	Hunger = 4,
+	PullOver = 3,
+	Frozen = 2,
+	News = 1,
 }
 
 local function isOver(warning: Warning, now: number): boolean

@@ -30,6 +30,7 @@ local Module = {}
 -- Studs from the stove's middle. That is 6 from its front, so whoever can put a
 -- log in gets warm there too.
 const STOVE_REACH = 7.5
+const STOVE_FRONT_REACH = 6
 -- Studs from the work lamp. That is the whole Kettu, and the wheels at the wall.
 const LAMP_REACH = 24
 
@@ -77,6 +78,7 @@ local function open(farmId: string)
 		Id = stoveUse(farmId),
 		At = view.Door,
 		Text = "Light the stove",
+		Reach = STOVE_FRONT_REACH,
 		FarmId = farmId,
 		OnUse = function(player: Player)
 			onUseStove(player, farmId)

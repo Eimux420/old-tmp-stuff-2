@@ -1,5 +1,7 @@
 --!strict
 
+const Players = game:GetService("Players")
+
 const Arrival = require("@self/Arrival")
 const DevToolsServerService = require(
 	"@game/ServerScriptService/Modules/Systems/Tooling/DevToolsSystem/SystemPackage/DevToolsServerService"
@@ -8,6 +10,9 @@ const FarmBuilder = require("@self/FarmBuilder")
 const FarmLayout = require("./FarmLayout")
 const FarmServerService = require("../SystemPackage/FarmServerService")
 const FarmTest = require("./FarmTest")
+const HudServerService = require(
+	"@game/ServerScriptService/Modules/Systems/Core/HudSystem/SystemPackage/HudServerService"
+)
 const ItemServerService = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/ItemSystem/SystemPackage/ItemServerService"
 )
@@ -29,6 +34,7 @@ const bringPlayerAsync = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/MapSystem/SystemPackage/bringPlayerAsync"
 )
 const buildOrSendOut = require("@self/buildOrSendOut")
+const farewell = require("@self/farewell")
 
 const PLOT = "Farm1"
 -- What the engine still needs that is not in the box MOTOR
@@ -36,6 +42,8 @@ const MIRJAS_ENGINE_PARTS = { "oilpump", "headgasket" }
 const SHOP = "mirja"
 -- Seconds that a farm is gone when it leaves and comes back
 const AWAY = 2
+-- Long enough to read it after the screen was dark
+const NEWS_SECONDS = 10
 
 --[[
 	Builds the farm of the first player on farm 1, from its record, and takes it
@@ -76,7 +84,24 @@ local function fillPlot()
 	end)
 end
 
+-- Tells everybody who stays why they are on another farm now.
+local function sayFarewell(leaver: Player)
+	local farmId = openFarms[1]
+	local owner = if farmId then owners[farmId] else nil
+	if owner == nil then
+		return
+	end
+	for _, player in Players:GetPlayers() do
+		if player ~= leaver then
+			local other = if player == owner then nil else owner.DisplayName
+			local words = farewell(leaver.DisplayName, other)
+			HudServerService:Warn(player, "farm-gone", "News", words, NEWS_SECONDS)
+		end
+	end
+end
+
 local function onFarmClosed(farmId: string)
+	local leaver = owners[farmId]
 	owners[farmId] = nil
 	local index = table.find(openFarms, farmId)
 	if index then
@@ -92,6 +117,9 @@ local function onFarmClosed(farmId: string)
 	building = nil
 	FarmBuilder.takeAway(farmId)
 	onPlot = nil
+	if leaver then
+		sayFarewell(leaver)
+	end
 	-- Later, because the other systems still take away what is theirs
 	task.defer(fillPlot)
 end

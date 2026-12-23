@@ -312,6 +312,14 @@ local function look(dt: number)
 end
 
 --[[
+	Leaves a use that the server added away on this device for as long as isHidden
+	says so, such as the job board for somebody who has its letters.
+]]
+function Module:HideWhen(id: string, isHidden: () -> boolean)
+	Uses.hideWhen(id, isHidden)
+end
+
+--[[
 	Puts what a system lets the player use right now on the list, in place of
 	what the same system had there. An empty list takes it all away. The next look
 	shows it, a tenth of a second later at most.

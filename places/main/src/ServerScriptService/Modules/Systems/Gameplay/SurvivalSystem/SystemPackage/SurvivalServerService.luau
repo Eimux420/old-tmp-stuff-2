@@ -3,6 +3,9 @@
 const ClockSharedService = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/ClockSystem/SystemPackage/ClockSharedService"
 )
+const LiveConfigServerService = require(
+	"@game/ServerScriptService/Modules/Systems/Core/LiveConfigSystem/SystemPackage/LiveConfigServerService"
+)
 const Needs = require("@game/ServerScriptService/Modules/Shared/Sim/Needs")
 const NetServerService = require(
 	"@game/ServerScriptService/Modules/Systems/Core/NetSystem/SystemPackage/NetServerService"
@@ -136,6 +139,11 @@ local function useBuffs(person: Person, seconds: number): { Needs.Buff }
 	return list
 end
 
+-- A change of a bar, slower or faster by a live setting if it is a loss.
+local function withPercent(change: number, setting: string): number
+	return if change < 0 then change * LiveConfigServerService:GetNumber(setting) / 100 else change
+end
+
 local function step(player: Player, person: Person, contents: Contents, seconds: number)
 	local body = player.Character and player.Character.PrimaryPart
 	if body == nil or person.IsOut then
@@ -147,8 +155,13 @@ local function step(player: Player, person: Person, contents: Contents, seconds:
 		IsRookie = contents.played < ROOKIE_SECONDS,
 		Buffs = useBuffs(person, seconds),
 	}
-	local change = Needs.warmthChange(person.Bars, situation)
-	local bars = Needs.step(person.Bars, situation, seconds)
+	local before = person.Bars
+	local change = withPercent(Needs.warmthChange(before, situation), "ColdPercent")
+	local bars = Needs.step(before, situation, seconds)
+	local colder = withPercent(bars.Warmth - before.Warmth, "ColdPercent")
+	local hungrier = withPercent(bars.Hunger - before.Hunger, "HungerPercent")
+	bars.Warmth = math.max(0, before.Warmth + colder)
+	bars.Hunger = math.max(0, before.Hunger + hungrier)
 	contents.played += seconds
 	setBars(player, person, contents, bars)
 	send(player, person, SurvivalSharedService.ChangeMessage, math.round(change))

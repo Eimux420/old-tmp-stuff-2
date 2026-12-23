@@ -103,6 +103,14 @@ function Module:Warn(id: string, kind: WarningRules.Kind, words: string, seconds
 end
 
 --[[
+	Whether a warning is on the screen now. Something else in its place can hide as
+	long as that. It is a Vide source, so what reads it follows it.
+]]
+function Module:HasWarning(): boolean
+	return shown() ~= nil
+end
+
+--[[
 	Takes a warning away again.
 ]]
 function Module:EndWarning(id: string)

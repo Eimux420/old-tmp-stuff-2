@@ -51,6 +51,17 @@ local function numberOf(thing: Instance, name: string): number?
 	return if typeof(value) == "number" then value else nil
 end
 
+-- Says for the id of a use whether this player has no need of it now.
+local hidden: { [string]: () -> boolean } = {}
+
+--[[
+	Leaves a use of the server's away on this device for as long as isHidden says
+	so.
+]]
+function Module.hideWhen(id: string, isHidden: () -> boolean)
+	hidden[id] = isHidden
+end
+
 --[[
 	What the server lets a player at this place use.
 ]]
@@ -59,6 +70,10 @@ function Module.ofServer(from: Vector3): { Use }
 	for _, thing in CollectionService:GetTagged(UseSharedService.Tag) do
 		local id, text = textOf(thing, USE.Id), textOf(thing, USE.Text)
 		if not (id and text and (thing:IsA("BasePart") or thing:IsA("Attachment"))) then
+			continue
+		end
+		local isHidden = hidden[id]
+		if isHidden and isHidden() then
 			continue
 		end
 		local reach = numberOf(thing, USE.Reach) or UseSharedService.Reach

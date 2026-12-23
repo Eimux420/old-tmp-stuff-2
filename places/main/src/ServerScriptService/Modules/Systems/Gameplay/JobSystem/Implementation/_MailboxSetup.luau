@@ -329,6 +329,11 @@ local function look()
 end
 
 function Module:Start()
+	-- Whoever has the letters can't take them again.
+	UseClientService:HideWhen(JobSharedService.BoardUse, function()
+		local left = JobClientService.Left()
+		return left ~= nil and #left > 0
+	end)
 	task.spawn(function()
 		local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
 		CollectionService:GetInstanceAddedSignal(JobSharedService.MailboxTag)
