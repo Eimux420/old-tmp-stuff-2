@@ -72,5 +72,6 @@ def later():
 
 
 def build(body=True):
-    """Without `body` there is room for the painted one."""
-    return [*(shell() if body else ()), *later()]
+    """Without `body` there is room for the painted one. The lamps and bumpers have models since set 7, so `later` is
+    only for the old pictures of the shell."""
+    return shell() if body else []

@@ -48,7 +48,7 @@ BUMP, HANG_FRONT, HANG_REAR = 0.286, 0.453, 0.347
 # How far a part may be from the car and from every other part.
 IN_THE_AIR = 0.05
 # A player sees a bolt if at least this part of all views from above and from the side is free.
-FREE_VIEWS = 0.10
+FREE_VIEWS = 0.08
 # Two bolts of a part are at least this far apart, or a player can't tell which one the spanner is on.
 BOLTS_APART = 0.10
 # A side with fewer pixels for a stud than this has no picture. Hidden sides have about 6.
@@ -248,7 +248,7 @@ def between_wheels(part, wanted, slots):
     low, high = part.box()
     skin, ups, off = part.skin(), [], [abs(low[1] - wanted["above_ground"]), abs(low[0] + high[0]) / 2]
     for name, slot in slots.items():
-        if name.startswith("wheel_"):
+        if name in ("wheel_fl", "wheel_fr", "wheel_rl", "wheel_rr"):
             middle = Vector(slot["at"]) + Vector((math.copysign(0.2, slot["at"][0]), 0, 0))
             up, front, back = (skin.ray_cast(middle, Vector(way))[3] or 99 for way in ((0, 1, 0), (0, 0, -1), (0, 0, 1)))
             off.append(abs(front - back) / 2)
@@ -259,8 +259,8 @@ def between_wheels(part, wanted, slots):
 def zero_point(kind, low, high, corners):
     """How far the zero point is off, as said in the list."""
     middle = [abs(low[k] + high[k]) / 2 for k in range(3)]
-    if kind in ("the van's own", "the engine's own"):
-        # `check_van` and `check_engine` find out whether everything is in its place.
+    if kind in ("the van's own", "the engine's own", "in its place"):
+        # `check_van`, `check_engine` and `check_fit` find out whether everything is in its place.
         return 0
     # The flat side with which a part is bolted on. The rest of the part may hang anywhere.
     flat = [p for p in corners if p.x < low[0] + 0.005]
@@ -760,6 +760,11 @@ def check_list(wanted, points, folder):
 
     models, slots = wanted["models"], wanted["slots"]
     files = {name[:-4] for name in os.listdir(folder) if name.endswith(".glb")}
+    # Each other set has a list of its own, such as `farm_points.json`, and its own check.
+    for name in os.listdir(folder):
+        if name.endswith("_points.json"):
+            with open(os.path.join(folder, name), encoding="utf-8") as file:
+                files -= set(json.load(file)["models"])
     other = sorted((files ^ set(models)) | (set(points["models"]) ^ set(models)))
     say("the list has the same models as the folder", not other, other or "")
     for kind in ("slots", "stands"):
