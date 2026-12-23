@@ -27,6 +27,8 @@ export type Look = {
 	Saturation: number,
 }
 
+-- From here on nothing shines through.
+const THICK_CLOUDS = 0.8
 const rgb = Color3.fromRGB
 
 const HOURS = 24
@@ -179,6 +181,12 @@ end
 -- night has none.
 function Module.hasStars(season: Season, hour: number): boolean
 	return season == "Winter" and Module.getDaylight(season, hour) < 0.5
+end
+
+-- Whether the sun and the moon can be seen. Roblox draws them in front of the
+-- clouds, so in snowfall the moon hung over the trees like a pale dome.
+function Module.showsSun(look: Look): boolean
+	return look.CloudCover < THICK_CLOUDS
 end
 
 -- A look between two others, from 0 (the first) to 1 (the second).

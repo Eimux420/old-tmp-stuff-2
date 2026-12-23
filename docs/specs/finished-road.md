@@ -52,7 +52,8 @@ The server plants the finished forest in 0.71 seconds. The plain one took 0.64.
 - **Closed roads.** The heap of snow is the big wall from the end of the road, made smaller.
 - **Fences of the yards.** One finished piece for each step of 20 studs, with its snow. A clear board as long as the piece stops cars and players.
 
-Cars still drive through banks and poles, and bump into signs, walls and fences.
+Cars still drive through banks and poles, and bump into signs, walls and fences. Tried with the van at 40 studs a second: the fence stops it and it stays on
+its wheels, and it drives through a bank.
 
 ### How heavy it is
 
@@ -76,4 +77,4 @@ Measured as above, plain roadside against finished one, both with the finished f
 
 ## Not tried
 
-A real phone, a car against the new fence, and the summer trees in the game. Specs with stand-ins look at the summer trees.
+A real phone, and the summer trees in the game. Specs with stand-ins look at the summer trees.
