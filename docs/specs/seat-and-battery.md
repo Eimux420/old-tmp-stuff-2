@@ -19,7 +19,9 @@ Then the dashboard glows, and you can sit down in front of it. Everything is in 
 - The dashboard glows while a battery is tight in the car and has charge. The old one from the barn is frozen and
   dead: it fits, and nothing glows. A button calls a thing like that by its state: "Pick up broken battery".
 - A seat with a loose bolt keeps the left door open, because its bolts are behind it. "Work on front seat" is
-  only there while the door is open.
+  only there while the door is open. If somebody shuts the door on a tight seat that another player works on, their
+  Work mode ends.
+- Somebody can loosen the seat that another player sits in. The other one gets up then, and stands beside the car.
 
 ## Boxes in the item system
 
@@ -29,6 +31,12 @@ Then the dashboard glows, and you can sit down in front of it. Everything is in 
   and that the thing is still in there. Two players who tap the same thing get it once.
 - The part has the tag `ItemBox` and its contents in an attribute, so a player who joins late sees the same.
 - `ItemServerService:Read(uid)` gives a copy of a thing's record.
+
+## The close view
+
+Bolts that look straight up have no side of their own. So `PartSharedService:SetViews` says from where Work mode
+looks at a slot first: through the left door for the seat, and over the nose for the battery. Both parts have their
+bolts where the finished models have them, so those fit in later.
 
 ## Chosen while the developer slept
 
