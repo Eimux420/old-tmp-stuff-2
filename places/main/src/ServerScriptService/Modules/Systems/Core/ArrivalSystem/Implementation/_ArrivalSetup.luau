@@ -1,5 +1,7 @@
 --!strict
 
+const Players = game:GetService("Players")
+
 const FarmArrival = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/FarmSystem/Implementation/_FarmSetup/Arrival"
 )
@@ -23,7 +25,10 @@ const StoryServerService = require(
 const VehicleServerService = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/VehicleSystem/SystemPackage/VehicleServerService"
 )
+const ThingId = require("@game/ServerScriptService/Modules/Shared/ThingId")
 const pickSeat = require("./pickSeat")
+const ridersOf =
+	require("@game/ServerScriptService/Modules/Systems/Gameplay/FarmSystem/SystemPackage/ridersOf")
 
 type Farm = FarmServerService.Farm
 type Spot = ArrivalServerService.Spot
@@ -46,9 +51,14 @@ local Module = {}
 
 const owners: { [string]: Player? } = {}
 
--- There is one farm until two-farms, and everybody is at home there.
-local function homeOf(_player: Player): Farm?
-	return FarmServerService:GetFarms()[1]
+-- An owner who is back early waits for the farm from their record. What still
+-- stands there is only a copy, and goes in a moment.
+local function homeOf(player: Player): Farm?
+	local farm = FarmServerService:GetFarmOf(player)
+	local isCopy = farm ~= nil
+		and farm.Id == ThingId.farmOfPlayer(player.UserId)
+		and SaveServerService:HasLeft(farm.Id)
+	return if isCopy then nil else farm
 end
 
 local function findSeat(farm: Farm, isDriver: boolean): Seat?
@@ -61,8 +71,14 @@ local function isVanAtGate(farm: Farm): boolean
 	if van == nil then
 		return false
 	end
-	local place = (farm.Frame * FarmLayout.Van).Position
-	return ((van:GetPivot().Position - place) * Vector3.new(1, 0, 1)).Magnitude < AT_GATE
+	local stands = van:GetPivot().Position
+	for _, wanted in FarmLayout.VanPlaces do
+		local place = (farm.Frame * wanted).Position
+		if ((stands - place) * Vector3.new(1, 0, 1)).Magnitude < AT_GATE then
+			return true
+		end
+	end
+	return false
 end
 
 local function readFacts(player: Player, hadBody: boolean): ArrivalRules.Facts
@@ -127,8 +143,15 @@ function Module:Init()
 	SaveServerService.FarmClosed:Connect(function(farmId: string)
 		owners[farmId] = nil
 	end)
-	FarmServerService.Gone:Connect(function()
-		ArrivalServerService:StartAgain()
+	FarmServerService.Gone:Connect(function(farmId: string)
+		local riders = ridersOf(farmId)
+		for _, player in Players:GetPlayers() do
+			-- Whose home still stands stays where they are, unless they sit in a car
+			-- that goes with the farm.
+			if homeOf(player) == nil or table.find(riders, player) then
+				ArrivalServerService:StartAgain(player)
+			end
+		end
 	end)
 end
 

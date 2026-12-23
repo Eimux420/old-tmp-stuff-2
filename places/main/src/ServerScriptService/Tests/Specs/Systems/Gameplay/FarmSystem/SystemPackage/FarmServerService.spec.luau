@@ -13,7 +13,12 @@ const FarmServerService = require(
 
 type Service = typeof(FarmServerService)
 
+type Plots = typeof(require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/PlotSystem/SystemPackage/PlotServerService"
+))
+
 local service: Service
+local plots: Plots
 
 local function newFarm(id: string): FarmServerService.Farm
 	return {
@@ -39,6 +44,9 @@ describe("FarmServerService", function()
 		jest.resetModules()
 		service = require(
 			"@game/ServerScriptService/Modules/Systems/Gameplay/FarmSystem/SystemPackage/FarmServerService"
+		)
+		plots = require(
+			"@game/ServerScriptService/Modules/Systems/Gameplay/PlotSystem/SystemPackage/PlotServerService"
 		)
 	end)
 
@@ -75,19 +83,30 @@ describe("FarmServerService", function()
 		expect(service:GetFarm("a")).never.toBe(nil)
 	end)
 
-	it("puts a player on their own farm, and a guest on the one that stands", function()
-		local owner, guest = newPlayer(1), newPlayer(2)
-		expect(service:GetFarmOf(owner)).toBeNil()
-
+	it("puts a player on their own farm, also while only another one stands", function()
+		local anna, ben = newPlayer(1), newPlayer(2)
+		plots:Come(anna)
+		plots:Come(ben)
 		local farm = newFarm(ThingId.farmOfPlayer(1))
 		service:Add(farm)
-		expect(service:GetFarmOf(owner)).toBe(farm)
-		expect(service:GetFarmOf(guest)).toBe(farm)
+		expect(service:GetFarmOf(anna)).toBe(farm)
+		expect(service:GetFarmOf(ben)).toBeNil()
 
 		local own = newFarm(ThingId.farmOfPlayer(2))
 		service:Add(own)
-		expect(service:GetFarmOf(owner)).toBe(farm)
-		expect(service:GetFarmOf(guest)).toBe(own)
+		expect(service:GetFarmOf(ben)).toBe(own)
+	end)
+
+	it("puts a guest on the farm that has stood longest", function()
+		local guest = newPlayer(3)
+		for _, player in { newPlayer(1), newPlayer(2), guest } do
+			plots:Come(player)
+		end
+		local farm = newFarm(ThingId.farmOfPlayer(1))
+		expect(service:GetFarmOf(guest)).toBeNil()
+		service:Add(farm)
+		service:Add(newFarm(ThingId.farmOfPlayer(2)))
+		expect(service:GetFarmOf(guest)).toBe(farm)
 	end)
 
 	it("asks its keeper to bring a farm back and a van home", function()

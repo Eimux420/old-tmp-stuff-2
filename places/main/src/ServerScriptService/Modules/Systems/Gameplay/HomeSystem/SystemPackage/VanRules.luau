@@ -6,13 +6,30 @@
 ]]
 local Module = {}
 
+export type Other = {
+	At: Vector3,
+	-- The places that are just as good for them as the van: a warm house, or a van of
+	-- their own
+	Else: { Vector3 },
+}
+
+local function needs(other: Other, van: Vector3): boolean
+	local toVan = (other.At - van).Magnitude
+	for _, place in other.Else do
+		if (other.At - place).Magnitude <= toVan then
+			return false
+		end
+	end
+	return true
+end
+
 --[[
-	Whether somebody else still needs the van where it is. They do while they are
-	nearer to it than to the farm.
+	Whether somebody else still needs the van where it is. They do while nothing
+	else that helps them is nearer to them.
 ]]
-function Module.isNeeded(van: Vector3, farm: Vector3, others: { Vector3 }): boolean
-	for _, place in others do
-		if (place - van).Magnitude < (place - farm).Magnitude then
+function Module.isNeeded(van: Vector3, others: { Other }): boolean
+	for _, other in others do
+		if needs(other, van) then
 			return true
 		end
 	end

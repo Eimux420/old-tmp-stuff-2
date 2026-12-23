@@ -37,6 +37,17 @@ describe("Permissions", function()
 		expect(permissions:May(STRANGER, "Fit", "7")).toBe(true)
 	end)
 
+	it("says why not, in the words of the rule", function()
+		permissions:SetRule(function()
+			return false, "The owner is asleep"
+		end)
+
+		local isAllowed, why = permissions:May(STRANGER, "Fit", "7")
+
+		expect(isAllowed).toBe(false)
+		expect(why).toBe("The owner is asleep")
+	end)
+
 	it("lets everybody use what belongs to no farm", function()
 		permissions:SetRule(function()
 			return false

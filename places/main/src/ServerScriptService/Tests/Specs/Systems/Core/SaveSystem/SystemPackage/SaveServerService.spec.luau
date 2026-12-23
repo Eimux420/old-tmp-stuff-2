@@ -1,6 +1,7 @@
 --!strict
 
 const JestGlobals = require("@game/ServerScriptService/Tests/Packages/JestGlobals")
+const afterEach = JestGlobals.afterEach
 const beforeEach = JestGlobals.beforeEach
 const describe = JestGlobals.describe
 const expect = JestGlobals.expect
@@ -174,6 +175,121 @@ describe("SaveServerService", function()
 		service:Close(anna)
 
 		expect(service:FarmDrawer(ANNA_FARM, STOVE)).toEqual({ logs = 10 })
+	end)
+
+	describe("that lets a farm stay after its owner has gone", function()
+		local heard: { string }
+
+		beforeEach(function()
+			heard = {}
+			jest.useFakeTimers()
+			service:SetStay(120)
+			service.FarmOpened:Connect(function(farmId)
+				table.insert(heard, `open {farmId}`)
+			end)
+			service.FarmLeft:Connect(function(farmId, owner)
+				table.insert(heard, `left {farmId} {owner.Name}`)
+			end)
+			service.FarmClosed:Connect(function(farmId)
+				table.insert(heard, `closed {farmId}`)
+			end)
+			service:OpenAsync(anna)
+		end)
+
+		afterEach(function()
+			jest.useRealTimers()
+		end)
+
+		local function setLogs(logs: number)
+			local stove = service:FarmDrawer(ANNA_FARM, STOVE)
+			if stove then
+				stove.logs = logs
+			end
+		end
+
+		it("closes it when the time is over", function()
+			service:Close(anna)
+
+			expect(service:HasLeft(ANNA_FARM)).toBe(true)
+			expect(service:FarmDrawer(ANNA_FARM, STOVE)).toEqual({ logs = 10 })
+			expect(service:PlayerDrawer(anna, MONEY)).toBeNil()
+			jest.advanceTimersByTime(119_000)
+			expect(heard).toEqual({ "open a", "left a Player10" })
+
+			jest.advanceTimersByTime(2_000)
+			expect(heard).toEqual({ "open a", "left a Player10", "closed a" })
+			expect(service:HasLeft(ANNA_FARM)).toBe(false)
+			expect(service:FarmDrawer(ANNA_FARM, STOVE)).toBeNil()
+		end)
+
+		it("closes one at once that is not worth staying for", function()
+			setLogs(4)
+			service:SkipStay(ANNA_FARM)
+			expect(heard).toEqual({ "open a" })
+
+			service:Close(anna)
+
+			expect(heard).toEqual({ "open a", "closed a" })
+			local again = newPlayer(10)
+			service:OpenAsync(again)
+			expect(service:FarmDrawer(ANNA_FARM, STOVE)).toEqual({ logs = 4 })
+			-- The next time it stays again.
+			service:Close(again)
+			expect(service:HasLeft(ANNA_FARM)).toBe(true)
+
+			service:SkipStay(ANNA_FARM)
+
+			expect(service:HasLeft(ANNA_FARM)).toBe(false)
+			jest.advanceTimersByTime(300_000)
+			expect(#heard).toBe(5)
+		end)
+
+		it("saves it at once, and nothing that happens to it afterwards", function()
+			setLogs(4)
+			service:Close(anna)
+			setLogs(1)
+
+			local nextServer = startServer()
+			nextServer:OpenAsync(newPlayer(10))
+
+			expect(nextServer:FarmDrawer(ANNA_FARM, STOVE)).toEqual({ logs = 4 })
+			expect(kicks).toEqual({})
+		end)
+
+		it("closes it before it opens again for an owner who is back", function()
+			setLogs(4)
+			service:Close(anna)
+			setLogs(1)
+			local again = newPlayer(10)
+
+			service:OpenAsync(again)
+			service:Close(anna)
+
+			expect(heard).toEqual({ "open a", "left a Player10", "closed a", "open a" })
+			expect(service:FarmDrawer(ANNA_FARM, STOVE)).toEqual({ logs = 4 })
+			expect(service:HasLeft(ANNA_FARM)).toBe(false)
+			-- And the old end of the time is forgotten.
+			jest.advanceTimersByTime(300_000)
+			expect(#heard).toBe(4)
+		end)
+
+		it("lets it stay when the save of an owner who is back does not open", function()
+			service:Close(anna)
+			cloud.Failures = 1
+
+			service:OpenAsync(newPlayer(10))
+
+			expect(#kicks).toBe(1)
+			expect(service:HasLeft(ANNA_FARM)).toBe(true)
+			jest.advanceTimersByTime(121_000)
+			expect(heard).toEqual({ "open a", "left a Player10", "closed a" })
+		end)
+
+		it("closes it at once when another server has taken it over", function()
+			startServer():OpenAsync(newPlayer(10))
+
+			expect(heard).toEqual({ "open a", "closed a" })
+		end)
 	end)
 
 	it("opens a farm once for one visit", function()

@@ -140,3 +140,18 @@ in Studio.
 
 If a farm doesn't come back, close nothing and tell the main chat the time. Roblox keeps older versions of every save
 for 30 days.
+
+## Step 5: a farm can stay after its owner has gone
+
+`SaveServerService:SetStay(seconds)` lets a farm stay on the server for a while, so that friends can get out of its cars.
+Without it everything is as before, and a farm closes at once.
+
+- The farm is saved in the moment its owner leaves, and the save is let go of. So the owner can open it on another server
+  right away.
+- What stays is a copy. Nothing that happens to it is saved.
+- `FarmLeft` fires when the owner has gone, and `FarmClosed` when the time is over. `HasLeft` answers in between.
+- When the owner is back earlier, the copy closes first, and then the farm opens from its record. So nothing is there twice.
+- A farm that another server has taken over still closes at once. So does one that is not worth staying for, such as one that
+  could not be built (`SkipStay`).
+
+Tested by specs, with a store that can fail.

@@ -15,17 +15,20 @@ export type Action =
 	| "Fit" -- put a part on, and tighten its bolts
 	| "Loosen" -- loosen a bolt, and take a part off
 
-export type Rule = (player: Player, action: Action, farmId: string) -> boolean
+-- Whether they may, and if not, why, in words for the player. Without words nobody
+-- tells them.
+export type Rule = (player: Player, action: Action, farmId: string) -> (boolean, string?)
 
 local rule: Rule? = nil
 
 --[[
 	farmId is the farm of the thing it is about, such as the car a part goes on:
-	ThingId.farmOf(carId). What belongs to no farm is there for everybody.
+	ThingId.farmOf(carId). What belongs to no farm is there for everybody. Gives
+	whether they may, and if not, why. Whoever refuses something shows that.
 ]]
-function Module:May(player: Player, action: Action, farmId: string?): boolean
+function Module:May(player: Player, action: Action, farmId: string?): (boolean, string?)
 	if rule == nil or farmId == nil then
-		return true
+		return true, nil
 	end
 	return rule(player, action, farmId)
 end
