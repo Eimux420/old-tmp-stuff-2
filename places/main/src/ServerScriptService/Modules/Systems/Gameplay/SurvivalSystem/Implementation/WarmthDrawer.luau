@@ -31,7 +31,7 @@ local Module: SaveTypes.Drawer<Contents> = {
 		elseif not isWithin(contents.hunger, FULL) then
 			return `its hunger is {contents.hunger}`
 		elseif not isWithin(contents.played, 2 ^ 53) then
-			return `its time played is {contents.played}`
+			return `its played time is {contents.played}`
 		end
 		return nil
 	end,

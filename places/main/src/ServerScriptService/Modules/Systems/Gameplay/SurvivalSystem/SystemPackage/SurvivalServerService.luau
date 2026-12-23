@@ -29,18 +29,18 @@ type Contents = SurvivalTypes.Contents
 	How warm the air is at a player, in °C, for one that is in this place, and
 	nil for one that isn't. body is where they are.
 ]]
-export type Place = (player: Player, body: Vector3) -> number?
+export type Shelter = (player: Player, body: Vector3) -> number?
 
 --[[
 	Every player's warmth. Once a second it asks where they are and moves their
 	bar by the rules of Shared/Sim/Needs. A house, a barn or a car says how warm
 	it is there:
 
-		SurvivalServerService:AddPlace(function(player, body)
+		SurvivalServerService:AddShelter(function(player, body)
 			return if isInside(body) then 22 else nil
 		end)
 
-	A player who is in none of the places is outdoors.
+	A player who is in no shelter is outdoors.
 ]]
 local Module = {}
 
@@ -50,6 +50,9 @@ Module.Fainted = Signal.new() :: Signal.Signal<Player, Needs.Need>
 type Person = {
 	Bars: Needs.Bars,
 	IsOut: boolean,
+	-- How slow the bars make them now
+	Speed: number,
+	CanSprint: boolean,
 	-- What their device knows, so that only news goes out
 	Sent: { [string]: number },
 }
@@ -57,10 +60,10 @@ type Person = {
 const STARTER_CLOTHES = 8
 const ROOKIE_SECONDS = 45 * 60
 -- The reason of the slow-down
-const COLD = "Cold"
+const NEEDS = "Needs"
 
 local drawer: SaveTypes.Drawer<Contents>? = nil
-local places: { Place } = {}
+local shelters: { Shelter } = {}
 local people: { [Player]: Person? } = {}
 
 local function contentsOf(player: Player): Contents?
@@ -75,16 +78,17 @@ local function send(player: Player, person: Person, name: string, value: number)
 	end
 end
 
-local function showStage(player: Player, bars: Needs.Bars)
-	local stage = Needs.warmthStage(bars)
-	if player:GetAttribute(SurvivalSharedService.StageAttribute) == stage then
+-- Shows everybody how cold the player is, and makes them as slow as that.
+local function showStage(player: Player, person: Person, bars: Needs.Bars)
+	player:SetAttribute(SurvivalSharedService.StageAttribute, Needs.warmthStage(bars))
+	local effects = Needs.effects(bars)
+	if effects.Speed == person.Speed and effects.CanSprint == person.CanSprint then
 		return
 	end
-	player:SetAttribute(SurvivalSharedService.StageAttribute, stage)
-	local effects = Needs.effects(bars)
+	person.Speed, person.CanSprint = effects.Speed, effects.CanSprint
 	UseServerService:SlowDown(
 		player,
-		COLD,
+		NEEDS,
 		if effects.Speed < 1 or not effects.CanSprint
 			then { Factor = effects.Speed, NoRun = not effects.CanSprint }
 			else nil
@@ -98,12 +102,12 @@ local function setBars(player: Player, person: Person, contents: Contents, bars:
 	contents.warmth, contents.hunger = bars.Warmth, bars.Hunger
 	-- An empty bar is 0 and nothing else, so 0.4% still shows as 1.
 	send(player, person, SurvivalSharedService.WarmthMessage, math.ceil(bars.Warmth))
-	showStage(player, bars)
+	showStage(player, person, bars)
 end
 
 local function exposureOf(player: Player, body: Vector3): number
-	for _, place in places do
-		local air = place(player, body)
+	for _, shelter in shelters do
+		local air = shelter(player, body)
 		if air then
 			return air
 		end
@@ -148,11 +152,11 @@ function Module:Use(newDrawer: SaveTypes.Drawer<Contents>)
 end
 
 --[[
-	Adds a place with an air of its own. The first place that a player is in
+	Adds a shelter: a place with an air of its own. The first one that a player is in
 	counts, so two of them should not overlap.
 ]]
-function Module:AddPlace(place: Place)
-	table.insert(places, place)
+function Module:AddShelter(shelter: Shelter)
+	table.insert(shelters, shelter)
 end
 
 --[[
@@ -212,7 +216,13 @@ function Module:Init()
 			bars.Warmth, bars.Hunger = contents.warmth, contents.hunger
 			bars = Needs.afterBreak(bars)
 		end
-		local person: Person = { Bars = bars, IsOut = false, Sent = {} }
+		local person: Person = {
+			Bars = bars,
+			IsOut = false,
+			Speed = 1,
+			CanSprint = true,
+			Sent = {},
+		}
 		people[player] = person
 		setBars(player, person, contents, bars)
 	end)

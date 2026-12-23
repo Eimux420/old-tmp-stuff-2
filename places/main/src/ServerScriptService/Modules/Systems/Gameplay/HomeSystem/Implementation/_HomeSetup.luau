@@ -105,7 +105,7 @@ end
 
 function Module:Start()
 	-- After the cars, which add theirs in Init: a car in the barn has its own air.
-	SurvivalServerService:AddPlace(airAround)
+	SurvivalServerService:AddShelter(airAround)
 end
 
 return Module

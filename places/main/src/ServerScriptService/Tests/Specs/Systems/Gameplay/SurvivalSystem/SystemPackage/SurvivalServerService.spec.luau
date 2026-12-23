@@ -120,7 +120,7 @@ describe("SurvivalServerService", function()
 
 	it("cools faster once somebody has played for 45 minutes", function()
 		local air = 12
-		survival:AddPlace(function()
+		survival:AddShelter(function()
 			return air
 		end)
 		live(45 * 60)
@@ -130,7 +130,7 @@ describe("SurvivalServerService", function()
 	end)
 
 	it("warms a player who is in a warm place, and only there", function()
-		survival:AddPlace(function(_player: Player, body: Vector3): number?
+		survival:AddShelter(function(_player: Player, body: Vector3): number?
 			return if body.X > 5 then 22 else nil
 		end)
 		live(1)
@@ -143,7 +143,7 @@ describe("SurvivalServerService", function()
 	end)
 
 	it("sends only what is new", function()
-		survival:AddPlace(function()
+		survival:AddShelter(function()
 			return 12
 		end)
 		live(1)

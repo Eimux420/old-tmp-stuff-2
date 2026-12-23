@@ -36,7 +36,7 @@ from `needs-first`.
 ## For the other systems
 
 ```luau
-SurvivalServerService:AddPlace(function(player, body) return air end) -- or nil when they aren't in it
+SurvivalServerService:AddShelter(function(player, body) return air end) -- or nil when they aren't in it
 SurvivalServerService:Give(player, { Warmth = 20 }) -- a hot drink
 SurvivalServerService:GetBars(player) -- for Needs.effects, such as slower bolts
 SurvivalServerService.Fainted:Connect(function(player, need) end)
@@ -58,12 +58,13 @@ The group "Warmth" sets the bar to 100%, 52%, 30% or 1%.
   the bar is as small as a finger.
 - **The frost is drawn from thin lines.** A real picture of frost would have to be uploaded, and that waits for your
   yes.
-- **Everybody wakes up on the one farm there is,** guests too. `two-farms` changes one function.
+- **Everybody wakes up on the one farm there is,** visitors too. `two-farms` changes one function.
 - **The Kettu has no warm cabin yet.** It has no engine and no right door. Its numbers are one line in `_CabinSetup`.
 - **The stages make no sound yet.** They come with `sounds`.
 - **Running doesn't warm you.** It would be 2% a minute, too little to notice.
 
 ## Not in this piece
 
+- Before `hands-cargo`, a part that you bought and held far from where it first stood jumps back there.
 - The garage heater, the better stove, matches, wet clothes and wind.
 - Coming back within a minute also fills the bar, because the save doesn't know how long you were away.

@@ -5,7 +5,7 @@ const SurvivalClientService = require("../../SystemPackage/SurvivalClientService
 const Theme = require("@game/ServerScriptService/Modules/Shared/Theme")
 const Vide = require("@game/ReplicatedStorage/Packages/vide")
 
-const create, spring = Vide.create, Vide.spring
+const create, derive, spring = Vide.create, Vide.derive, Vide.spring
 
 const ICE = Color3.fromRGB(226, 243, 255)
 const DEEP_COLD = Color3.fromRGB(96, 156, 214)
@@ -22,6 +22,9 @@ const HAZE = 0.32
 const BLUE_FROM = 0.75
 -- The change in % a minute from which the edges glow warm
 const GLOW_FROM = 15
+-- Seconds that a change takes to show, and the steps between none and all
+const SOFTNESS = 1.5
+const STEPS = 200
 
 type Side = {
 	Anchor: Vector2,
@@ -72,6 +75,15 @@ const SIDES: { Side } = {
 		end,
 	},
 }
+
+-- Follows a goal softly, in steps too small to see. A spring alone goes on and on
+-- after its goal is reached, and would redraw all the needles every frame.
+local function soft(goal: () -> number): () -> number
+	local smooth = spring(goal, SOFTNESS)
+	return derive(function()
+		return math.round(smooth() * STEPS) / STEPS
+	end)
+end
 
 -- A colour that comes in from all four edges. strength is from 0 to 1.
 local function haze(name: string, color: Color3, strength: () -> number): Instance
@@ -148,13 +160,13 @@ end
 	and melts again, blue in the deepest cold, and a warm glow beside a stove.
 ]]
 return function(): Instance
-	local frost = spring(function()
+	local frost = soft(function()
 		return FrostRules.frost(SurvivalClientService.Warmth() or 100)
-	end, 1.5)
-	local glow = spring(function()
+	end)
+	local glow = soft(function()
 		local isWarming = SurvivalClientService.Change() >= GLOW_FROM
 		return if isWarming and (SurvivalClientService.Warmth() or 100) < 100 then 0.35 else 0
-	end, 1.5)
+	end)
 	return create("ScreenGui")({
 		Name = "Frost",
 		ScreenInsets = Enum.ScreenInsets.None,

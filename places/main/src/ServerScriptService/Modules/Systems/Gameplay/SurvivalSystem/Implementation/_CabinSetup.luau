@@ -13,7 +13,7 @@ const VehicleServerService = require(
 )
 
 --[[
-	How warm it is in the cars: a place of its own for whoever sits in one.
+	How warm it is in the cars: a shelter for whoever sits in one.
 ]]
 local Module = {}
 
@@ -49,13 +49,14 @@ end
 local function airAround(player: Player): number?
 	local character = player.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-	local seat = humanoid and humanoid.SeatPart
+	-- Roblox sometimes leaves SeatPart set after somebody got up.
+	local seat = if humanoid and humanoid.Sit then humanoid.SeatPart else nil
 	local car = seat and seat:FindFirstAncestorOfClass("Model")
 	return if car then cabins[car] else nil
 end
 
 function Module:Init()
-	SurvivalServerService:AddPlace(airAround)
+	SurvivalServerService:AddShelter(airAround)
 	SchedulerSharedService:Every("Cabins", 1, update)
 end
 

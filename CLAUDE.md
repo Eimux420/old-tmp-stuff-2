@@ -73,7 +73,7 @@ The files every system builds on are in `places/main/src/ServerScriptService/Mod
   in a fixed place of `HudClientService`, and a refusal or a warning through `Refuse` or `Warn`, not in
   a label of its own (`docs/specs/mirja-shop.md`).
 - A room, a car or anything else with an air of its own says so through
-  `SurvivalServerService:AddPlace`. Only that service changes a player's warmth.
+  `SurvivalServerService:AddShelter`. Only that service changes a player's warmth.
 - A change to a shared file goes in its own small pull request first (05, section 4).
 - Part type ids, slot ids and extra value keys are stored in saved farms, so they stay as they are
   once a farm has saved them. A new part gets a new id.

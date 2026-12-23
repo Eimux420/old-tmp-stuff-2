@@ -9,6 +9,9 @@ const PartServerService = require(
 const SurvivalServerService = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/SurvivalSystem/SystemPackage/SurvivalServerService"
 )
+const bringPlayerAsync = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/MapSystem/SystemPackage/bringPlayerAsync"
+)
 
 --[[
 	Whoever faints wakes up at home beside the stove. What they held lies beside
@@ -18,8 +21,6 @@ local Module = {}
 
 -- Seconds until the player's screen is white, so that nobody sees the jump
 const WHITE = 2.5
--- The longest that the farm may take to reach the player's device
-const PATIENCE = 5
 -- Studs from the stove's middle, towards the middle of the room
 const FROM_STOVE = 4.5
 const STANDING = 3
@@ -39,44 +40,29 @@ local function wakingPlace(farmId: string): CFrame?
 	return CFrame.lookAt(from + way * FROM_STOVE + up, from + up)
 end
 
-local function getUp(humanoid: Humanoid)
-	local seat = humanoid.SeatPart
-	local weld = seat and seat:FindFirstChild("SeatWeld")
-	if weld then
-		weld:Destroy()
-	end
-end
-
 -- Gives the farm that a player wakes up on. There is one farm until two-farms,
--- and guests are at home there too.
+-- and visitors are at home there too.
 local function homeOf(_player: Player): string?
 	local farm = FarmServerService:GetFarms()[1]
 	return if farm then farm.Id else nil
-end
-
-local function bring(player: Player, place: CFrame)
-	-- The farm may be far away, and then it isn't on the player's device yet.
-	pcall(function()
-		player:RequestStreamAroundAsync(place.Position, PATIENCE)
-	end)
-	local character = player.Character
-	if character and character.PrimaryPart then
-		character:PivotTo(place)
-		PartServerService:Drop(player)
-	end
 end
 
 local function onFainted(player: Player)
 	local character = player.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 	if humanoid then
-		getUp(humanoid)
+		humanoid.Sit = false
 	end
 	task.wait(WHITE)
 	local farmId = homeOf(player)
 	local place = if farmId then wakingPlace(farmId) else nil
 	if place then
-		bring(player, place)
+		-- It fails for a player who leaves meanwhile. It also gets them out of a
+		-- seat, because they could have sat down again before all was white.
+		local isDone, isHome = pcall(bringPlayerAsync, player, place)
+		if isDone and isHome then
+			PartServerService:Drop(player)
+		end
 	end
 	-- Without a farm they wake up where they are, half warm again.
 	SurvivalServerService:WakeUp(player)
