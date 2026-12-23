@@ -553,7 +553,7 @@ How near a player has to be to use something.
 _Avoid_: range, radius
 
 **Dot**:
-The small round mark on something in reach while the button is on something else.
+The small scrap of tape on something in reach while the button is on something else.
 _Avoid_: marker, icon
 
 **Borrow**:
