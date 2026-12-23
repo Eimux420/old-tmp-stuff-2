@@ -21,7 +21,8 @@ const TURN = -1
 const SCALE = 1.25
 -- A phone's bar can have less room than the page is wide.
 const LEAST_SCALE = 0.5
-const NEW_SCALE, NEW_SECONDS = 1.3, 3
+-- How large a new one is. A phone has the bars and the money right beside it.
+const NEW_SCALE, NEW_ON_PHONE, NEW_SECONDS = 1.4, 1.1, 3
 const GROW = TweenInfo.new(0.2, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
 const SHRINK = TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut)
 
@@ -53,7 +54,8 @@ function Module.goalNote(goal: () -> string?): Instance
 		if words() == "" or Vide.untrack(Screen.isCalm) then
 			return
 		end
-		TweenService:Create(newScale, GROW, { Scale = NEW_SCALE }):Play()
+		local large = if Vide.untrack(Screen.isPhone) then NEW_ON_PHONE else NEW_SCALE
+		TweenService:Create(newScale, GROW, { Scale = large }):Play()
 		local shrink = task.delay(NEW_SECONDS, function()
 			TweenService:Create(newScale, SHRINK, { Scale = 1 }):Play()
 		end)
