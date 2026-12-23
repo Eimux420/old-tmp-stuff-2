@@ -17,6 +17,9 @@ export type Free = {
 	Bottom: number,
 	-- From the right edge and from the bar, for what stands in that corner.
 	Corner: Vector2,
+	-- From the bottom right corner, for the buttons under a thumb. None without
+	-- touch.
+	Thumbs: Vector2,
 }
 
 -- On a screen without room for it the button goes in the middle.
@@ -40,6 +43,10 @@ function Module.find(at: Vector2, size: Vector2, free: Free): Vector2
 		elseif beside >= left then
 			-- A small phone has no room between that corner and the jump button.
 			x = beside
+		elseif free.View.Y - free.Edge - under >= size.Y then
+			-- Something wide is open there. Between the thumbs there is room under it.
+			top, bottom = under, free.View.Y - free.Edge
+			x = keepInside(x, left, right - free.Edge - free.Thumbs.X)
 		end
 	end
 	return Vector2.new(x, keepInside(at.Y, top + half.Y, bottom - half.Y))

@@ -16,6 +16,7 @@ const PHONE: ButtonPlace.Free = {
 	Top = 58,
 	Bottom = 102,
 	Corner = Vector2.new(108, 136),
+	Thumbs = Vector2.new(177, 90),
 }
 const LAPTOP: ButtonPlace.Free = {
 	View = Vector2.new(1366, 700),
@@ -23,6 +24,7 @@ const LAPTOP: ButtonPlace.Free = {
 	Top = 58,
 	Bottom = 96,
 	Corner = Vector2.new(108, 114),
+	Thumbs = Vector2.zero,
 }
 const SIZE = Vector2.new(200, 70)
 
@@ -63,6 +65,12 @@ describe("ButtonPlace.find", function()
 		local free = table.clone(PHONE)
 		free.Corner = Vector2.new(448, 190)
 		expect(find(333, 0, free)).toEqual(Vector2.new(157, 58 + 10 + 35))
+	end)
+
+	it("goes under a wide list, and left of the buttons under the thumb", function()
+		local free = table.clone(PHONE)
+		free.Corner = Vector2.new(540, 180)
+		expect(find(600, 0, free)).toEqual(Vector2.new(605 - 10 - 177, 58 + 180 + 35))
 	end)
 
 	it("takes the middle where there is no room at all", function()

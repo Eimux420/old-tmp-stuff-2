@@ -230,6 +230,7 @@ _Avoid_: bite, charge
 
 **Backpack**:
 The eight places in which a player has their food. It is a list, and nobody sees it on their back.
+The button on the screen says "Bag", because it is short. Code and pages say backpack.
 _Avoid_: inventory, bag
 
 **Buff**:
