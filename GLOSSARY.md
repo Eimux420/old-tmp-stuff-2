@@ -503,6 +503,14 @@ _Avoid_: hints, start lights
 The driving assist that pushes the choke in by itself as a running engine warms up.
 _Avoid_: automatic choke
 
+**Arrival**:
+The moment a player appears in the world: at the wheel, beside the driver, at the gate, or in bed at home.
+_Avoid_: spawn, respawn
+
+**Big prompt**:
+The big words for somebody who never started an engine, one thing to do at a time: PULL CHOKE, then HOLD TO START.
+_Avoid_: tutorial, hint
+
 **First cold start**:
 A player's first start of a van in their life, which always works within three tries.
 _Avoid_: first start, tutorial start

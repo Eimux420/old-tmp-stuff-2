@@ -6,6 +6,7 @@ const UserInputService = game:GetService("UserInputService")
 
 const Vide = require("@game/ReplicatedStorage/Packages/vide")
 
+const BigPrompt = require("@self/BigPrompt")
 const Captions = require("@self/Captions")
 const Controls = require("@self/Controls")
 const Drag = require("@self/Drag")
@@ -16,6 +17,7 @@ const Screen = require("@game/ServerScriptService/Modules/Utilities/Screen")
 const StartingSet = require("./StartingSet")
 const Units =
 	require("@game/ServerScriptService/Modules/Systems/Gameplay/VehicleSystem/SystemPackage/Units")
+const Widgets = require("@self/Widgets")
 const VehicleClientService = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/VehicleSystem/SystemPackage/VehicleClientService"
 )
@@ -180,6 +182,10 @@ local function show(engine: Engine, dt: number)
 	Controls.BatteryLight(readings.BatteryLight)
 	Controls.ChokeArrow(readings.ChokeArrow)
 	Controls.FuelLight(readings.FuelLight)
+	Controls.BigPrompt(BigPrompt.write(engine, {
+		Choke = Widgets.keyHint("C", "D-pad"),
+		Start = Widgets.keyHint("F", "A", "Cross"),
+	}))
 end
 
 local function followEngine(engine: Engine): Follower

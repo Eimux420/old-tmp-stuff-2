@@ -3,15 +3,13 @@
 const Players = game:GetService("Players")
 
 const FarmLayout = require("../FarmLayout")
-const FirstLook = require("../FirstLook")
 
 --[[
-	Where players come into the world: at a farm's gate. The map writes its land
-	while the server starts, so nobody gets a body before there is ground.
+	The ground at a farm's gate. The map writes its land while the server starts,
+	so a farm waits for it, and players wait for their farm (ArrivalSystem).
 ]]
 local Module = {}
 
-const SPAWN_SIZE = Vector3.new(6, 1, 6)
 -- How far above and below the height of the plot the ground can be
 const SEARCH = 60
 const LOOK_AGAIN = 0.25
@@ -74,7 +72,8 @@ function Module.clearVanPlace(frame: CFrame)
 	for _, player in Players:GetPlayers() do
 		local character = player.Character
 		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-		if not (character and humanoid) or humanoid.SeatPart then
+		-- Roblox can leave SeatPart set after somebody got up, so this goes by Sit.
+		if not (character and humanoid) or humanoid.Sit then
 			continue
 		end
 		local offset = place:PointToObjectSpace(character:GetPivot().Position)
@@ -83,46 +82,6 @@ function Module.clearVanPlace(frame: CFrame)
 			character:PivotTo(start + (humanoid.HipHeight + BODY_ROOM) * Vector3.yAxis)
 		end
 	end
-end
-
---[[
-	Lets every player start at the gate of the farm that stands on this frame,
-	once there is ground. Call it before the first player comes.
-]]
-function Module.startPlayersAt(parent: Instance, frame: CFrame)
-	Players.CharacterAutoLoads = false
-	local spawn = Instance.new("SpawnLocation")
-	spawn.Name = "FarmGate"
-	spawn.Size = SPAWN_SIZE
-	spawn.Anchored = true
-	spawn.CanCollide = false
-	spawn.CanTouch = false
-	spawn.CanQuery = false
-	spawn.Transparency = 1
-	spawn.Duration = 0
-	spawn.CFrame = frame * FarmLayout.Spawn
-	spawn.Parent = parent
-
-	local function useGate(player: Player)
-		player.RespawnLocation = spawn
-		player:SetAttribute(FirstLook.Attribute, spawn.CFrame.LookVector)
-	end
-	Players.PlayerAdded:Connect(useGate)
-	for _, player in Players:GetPlayers() do
-		useGate(player)
-	end
-
-	task.spawn(function()
-		Module.waitForGroundAsync(frame)
-		spawn.CFrame = Module.standOnGround(frame, FarmLayout.Spawn)
-		Players.CharacterAutoLoads = true
-		for _, player in Players:GetPlayers() do
-			if player.Character == nil then
-				useGate(player)
-				task.spawn(player.LoadCharacterAsync, player)
-			end
-		end
-	end)
 end
 
 return Module

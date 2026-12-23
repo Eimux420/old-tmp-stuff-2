@@ -67,6 +67,8 @@ Module.BatteryLight = source("Green" :: ColdStart.BatteryLight)
 Module.ChokeArrow = source("OK" :: ColdStart.ChokeArrow)
 Module.FuelLight = source("Dry" :: ColdStart.FuelLight)
 Module.Caption = source("")
+-- For a first start, or nil
+Module.BigPrompt = source(nil :: string?)
 
 local function batteryLook(light: ColdStart.BatteryLight): Light
 	if light == "Green" then
@@ -459,7 +461,7 @@ local function helper(): Instance
 				TextWrapped = true,
 				Text = Module.Caption,
 				Visible = function()
-					return Module.Caption() ~= ""
+					return Module.Caption() ~= "" and Module.BigPrompt() == nil
 				end,
 				create("UISizeConstraint")({
 					MaxSize = function()
@@ -478,6 +480,35 @@ local function helper(): Instance
 	} :: any)
 end
 
+local function bigPrompt(): Instance
+	return create("TextLabel")({
+		Name = "Big prompt",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		AutomaticSize = Enum.AutomaticSize.XY,
+		BackgroundColor3 = Theme.Panel,
+		BackgroundTransparency = glass(0.25),
+		Font = Theme.Bold,
+		TextColor3 = Theme.Amber,
+		TextSize = function()
+			return if Screen.isPhone() then 30 else 44
+		end,
+		Text = function()
+			return Module.BigPrompt() or ""
+		end,
+		Visible = function()
+			return Module.BigPrompt() ~= nil
+		end,
+		corner(14),
+		create("UIPadding")({
+			PaddingLeft = UDim.new(0, 20),
+			PaddingRight = UDim.new(0, 20),
+			PaddingTop = UDim.new(0, 10),
+			PaddingBottom = UDim.new(0, 10),
+		}),
+	} :: any)
+end
+
 --[[
 	All the controls, for the driving screen.
 ]]
@@ -486,6 +517,7 @@ function Module.new(actions: Actions, gas: Gas): { Instance }
 		chokeSlider(actions),
 		startButton({ Actions = actions, Gas = gas }),
 		helper(),
+		bigPrompt(),
 	}
 end
 

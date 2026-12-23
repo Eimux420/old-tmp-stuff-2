@@ -111,7 +111,6 @@ function Module:Init()
 			plot = candidate
 		end
 	end
-	Arrival.startPlayersAt(folder, FarmLayout.getFrame(plot))
 	FarmServerService:SetKeeper({ ComeBack = comeBack, BringVanHome = FarmBuilder.bringVanHome })
 	SaveServerService.FarmOpened:Connect(function(farmId: string, owner: Player)
 		owners[farmId] = owner
