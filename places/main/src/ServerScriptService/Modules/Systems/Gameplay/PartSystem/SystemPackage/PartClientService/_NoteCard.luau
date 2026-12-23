@@ -2,7 +2,11 @@
 
 const Players = game:GetService("Players")
 
+const NeedLooks = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/SurvivalSystem/SystemPackage/NeedLooks"
+)
 const Page = require("@game/ServerScriptService/Modules/Shared/Look/Page")
+const Screen = require("@game/ServerScriptService/Modules/Utilities/Screen")
 const Theme = require("@game/ServerScriptService/Modules/Shared/Theme")
 const Vide = require("@game/ReplicatedStorage/Packages/vide")
 
@@ -21,6 +25,10 @@ local Module = {}
 -- How much larger the card is than a page of the notepad, and the size of the
 -- writing on it
 const SCALE, WRITING = 1.1, 16
+-- On a phone it is smaller, but not so small that nobody can read it.
+const LEAST_SCALE = 0.75
+-- Under the big button of UseSystem, which floats over the thing in the middle
+const UNDER_BUTTON = 2
 const TURN = -1.5
 
 --[[
@@ -51,13 +59,30 @@ local function linesNow(): { string }?
 end
 
 --[[
-	The card, at the left beside the thermometer and the bread. It takes no taps.
+	Where the card starts on a view of this size in units, and how large it is. It
+	stands beside the thermometer and the bread, and ends left of the middle.
 ]]
-function Module.view(): Instance
+function Module.placeIn(view: Vector2, isTouch: boolean): (number, number)
+	const left = Theme.NeedsWidth * NeedLooks.scale(view.Y, isTouch)
+	const room = view.X / 2 - Theme.Gap - left
+	return left, math.clamp(room / Page.Size.X, LEAST_SCALE, SCALE)
+end
+
+local function placeNow(): (number, number)
+	return Module.placeIn(Screen.view() / Screen.scale(), Screen.isTouch())
+end
+
+local function card(): Instance
 	return create("Frame")({
 		Name = "HalvorsCard",
-		Position = UDim2.fromOffset(Theme.NeedsWidth, Theme.Edge),
-		Size = UDim2.fromOffset(SCALE * Page.Size.X, SCALE * Page.Size.Y),
+		Position = function()
+			const left = placeNow()
+			return UDim2.fromOffset(left, Theme.Edge)
+		end,
+		Size = function()
+			const _, scale = placeNow()
+			return UDim2.fromOffset(scale * Page.Size.X, scale * Page.Size.Y)
+		end,
 		BackgroundTransparency = 1,
 		Rotation = TURN,
 		Visible = function()
@@ -67,7 +92,12 @@ function Module.view(): Instance
 			Name = "Page",
 			Size = UDim2.fromOffset(Page.Size.X, Page.Size.Y),
 			BackgroundTransparency = 1,
-			create("UIScale")({ Scale = SCALE }),
+			create("UIScale")({
+				Scale = function()
+					const _, scale = placeNow()
+					return scale
+				end,
+			}),
 			Page.page(),
 			create("TextLabel")({
 				Name = "Title",
@@ -88,6 +118,18 @@ function Module.view(): Instance
 				return table.concat(linesNow() or {}, " ")
 			end, WRITING, 2),
 		} :: any),
+	} :: any)
+end
+
+--[[
+	The card in a ScreenGui of its own. It takes no taps.
+]]
+function Module.view(): Instance
+	return create("ScreenGui")({
+		Name = "PartNote",
+		DisplayOrder = UNDER_BUTTON,
+		create("UIScale")({ Scale = Screen.scale }),
+		card(),
 	} :: any)
 end
 

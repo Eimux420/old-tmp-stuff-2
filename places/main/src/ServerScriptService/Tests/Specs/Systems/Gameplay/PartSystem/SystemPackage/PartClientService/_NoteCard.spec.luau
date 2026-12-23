@@ -5,6 +5,7 @@ const describe = JestGlobals.describe
 const expect = JestGlobals.expect
 const it = JestGlobals.it
 
+const Page = require("@game/ServerScriptService/Modules/Shared/Look/Page")
 const NoteCard = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/PartSystem/SystemPackage/PartClientService/_NoteCard"
 )
@@ -41,5 +42,19 @@ describe("NoteCard.lines", function()
 			local slot = Parts.Slots[slotId] :: Parts.Slot
 			expect(NoteCard.lines(slot.Factory :: string, 0)).never.toBeNil()
 		end
+	end)
+end)
+
+describe("NoteCard.placeIn", function()
+	it("ends left of the middle on phones", function()
+		for _, view in { Vector2.new(568, 320), Vector2.new(685, 338), Vector2.new(800, 360) } do
+			local left, scale = NoteCard.placeIn(view, true)
+			expect(left + scale * Page.Size.X).toBeLessThan(view.X / 2)
+		end
+	end)
+
+	it("is as large as drawn where there is room", function()
+		local _, scale = NoteCard.placeIn(Vector2.new(1920, 1080), false)
+		expect(scale).toBeCloseTo(1.1)
 	end)
 end)

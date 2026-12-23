@@ -48,6 +48,8 @@ const WORDS_LEFT, WORDS_TOP, WORDS_HEIGHT = 40, 14, 38
 const WORDS_SIZE, LEAST_WORDS_SIZE = 23, 14
 const PRESSED_SCALE = 0.96
 const SCRAP_HEIGHT, SCRAP_TURN, SIGN = 30, 4, 20
+-- How far it reaches past the page at the right, and lies on it at the bottom
+const SCRAP_RIGHT, SCRAP_OVER = 6, 5
 
 --[[
 	How large the page is in a bar with this much room for it, in pixels.
@@ -57,21 +59,26 @@ function Module.scaleIn(room: number, isPhone: boolean, scale: number): number
 	return math.clamp(room / SIZE.X, LEAST_SCALE, wanted)
 end
 
+--[[
+	How large the place is that takes a tap, for a page at this scale. It covers the
+	page and its scrap, and a thumb always finds it. finger is the least side.
+]]
+function Module.tapSize(scale: number, finger: number): Vector2
+	const all = scale * (SIZE + Vector2.new(2 * SCRAP_RIGHT, SCRAP_HEIGHT - SCRAP_OVER))
+	return all:Max(Vector2.new(finger, finger))
+end
+
 -- What shows that there is a note to open, and with which key
 local function scrap(reading: Reading): Instance
-	return create("TextButton")({
+	return create("Frame")({
 		Name = "Open",
 		AnchorPoint = Vector2.new(1, 0),
-		-- Below the words, so it has to take its own taps.
-		Position = UDim2.new(1, 6, 1, -5),
+		Position = UDim2.new(1, SCRAP_RIGHT, 1, -SCRAP_OVER),
 		Size = UDim2.fromOffset(0, SCRAP_HEIGHT),
 		AutomaticSize = Enum.AutomaticSize.X,
 		BackgroundTransparency = 1,
 		Rotation = SCRAP_TURN,
-		Text = "",
-		Selectable = false,
 		Visible = reading.CanRead,
-		Activated = reading.Press,
 		Tape.tape({
 			Kind = function()
 				return "Cream" :: Tape.Kind
@@ -123,20 +130,35 @@ function Module.goalNote(goal: () -> string?, reading: () -> Reading?): Instance
 	const words = Vide.derive(function()
 		return goal() or ""
 	end)
-	Vide.effect(function()
-		if words() == "" or Vide.untrack(Screen.isCalm) then
-			return
-		end
-		local large = if Vide.untrack(Screen.isPhone) then NEW_ON_PHONE else NEW_SCALE
-		TweenService:Create(newScale, GROW, { Scale = large }):Play()
-		local shrink = task.delay(NEW_SECONDS, function()
-			TweenService:Create(newScale, SHRINK, { Scale = 1 }):Play()
-		end)
-		Vide.cleanup(function()
+	-- The same goal comes back after Work mode, and is not new then.
+	local lastGrown = ""
+	local shrink: thread? = nil
+	local function stopShrink()
+		if shrink then
 			-- It may be over already.
 			pcall(task.cancel, shrink)
+		end
+	end
+	Vide.cleanup(stopShrink)
+	Vide.effect(function()
+		const now = words()
+		if now == "" or now == lastGrown then
+			return
+		end
+		lastGrown = now
+		if Vide.untrack(Screen.isCalm) then
+			return
+		end
+		stopShrink()
+		local large = if Vide.untrack(Screen.isPhone) then NEW_ON_PHONE else NEW_SCALE
+		TweenService:Create(newScale, GROW, { Scale = large }):Play()
+		shrink = task.delay(NEW_SECONDS, function()
+			TweenService:Create(newScale, SHRINK, { Scale = 1 }):Play()
 		end)
 	end)
+	local function pageScale(): number
+		return Module.scaleIn(room(), Screen.isPhone(), Screen.scale())
+	end
 
 	return create("Frame")({
 		Name = "Goal",
@@ -156,32 +178,16 @@ function Module.goalNote(goal: () -> string?, reading: () -> Reading?): Instance
 			BackgroundTransparency = 1,
 			create("UIScale")({
 				Scale = function()
-					const scale = Module.scaleIn(room(), Screen.isPhone(), Screen.scale())
-					return if isPressed() then PRESSED_SCALE * scale else scale
+					return if isPressed() then PRESSED_SCALE * pageScale() else pageScale()
 				end,
 			}),
-			create("TextButton")({
+			create("Frame")({
 				Name = "Note",
 				AnchorPoint = Vector2.new(0.5, 0),
 				Position = UDim2.fromScale(0.5, 0),
 				Size = UDim2.fromScale(1, 1),
 				BackgroundTransparency = 1,
 				Rotation = TURN,
-				Text = "",
-				-- The gamepad has a button of its own for it.
-				Selectable = false,
-				-- Without a note a tap goes through to the game.
-				Interactable = canRead,
-				Active = canRead,
-				Activated = function()
-					const note = reading()
-					if note and note.CanRead() then
-						note.Press()
-					end
-				end,
-				Vide.changed("GuiState", function(state: Enum.GuiState)
-					isPressed(state == Enum.GuiState.Press)
-				end),
 				newScale :: Instance,
 				Page.page(true),
 				create("Frame")({
@@ -210,8 +216,34 @@ function Module.goalNote(goal: () -> string?, reading: () -> Reading?): Instance
 				} :: any),
 				Vide.show(reading, function(note)
 					return scrap(Vide.untrack(note))
-				end),
+				end) :: any,
 			} :: any),
+		} :: any),
+		create("TextButton")({
+			Name = "Tap",
+			AnchorPoint = Vector2.new(0.5, 0),
+			Position = UDim2.fromScale(0.5, 0),
+			Size = function()
+				const size = Module.tapSize(pageScale(), Theme.Finger * Screen.scale())
+				return UDim2.fromOffset(size.X, size.Y)
+			end,
+			ZIndex = 2,
+			BackgroundTransparency = 1,
+			Text = "",
+			-- The gamepad has a button of its own for it.
+			Selectable = false,
+			-- Without a note a tap goes through to the game.
+			Interactable = canRead,
+			Active = canRead,
+			Activated = function()
+				const note = reading()
+				if note and note.CanRead() then
+					note.Press()
+				end
+			end,
+			Vide.changed("GuiState", function(state: Enum.GuiState)
+				isPressed(state == Enum.GuiState.Press)
+			end),
 		} :: any),
 	} :: any)
 end

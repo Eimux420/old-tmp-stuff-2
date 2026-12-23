@@ -1,6 +1,8 @@
 --!strict
 
 const Sheet = require("./Sheet")
+const SheetLoad = require("./SheetLoad")
+const Theme = require("../Theme")
 const Vide = require("@game/ReplicatedStorage/Packages/vide")
 
 const create = Vide.create
@@ -14,7 +16,8 @@ local Module = {}
 const OVER = 5
 
 --[[
-	A component. It goes around its parent while isShown says so.
+	A component. It goes around its parent while isShown says so. Until the picture
+	has loaded it is a plain red line.
 ]]
 function Module.penRing(isShown: () -> boolean): Instance
 	return create("ImageLabel")({
@@ -25,6 +28,13 @@ function Module.penRing(isShown: () -> boolean): Instance
 		Visible = isShown,
 		BackgroundTransparency = 1,
 		Sheet.show("PenRing"),
+		create("UIStroke")({
+			Color = Theme.RedPen,
+			Thickness = 3,
+			Enabled = function()
+				return not SheetLoad.isLoaded()
+			end,
+		}),
 	} :: any)
 end
 
