@@ -67,6 +67,11 @@ _Avoid_: door (for the part alone), panel, wing
 The high bank of snow that closes a road where the built land ends.
 _Avoid_: snowbank (the low ones beside a road), barrier
 
+**Moose crossing**:
+A place on the loop road where a moose walks across. A yellow **moose sign** stands before it on both
+sides.
+_Avoid_: animal crossing, moose event
+
 **Season**:
 The time of year on a server: winter or summer, 7 in-game days each. Everyone on the server shares
 it.
