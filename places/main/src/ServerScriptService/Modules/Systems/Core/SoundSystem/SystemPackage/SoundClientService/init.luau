@@ -136,8 +136,8 @@ local function start(id: string, at: Vector3?, volume: number, pitch: number): L
 
 	local clip = nextClip(id, sound)
 	local speaker = Speakers:Take(clip, sound)
-	if speaker.Place and at then
-		speaker.Place.WorldPosition = at
+	if at then
+		Speakers:Put(speaker, sound, at)
 	end
 	local speed = clip.Speed * pitch
 	speaker.Player.Volume = clip.Volume * volume

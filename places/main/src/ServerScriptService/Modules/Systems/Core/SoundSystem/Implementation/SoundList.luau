@@ -37,7 +37,7 @@ Module.Sounds = {
 		Clips = {
 			clip(9118047781, 0.485, 0.53, 0.65),
 			clip(9118047781, 0.599, 0.64, 0.65),
-			clip(9118047781, 0.669, 0.71, 0.65),
+			clip(9118047781, 0.658, 0.7, 0.65),
 		},
 		Rank = HANDS,
 		AtOnce = 3,
@@ -50,10 +50,10 @@ Module.Sounds = {
 	PutDown = { Clips = { clip(9113767320, 0.13, 0.5, 0.9) }, Rank = HANDS, AtOnce = 1 },
 	StepSnow = {
 		Clips = {
-			clip(9119310905, 0, 0.35, 0.5),
-			clip(9119310356, 0, 0.35, 0.5),
-			clip(9119310917, 0, 0.35, 0.5),
-			clip(9119310649, 0, 0.35, 0.5),
+			clip(9125965053, 0.08, 0.45, 0.25),
+			clip(9125965076, 0.45, 0.85, 0.14),
+			clip(9125965330, 0.93, 1.4, 0.15),
+			clip(9125965109, 0.13, 0.55, 0.22),
 		},
 		Rank = STEPS,
 		AtOnce = 3,
@@ -61,10 +61,10 @@ Module.Sounds = {
 	},
 	StepWood = {
 		Clips = {
-			clip(9114523345, 0, 0.3, 0.5),
-			clip(9114523358, 0, 0.3, 0.5),
-			clip(9114523629, 0, 0.3, 0.5),
-			clip(9114523351, 0, 0.3, 0.5),
+			clip(9114523345, 0, 0.3, 0.7),
+			clip(9114523358, 0, 0.3, 0.6),
+			clip(9114523629, 0, 0.3, 0.55),
+			clip(9114523351, 0, 0.3, 0.8),
 		},
 		Rank = STEPS,
 		AtOnce = 3,
@@ -73,52 +73,81 @@ Module.Sounds = {
 	-- The same feet, on a road or on concrete: shorter and higher
 	StepHard = {
 		Clips = {
-			clip(9114523345, 0, 0.15, 0.3, 1.4),
-			clip(9114523358, 0, 0.15, 0.3, 1.4),
-			clip(9114523629, 0, 0.15, 0.3, 1.4),
-			clip(9114523351, 0, 0.15, 0.3, 1.4),
+			clip(9114523345, 0, 0.15, 0.5, 1.4),
+			clip(9114523358, 0, 0.15, 0.4, 1.4),
+			clip(9114523629, 0, 0.15, 0.4, 1.4),
+			clip(9114523351, 0, 0.15, 0.55, 1.4),
 		},
 		Rank = STEPS,
 		AtOnce = 3,
 		Far = STEP_FAR,
 	},
-	Wind = { Clips = { clip(9113286969, 0.5, 36.5, 0.5) }, Rank = AIR, AtOnce = 1, Seam = 2 },
+	Wind = { Clips = {
+		clip(9113286969, 1, 34, 2),
+	}, Rank = AIR, AtOnce = 1, Seam = 2 },
 	DoorOpen = {
-		Clips = { clip(9120839581, 0, 0.8, 0.6) },
+		Clips = {
+			clip(9114142417, 0, 0.35, 1.8),
+		},
 		Rank = DOORS,
 		AtOnce = 2,
 		Far = 60,
 	},
 	DoorShut = {
-		Clips = { clip(9120839581, 1, 2, 0.8) },
+		Clips = {
+			clip(9114155169, 0.33, 0.8, 0.6),
+		},
 		Rank = DOORS,
 		AtOnce = 2,
 		Far = 60,
 	},
-	ShopBell = { Clips = { clip(9119081659, 0, 2, 0.5) }, Rank = DOORS, AtOnce = 1, Far = 60 },
+	ShopBell = {
+		Clips = {
+			clip(9119081659, 0.88, 3.1, 0.45),
+		},
+		Rank = DOORS,
+		AtOnce = 1,
+		Far = 60,
+	},
 	CarDoorOpen = {
-		Clips = { clip(9112915602, 0, 0.8, 0.6) },
+		Clips = {
+			clip(9112914966, 0.2, 0.85, 2),
+		},
 		Rank = DOORS,
 		AtOnce = 2,
 		Far = 70,
 	},
 	CarDoorShut = {
-		Clips = { clip(9112915602, 1, 2, 0.7) },
+		Clips = {
+			clip(9112914966, 1.85, 2.6, 0.35),
+		},
 		Rank = DOORS,
 		AtOnce = 2,
 		Far = 70,
 	},
-	StoveLight = { Clips = { clip(9120930385, 0, 2, 0.6) }, Rank = DOORS, AtOnce = 1, Far = 30 },
+	-- The iron door of the stove
+	StoveLight = {
+		Clips = {
+			clip(9119644575, 1.7, 2.25, 0.35),
+		},
+		Rank = DOORS,
+		AtOnce = 1,
+		Far = 30,
+	},
 	-- Made to go on and on
 	StoveFire = {
-		Clips = { clip(9112780462, 0, 43, 0.5) },
+		Clips = {
+			clip(9112780462, 0, 42.7, 1.6),
+		},
 		Rank = AIR,
 		AtOnce = 2,
 		Far = 32,
 		Seam = 0,
 	},
 	-- One bell. _GoalTuneSetup makes a tune of it.
-	GoalNote = { Clips = { clip(9114132751, 0, 1.2, 0.5) }, Rank = TUNE, AtOnce = 4 },
+	GoalNote = { Clips = {
+		clip(9114132751, 0, 3, 0.35),
+	}, Rank = TUNE, AtOnce = 4 },
 	-- Empty: Roblox offers no recording of a woman who mumbles.
 	MirjaMumble = { Clips = {}, Rank = DOORS, AtOnce = 1, Far = 40 },
 } :: { [string]: SoundRules.Sound }
