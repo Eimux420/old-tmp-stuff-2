@@ -43,10 +43,7 @@ const VIEWS: { [string]: Vector3? } = {
 }
 
 const ADVICE: { [string]: PartSharedService.Advice? } = {
-	wheel_steel = {
-		Where = "On a corner of the orange car. All four are the same.",
-		First = "At the front, the front corner",
-	},
+	wheel_steel = { Where = "On a corner of the orange car. All four are the same." },
 	corner_front = { Where = "Behind a front wheel of the orange car, left or right." },
 	battery_std = { Where = "At the very front of the orange car, on the right." },
 	seat_front = { Where = "In the orange car, on the left. Open the door." },
