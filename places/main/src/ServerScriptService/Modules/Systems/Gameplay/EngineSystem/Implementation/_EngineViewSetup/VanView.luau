@@ -24,7 +24,7 @@ type Parts = {
 }
 
 -- How far the choke knob comes out, in studs.
-const CHOKE_TRAVEL = 0.6
+const CHOKE_TRAVEL = 0.38
 const KEY_ANGLE = math.rad(55)
 const PEDAL_ANGLE = math.rad(22)
 -- How quickly the hand-moved parts follow. After 1 / HAND_SPEED seconds a third

@@ -95,6 +95,11 @@ describe("WheelRig.Roll", function()
 		expect(getWheel("wheel_fl").Position.Y).toBeCloseTo(0.056 / Units.MetresPerStud, 3)
 	end)
 
+	it("never lifts a wheel through the wing", function()
+		roll(FROM, 0, 0.2)
+		expect(getWheel("wheel_fl").Position.Y).toBeCloseTo(0.08 / Units.MetresPerStud, 3)
+	end)
+
 	it("doesn't roll the wheels of a car that was put somewhere else", function()
 		roll(FROM * CFrame.new(0, 0, -300.3), 0)
 

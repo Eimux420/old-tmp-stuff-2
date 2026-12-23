@@ -56,7 +56,7 @@ local Module: { [string]: VehicleTypes.Vehicle } = {
 		TopSpeed = 130 / 3.6,
 		-- 0.12 m ahead of the middle, which puts 55% on the front wheels
 		CentreOfMass = Vector3.new(0, 0.5, -0.12) / Units.MetresPerStud,
-		EyePoint = Vector3.new(-1.15, 3.95, -0.15),
+		EyePoint = Vector3.new(-1.38, 3.95, -0.15),
 		Chase = { Back = 21, Up = 8, LookUp = 3.5 },
 	},
 	-- Its size, weight, springs, gearing and top speed are from file 01, sections
