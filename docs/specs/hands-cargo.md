@@ -60,6 +60,8 @@ The four calls of `items-first` stay as they are. A van and its things can come 
   `ItemSystem` for the thing in a player's hands.
 - `ItemClientService` puts "Pick up", "Load" and "Take out" on the list of the one button. Drop's button is
   still drawn by the screen of `PartSystem`, in the same row as before.
+- Loading keeps the owner of the van's physics (`_Item.HoldFast`). A weld would hand the van to the device of
+  whoever stands near, while the server still works its springs, and then the van tips over.
 - `PartServerService` still has `PickUp`, `Drop` and `IsCarrying`, because the seats of `VehicleSystem` ask
   there. They only pass the question on.
 
@@ -74,7 +76,28 @@ The four calls of `items-first` stay as they are. A van and its things can come 
   try this. They go when Mirja's shop sells things.
 - **Plain blocks for the things,** as in `items-first`.
 
+## Known and left as it is
+
+- The van of the village gets its `Uid` from `EngineSystem` (`van1`, `van2`). In `farm-yard` the farm sets it
+  before `AddCar`, so the cargo places follow the farm's van there without a change here.
+- The black line in the middle of the back door stays while the door is see-through.
+
 ## How it was tested
 
-Specs for carrying, loading, taking out, a full place, a wrong place, a van that is gone, a thing that falls out of
-the world, and what the save gets.
+Specs for carrying, loading, taking out, a full place, a wrong place, a van that is gone, a car that is gone, a
+thing that falls out of the world, the buttons, and what the save gets.
+
+Played in Studio with the keys, in a new Baseplate:
+
+- Wheel and battery picked up and loaded in the village. The van stood still and upright.
+- Driven to farm 1, about 1.5 km, with two hard brakes from 59 studs a second. Neither thing moved in the van.
+- The battery taken out and put down in the yard. The van went back to the village, far enough that the device
+  no longer had the battery. Back at the farm it lay in the same spot. The way back to the farm was a jump and
+  not a drive.
+- A test script steered on the way, through the same controls that the touch buttons use.
+
+Played as a phone (iPhone 13, lying down): pick up, load, take out and drop by tapping. No drive with a load on
+the phone.
+
+Not tried in Studio, only in specs: two players at one van, and a farm's save with things in its van.
+
