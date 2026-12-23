@@ -202,6 +202,8 @@ describe("Two farms on one server", function()
 	end)
 
 	it("have a stove each, and one that is lit leaves the other house cold", function()
+		-- The first look at the clock counts as a morning, which fills the woodboxes.
+		homes:Update(0)
 		press(ANNA, `{ANNA}:Stove`)
 		homes:Update(60)
 
