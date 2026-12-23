@@ -76,19 +76,54 @@ describe("findRoadPlace", function()
 		expect(math.abs(way:Dot(spot.Way))).toBeGreaterThan(0.95)
 	end)
 
-	it("knows no road for a car that is on one, or too far from all", function()
+	it("knows no other road for a car that is on one", function()
 		car:PivotTo(CFrame.new(toWorld(spot.Place)))
 		expect(findRoadPlace(car)).toBeNil()
-		putBeside(40)
-		expect(findRoadPlace(car)).toBeNil()
+	end)
+
+	it("brings a car from deep in the forest to the nearest road", function()
+		for _, studs in { 30, 60, 120 } do
+			putBeside(studs)
+			local place = findRoadPlace(car)
+			assert(place, `There is a road {studs} studs away`)
+			local onRoad = Roads.find(Vector2.new(place.X, place.Z))
+			assert(onRoad, "It stands on the road")
+			expect(onRoad.Road).toBe(ROAD)
+			expect((onRoad.Place - spot.Place).Magnitude).toBeLessThan(40)
+			expect(place.Y).toBeCloseTo(HEIGHT, 1)
+		end
+	end)
+
+	it("brings a car down from a hill to a road far below it", function()
+		putBeside(100)
+		car:PivotTo(car:GetPivot() + Vector3.new(0, 90, 0))
+		local place = findRoadPlace(car)
+		assert(place, "There is a road below the hill")
+		expect(place.Y).toBeCloseTo(HEIGHT, 1)
 	end)
 
 	it("never takes a car across ice", function()
 		putBeside(20)
 		local between = spot.Place + (spot.Piece.Width / 2 + 10) * side
-		local sheet = addBlock("Ice", toWorld(between), Vector3.new(12, 1, 12))
+		-- A long lake beside the road, so there is no way around it either
+		local sheet = addBlock("Ice", toWorld(between), Vector3.new(12, 1, 500))
+		sheet.CFrame = CFrame.lookAlong(sheet.Position, Vector3.new(spot.Way.X, 0, spot.Way.Y))
 		sheet:AddTag(Ice.Tag)
 		expect(findRoadPlace(car)).toBeNil()
+
+		putBeside(80)
+		sheet.Size = Vector3.new(60, 1, 500)
+		expect(findRoadPlace(car)).toBeNil()
+	end)
+
+	it("goes around a pond to another place on the road", function()
+		putBeside(80)
+		local between = spot.Place + (spot.Piece.Width / 2 + 30) * side
+		local pond = addBlock("Ice", toWorld(between), Vector3.new(40, 1, 40))
+		pond:AddTag(Ice.Tag)
+		local place = findRoadPlace(car)
+		assert(place, "The road goes on beside the pond")
+		expect(Roads.find(Vector2.new(place.X, place.Z))).never.toBeNil()
 	end)
 
 	it("finds a place beside something that stands on the road", function()

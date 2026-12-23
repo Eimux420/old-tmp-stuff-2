@@ -24,6 +24,9 @@ type Step = RoadCurve.Step & { Road: string, Piece: Piece }
 -- Studs of road between two steps that a search looks at
 const GAP = 8
 const CELL = 64
+-- Studs from the end of a road that a car isn't brought to. The loop road ends in a
+-- wall of snow there.
+const FROM_END = 60
 -- A rough distance looks at every so many steps.
 const ROUGH = 4
 
@@ -115,6 +118,40 @@ function Module.find(place: Vector2, reach: number?): Spot?
 	end
 	local spot = toSpot(best, place)
 	return if spot.Off <= best.Piece.Width / 2 + (reach or 0) then spot else nil
+end
+
+--[[
+	The places on all roads that are nearest to a place, the nearest one first,
+	however far they are. They lie at least apart studs from each other and never
+	at the end of a road.
+]]
+function Module.getNearest(place: Vector2, count: number, apart: number): { Spot }
+	local sorted: { { Step: Step, Distance: number } } = {}
+	for _, step in steps do
+		if step.Along >= FROM_END and step.Along <= Module.getLength(step.Road) - FROM_END then
+			table.insert(sorted, { Step = step, Distance = (step.Place - place).Magnitude })
+		end
+	end
+	table.sort(sorted, function(a, b)
+		return a.Distance < b.Distance
+	end)
+	local spots: { Spot } = {}
+	for _, near in sorted do
+		if #spots >= count then
+			break
+		end
+		local isApart = true
+		for _, spot in spots do
+			if (spot.Place - near.Step.Place).Magnitude < apart then
+				isApart = false
+				break
+			end
+		end
+		if isApart then
+			table.insert(spots, toSpot(near.Step, near.Step.Place))
+		end
+	end
+	return spots
 end
 
 -- About how far the nearest road is, for the land around it.

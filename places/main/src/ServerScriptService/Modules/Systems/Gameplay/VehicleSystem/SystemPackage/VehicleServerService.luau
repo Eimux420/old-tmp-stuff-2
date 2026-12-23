@@ -491,8 +491,8 @@ function Module:SetGasReader(reader: (model: Model) -> number?)
 end
 
 --[[
-	Tells where on a road close by a stuck car can stand, or nil where there is
-	no road. Without it a stuck car is set on its wheels where it is.
+	Tells where on the nearest road a stuck car can stand, or nil for a car that
+	has to stay. Without it a stuck car is set on its wheels where it is.
 ]]
 function Module:SetRoadPlaceFinder(finder: (model: Model) -> CFrame?)
 	findRoadPlace = finder
@@ -500,7 +500,7 @@ end
 
 --[[
 	Helps a car that is stuck, for its driver: it stands on its wheels again, on
-	the road if there is one close by. Answers whether it did.
+	the nearest road if it can come there. Answers whether it did.
 ]]
 function Module:Help(player: Player, uid: string): boolean
 	local now = workspace:GetServerTimeNow()
