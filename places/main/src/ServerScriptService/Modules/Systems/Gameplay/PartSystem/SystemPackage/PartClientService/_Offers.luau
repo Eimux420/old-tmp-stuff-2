@@ -94,6 +94,7 @@ function Module.onFoot(
 			and car ~= nil
 			and #FitRules.sitsOn(slotId, car.IsFilled) == 0
 			and not car.IsHeld(slotId)
+			and not car.IsCovered(slotId)
 		if slotId and isFree then
 			local slotName = string.lower(PartSharedService:SlotName(slotId))
 			table.insert(

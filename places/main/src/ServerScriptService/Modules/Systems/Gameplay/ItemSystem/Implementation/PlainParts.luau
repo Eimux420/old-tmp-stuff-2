@@ -17,6 +17,13 @@ const BLACK: Look = { Color = Color3.fromRGB(20, 20, 22), Material = Enum.Materi
 const RUST: Look = { Color = Color3.fromRGB(122, 74, 48), Material = Enum.Material.CorrodedMetal }
 const SPRING: Look = { Color = Color3.fromRGB(150, 40, 36), Material = Enum.Material.Metal }
 
+const LEATHER: Look = { Color = Color3.fromRGB(122, 78, 48), Material = Enum.Material.Leather }
+const BLUE: Look = { Color = Color3.fromRGB(38, 74, 132), Material = Enum.Material.SmoothPlastic }
+const COPPER: Look = { Color = Color3.fromRGB(198, 112, 60), Material = Enum.Material.Metal }
+
+-- Turns a disc so that its axis points up.
+const UPRIGHT = CFrame.Angles(0, 0, math.pi / 2)
+
 -- The wheel is this wide and this high, tyre included.
 const WHEEL_WIDTH, WHEEL_HEIGHT = 0.58, 2.07
 -- How far the wheel's bolts are from its middle.
@@ -72,6 +79,14 @@ end
 -- A bolt's point, which looks out of the bolt's head.
 local function addBolt(root: BasePart, number: number, at: Vector3)
 	addPoint(root, `Bolt{number}`, CFrame.lookAlong(at, Vector3.xAxis))
+end
+
+-- The head of a bolt that is driven in from above, and its point. at counts from
+-- the zero point of the model.
+local function addBoltFromAbove(model: Model, root: BasePart, number: number, at: Vector3)
+	disc(model, "BoltHead", 0.08, 0.16, CFrame.new(at) * UPRIGHT, STEEL)
+	local place = CFrame.lookAlong(at, Vector3.yAxis, Vector3.zAxis)
+	addPoint(root, `Bolt{number}`, root.CFrame:ToObjectSpace(place))
 end
 
 -- Makes the pieces one thing that can be carried: all of them follow root.
@@ -166,6 +181,72 @@ function Module.corner(): Model
 	end
 	join(model, upright)
 	model:SetAttribute("Hold", heldLow(1.2))
+	return model
+end
+
+--[[
+	A front seat, which looks along -Z. Its zero point is on the car's floor under
+	its middle, and its four bolts are in the rails there.
+]]
+function Module.seat(): Model
+	local model = Instance.new("Model")
+	model.Name = "Front seat"
+	-- So high over the rails that a wrench gets under it, and a look too
+	local cushion =
+		make(model, "Cushion", Vector3.new(1.6, 0.44, 1.7), CFrame.new(0, 0.77, 0), LEATHER)
+	local back = CFrame.new(0, 1.7, 0.82) * CFrame.Angles(math.rad(12), 0, 0)
+	make(model, "Back", Vector3.new(1.5, 1.9, 0.36), back, LEATHER)
+	for _, x in { -0.52, 0.52 } do
+		make(model, "Rail", Vector3.new(0.16, 0.08, 2.1), CFrame.new(x, 0.04, 0), DARK)
+		for _, z in { -0.6, 0.6 } do
+			make(model, "Leg", Vector3.new(0.1, 0.5, 0.1), CFrame.new(x, 0.3, z), DARK)
+		end
+	end
+	addPoint(cushion, "Mount", cushion.CFrame:Inverse())
+	const BOLTS = {
+		Vector3.new(-0.52, 0.09, -0.9),
+		Vector3.new(-0.52, 0.09, 0.93),
+		Vector3.new(0.52, 0.09, -0.9),
+		Vector3.new(0.52, 0.09, 0.93),
+	}
+	for number, at in BOLTS do
+		addBoltFromAbove(model, cushion, number, at)
+	end
+	for _, part in model:GetChildren() do
+		(part :: BasePart).CanCollide = part == cushion or part.Name == "Back"
+	end
+	join(model, cushion)
+	model:SetAttribute("Hold", CFrame.new(0, -1.1, -2.2))
+	return model
+end
+
+--[[
+	A battery. Its zero point is in the middle of its underside. Two bolts are on
+	its poles, and one holds it on its tray.
+]]
+function Module.battery(): Model
+	local model = Instance.new("Model")
+	model.Name = "Battery"
+	local case = make(model, "Case", Vector3.new(0.76, 0.54, 0.5), CFrame.new(0, 0.27, 0.05), BLUE)
+	make(model, "Lid", Vector3.new(0.78, 0.08, 0.52), CFrame.new(0, 0.55, 0.05), BLACK)
+	make(model, "Foot", Vector3.new(0.3, 0.08, 0.2), CFrame.new(0, 0.05, -0.27), DARK)
+	for _, x in { -0.245, 0.245 } do
+		disc(model, "Pole", 0.1, 0.22, CFrame.new(x, 0.6, -0.1) * UPRIGHT, COPPER)
+	end
+	addPoint(case, "Mount", case.CFrame:Inverse())
+	const BOLTS = {
+		Vector3.new(-0.245, 0.665, -0.1),
+		Vector3.new(0.245, 0.665, -0.1),
+		Vector3.new(0, 0.125, -0.288),
+	}
+	for number, at in BOLTS do
+		addBoltFromAbove(model, case, number, at)
+	end
+	for _, part in model:GetChildren() do
+		(part :: BasePart).CanCollide = part == case
+	end
+	join(model, case)
+	model:SetAttribute("Hold", CFrame.new(0, -0.9, -1.4) * CFrame.Angles(0, math.pi, 0))
 	return model
 end
 

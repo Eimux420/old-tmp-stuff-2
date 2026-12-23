@@ -18,7 +18,8 @@ const Parts = require("@game/ServerScriptService/Modules/Shared/Data/Parts")
 	count as filled though no part of this system is in them, and Held those
 	whose parts carry the car. Each slot is an attachment anywhere on the car,
 	with the slot's id as its name, the tag SlotTag and the car's id in the
-	attribute Car.
+	attribute Car. Covered is true while nobody gets at its bolts, such as those
+	behind a shut door.
 
 	A player has the attributes Tool, the id of the tool in their hand, and
 	CrewNumber, which gives their colour. FitsOf reads how often they have
@@ -44,10 +45,11 @@ const CREW_COLOURS = {
 	Color3.fromRGB(255, 160, 70),
 }
 
--- The game supplies both through SetAreas and SetSides, so this package names
--- no slot of any car.
+-- The game supplies them through SetAreas, SetSides and SetViews, so this package
+-- names no slot of any car.
 local areas: { [string]: { string }? } = {}
 local sides: { [string]: string? } = {}
+local views: { [string]: Vector3? } = {}
 
 --[[
 	Sets which slots of a car are worked on together, such as a wheel's and
@@ -75,6 +77,24 @@ end
 ]]
 function Module:SetSides(sideBySlot: { [string]: string? })
 	sides = sideBySlot
+end
+
+--[[
+	Sets from where Work mode looks at a slot first, as the way there from the
+	slot, in the car's own directions. A slot without one is seen from the side
+	its bolts face.
+]]
+function Module:SetViews(viewBySlot: { [string]: Vector3? })
+	views = viewBySlot
+end
+
+--[[
+	The way from a slot to the first place of the camera, in the world, or nil.
+]]
+function Module:ViewOf(point: Attachment): Vector3?
+	local view = views[point.Name]
+	local car = point.Parent
+	return if view and car and car:IsA("BasePart") then car.CFrame:VectorToWorldSpace(view) else nil
 end
 
 function Module:AtHands(userId: number): string

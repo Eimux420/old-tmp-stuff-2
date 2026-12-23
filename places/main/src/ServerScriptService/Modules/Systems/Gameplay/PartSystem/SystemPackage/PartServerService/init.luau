@@ -390,6 +390,17 @@ function Module:HoldParts(carUid: string, slotIds: { string })
 end
 
 --[[
+	Says whether something is in the way of a slot's bolts, such as a shut door.
+	Nobody is offered to work on them then.
+]]
+function Module:Cover(carUid: string, slotId: string, isCovered: boolean)
+	local car = cars[carUid]
+	local slot = if car then car.Slots[slotId] else nil
+	assert(slot, `there is no slot {slotId} on {carUid}`)
+	slot.Point:SetAttribute("Covered", if isCovered then true else nil)
+end
+
+--[[
 	The id of the part in this slot, or nil.
 ]]
 function Module:PartIn(carUid: string, slotId: string): string?

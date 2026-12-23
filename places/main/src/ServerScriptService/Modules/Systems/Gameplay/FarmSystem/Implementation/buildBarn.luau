@@ -21,6 +21,7 @@ const CRATE = rgb(172, 134, 88)
 const IRON = rgb(66, 68, 74)
 const CAST_IRON = rgb(96, 98, 104)
 const YELLOW = rgb(214, 160, 40)
+const PAPER = rgb(232, 222, 196)
 const LAMPLIGHT = rgb(255, 226, 178)
 
 const BOX_SIZE = Vector3.new(5, 2.6, 3.2)
@@ -54,9 +55,25 @@ local function write(part: Part, face: Enum.NormalId, text: string)
 	screen.Parent = part
 end
 
-local function buildBox(parent: Instance, id: string, text: string, place: CFrame)
+local function boxName(id: string): string
+	return `Box{string.upper(string.sub(id, 1, 1))}{string.sub(id, 2)}`
+end
+
+-- Two boards over a box, and the words on a sheet that is pinned to them.
+local function nailShut(box: Model, body: Part, words: string)
+	for _, x in { -1.5, 1.5 } do
+		local board = body.CFrame * CFrame.new(x, 0, 0) * CFrame.Angles(0, 0, math.rad(x * 3))
+		local size = Vector3.new(0.6, BOX_SIZE.Y + 0.16, BOX_SIZE.Z + 0.16)
+		Shapes.box(box, "Board", size, board, WOOD, Material.Wood)
+	end
+	local lid = body.CFrame * CFrame.new(0, BOX_SIZE.Y / 2 + 0.12, 0)
+	local sheet = Shapes.box(box, "Note", Vector3.new(2.6, 0.03, 1.7), lid, PAPER)
+	write(sheet, Enum.NormalId.Top, words)
+end
+
+local function buildBox(parent: Instance, info: FarmLayout.Box, place: CFrame)
 	local box = Instance.new("Model")
-	box.Name = `Box{string.upper(string.sub(id, 1, 1))}{string.sub(id, 2)}`
+	box.Name = boxName(info.Id)
 	local body = Shapes.box(
 		box,
 		"Crate",
@@ -66,8 +83,12 @@ local function buildBox(parent: Instance, id: string, text: string, place: CFram
 		Material.WoodPlanks
 	)
 	box.PrimaryPart = body
-	write(body, Enum.NormalId.Front, text)
-	write(body, Enum.NormalId.Top, text)
+	write(body, Enum.NormalId.Front, info.Text)
+	if info.Nailed then
+		nailShut(box, body, info.Nailed)
+	else
+		write(body, Enum.NormalId.Top, info.Text)
+	end
 	box.Parent = parent
 end
 
@@ -189,7 +210,7 @@ function Module.build(parent: Instance, place: CFrame): Model
 		},
 	}, place)
 	for _, box in FarmLayout.Boxes do
-		buildBox(model, box.Id, box.Text, place * box.Place)
+		buildBox(model, box, place * box.Place)
 	end
 	buildEngineStand(model, place * FarmLayout.EngineStand)
 	buildLamps(model, place)
@@ -208,6 +229,16 @@ function Module.build(parent: Instance, place: CFrame): Model
 		Shapes.box(model, "Leg", Vector3.new(0.5, 2.8, 2.6), leg, WOOD, Material.Wood)
 	end
 	return model
+end
+
+--[[
+	The crate of a box in a barn, by its id in FarmLayout.
+]]
+function Module.findBox(barn: Model, id: string): BasePart
+	local box = barn:FindFirstChild(boxName(id))
+	local crate = if box and box:IsA("Model") then box.PrimaryPart else nil
+	assert(crate, `the barn has no box {id}`)
+	return crate
 end
 
 --[[
