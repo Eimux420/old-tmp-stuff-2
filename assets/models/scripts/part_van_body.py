@@ -11,14 +11,12 @@ sys.dont_write_bytecode = True
 
 import math
 
-import numpy as np
 from mathutils import Matrix, Vector
 
 import valko_shape as v
 from carve import Carved
-from coats import grey_coat
+from paint_van import BODY, CAP
 from shared import box, lathe, loft, mirrored, moved, post, prism
-from textures import Coat
 
 # How far the solid shapes reach over the middle, and the ones that cut. No two may end on the same plane.
 SOLID, OVER = -1.0, -1.6
@@ -41,8 +39,6 @@ MASK, GRILLE = (2.90, 1.50, 2.62, -7.87), (1.50, 1.60, 2.52, -7.10)
 FAN = (0.0, 2.06, -7.42)
 # The heights of a back door's two hinges, and the z of the line around which it turns.
 HINGES, HINGE = (2.02, 5.60), v.TAIL + 0.045
-# The petrol cap's height and its z.
-CAP = (2.60, 6.75)
 EXHAUST = (-1.35, 0.72, 7.98)
 
 
@@ -255,12 +251,12 @@ def exhaust():
 
 
 def fan():
-    """Four blades that turn behind the bars of the grille."""
+    """Six blades that turn behind the bars of the grille."""
     x, y, z = FAN
     made = [post("fan", (x, y, z - 0.06), (0, 0, 1), 0.10, 0.12, 6, "blade")]
-    blade = box("blade", (-0.10, 0.07, -0.012), (0.12, 0.42, 0.012), "blade")
-    for n in range(4):
-        made.append(moved(blade, Matrix.Translation(FAN) @ Matrix.Rotation(math.tau * n / 4, 4, "Z") @ Matrix.Rotation(math.radians(28), 4, "Y")))
+    blade = box("blade", (-0.07, 0.07, -0.012), (0.09, 0.42, 0.012), "blade")
+    for n in range(6):
+        made.append(moved(blade, Matrix.Translation(FAN) @ Matrix.Rotation(math.tau * (n + 0.25) / 6, 4, "Z") @ Matrix.Rotation(math.radians(28), 4, "Y")))
     return made
 
 
@@ -324,7 +320,7 @@ def build():
         # The round surfaces. All others are flat panels with crisp edges.
         "soft": {"arch", "chrome", "lens", "steel"},
         "sizes": {"arch": 0.35, "seal": 0.4, "dark": 0.4, "jamb": 0.5, "cabin": 0.55, "trim": 0.7, "paint.y-": 0.25,
-                  "silencer": 0.35, "pipe": 0.35, "strip": 0.5, "fan": 0.6, "blade": 0.6, "badge.front": 2.0, "bumper": 0.7},
+                  "silencer": 0.35, "pipe": 0.35, "strip": 0.5, "fan": 0.6, "blade": 0.6, "badge.front": 3.6, "bumper": 0.7},
         "bolts": [],
         "points": {
             "door_l": ((-v.HALF, 0.0, z0), (0, 1, 0)), "door_r": ((v.HALF, 0.0, z0), (0, 1, 0)),
@@ -336,19 +332,4 @@ def build():
     }
 
 
-def without_cap(some):
-    """The petrol cap is only on the right, so its shadow may not go on the pixels that the left side shares."""
-    y, z = some.place[:, 1], some.place[:, 2]
-    some.light = np.where((np.hypot(y - CAP[0], z - CAP[1]) < 0.45) * (np.abs(some.normal[:, 0]) > 0.7), 1.0, some.light)
-
-
-def see_through(some):
-    """The body's own colour with soft shadows, until it is painted."""
-    without_cap(some)
-    return Coat(some).shade(0.35 + 0.65 * some.light)
-
-
-GREYS = {"cabin": "#A6A9AC", "trim": "#8E9296", "jamb": "#8A8D90", "seal": "#2A2B2D", "dark": "#141516", "arch": "#2B2C2E", "mask": "#3A3C40",
-         "rubber": "#2A2B2D", "handle": "#34363A", "mirror": "#C9D3DA", "bumper": "#6E7176", "chrome": "#B9BDC2", "lens": "#EDEBDD",
-         "tail": "#B0301F", "amber": "#D98A2B", "plate": "#E8E8E2", "badge": "#3A3C40", "steel": "#77797C", "blade": "#4A4C50"}
-SURFACES = {"paint": see_through, **{name: grey_coat(code) for name, code in GREYS.items()}}
+SURFACES = BODY

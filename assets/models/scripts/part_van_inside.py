@@ -14,11 +14,10 @@ sys.dont_write_bytecode = True
 
 import math
 
-import numpy as np
 from mathutils import Matrix, Vector
 
 import valko_shape as v
-from coats import grey_coat
+from paint_van import INSIDE
 from shared import box, lathe, loft, moved, post, prism
 
 HALF = 2.835
@@ -196,7 +195,7 @@ def build():
     return {
         "meshes": {"Dash": [*dashboard(), *controls(), *floor_things(), *above()], "Gauges": [gauges], "SteeringWheel": steering_wheel(),
                    "ChokeKnob": choke_knob(), "Key": key(), "GasPedal": pedal(PEDALS["gas"], 0.13), "Seats": seats(), "Cargo": cargo()},
-        "sizes": {"gauges.front": 0.3, "gauges.back": 3.0, "gauges": 0.5, "body.back": 0.5},
+        "sizes": {"gauges.front": 0.3, "gauges.back": 4.2, "gauges": 0.5, "horn": 2.2, "choke": 4.0, "radio": 1.7, "heater": 1.5, "body.back": 0.5},
         "bolts": [],
         "points": {
             "Gauges": (v.on_panel(0, 0, 0.05), tuple(OUT)), "steering_wheel": (v.WHEEL, wheel_out),
@@ -206,7 +205,4 @@ def build():
     }
 
 
-GREYS = {"vinyl": "#4B4E53", "gauges": "#17181A", "black": "#26272A", "chrome": "#B9BDC2", "plate": "#8D9196", "heater": "#2F3135",
-         "radio": "#1D1E20", "lid": "#565A60", "vent": "#1D1E20", "steel": "#7D8084", "horn": "#3A3C40", "mirror": "#C9D3DA", "visor": "#8E9296", "knob": "#141516", "key": "#A9ACB0",
-         "tag": "#C98A2B", "seat": "#6B6F76", "base": "#3A3C40", "wood": "#9A7B57", "wood_lid": "#A98A64"}
-SURFACES = {name: grey_coat(code) for name, code in GREYS.items()}
+SURFACES = INSIDE

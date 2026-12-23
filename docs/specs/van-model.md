@@ -4,7 +4,7 @@ Phase 1, order 2 (`docs/game-design/07_phase_1.md`). Branch `van-model`, on `ket
 Blender, grey first and then painted, to the sizes of file 01, section 13, and the points of
 `docs/specs/van-body.md`, "What the finished model needs".
 
-**State:** the shape is finished, in grey. The paint is next.
+**State:** the shape is finished and painted.
 
 ## Chosen while the developer slept
 
