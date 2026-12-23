@@ -9,8 +9,8 @@ const source = Vide.source
 const DrivingControls = require("../DrivingControls")
 const Icon = require("@game/ServerScriptService/Modules/Shared/Look/Icon")
 const PedalPad = require("./PedalPad")
-const Tape = require("@game/ServerScriptService/Modules/Shared/Look/Tape")
 const Theme = require("@game/ServerScriptService/Modules/Shared/Theme")
+const thumbTape = require("./thumbTape")
 const touchPad = require("./touchPad")
 
 -- Each thumb has a pad in its corner of the screen and a row of buttons above
@@ -26,7 +26,6 @@ const RIGHT_HALF = 0.52
 const BRAKE_HEIGHT = 0.87
 -- The lines across a pedal: how many, and the part of its height they take
 const TREADS, TREAD_TOP, TREAD_BOTTOM = 5, 0.14, 0.6
-const PRESSED_SCALE, PRESSED_DARK = 0.95, 0.45
 const ARROW_SIZE = 48
 
 type Props = {
@@ -40,40 +39,6 @@ type Props = {
 
 local function chalk(): Color3
 	return Theme.Chalk
-end
-
--- Black tape as the ground of a button, with what is written on it. It gives in
--- as far as a thumb presses it, from 0 to 1, and the button itself keeps its size.
-local function thumbTape(props: {
-	Turn: number,
-	IsStrip: boolean?,
-	Pressed: () -> number,
-	Children: { any },
-}): Frame
-	return create("Frame")({
-		Name = "Tape",
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromScale(1, 1),
-		BackgroundTransparency = 1,
-		Rotation = props.Turn,
-
-		create("UIScale")({
-			Scale = function()
-				return 1 - (1 - PRESSED_SCALE) * props.Pressed()
-			end,
-		}),
-		Tape.tape({
-			Kind = function()
-				return "Black" :: Tape.Kind
-			end,
-			IsSquare = not props.IsStrip,
-			Dark = function()
-				return PRESSED_DARK * props.Pressed()
-			end,
-		}),
-		props.Children,
-	} :: any)
 end
 
 -- The lines on a pedal. Those that the pedal is down to are bright.
