@@ -114,4 +114,12 @@ describe("with empty hands", function()
 		})
 		expect(read(ItemOffers.onFoot(things, { van }, BESIDE))).toEqual({ "Pick up wheel " })
 	end)
+
+	it("offers what lies deep in the van from anywhere at the door", function()
+		local thing = newThing("w1", "cargo:a.van:1", HERE + Vector3.new(-1.1, 0, 3.7))
+
+		expect(read(ItemOffers.onFoot({ thing }, { newVan() }, FURTHER))).toEqual({
+			"Take out wheel cargo:a.van:1",
+		})
+	end)
 end)

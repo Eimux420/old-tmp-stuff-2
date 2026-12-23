@@ -642,6 +642,17 @@ function Module:Drop(player: Player)
 	end
 end
 
+-- Whether a player reaches the cargo of the vehicle that this place is on.
+-- Whoever reaches one place can push things to the others and pull them out.
+local function reachesCargo(player: Player, at: string): boolean
+	for _, point in Cargo.pointsAt(at) do
+		if PlayerBody.reaches(player, point.WorldPosition, ItemSharedService.Reach) then
+			return true
+		end
+	end
+	return false
+end
+
 --[[
 	Puts the thing in the player's hands in a cargo place in reach. at is that
 	place, such as "cargo:4ldqpds.1:2".
@@ -655,14 +666,10 @@ function Module:Store(player: Player, uid: string, at: string)
 	if item == nil or item.Record.u ~= uid or item:IsDestroyed() or Cargo.freePoint(at) == nil then
 		return
 	end
-	-- Whoever reaches one place can push a thing on to the ones behind it.
-	for _, point in Cargo.pointsAt(at) do
-		if PlayerBody.reaches(player, point.WorldPosition, ItemSharedService.Reach) then
-			setCarried(player, nil)
-			Cargo.put(item, at)
-			Module.Moved:Fire(uid, at, player)
-			return
-		end
+	if reachesCargo(player, at) then
+		setCarried(player, nil)
+		Cargo.put(item, at)
+		Module.Moved:Fire(uid, at, player)
 	end
 end
 
@@ -675,11 +682,10 @@ function Module:Take(player: Player, uid: string, at: string)
 	if item == nil or item.Record.at ~= at or carried[player] then
 		return
 	end
-	if place == nil or place.Kind ~= "cargo" or #Cargo.pointsAt(at) == 0 then
+	if place == nil or place.Kind ~= "cargo" then
 		return
 	end
-	local isNear = PlayerBody.reaches(player, item.Root.Position, ItemSharedService.Reach)
-	if isNear and mayTouch(player, item) then
+	if reachesCargo(player, at) and mayTouch(player, item) then
 		Cargo.takeOut(item)
 		self:PutInHands(player, item)
 	end

@@ -461,6 +461,10 @@ describe("cargo places", function()
 		items:Store(alice, "w1", "cargo:a.van:1")
 
 		expect(at(wheel)).toBe("cargo:a.van:1")
+
+		items:Take(alice, "w1", "cargo:a.van:1")
+
+		expect(at(wheel)).toBe("hands:1")
 	end)
 
 	it("give nothing from a van that is gone", function()

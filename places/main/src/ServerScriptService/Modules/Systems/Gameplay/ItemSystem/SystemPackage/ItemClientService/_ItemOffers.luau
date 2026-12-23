@@ -60,45 +60,6 @@ local function vehicleOf(at: string, vehicles: { ItemWorld.Vehicle }): ItemWorld
 	return nil
 end
 
---[[
-	What a player with empty hands can do.
-]]
-function Module.onFoot(
-	things: { ItemWorld.Thing },
-	vehicles: { ItemWorld.Vehicle },
-	from: Vector3
-): { Offer }
-	local offers: { Offer } = {}
-	for _, thing in things do
-		if not isInReach(thing.Root.Position, from) then
-			continue
-		end
-		local vehicle = vehicleOf(thing.At, vehicles)
-		if thing.At == ItemSharedService.InWorld then
-			table.insert(offers, {
-				Kind = "PickUp",
-				Key = `{thing.Uid}:PickUp`,
-				Uid = thing.Uid,
-				At = "",
-				Place = thing.Root,
-				Text = `Pick up {nameOf(thing)}`,
-				Look = "Action",
-			})
-		elseif vehicle and isBehind(vehicle, from) then
-			table.insert(offers, {
-				Kind = "Take",
-				Key = `{thing.Uid}:Take`,
-				Uid = thing.Uid,
-				At = thing.At,
-				Place = thing.Root,
-				Text = `Take out {nameOf(thing)}`,
-				Look = "Action",
-			})
-		end
-	end
-	return offers
-end
-
 -- The cargo place nearest to somebody who can load a vehicle from here, or nil.
 local function nearestPlace(vehicle: ItemWorld.Vehicle, from: Vector3): Attachment?
 	local nearest: Attachment? = nil
@@ -112,6 +73,42 @@ local function nearestPlace(vehicle: ItemWorld.Vehicle, from: Vector3): Attachme
 		end
 	end
 	return nearest
+end
+
+--[[
+	What a player with empty hands can do.
+]]
+function Module.onFoot(
+	things: { ItemWorld.Thing },
+	vehicles: { ItemWorld.Vehicle },
+	from: Vector3
+): { Offer }
+	local offers: { Offer } = {}
+	for _, thing in things do
+		local vehicle = vehicleOf(thing.At, vehicles)
+		if thing.At == ItemSharedService.InWorld and isInReach(thing.Root.Position, from) then
+			table.insert(offers, {
+				Kind = "PickUp",
+				Key = `{thing.Uid}:PickUp`,
+				Uid = thing.Uid,
+				At = "",
+				Place = thing.Root,
+				Text = `Pick up {nameOf(thing)}`,
+				Look = "Action",
+			})
+		elseif vehicle and nearestPlace(vehicle, from) then
+			table.insert(offers, {
+				Kind = "Take",
+				Key = `{thing.Uid}:Take`,
+				Uid = thing.Uid,
+				At = thing.At,
+				Place = thing.Root,
+				Text = `Take out {nameOf(thing)}`,
+				Look = "Action",
+			})
+		end
+	end
+	return offers
 end
 
 --[[
