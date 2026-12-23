@@ -24,3 +24,31 @@ Nobody has a real save yet, so this was the last cheap moment to change its shap
 ### How it was tested
 
 Specs at GitHub. Nothing of it shows in the game.
+
+## Step 2: what happens when something goes wrong, and what comes home
+
+| What happens | What the player gets |
+|---|---|
+| A save can't load | They are sent out with "Your save could not load, please rejoin." Never an empty farm. What is stored stays as it is |
+| A save from a newer version of the game | "The game was just updated. Please rejoin to get your farm." |
+| A save from an older version | The original is put away first, then it is brought up step by step. When the original can't be put away, the farm doesn't open |
+| A write fails once | Nothing. The next try comes within seconds |
+| A write fails twice in a row, or a check finds a mistake in the save | An amber line: "Your farm is not being saved right now. We keep trying." It goes away with the next good write |
+| The switch that stops all writing is off | The same line. What is stored stays as it is, also when the player leaves. Once it is on again, the next write stores everything since then |
+| A system failed to load on a server | No save opens there, because it would be written without that system's drawer |
+| Something lies away from the farm, or was in somebody's hands | It lies beside the barn door next time, each thing in a free place of its own |
+
+`SaveServerService:SetSwitch` takes the switch. Step 3 connects it to the live settings.
+
+### Chosen while the developer slept
+
+| Question | Chosen | Why |
+|---|---|---|
+| Where is "beside the barn door"? | To the right of the big door as you come from the gate, in rows of four, 3.5 studs apart. Before, things from your hands lay at the gate | The plan says the barn door. The way in stays free |
+| How important is the line about saving? | Under a storm and over hunger | A storm can cost you the way home now. Hunger also has its gauge |
+| Does the switch stop every single write to Roblox? | It stops every change of a save. ProfileStore still notes which server has the save, and an original may still be put away | Without the note, two servers could have one farm |
+| Is the van's engine still warm when you join again? | No. It is a cold van with a full battery, as after "Leave and come back" now | The van's engine has no values in the save yet. That is for whoever builds its battery and petrol |
+
+### How it was tested
+
+Specs at GitHub, for every line of the table. Not played yet: the barn door is played together with step 3.

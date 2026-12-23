@@ -42,28 +42,19 @@ describe("SaveSchema", function()
 		schema = { Current = SaveSchema.Current, Steps = SaveSchema.Steps, Drawers = everyDrawer() }
 	end)
 
-	-- Saves have these names in them. A line here never changes or goes away. A new
-	-- drawer isn't one of them, because the saves before it don't have it.
 	it("keeps the drawers that were there with the first real save", function()
-		local names: { [string]: string } = {}
+		local names = {}
 		for _, drawer in schema.Drawers do
 			if drawer.IsAlwaysThere then
-				names[drawer.Name] = drawer.Record
+				table.insert(names, `{drawer.Record}.{drawer.Name}`)
 			end
 		end
+		local wanted = table.clone(SaveSchema.MustHave :: { string })
+		table.sort(names)
+		table.sort(wanted)
 
-		expect(names).toEqual({
-			money = "Player",
-			needs = "Player",
-			backpack = "Player",
-			knowhow = "Player",
-			jobs = "Player",
-			engine = "Player",
-			ids = "Farm",
-			parts = "Farm",
-			vehicles = "Farm",
-			story = "Farm",
-		})
+		expect(#wanted).toBe(10)
+		expect(names).toEqual(wanted)
 	end)
 
 	it("doesn't open a save that has lost one of them", function()

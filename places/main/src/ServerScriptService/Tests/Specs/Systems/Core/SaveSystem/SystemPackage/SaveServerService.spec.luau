@@ -223,6 +223,30 @@ describe("SaveServerService", function()
 		expect(service:FarmDrawer(ANNA_FARM, STOVE)).toBeNil()
 	end)
 
+	it("says when a player's farm can't be saved, and when it can again", function()
+		local isOn = true
+		service:SetSwitch(function()
+			return isOn
+		end)
+		local heard: { any } = {}
+		service.SavingFailed:Connect(function(player: Player, isInTrouble: boolean)
+			table.insert(heard, { player, isInTrouble })
+		end)
+		service:OpenAsync(anna)
+		service:OpenAsync(ben)
+		local stored = cloud.Texts.User_1
+
+		isOn = false
+		service:Close(ben)
+		service:Close(anna)
+
+		expect(#heard).toBe(2)
+		expect(heard[1][1]).toBe(ben)
+		expect(heard[2][1]).toBe(anna)
+		expect(heard[1][2] and heard[2][2]).toBe(true)
+		expect(cloud.Texts.User_1).toBe(stored)
+	end)
+
 	describe("NewId", function()
 		it("gives every thing an id nobody else has", function()
 			service:OpenAsync(anna)

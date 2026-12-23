@@ -31,11 +31,15 @@ const TO_GATE = CFrame.Angles(0, math.pi, 0)
 const TO_RIGHT = CFrame.Angles(0, -math.pi / 2, 0)
 
 Module.Spawn = CFrame.new(-4, 0, 138)
--- Beside that place, for a thing that somebody held when they left
-Module.Return = CFrame.new(-7, 0, 135)
 Module.Van = CFrame.new(4.6, 0, 124)
 Module.House = CFrame.new(-42, 0, 5) * TO_RIGHT
 Module.Barn = CFrame.new(0, 0, -58) * TO_GATE
+-- Beside the barn door, for a thing that somebody held when they left, and for
+-- what lay away from the farm. More of them lie in rows, away from the door and
+-- then towards the gate.
+Module.Return = CFrame.new(15, 0, -33)
+Module.ReturnRow = 4
+Module.ReturnGap = 3.5
 -- The width and the depth of each building
 Module.HouseSize = Vector2.new(40, 30)
 Module.BarnSize = Vector2.new(60, 40)

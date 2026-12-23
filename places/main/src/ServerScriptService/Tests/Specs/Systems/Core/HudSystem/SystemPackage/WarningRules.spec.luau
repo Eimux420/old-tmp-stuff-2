@@ -31,6 +31,13 @@ describe("WarningRules", function()
 		expect(WarningRules.pick({ no, down }, 0)).toBe(down)
 	end)
 
+	it("says that nothing is saved, but lets a storm go first", function()
+		local saving, storm = warning("saving", "Saving"), warning("storm", "Weather")
+		local hungry = warning("hunger", "Hunger")
+		expect(WarningRules.pick({ saving, hungry }, 0)).toBe(saving)
+		expect(WarningRules.pick({ storm, saving }, 0)).toBe(storm)
+	end)
+
 	it("shows the newer of two that matter the same", function()
 		local first, second = warning("a", "Refusal"), warning("b", "Refusal")
 		expect(WarningRules.pick({ first, second }, 0)).toBe(second)

@@ -53,6 +53,22 @@ describe("FarmLayout", function()
 		expect(FarmLayout.Barn.LookVector.Z).toBeCloseTo(1)
 	end)
 
+	it("brings things back beside the barn door, and never into its way", function()
+		local row = (FarmLayout.ReturnRow - 1) * FarmLayout.ReturnGap
+		for _, x in { 0, row } do
+			local inBarn = FarmLayout.Barn:PointToObjectSpace(
+				FarmLayout.Return.Position + Vector3.new(x, 0, 0)
+			)
+			-- In front of the barn, close to its wall, and not farther than its corner
+			expect(-inBarn.Z).toBeGreaterThan(FarmLayout.BarnSize.Y / 2 + 2)
+			expect(-inBarn.Z).toBeLessThan(FarmLayout.BarnSize.Y / 2 + 8)
+			expect(math.abs(inBarn.X)).toBeLessThan(FarmLayout.BarnSize.X / 2)
+			for _, leaf in buildBarn.Leaves do
+				expect(math.abs(inBarn.X)).toBeGreaterThan(math.abs(leaf.Foot.X) + 2)
+			end
+		end
+	end)
+
 	it("has both buildings in the yard, on every plot", function()
 		for _, plot in MapSharedService:GetPlots() do
 			local yard = FarmLayout.getYard(plot)

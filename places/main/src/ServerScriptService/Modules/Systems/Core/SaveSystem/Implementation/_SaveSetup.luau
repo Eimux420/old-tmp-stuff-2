@@ -2,6 +2,10 @@
 
 const RunService = game:GetService("RunService")
 
+const HudServerService = require(
+	"@game/ServerScriptService/Modules/Systems/Core/HudSystem/SystemPackage/HudServerService"
+)
+
 const FakeCloud = require("../SystemPackage/FakeCloud")
 const SaveSchema = require("./SaveSchema")
 const SaveServerService = require("../SystemPackage/SaveServerService")
@@ -14,8 +18,18 @@ const SaveServerService = require("../SystemPackage/SaveServerService")
 ]]
 local Module = {}
 
+const WARNING = "saving"
+const NOT_SAVED = "Your farm is not being saved right now. We keep trying."
+
 function Module:Init()
 	SaveServerService:Use(FakeCloud.new():AddServer().Store, SaveSchema)
+	SaveServerService.SavingFailed:Connect(function(player: Player, isInTrouble: boolean)
+		if isInTrouble then
+			HudServerService:Warn(player, WARNING, "Saving", NOT_SAVED)
+		else
+			HudServerService:EndWarning(player, WARNING)
+		end
+	end)
 	-- The line is for the developer playing in Studio, so live servers stay
 	-- quiet.
 	if RunService:IsStudio() then

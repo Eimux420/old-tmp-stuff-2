@@ -56,6 +56,24 @@ local function eachDrawer(
 	end
 end
 
+--[[
+	The first drawer that every save needs and that no system brought to this
+	server, or nil. A save that is written without it would never open again.
+]]
+function Module.missingDrawer(schema: SaveTypes.Schema): string?
+	local isThere: { [string]: boolean? } = {}
+	for _, drawer in schema.Drawers do
+		isThere[`{drawer.Record}.{drawer.Name}`] = true
+	end
+	local mustHave: { string } = schema.MustHave or {}
+	for _, name in mustHave do
+		if not isThere[name] then
+			return name
+		end
+	end
+	return nil
+end
+
 -- NaN fails the comparison.
 local function isFinite(value: unknown): boolean
 	return typeof(value) == "number" and math.abs(value) < math.huge

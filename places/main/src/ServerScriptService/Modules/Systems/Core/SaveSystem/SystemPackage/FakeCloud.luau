@@ -97,6 +97,9 @@ function Module.AddServer(self: FakeCloud): FakeServer
 		-- lost the save, whose write changes nothing.
 		local function write(packed: RawSave?, isLast: boolean): boolean
 			if not isAnswered(self) then
+				if holder.Failed then
+					holder.Failed()
+				end
 				return false
 			end
 			if self.Holds[key] == me then
@@ -105,6 +108,9 @@ function Module.AddServer(self: FakeCloud): FakeServer
 				end
 				if isLast then
 					self.Holds[key] = nil
+				end
+				if holder.Written then
+					holder.Written()
 				end
 			end
 			return true
