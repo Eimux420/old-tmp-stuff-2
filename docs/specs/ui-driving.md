@@ -12,7 +12,8 @@ go down as far as the thumb is up on them. Only what is drawn is new.
   The lines up to the thumb are bright, so the driver sees how far the pedal is down.
 - **The speed** stands on a small display that somebody has taped under the dials, with the gear and a line for how fast the engine turns.
   Since `van-speed-dial` it comes only in the view from behind, because the van's dials say the same.
-- **The keys** stand on a piece of cream tape at the bottom right on a PC.
+- **The keys** stand on a piece of cream tape at the bottom right on a PC. Since `keys-once` only those that no button
+  shows, and only for a new driver.
 - **A passenger** has View and Get out in the same look.
 
 ## Where it is
