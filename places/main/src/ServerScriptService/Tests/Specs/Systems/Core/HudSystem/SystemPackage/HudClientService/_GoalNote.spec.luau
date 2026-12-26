@@ -70,3 +70,29 @@ describe("scaleIn", function()
 		expect(GoalNote.scaleIn(2400, false, 2)).toBe(2 * GoalNote.scaleIn(1200, false, 1))
 	end)
 end)
+
+describe("wordsAt", function()
+	const SMALLEST_PHONE = 0.5
+
+	it("should be the whole goal where two rows fit", function()
+		const goal = "Eat something. Light the stove"
+		expect(GoalNote.wordsAt(goal, 1)).toBe(goal)
+		-- An iPhone 7, 667 x 375
+		expect(GoalNote.wordsAt(goal, 0.83)).toBe(goal)
+	end)
+
+	it("should be the first sentence where one row fits", function()
+		expect(GoalNote.wordsAt("Eat something. Light the stove", SMALLEST_PHONE)).toBe(
+			"Eat something."
+		)
+		expect(GoalNote.wordsAt("Lower the car. Wheels 4 of 4", SMALLEST_PHONE)).toBe(
+			"Lower the car."
+		)
+	end)
+
+	it("should leave a goal of one sentence alone", function()
+		for _, goal in { "", "Wheels 2 of 4", "Eat something", "Step 1 of 3: Take a wheel" } do
+			expect(GoalNote.wordsAt(goal, SMALLEST_PHONE)).toBe(goal)
+		end
+	end)
+end)

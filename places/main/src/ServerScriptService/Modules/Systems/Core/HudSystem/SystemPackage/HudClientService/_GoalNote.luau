@@ -68,6 +68,18 @@ function Module.tapSize(scale: number, finger: number): Vector2
 	return all:Max(Vector2.new(finger, finger))
 end
 
+--[[
+	What of a goal is on a page at this scale. The smallest phone has room for one
+	row of words. Of two sentences only the first shows there, and not half of the
+	other one, too.
+]]
+function Module.wordsAt(goal: string, scale: number): string
+	if WORDS_HEIGHT * scale >= 2 * LEAST_WORDS_SIZE then
+		return goal
+	end
+	return string.match(goal, "^(.-%.) ") or goal
+end
+
 -- What shows that there is a note to open, and with which key
 local function scrap(reading: Reading): Instance
 	return create("Frame")({
@@ -204,7 +216,9 @@ function Module.goalNote(goal: () -> string?, reading: () -> Reading?): Instance
 					Size = UDim2.new(1, -WORDS_LEFT - 6, 0, WORDS_HEIGHT),
 					BackgroundTransparency = 1,
 					Font = Theme.Hand,
-					Text = words,
+					Text = function()
+						return Module.wordsAt(words(), pageScale())
+					end,
 					TextColor3 = Theme.PenBlue,
 					TextScaled = true,
 					TextWrapped = true,
