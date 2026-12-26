@@ -14,7 +14,7 @@ the buttons at the top right and in a list at the bottom right.
 
 ## Who is new
 
-`coder-c`'s branch `hunger-warning` writes the player attribute `IsRookie`: true for the first 45 minutes of all their
+Pull request 148 (`hunger-warning`) writes the player attribute `IsRookie`: true for the first 45 minutes of all their
 play, and then false. This branch doesn't have it yet, so it reads the attribute by its name:
 
 | `IsRookie` | The list |
