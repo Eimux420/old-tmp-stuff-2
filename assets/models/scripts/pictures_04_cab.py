@@ -1,4 +1,4 @@
-"""Pictures of the Valko's cab around the driver's feet, for the block that the developer found there.
+"""Pictures of the Valko's cab: around the driver's feet, for the block that the developer found there, and of the dials.
 
 bash blender.sh -b --factory-startup -P pictures_04_cab.py -- <folder> [names of views]
 
@@ -16,6 +16,7 @@ import os
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
+import valko_shape as v
 from pictures import Stage
 from pictures_01_kettu import Parts
 from pictures_04_van import BLUE, WIDE, add_van, road
@@ -30,6 +31,7 @@ VIEWS = {
     "feet": (SCREEN, (-1.85, 5.17, -2.46), (-1.85, 5.17 - math.sin(DOWN), -2.46 - math.cos(DOWN)), 2 * math.degrees(math.atan(SCREEN[0] / 2 / SHARP)), 1, False),
     "pedals": (WIDE, (-0.55, 3.9, -1.55), (-1.95, 1.75, -3.75), 58, 1, False),
     "step": (WIDE, (-6.4, 4.4, 0.4), (-1.9, 1.9, -3.7), 36, 1, True),
+    "dials": ((1300, 440), v.on_panel(0, 0, 2.2), v.on_panel(0, 0, 0), 48, 1, False),
     "friend_feet": (WIDE, (1.9, 5.1, -2.2), (1.75, 2.2, -4.0), 66, -1, False),
 }
 

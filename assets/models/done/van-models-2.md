@@ -5,7 +5,8 @@
 Set 12, the tools: so far one, the adjustable wrench (`wrench`). Painted and checked. Not in Roblox yet.
 
 Set 4, the van: `van_body` has new housings over the front wheels (`housing()` in `part_van_body.py`, painted by `paint_mat`).
-Painted and checked. The one in Roblox is still the old one.
+`van_inside` has new painted dials (`paint_gauges` in `paint_van.py`), with KM/H on the right. Only its picture changed.
+Painted and checked. The ones in Roblox are still the old ones.
 
 ## The texture sheets
 
@@ -22,7 +23,7 @@ bash blender.sh -b --factory-startup -P pictures_12_tools.py -- <empty folder> [
 python sheet_tools.py <that folder>
 ```
 
-The cab's housings, before and now:
+The cab's housings and its dials, before and now:
 
 ```
 bash blender.sh -b --factory-startup -P pictures_04_cab.py -- <empty folder> [view,view]
@@ -31,6 +32,8 @@ python sheet_cab.py <folder with the old pictures> <folder with the new ones>
 
 - The view `feet` stands exactly where the developer's picture of 24 December was taken. For the old pictures, put the old
   `van_body.glb` and `body_van.png` into a copy of `upload/`, with copies of `scripts/` and `textures/` beside it.
+- The dials lie where the game draws its own (`dialPanel.luau`), with the same shares of the panel. Whoever moves one there
+  moves it in `DIALS` or `LIGHTS` too.
 - `mat` is a surface of its own, so it has its own size on the sheet. At 1.2 it still costs the other surfaces nothing.
 - A bend of just 30 degrees is an edge for the painter on some sides and none on others. So the round edge bends by 28, 33 and 28.
 - Each takes less than 20 seconds. The numbers for the checker are in `wanted_tools.json`: the wheel nut, and how the game holds a tool.

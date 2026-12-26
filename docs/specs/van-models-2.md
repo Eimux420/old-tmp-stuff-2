@@ -43,6 +43,17 @@ and the whole van 5,420 of 5,500. Nothing on the outside changed.
 
 **For the coder:** nothing to do. The housing doesn't collide, as before.
 
+## 3. The painted dials (finding V2, the picture below the game's own dials)
+
+The game draws moving dials over the painted ones, and the right one is a speedometer since `van-speed-dial` (pull request 156).
+The paint still showed the old temperature dial there. A player would have seen it jump. So the paint has the new face now:
+
+- Left the revs, right KM/H from 0 to 140, and between them a small gauge ENGINE from a blue C to a red H. The three lights
+  IGNITION, BATTERY and CHOKE stand below it. All needles rest.
+- Every place and size comes from `dialPanel.luau`, as shares of the panel. A change there has to be made here too, in `DIALS`
+  and `LIGHTS` of `paint_van.py`.
+- Only the picture `van_inside.png` changed. No mesh and no place on the sheet moved, so `van_inside.glb` is the same file.
+
 ## Chosen while the developer slept
 
 | Question | Chosen | Why |
@@ -53,6 +64,7 @@ and the whole van 5,420 of 5,500. Nothing on the outside changed.
 | What is the block? | The housing over the front wheel, and not the dashboard | The developer's own picture says so, see section 2 |
 | What becomes of it? | A housing that follows the wheel, under the floor's mat | The wheel needs the room, and a real van has just that at the driver's feet |
 | How round is its edge? | 0.20 studs, and the arch below is slanted by 0.12 | A smaller edge can't be seen from the seat, and the metal must stay thick |
+| Are the painted lights lit a little? | No, dark as in the game | Else they would jump when the game's own come |
 | Does the handle lie flat? | It comes 0.04 studs towards the player behind the head | Flat, it would lie in the tyre |
 
 ## Tried, and not tried
