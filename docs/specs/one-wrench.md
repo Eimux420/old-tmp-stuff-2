@@ -30,3 +30,18 @@ bolts are as they were, on both sides.
 
 - On a friend's screen one player can still have two wrenches for up to 0.3 seconds. The server marks a bolt that waits
   for its turn as this player's too, and says nowhere which one turns.
+
+## How it was tried
+
+In Studio, alone, on the front left wheel of the Kettu. A small script counted the wrenches in every picture the game drew.
+
+| What was done | Most wrenches before | Most wrenches now |
+| --- | --- | --- |
+| Click from ring to ring, 0.35 seconds apart | 3 | 1 |
+| The same, 0.22 and 0.12 seconds apart | 3 | 1 |
+| Tighten all | 2 | 1 |
+| Right clicks from ring to ring | not tried | 1 |
+| Mouse wheel from ring to ring, one step and three steps each | not tried | 1 |
+| Finger taps from ring to ring | not tried | 1 |
+
+Back while two bolts turn takes the wrench away at once. Not tried: a second player, a real phone and a gamepad.
