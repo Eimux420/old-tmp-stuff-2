@@ -13,6 +13,9 @@ const Units =
 const VehicleCatalog = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/VehicleSystem/Implementation/VehicleCatalog"
 )
+const VehicleSim = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/VehicleSystem/SystemPackage/VehicleSim"
+)
 const WheelRig = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/VehicleSystem/SystemPackage/WheelRig"
 )
@@ -104,5 +107,66 @@ describe("WheelRig.Roll", function()
 		roll(FROM * CFrame.new(0, 0, -300.3), 0)
 
 		expect(getWheel("wheel_fl").UpVector.Y).toBeCloseTo(1, 3)
+	end)
+
+	it("needs no steering wheel that turns", function()
+		expect((van.PrimaryPart :: BasePart):FindFirstChild(WheelRig.SteeringWheel)).toBeNil()
+		expect(function()
+			roll(FROM, 0.4)
+		end).never.toThrow()
+	end)
+end)
+
+describe("the steering wheel of a WheelRig", function()
+	local motor: Motor6D
+
+	-- Degrees clockwise, as the driver sees it. The motor's +Z looks at them.
+	local function getTurn(): number
+		local right = motor.Transform.RightVector
+		return math.deg(math.atan2(-right.Y, right.X))
+	end
+
+	local function update(steer: number)
+		local state = VehicleSim.newState(VALKO)
+		state.Assists.Steer = steer
+		rig:Update(newContacts(0), state, 1 / 60)
+	end
+
+	beforeEach(function()
+		van = buildStandInValko()
+		motor = Instance.new("Motor6D")
+		motor.Name = WheelRig.SteeringWheel
+		motor.Parent = van.PrimaryPart
+		rig = WheelRig.new(van)
+	end)
+
+	afterEach(function()
+		van:Destroy()
+	end)
+
+	it("goes clockwise for right, and as far the other way for left", function()
+		update(1)
+		local right = getTurn()
+		update(-1)
+
+		expect(right).toBeGreaterThan(120)
+		expect(right).toBeLessThan(180)
+		expect(getTurn()).toBeCloseTo(-right, 2)
+	end)
+
+	it("rests while the front wheels are straight", function()
+		update(0.7)
+		update(0)
+
+		expect(motor.Transform:FuzzyEq(CFrame.identity, 1e-4)).toBe(true)
+	end)
+
+	it("turns for somebody who watches as it does for the driver", function()
+		update(-0.6)
+		local mine = getTurn()
+		roll(FROM, -0.6 * VALKO.Definition.SteerAngle)
+
+		expect(mine).toBeLessThan(-60)
+		expect(getTurn()).toBeCloseTo(mine, 2)
 	end)
 end)
