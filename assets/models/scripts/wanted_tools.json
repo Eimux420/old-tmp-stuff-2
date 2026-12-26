@@ -1,0 +1,14 @@
+{
+ "sheets": {"tools": 256},
+ "models": {
+  "wrench": {
+   "set": 12, "size": [0.32, 1.206, 0.13], "zero_point": "in its place",
+   "meshes": ["Wrench"], "triangles_at_most": 300, "bolts": 0,
+   "sheet": "tools", "room": [0, 0, 256, 256], "collides": false
+  }
+ },
+ "looks_out": [0, 0, -1],
+ "nut": {"flats": 0.1005, "corners": 0.116, "deep": 0.085},
+ "gap": [0.100, 0.115], "head_wide": 0.35, "long": [1.10, 1.25],
+ "in_the_game": {"steps": 8, "lean": -8, "wheel": "wheel_steel", "off_the_wheel": [[0.139, -0.30, -0.30], [0.25, 0.30, 0.30]]}
+}
