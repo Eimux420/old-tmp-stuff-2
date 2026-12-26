@@ -44,7 +44,7 @@ export type Look = {
 	-- Its zero point, from the place of the house
 	At: CFrame?,
 	Door: string?,
-	-- The zero point of the door, from the middle of the plain leaf
+	-- The zero point of the door, from the middle of the leaf it was made for
 	DoorAt: CFrame?,
 }
 
@@ -111,6 +111,8 @@ const STAYS: { [string]: boolean? } = { Cord = true, Lamp = true }
 const FINISHED_WINDOWS = "GlowWindows"
 -- The shop has clear glass, and lights up these small panes under its roof.
 const ATTIC = "GlowAttic"
+-- The finished doors were made for a plain leaf of this size.
+const MADE_FOR = Vector3.new(4.8, 7.4, 0.3)
 
 -- All windows of a finished house are one mesh, so they light up together. One
 -- light in the middle of the house shines out at the front, through its walls.
@@ -125,6 +127,37 @@ local function lightWindows(windows: BasePart)
 	light.Color = WINDOW_LIGHT
 	light.Parent = windows
 	windows:AddTag(MapSharedService.WindowTag)
+end
+
+--[[
+	Hangs a finished door on the plain leaf, which swings. It is stretched to the
+	size of the leaf, so it fills the doorway as well as the leaf does.
+]]
+local function hangDoor(model: Model, leaf: BasePart, name: string, doorAt: CFrame)
+	local stretch = leaf.Size / MADE_FOR
+	local at = leaf.CFrame * (doorAt.Rotation + doorAt.Position * stretch)
+	local door = FinishedBody.new(name, at)
+	-- Its own welds go first, or a piece that moves would take the others along.
+	for _, weld in door:GetDescendants() do
+		if weld:IsA("WeldConstraint") then
+			weld:Destroy()
+		end
+	end
+	for _, piece in door:GetDescendants() do
+		if piece:IsA("BasePart") then
+			local place = at:ToObjectSpace(piece.CFrame)
+			-- Roblox turned the mesh, so its own x may be the door's z.
+			piece.Size *= place:VectorToObjectSpace(stretch):Abs()
+			piece.CFrame = at * (place.Rotation + place.Position * stretch)
+			if piece ~= door.PrimaryPart then
+				local weld = Instance.new("WeldConstraint")
+				weld.Part0 = leaf
+				weld.Part1 = piece
+				weld.Parent = piece
+			end
+		end
+	end
+	FinishedBody.join(door, leaf, model)
 end
 
 --[[
@@ -164,13 +197,8 @@ function Module.dress(model: Model, house: House, place: CFrame)
 			piece:AddTag(MapSharedService.WindowTag)
 		end
 	end
-	-- The finished leaf hangs on the plain one, which swings.
 	if leaf and look.Door and FinishedBody.has(look.Door) then
-		FinishedBody.join(
-			FinishedBody.new(look.Door, leaf.CFrame * (look.DoorAt or CFrame.identity)),
-			leaf,
-			model
-		)
+		hangDoor(model, leaf, look.Door, look.DoorAt or CFrame.identity)
 	end
 end
 

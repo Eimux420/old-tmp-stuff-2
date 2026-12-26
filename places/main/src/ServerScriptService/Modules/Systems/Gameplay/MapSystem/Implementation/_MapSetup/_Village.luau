@@ -44,7 +44,7 @@ const SHOP: Place & { House: Houses.House } = {
 		Look = {
 			Model = SHOP_MODEL,
 			Door = "shop_door",
-			-- The foot of its hinge, from the middle of the plain leaf
+			-- The foot of its hinge, from the middle of the leaf it was made for
 			DoorAt = CFrame.new(2.4, -3.7, 0),
 		},
 	},
