@@ -10,6 +10,7 @@ const FitRules = require("../FitRules")
 const HandTool = require("./_HandTool")
 const HudState = require("./_HudState")
 const Inputs = require("./_Inputs")
+const OwnTool = require("./_OwnTool")
 const PartConfig = require("../PartConfig")
 const PartSharedService = require("../PartSharedService")
 const PartWorld = require("./_PartWorld")
@@ -41,8 +42,6 @@ const HOP_SPEED = 18
 -- (Hud).
 const EDGE_TOP, EDGE_BOTTOM, EDGE_SIDE = 88, 40, 146
 
--- How long the tool stays on a bolt after its last step, in seconds.
-const TOOL_STAYS = 0.6
 -- How fast another player's tool follows their steps.
 const CREW_FOLLOW = 14
 
@@ -53,7 +52,6 @@ export type Target = {
 	Ring: BoltRing.BoltRing,
 	Turner: Player?, -- another player whose hands are on it
 	Tool: HandTool.HandTool?,
-	ToolUntil: number,
 	ToolLevel: number,
 	Hop: number, -- how far the ring is up from under a finger, from 0 to 1
 }
@@ -119,7 +117,6 @@ local function addTargets(carPart: PartWorld.CarPart)
 			Point = point,
 			Size = sizes[number],
 			Ring = BoltRing.new(rings, lines),
-			ToolUntil = 0,
 			ToolLevel = 0,
 			Hop = 0,
 		}
@@ -243,21 +240,31 @@ local function placeRings(now: number, dt: number)
 	end
 end
 
--- Which tool is on a bolt, if one is.
-local function toolOn(target: Target, now: number): string?
-	if Turning:IsTurning(target.Bolt) then
-		target.ToolUntil = now + TOOL_STAYS
+-- The bolt this player's own tool is on, by its key. It is settled before any
+-- tool is placed, so the last bolt loses the tool in the frame the next one
+-- gets it.
+local function findOwnTool(now: number): string?
+	for _, target in targets do
+		if Turning:IsTurning(target.Bolt) then
+			return OwnTool:Follow(target.Bolt.Key, now)
+		end
 	end
+	return OwnTool:Follow(nil, now)
+end
+
+-- Which tool is on a bolt, if one is. Another player on it has their own.
+local function toolOn(target: Target, ownKey: string?): string?
 	if target.Turner then
 		local toolId = target.Turner:GetAttribute("Tool")
 		return if typeof(toolId) == "string" then toolId else nil
 	end
-	return if now < target.ToolUntil then HudState.Tool() else nil
+	return if target.Bolt.Key == ownKey then HudState.Tool() else nil
 end
 
 local function placeTools(now: number, dt: number)
+	local ownKey = findOwnTool(now)
 	for _, target in targets do
-		local toolId = toolOn(target, now)
+		local toolId = toolOn(target, ownKey)
 		local tool = target.Tool
 		if tool and tool.ToolId ~= toolId then
 			tool:Destroy()
@@ -316,6 +323,7 @@ function Module:Clear()
 	held = nil
 	shownKey = ""
 	Turning:Clear()
+	OwnTool:Clear()
 	for _, target in targets do
 		target.Ring:Destroy()
 		if target.Tool then
