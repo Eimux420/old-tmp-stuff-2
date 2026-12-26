@@ -13,6 +13,8 @@ go down as far as the thumb is up on them. Only what is drawn is new.
 - **The speed** stands on a small display that somebody has taped under the dials, with the gear and a line for how fast the engine turns.
 - **The keys** stand on a piece of cream tape at the bottom right on a PC.
 - **A passenger** has View and Get out in the same look.
+- **The thermometer and the bread** stay large at the top left on a PC, and small in the top row on a phone
+  (`needs-while-driving.md`).
 
 ## Where it is
 

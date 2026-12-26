@@ -5,6 +5,9 @@ const describe = JestGlobals.describe
 const expect = JestGlobals.expect
 const it = JestGlobals.it
 
+const HelperPlace = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/EngineSystem/Implementation/_EngineScreenSetup/HelperPlace"
+)
 const NeedLooks = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/SurvivalSystem/SystemPackage/NeedLooks"
 )
@@ -40,6 +43,38 @@ describe("word", function()
 
 	it("should stop once they get warmer", function()
 		expect(NeedLooks.word("Shivering", 5)).toBeNil()
+	end)
+end)
+
+describe("isLarge", function()
+	const PC, PHONE = 1022, 262
+
+	it("should be large on foot, also on a phone", function()
+		for _, state in { "Walking", "Carrying", "Reading", "Down" } :: { any } do
+			expect(NeedLooks.isLarge(state, false, PC)).toBe(true)
+			expect(NeedLooks.isLarge(state, true, PHONE)).toBe(true)
+		end
+	end)
+
+	it("should stay large for a driver at a PC", function()
+		expect(NeedLooks.isLarge("Sitting", false, PC)).toBe(true)
+	end)
+
+	it("should be small where a driver's thumbs are", function()
+		expect(NeedLooks.isLarge("Sitting", true, PHONE)).toBe(false)
+		expect(NeedLooks.isLarge("Sitting", true, PC)).toBe(false)
+	end)
+
+	it("should be small in Work mode", function()
+		expect(NeedLooks.isLarge("Bolting", false, PC)).toBe(false)
+		expect(NeedLooks.isLarge("Bolting", true, PHONE)).toBe(false)
+	end)
+
+	it("should never stand where the start helper is", function()
+		for height = 400, 900 do
+			local isTaken = HelperPlace.isAtTop(false, height)
+			expect(NeedLooks.isLarge("Sitting", false, height)).toBe(not isTaken)
+		end
 	end)
 end)
 

@@ -17,8 +17,8 @@ const Vide = require("@game/ReplicatedStorage/Packages/vide")
 const create = Vide.create
 
 --[[
-	The thermometer and the slice of bread. On foot they are large, at the left
-	edge under Roblox's own buttons. In a vehicle and in Work mode that edge is
+	The thermometer and the slice of bread. They are large, at the left edge under
+	Roblox's own buttons. In Work mode, and for a driver with a phone, that edge is
 	taken, so small ones stand in the row at the top.
 ]]
 local Module = {}
@@ -39,8 +39,10 @@ local function isShown(value: () -> number?): () -> boolean
 	end
 end
 
+-- Both sets ask this, so exactly one of them shows.
 local function isLarge(state: StateRules.State): boolean
-	return state ~= "Sitting" and state ~= "Bolting"
+	local height = (Screen.view().Y - Screen.topBar()) / Screen.scale()
+	return NeedLooks.isLarge(state, Screen.isTouch(), height)
 end
 
 -- A full bar can't climb, and an empty one can't fall.
