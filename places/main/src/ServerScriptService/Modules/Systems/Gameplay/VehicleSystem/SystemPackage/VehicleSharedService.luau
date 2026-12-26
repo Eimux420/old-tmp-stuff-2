@@ -26,8 +26,8 @@ Module.SteerAttribute = "Steer"
 Module.StuckAttribute = "IsStuck"
 -- The server's time from which on a car can be helped again
 Module.HelpAttribute = "HelpFrom"
--- What a seat's button says, and what it is a seat of
-Module.SeatAttributes = { Action = "SeatAction", Thing = "SeatThing" }
+-- What a seat's button says, what it is a seat of, and the door beside it
+Module.SeatAttributes = { Action = "SeatAction", Thing = "SeatThing", Door = "SeatDoor" }
 
 type GroundReader = (result: RaycastResult) -> string?
 

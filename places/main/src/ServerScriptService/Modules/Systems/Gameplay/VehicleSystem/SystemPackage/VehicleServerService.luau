@@ -3,6 +3,7 @@
 const Players = game:GetService("Players")
 const RunService = game:GetService("RunService")
 
+const CarDoors = require("./CarDoors")
 const CarGuard = require("./CarGuard")
 const ChassisRunner = require("./ChassisRunner")
 const NetServerService = require(
@@ -54,6 +55,11 @@ const WATCH_SECONDS = 0.5
 const SEAT_REACH = 9
 -- Studs that the driver's seat counts as nearer than it is
 const DRIVER_SEAT_WEIGHT = -0.5
+-- Seconds that a door needs until somebody fits through, and how long it is open
+-- for whoever gets in and whoever got out
+const DOOR_SECONDS = 0.35
+const IN_SECONDS = 0.7
+const OUT_SECONDS = 1
 const STUCK_LOOKS_HZ = 5
 -- Seconds until the same car can be helped again (file 01, section 9.2)
 const HELP_PAUSE = 60
@@ -198,15 +204,29 @@ end
 local function watchSeat(car: Car, seat: Seat)
 	local seated: Humanoid? = nil
 	local body: SeatedBody.SeatedBody? = nil
+	const door = CarDoors.find(seat, car.Block)
 
-	seatCount += 1
-	local use = newSeatUse(`seat{seatCount}`, car, seat, function(player: Player)
+	local function sitDown(player: Player)
 		local character = player.Character
 		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-		if humanoid and seat.Occupant == nil then
+		-- While the door opened they may have died, sat down elsewhere or taken
+		-- something in their hands, and the car may be gone.
+		local canSit = UseServerService:GetState(player) == "Walking"
+			and seat:IsDescendantOf(workspace)
+		if humanoid and canSit and seat.Occupant == nil then
 			wake(car)
 			Module:LetIn(seat, humanoid)
 			seat:Sit(humanoid)
+		end
+	end
+
+	seatCount += 1
+	local use = newSeatUse(`seat{seatCount}`, car, seat, function(player: Player)
+		if door == nil then
+			sitDown(player)
+		elseif seat.Occupant == nil then
+			CarDoors.openFor(door, IN_SECONDS)
+			task.delay(DOOR_SECONDS, sitDown, player)
 		end
 	end)
 	if use then
@@ -227,6 +247,9 @@ local function watchSeat(car: Car, seat: Seat)
 		end
 		if seated and guests[seat] == seated then
 			guests[seat] = nil
+		end
+		if seated and door then
+			CarDoors.openFor(door, OUT_SECONDS)
 		end
 		seated = occupant
 		if use and occupant then

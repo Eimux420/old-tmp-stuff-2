@@ -135,6 +135,7 @@ it cranks. A player who asked their device for less motion (`Screen.isCalm`) get
 | `fan` | Motor6D behind the grille, which gets bars instead of one plate |
 | `choke_knob`, `key`, `gas_pedal` | Motor6Ds on the dashboard and the floor |
 | `steering_wheel` | Motor6D at the end of the steering column, only in the finished van. `WheelRig` turns it (`van-wheel`) |
+| `door_l`, `door_r` | Motor6Ds at the hinges of the front doors, only in the finished van. `CarDoors` opens them (`van-doors`) |
 | `exhaust` | Attachment at the back of the van, with the smoke |
 | `Gauges` | The part that shows the dials: revs, temperature and the three lamps |
 | `engine` | Attachment under the bonnet, where the sound comes from |
