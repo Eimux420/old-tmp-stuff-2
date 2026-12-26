@@ -20,6 +20,29 @@ The tool that turns the bolts was five plain blocks with a red handle. Now there
 **For the coder:** `Models:Get("wrench")` finds it once `wrench.rbxm` is there, which needs the upload. Nothing else has to change
 for it. The main piece is the only mesh, `Wrench`.
 
+## 2. The block in the cab (finding V4a)
+
+**What it was.** The van's own housing over the front wheel, a part of the mesh `Body`: a square box, 1.4 wide, 1.5 high and
+painted flat grey. The camera of the developer's picture was found from eleven places in it (the corners of the gauges, the
+pedals, the steering wheel, the choke), within 4 pixels. Seen from there, the box's edges lie on the block's edges. The
+dashboard's lower edge lies above it, so the dashboard is not the block.
+
+**What it is now.** The front wheel turns inside it, so it can't go away. But it no longer looks like a box:
+
+- It follows the wheel's arch, from the floor up to under the dashboard, in flat sides of 15 degrees, as the arch itself has
+  them. So the metal is equally thick everywhere. Its inner edge is round.
+- The floor's black rubber mat goes on over it, with the same ribs, a moulded border before the round edge, dirt and salt, and
+  a patch that boots have rubbed grey. It has 45 pixels for each stud, and the floor beside it 21.
+- The clutch and the brake hang free in front of it now. They were stuck in the box. Their arms go past the housing at
+  0.03 studs, and their pads at 0.18. The steering column still ends inside it.
+- The other side of the van is its mirror image, so the friend's feet get the same.
+
+**What stayed.** All 17 mesh names of `van_body`, all its points and `Mount`, the housing's inner wall and its height. The wheels
+still steer to 40.9 degrees and lift by 0.29 without touching (`check_models.py`). `van_body` has 2,496 of its 2,600 triangles,
+and the whole van 5,420 of 5,500. Nothing on the outside changed.
+
+**For the coder:** nothing to do. The housing doesn't collide, as before.
+
 ## Chosen while the developer slept
 
 | Question | Chosen | Why |
@@ -27,9 +50,13 @@ for it. The main piece is the only mesh, `Wrench`.
 | Which wrench? | An adjustable one with a red grip | Mirja's price list calls it that, one size fits every bolt, and the red handle is what players know from the blocks |
 | Which jaw moves? | The one on the right, as the player sees it | A real one is turned towards its moving jaw, and a bolt gets tight to the right |
 | Where does its paint go? | On a new small sheet, not on one that is there | A changed old sheet would have to go up again, with every model on it |
+| What is the block? | The housing over the front wheel, and not the dashboard | The developer's own picture says so, see section 2 |
+| What becomes of it? | A housing that follows the wheel, under the floor's mat | The wheel needs the room, and a real van has just that at the driver's feet |
+| How round is its edge? | 0.20 studs, and the arch below is slanted by 0.12 | A smaller edge can't be seen from the seat, and the metal must stay thick |
 | Does the handle lie flat? | It comes 0.04 studs towards the player behind the head | Flat, it would lie in the tyre |
 
 ## Tried, and not tried
 
 - `check_tools.py` and `check_models.py` say yes to every line.
+- The van's old and new pictures were laid over each other: outside the cab nothing changed.
 - Not tried: Studio, the game and a phone. That needs the upload, and the upload needs the developer's yes.

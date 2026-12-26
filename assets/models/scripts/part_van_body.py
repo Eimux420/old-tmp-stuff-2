@@ -27,6 +27,9 @@ INSIDE, INSIDE_TOP, BACK_WALL, FIREWALL = 2.88, 2.73, 7.64, -5.0
 ARCH, ARCH_UP, INNER_FRONT, INNER_REAR = 1.31, 0.13, 1.55, 2.225
 # How thick the metal around the arches is inside. The cargo reaches to 2.15.
 SKIN = 0.06
+# How round the inner edge of the housings over the front wheels is, and how much the arch under it is slanted
+# for that, so that the metal stays as thick there.
+ROUND, SLANT = 0.20, 0.12
 # How deep a door lies in the body, how wide the flange behind it is, and the gap around it.
 DEEP, FLANGE, GAP = 0.11, 0.10, 0.028
 # The windows as (y, z) or (x, y).
@@ -95,21 +98,37 @@ def room():
     ]
 
 
+def bow(z, radius):
+    """Half a ring around the middle of a wheel's arch, as (z, y), from its back to its front."""
+    middle = v.RADIUS + ARCH_UP
+    return [(z + radius * math.cos(math.pi * n / 12), middle + radius * math.sin(math.pi * n / 12)) for n in range(13)]
+
+
+def housing():
+    """The housing over a front wheel, beside the feet of who sits there. A square box looked like a block that
+    somebody left in the cab, so it follows the arch from the floor to under the dashboard. In front of the wheel's
+    middle, where nobody sees it, it is level and ends in the solid nose."""
+    rings, inner = [], INNER_FRONT - SKIN
+    for x, less in ((inner, ROUND), (inner + 0.35 * ROUND, 0.35 * ROUND), (inner + ROUND, 0.0), (2.98, 0.0)):
+        back = bow(-v.AXLE, ARCH + SKIN - less)[:7]
+        outline = [(back[0][0], 1.0), *back, (-5.3, back[-1][1]), (-5.3, 1.0)]
+        rings.append([(x, y, z) for z, y in outline])
+    return loft("hump", rings, "mat")
+
+
 def humps():
     """What the wheel arches take from the room inside. The arches are cut out of these afterwards."""
     top = v.RADIUS + ARCH_UP + ARCH + SKIN
-    return [
-        box("hump", (INNER_FRONT - SKIN, 1.0, -5.3), (2.98, top, -v.AXLE + ARCH + SKIN), "cabin"),
-        box("hump", (INNER_REAR - SKIN, 2.0, v.AXLE - ARCH - SKIN), (2.98, top, v.AXLE + ARCH + SKIN), "cabin"),
-    ]
+    return [housing(), box("hump", (INNER_REAR - SKIN, 2.0, v.AXLE - ARCH - SKIN), (2.98, top, v.AXLE + ARCH + SKIN), "cabin")]
 
 
 def arches():
-    middle, made = v.RADIUS + ARCH_UP, []
-    for inner, z in ((INNER_FRONT, -v.AXLE), (INNER_REAR, v.AXLE)):
-        bow = [(z + ARCH * math.cos(math.pi * n / 12), middle + ARCH * math.sin(math.pi * n / 12)) for n in range(13)]
-        made.append(along([(z + ARCH, 0.3), *bow, (z - ARCH, 0.3)], inner, inner + 2.2, "arch"))
-    return made
+    def ring(x, z, radius):
+        return [(x, y, at) for at, y in ((z + radius, 0.3), *bow(z, radius), (z - radius, 0.3))]
+
+    front, rear = INNER_FRONT, INNER_REAR
+    return [loft("cut", [ring(front, -v.AXLE, ARCH - SLANT), ring(front + SLANT, -v.AXLE, ARCH), ring(front + 2.2, -v.AXLE, ARCH)], "arch"),
+            loft("cut", [ring(rear, v.AXLE, ARCH), ring(rear + 2.2, v.AXLE, ARCH)], "arch")]
 
 
 def door_levels(y0, y1):
@@ -322,8 +341,8 @@ def build():
             "GlassBackL": [mirrored(back_glass)], "GlassBackR": [back_glass],
         },
         # The round surfaces. All others are flat panels with crisp edges.
-        "soft": {"arch", "chrome", "lens", "steel"},
-        "sizes": {"arch": 0.35, "seal": 0.4, "dark": 0.4, "jamb": 0.5, "cabin": 0.55, "trim": 0.7, "paint.y-": 0.25,
+        "soft": {"arch", "chrome", "lens", "steel", "mat"},
+        "sizes": {"arch": 0.35, "seal": 0.4, "dark": 0.4, "jamb": 0.5, "cabin": 0.55, "mat": 1.2, "trim": 0.7, "paint.y-": 0.25,
                   "silencer": 0.35, "pipe": 0.35, "strip": 0.5, "fan": 0.6, "blade": 0.6, "badge.front": 3.6, "bumper": 0.7},
         "bolts": [],
         "points": {

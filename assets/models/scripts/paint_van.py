@@ -236,6 +236,39 @@ def paint_blade(some):
     return coat.shade(0.5 + 0.5 * some.light)
 
 
+def rubber_mat(coat, some, where, ribs):
+    """The cab's black rubber mat with wet boots and dried salt on it: `where` it lies, and where it has `ribs`,
+    which run from front to back."""
+    spots, fine, wide = clouds(some.place, 0.35, 164), clouds(some.place, 0.10, 165), clouds(some.place, 0.9, 166)
+    rib = np.abs(np.abs(some.place[:, 0]) / 0.13 % 1 - 0.5) * 2
+    coat.add(rgb("#2A2725") * (0.8 + 0.5 * spots)[:, None], where)
+    coat.add(rgb("#0E0D0C"), 0.55 * where * ribs * smooth(0.45, 0.15, rib))
+    coat.add(rgb("#7A6A56"), 0.50 * where * smooth(0.42, 0.72, spots))
+    return coat.add(rgb("#C9C4BA"), 0.35 * where * smooth(0.62, 0.85, 0.5 * fine + 0.5 * wide))
+
+
+def paint_mat(some):
+    """The housings over the front wheels. The floor's mat goes on over them, so they are a part of the floor and not
+    a box that stands on it. Its ribs end at a moulded border before the round inner edge, which boots rubbed grey."""
+    x, y, z = some.place.T
+    x = np.abs(x)
+    spots, fine = clouds(some.place, 0.35, 164), clouds(some.place, 0.10, 165)
+    # How far a place is from the middle of the wheel's arch, and where the round edge begins on top and on the side.
+    far = np.hypot(z + v.AXLE, np.maximum(y - HUB, 0))
+    top, side = 1.49 + 0.20, ARCH + 0.06 - 0.20
+    coat = rubber_mat(Coat(some), some, 1.0, x > top + 0.06)
+    border = np.where(x > 1.50, x - top - 0.06, side - 0.06 - far)
+    coat.add(rgb("#0E0D0C"), 0.75 * smooth(0.034, 0.018, np.abs(border)))
+    coat.add(rgb("#6E6A63"), 0.30 * smooth(0.030, 0.014, np.abs(border + 0.050)))
+    coat.add(rgb("#8B867C"), 0.55 * smooth(0.10, 0.01, some.edge + 0.07 * fine))
+    # The place where a foot rests, and what the boots bring in, which lies thickest at the floor.
+    foot = np.exp(-(((x - 2.28) / 0.30) ** 2 + ((far * np.arctan2(y - HUB, z + v.AXLE) - 0.72) / 0.34) ** 2)) * (x > 1.6)
+    coat.add(rgb("#6A665F"), 0.45 * foot * smooth(0.25, 0.60, fine))
+    coat.add(rgb("#6B5D4C"), 0.40 * smooth(0.60, 0.0, y - v.FLOOR + 0.6 * (spots - 0.5)))
+    coat.add(rgb("#2A2018"), 0.35 * smooth(0.10, 0.0, some.corner))
+    return coat.shade((0.35 + 0.65 * some.light) * (1 - 0.35 * smooth(-4.05, -4.60, z)))
+
+
 def paint_inner_walls(some):
     """Everything inside that belongs to the body: the floors, the walls, the roof."""
     x, y, z = some.place.T
@@ -281,13 +314,8 @@ def paint_inner_walls(some):
         coat.add(rgb("#D8A62A"), 0.70 * smooth(0.034, 0.024, line) * smooth(0.80, 0.62, fine))
 
     # The cab's floor: a rubber mat with ribs, wet boots and dried salt.
-    mat = floor * ~bay * (y < 1.3)
-    rib = np.abs(x / 0.13 % 1 - 0.5) * 2
-    coat.add(rgb("#2A2725") * (0.8 + 0.5 * spots)[:, None], mat)
-    coat.add(rgb("#0E0D0C"), 0.55 * mat * smooth(0.45, 0.15, rib))
-    coat.add(rgb("#7A6A56"), 0.50 * mat * smooth(0.42, 0.72, spots))
-    coat.add(rgb("#C9C4BA"), 0.35 * mat * smooth(0.62, 0.85, 0.5 * fine + 0.5 * wide))
-    # Everything low in the cab was kicked and got wet. The boxes over the wheels wear dark paint.
+    rubber_mat(coat, some, floor * ~bay * (y < 1.3), 1.0)
+    # Everything low in the cab was kicked and got wet. The boxes over the rear wheels wear dark paint.
     low = ~floor * ~bay * (y < 3.45)
     coat.add(rgb("#5B5F60") * (0.85 + 0.3 * spots)[:, None], low)
     coat.add(rgb("#6B5D4C"), 0.60 * low * smooth(1.1, 0.0, y - v.FLOOR + 0.5 * (spots - 0.5)))
@@ -332,7 +360,7 @@ BODY = {
     "paint": paint_outside, "jamb": paint_jamb, "seal": paint_seal, "dark": paint_dark, "arch": paint_arch, "mask": paint_mask,
     "rubber": lambda some: soft_rubber(some, "#26282A", 172), "handle": lambda some: soft_rubber(some, "#2A2C2F", 173),
     "mirror": paint_mirror, "bumper": paint_bumper, "chrome": chrome, "lens": paint_lens, "tail": paint_tail, "amber": paint_amber,
-    "plate": paint_plate, "badge": paint_badge, "steel": paint_steel, "blade": paint_blade, "cabin": paint_inner_walls, "trim": paint_trim,
+    "plate": paint_plate, "badge": paint_badge, "steel": paint_steel, "blade": paint_blade, "cabin": paint_inner_walls, "mat": paint_mat, "trim": paint_trim,
 }
 
 
