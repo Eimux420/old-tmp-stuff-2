@@ -119,7 +119,7 @@ local function setBars(player: Player, person: Person, contents: Contents, bars:
 	send(player, person, SurvivalSharedService.WarmthMessage, math.ceil(bars.Warmth))
 	send(player, person, SurvivalSharedService.HungerMessage, math.ceil(bars.Hunger))
 	showStage(player, person, bars)
-	local hungerStage = Needs.hungerStage(bars)
+	const hungerStage: Needs.HungerStage = Needs.hungerStage(bars)
 	if hungerStage ~= person.HungerStage then
 		person.HungerStage = hungerStage
 		Module.HungerStageChanged:Fire(player, hungerStage)
