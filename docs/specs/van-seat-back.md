@@ -38,6 +38,7 @@ In the game all of it is 1.00 further back. When the file changes, `Data.json` o
   the cushion.
 - `VehicleSharedService`: the rider's eyes stay over the box, and the passenger's are as far from their seat as the
   driver's.
+- `UseRules`: which seat the button takes, now with the seats in their new places.
 
 ## What was tried
 
