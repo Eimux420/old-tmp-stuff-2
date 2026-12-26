@@ -1,5 +1,9 @@
 --!strict
 
+const FarmLayout = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/FarmSystem/Implementation/FarmLayout"
+)
+
 -- Written from assets/models/upload/farm_points.json of the branch farm-models.
 -- Middle and size of every mesh, seen from the model's zero point.
 export type Mesh = { Name: string, Middle: Vector3, Size: Vector3 }
@@ -279,6 +283,25 @@ function Module.build(names: { string }?): Folder
 		end
 	end
 	return folder
+end
+
+--[[
+	Adds a stand-in for the model of every piece of furniture in the house: one box, as big
+	as its place. They are no part of build, because the real files aren't all made yet.
+]]
+function Module.addFurniture(folder: Folder)
+	for _, piece in FarmLayout.Furniture do
+		if folder:FindFirstChild(piece.Model) then
+			continue
+		end
+		local size = piece.Size
+		local middle = if piece.IsHanging then v(0, 0, -size.Z / 2) else v(0, size.Y / 2, 0)
+		local shape: Shape = {
+			Meshes = { { Name = "Piece", Middle = middle, Size = size } },
+			Points = {},
+		}
+		build(piece.Model, shape).Parent = folder
+	end
 end
 
 return Module
