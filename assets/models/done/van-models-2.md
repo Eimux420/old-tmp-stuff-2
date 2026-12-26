@@ -8,6 +8,30 @@ Set 4, the van: `van_body` has new housings over the front wheels (`housing()` i
 `van_inside` has new painted dials (`paint_gauges` in `paint_van.py`), with KM/H on the right. Only its picture changed.
 Painted and checked. The ones in Roblox are still the old ones.
 
+## The upload that waits for the developer's yes
+
+Five files, 1.26 MB together, in `to-roblox-2\model-maker\` next to the repo's folder. Nothing was uploaded.
+
+| File | Bytes | What it is | In Roblox today |
+|---|---|---|---|
+| `body_van.png` | 804,650 | The paint of the van's body, doors and glass | An older picture (`body_van`), and a texture pack made from it |
+| `pack_body_van.glb` | 146,764 | All 17 meshes of `van_body` | An older pack (`pack_body_van`) |
+| `van_inside.png` | 233,304 | The paint of the van's inside, with the new dials | An older picture (`van_inside`) |
+| `tools.png` | 61,066 | The wrench's paint | Nothing, it is new |
+| `pack_tools.glb` | 15,428 | The wrench, one mesh | Nothing, it is new |
+
+The other 52 files that `pack_upload.py` makes are the same, byte for byte, as those of 23 December.
+
+What changes in the finished models after that:
+
+- `van_body`: all 17 meshes get new numbers, a new picture and a new texture pack, because a new shape moves everything on the
+  sheet. Its mesh names, points and size stay.
+- `van_inside`: its 8 meshes keep their numbers and get the new picture. `van_wheel` stays as it is.
+- `wrench`: new, one mesh.
+
+`packs.json` knows the wrench now. Packing also wanted to give the band of `marker_pole` another white (`FAF6DC`), which stands in
+`pack_upload.py`. The finished pole was saved with `FFE9C4`, so its line stays as it was.
+
 ## The texture sheets
 
 | Sheet | Size | Rooms (x, y, width, height in pixels) |

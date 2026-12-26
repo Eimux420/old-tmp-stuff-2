@@ -54,6 +54,12 @@ The paint still showed the old temperature dial there. A player would have seen 
   and `LIGHTS` of `paint_van.py`.
 - Only the picture `van_inside.png` changed. No mesh and no place on the sheet moved, so `van_inside.glb` is the same file.
 
+## 4. The upload
+
+Five files wait for the developer's yes: `body_van.png`, `pack_body_van.glb`, `van_inside.png`, `tools.png` and `pack_tools.glb`,
+1.26 MB together. The list with sizes, and what it changes in the finished models, is in `assets/models/done/van-models-2.md`.
+After the upload `van_body`, `van_inside` and `wrench` are saved from Studio and copied into the game. No code changes for it.
+
 ## Chosen while the developer slept
 
 | Question | Chosen | Why |
@@ -71,4 +77,6 @@ The paint still showed the old temperature dial there. A player would have seen 
 
 - `check_tools.py` and `check_models.py` say yes to every line.
 - The van's old and new pictures were laid over each other: outside the cab nothing changed.
+- `pack_upload.py` compared every corner of the packed files with the single ones, and `check_rbxm.luau` still says yes to the
+  finished models that are in the game now.
 - Not tried: Studio, the game and a phone. That needs the upload, and the upload needs the developer's yes.
