@@ -45,7 +45,7 @@ Branch `hunger-food`, on top of `warmth-fixes`. Order 6 of Phase 1 (`docs/game-d
 - **The button says Food.** "Backpack" and its key don't fit on a button of this width.
 - **The list closes in a seat and in Work mode.** On foot it stands at the side, and you can walk and eat.
 - **Below 20% a warning says why you are slow.** The bowl pulses from 40% on, or stands still for somebody who asked their
-  device for less motion.
+  device for less motion. Since `hunger-warning.md` there are three warnings, and the last one stays until you eat.
 - **The buffs of a pie and a coffee aren't in the save.** They last six minutes at most.
 - **A break fills hunger up to 60%, and warmth to full**, as `Needs` already had it.
 

@@ -173,6 +173,32 @@ describe("SurvivalServerService", function()
 		expect(screen.warmthChange).toBe(-13)
 	end)
 
+	it("says on the player that they are new, for 45 minutes of all their play", function()
+		survival:AddShelter(function()
+			return 12
+		end)
+		expect(anna:GetAttribute("IsRookie")).toBe(true)
+		live(25 * 60)
+		survival:Give(anna, { Hunger = 100 })
+		live(20 * 60 - 1)
+		expect(anna:GetAttribute("IsRookie")).toBe(true)
+		live(1)
+		expect(anna:GetAttribute("IsRookie")).toBe(false)
+
+		saves:Close(anna)
+		local again = newPlayer(10)
+		saves:OpenAsync(again)
+		expect(again:GetAttribute("IsRookie")).toBe(false)
+	end)
+
+	it("makes a player new again for the test panel, and takes nothing from them", function()
+		survival:SetPlayed(anna, 45 * 60)
+		expect(anna:GetAttribute("IsRookie")).toBe(false)
+		survival:SetPlayed(anna, 0)
+		expect(anna:GetAttribute("IsRookie")).toBe(true)
+		expect(warmth()).toBe(55)
+	end)
+
 	it("warms a player who is in a warm place, and only there", function()
 		survival:AddShelter(function(_player: Player, body: Vector3): number?
 			return if body.X > 5 then 22 else nil

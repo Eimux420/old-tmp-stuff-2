@@ -46,7 +46,7 @@ Specs at GitHub. Nothing of it shows in the game.
 | Question | Chosen | Why |
 |---|---|---|
 | Where is "beside the barn door"? | To the right of the big door as you come from the gate, in rows of four, 3.5 studs apart. Before, things from your hands lay at the gate | The plan says the barn door. The way in stays free |
-| How important is the line about saving? | Under a storm and over hunger | A storm can cost you the way home now. Hunger also has its gauge |
+| How important is the line about saving? | Under a storm and over hunger. Since `hunger-warning.md` under hunger, too | A storm can cost you the way home now. Hunger also has its gauge, but that was not enough |
 | Does the switch stop every single write to Roblox? | It stops every change of a save. ProfileStore still notes which server has the save, and an original may still be put away | Without the note, two servers could have one farm |
 | Is the van's engine still warm when you join again? | No. It is a cold van with a full battery, as after "Leave and come back" now | The van's engine has no values in the save yet. That is for whoever builds its battery and petrol |
 

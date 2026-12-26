@@ -9,4 +9,6 @@ return {
 	Levels = { 100, 52, 30, 1 },
 	HungerCommand = "Hunger",
 	HungerLevels = { 100, 30, 15, 1 },
+	-- Makes a new player one who knows the game, and the other way round
+	RookieCommand = "NewPlayer",
 }

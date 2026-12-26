@@ -6,7 +6,7 @@ const DevToolsClientService = require(
 const WarmthTest = require("./WarmthTest")
 
 --[[
-	The test panel's warmth and hunger buttons.
+	The test panel's warmth and hunger buttons, and the one for who is new.
 ]]
 local Module = {}
 
@@ -25,6 +25,13 @@ end
 function Module:Init()
 	addButtons(WarmthTest.Command, WarmthTest.Levels)
 	addButtons(WarmthTest.HungerCommand, WarmthTest.HungerLevels)
+	DevToolsClientService:AddButton({
+		Group = WarmthTest.HungerCommand,
+		Text = "New player on, off",
+		OnTap = function()
+			DevToolsClientService:Send(WarmthTest.RookieCommand)
+		end,
+	})
 end
 
 return Module
