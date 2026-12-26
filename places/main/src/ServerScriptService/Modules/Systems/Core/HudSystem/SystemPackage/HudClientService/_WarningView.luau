@@ -31,6 +31,9 @@ const PLACES: { [Place]: UDim } = {
 }
 -- One that stays would hide the line of help there, so it stands above it.
 const LASTING_AT_WORK = UDim.new(1, -40)
+-- On a phone a long one would lie over Run and the jump button, so it ends above
+-- them. They are 91 high there with their edge, and a warning of two lines is 64.
+const ON_FOOT_WITH_PHONE = UDim.new(1, -158)
 const TURN = -1
 const MARK = 30
 const WIDEST = 420
@@ -224,6 +227,8 @@ function Module:Mount(playerGui: Instance, warning: () -> WarningRules.Warning?,
 					local down = PLACES[place()]
 					if place() == "AtWork" and now and now.Ends == nil then
 						down = LASTING_AT_WORK
+					elseif place() == "OnFoot" and Screen.isTouch() and Screen.isPhone() then
+						down = ON_FOOT_WITH_PHONE
 					end
 					return UDim2.new(UDim.new(0, 0), down)
 				end,

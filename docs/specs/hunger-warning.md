@@ -21,6 +21,8 @@ nothing telling me to eat."
 - Each text comes once. After the player has eaten enough to be above its line, it can come again.
 - A text that something else covers, such as "You are freezing", starts again once that is gone.
 - **New** is who has played for less than 45 minutes in all. It is the same time in which the cold takes less from them.
+- On foot with a phone, every warning now ends just above Run and the jump button. The new texts are long, and on a small
+  phone (568 x 320) they lay over half of Run.
 
 ## Where it is
 
