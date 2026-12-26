@@ -162,6 +162,24 @@ describe("the finished van", function()
 		expect(motor.C1.Position.Magnitude).toBeLessThan(0.01)
 	end)
 
+	it("has its front seats at the pillar behind the door, clear of the box", function()
+		local van = keep(buildStandInValko())
+		local seats, box = find(van, "Seats"), find(van, "Cargo")
+		local window = find(van, "GlassDoorL")
+		local function rearOf(piece: BasePart): number
+			return piece.Position.Z + piece.Size.Z / 2
+		end
+
+		expect(rearOf(seats)).toBeGreaterThan(rearOf(window))
+		expect(rearOf(seats)).toBeLessThan(box.Position.Z - box.Size.Z / 2)
+		-- Whoever sits there sits on the cushion, as the model maker has it.
+		local cushion = middleOf("van_inside", "Seats", CFrame.identity)
+		local driver = find(van, VehicleSharedService.DriverSeat).Position
+		expect(seats.Position.X).toBeCloseTo(cushion.X, 2)
+		expect(seats.Position.Y).toBeCloseTo(cushion.Y, 2)
+		expect(driver.Z - seats.Position.Z).toBeCloseTo(-0.225, 2)
+	end)
+
 	it("has the game's dials over the painted gauges, facing the driver", function()
 		local van = keep(buildStandInValko())
 		local dials = find(van, "Gauges")

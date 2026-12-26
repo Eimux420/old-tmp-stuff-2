@@ -144,6 +144,12 @@ local function buildNose(van: CarBuilder.CarBuilder)
 	end
 end
 
+-- Where the front seats are: right before the cargo bay. So their backs stand at the
+-- pillar behind the door, and nobody climbs over them to get in.
+const SEATS_Z = -1
+-- From there to the middle of the mesh of the finished seats
+const SEATS_MESH_BACK = 0.225
+
 local function buildCabin(van: CarBuilder.CarBuilder)
 	van:Add("Floor", Vector3.new(5.9, 0.2, 5.2), CFrame.new(0, 1, -2.5), DARK)
 	van:Add("Firewall", Vector3.new(5.9, 2.2, 0.2), CFrame.new(0, 2.2, -5.1), DARK)
@@ -190,13 +196,14 @@ local function buildCabin(van: CarBuilder.CarBuilder)
 	end
 	van:Add("SteeringWheel", Vector3.new(1.45, 0.12, 0.08), wheelMiddle, RUBBER)
 
-	van:Add("SeatBase", Vector3.new(5.6, 1, 1.7), CFrame.new(0, 1.6, -2), TRIM)
+	van:Add("SeatBase", Vector3.new(5.6, 1, 1.7), CFrame.new(0, 1.6, SEATS_Z), TRIM)
 	local function addSeat(name: string, x: number, action: string)
-		addHiddenSeat(van, name, Vector3.new(x, 2.3, -2), action)
-		local cushion =
-			van:Add("SeatCushion", Vector3.new(1.7, 0.4, 1.7), CFrame.new(x, 2.3, -2), DARK)
+		local place = Vector3.new(x, 2.3, SEATS_Z)
+		addHiddenSeat(van, name, place, action)
+		local cushion = van:Add("SeatCushion", Vector3.new(1.7, 0.4, 1.7), CFrame.new(place), DARK)
 		cushion.Material = Enum.Material.Leather
-		van:Add("SeatBack", Vector3.new(1.7, 2.1, 0.35), CFrame.new(x, 3.4, -1.05), DARK)
+		local back = CFrame.new(place + Vector3.new(0, 1.1, 0.95))
+		van:Add("SeatBack", Vector3.new(1.7, 2.1, 0.35), back, DARK)
 	end
 	addSeat(VehicleSharedService.DriverSeat, -1.85, "Drive")
 	addSeat("MiddleSeat", 0.1, "Ride along")
@@ -270,6 +277,12 @@ local function dress(van: CarBuilder.CarBuilder)
 	van:SwapMover("key", inside, "Key", FinishedBody.pointOf(inside, "key"))
 	const column = FinishedBody.pointOf(inside, "steering_wheel")
 	van:HangMover(WheelRig.SteeringWheel, inside, "SteeringWheel", column)
+
+	-- Wherever the file has the seats, so that a newer one can't move them twice
+	const seats = FinishedBody.free(inside, "Seats")
+	const middle = Vector3.new(seats.Position.X, seats.Position.Y, SEATS_Z + SEATS_MESH_BACK)
+	van:MoveTo(seats, seats.CFrame.Rotation + middle)
+	seats.Parent = inside
 
 	-- The game draws its own dials, on a flat glass over the painted ones.
 	const painted = inside:FindFirstChild("Gauges")
