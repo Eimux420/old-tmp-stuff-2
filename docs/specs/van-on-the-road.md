@@ -11,7 +11,7 @@ because the van is somewhere else.
 |---|---|---|
 | In the van, stuck | Unstuck (R) | The van stands on its wheels again, on the nearest road. Then the button counts down 60 seconds |
 | In the van, not stuck | Unstuck, dim | Nothing |
-| In the van | Lights (L) | Two headlights that reach far |
+| In the van | Lights (L) | Two headlights that reach far, and red lights at the back (`van-lights.md`) |
 | Beside the van | Drive, Ride along, Sit on the box | You sit down. These are uses of the one button now, and no longer Roblox's own prompts |
 | At the van post by the gate, when the van is away | Bring the van home | The van stands at the gate, with its load. Not while somebody sits in it: then the screen says so |
 
