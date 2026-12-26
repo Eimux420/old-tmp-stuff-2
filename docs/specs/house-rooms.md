@@ -48,6 +48,17 @@ The floor is at 0.2 and the ceiling at 10.
   (x 19.2), so whoever wakes up stands at the foot and looks into the room, or out through the doorway.
 - The stove, the woodbox, the front door, the windows, the curtains and the big rug stay where they are.
 
+## How the inner walls are made
+
+- `FarmLayout.InnerWalls` says where they stand and where their doorways are, `buildRooms` builds them. Both farms have
+  them, the free one too, because it is the same house.
+- They are plain, solid parts and never see-through. Roblox's camera behind a player stops at them, as at the outer walls.
+- With the finished house they get its wallpaper: a `Texture` on both sides, out of the same picture as the walls around the
+  room. Without it they are plain, as the grey house is.
+- The house stays one room for the weather and for the warmth: one stove warms all of it.
+- `FarmLayout.HouseLamps` has three lamps now, and only the big one throws shadows. The shade of a finished lamp throws none,
+  because the ceiling lay in it and looked dark blue.
+
 ## FURNITURE FOR THE FURNITURE-MAKER
 
 One model for each line, in this order of importance: whoever stops early has made the ones that matter most. Each one
@@ -109,6 +120,12 @@ shows a plain stand-in with the same name, size and place.
 | Who gets which room? | The first bed is the owner's, alone in the quiet room. The friends share the other one | The owner is player 1 in most games. Nobody appears in somebody else's bed |
 | Doors between the rooms? | None, only open doorways | A door on a phone is one more button, and the camera has more room |
 | One door for the owner's room at the same height as the bed? | Yes | The fifth player shares the first bed and stands 2.5 studs farther out. There the doorway gives them room |
+
+## How it is tested
+
+Specs build the house and measure in it (`buildHouse.spec`): everybody has room to stand where they wake up, also the fifth
+to the eighth player who share a bed. The place beside the stove, where one wakes up after fainting, is free. The front door
+swings to the end. A player fits through both doorways. No bedroom looks into the other. Each room has a lamp.
 
 ## A question for the plan
 
