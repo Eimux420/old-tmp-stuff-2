@@ -135,7 +135,7 @@ it cranks. A player who asked their device for less motion (`Screen.isCalm`) get
 | `fan` | Motor6D behind the grille, which gets bars instead of one plate |
 | `choke_knob`, `key`, `gas_pedal` | Motor6Ds on the dashboard and the floor |
 | `exhaust` | Attachment at the back of the van, with the smoke |
-| `Gauges` | The part that shows the dials: revs, temperature and the three lamps |
+| `Gauges` | The part that shows the dials: revs, speed, the engine's temperature and the three lamps (`van-speed-dial.md`) |
 | `engine` | Attachment under the bonnet, where the sound comes from |
 | `headlight_l`, `headlight_r` | They are there. Each gets a SpotLight |
 | `RearRed`, `RearWhite` | Two thin plates each, over the painted lamps at the back (`van-lights.md`) |

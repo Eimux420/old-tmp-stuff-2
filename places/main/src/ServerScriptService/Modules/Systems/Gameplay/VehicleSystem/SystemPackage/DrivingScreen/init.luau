@@ -81,6 +81,8 @@ export type Gas = {
 ]]
 export type Starter = {
 	IsStarting: () -> boolean,
+	-- Whether the car's own dials show the speed and the gear to its driver
+	HasSpeedDial: () -> boolean,
 	-- More buttons for the row at the top
 	Buttons: { StarterButton },
 	-- One more line for the list of keys, or nil in a car without this
@@ -97,6 +99,8 @@ export type Props = {
 	IsDriving: () -> boolean,
 	-- Whether the player sits in a car, but not at its wheel
 	IsRiding: () -> boolean,
+	-- Whether the player looks out of their seat, and not at the car from behind
+	IsInSeatView: () -> boolean,
 	Controls: DrivingControls.DrivingControls,
 	-- Whether the car leans so far that it needs help to stand
 	IsTipped: () -> boolean,
@@ -332,6 +336,11 @@ local function drivingScreen(props: Props): ScreenGui
 		show(isMoving, function()
 			return {
 				speedometer({
+					-- The dials say the same to somebody who sees them.
+					IsShown = function()
+						local hasDial = starter ~= nil and starter.HasSpeedDial()
+						return not (hasDial and props.IsInSeatView())
+					end,
 					Readings = props.Readings,
 					LastStop = props.LastStop,
 					HasTestTools = hasTestTools,

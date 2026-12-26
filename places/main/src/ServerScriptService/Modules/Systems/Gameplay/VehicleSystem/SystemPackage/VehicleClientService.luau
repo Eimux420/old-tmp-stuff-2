@@ -118,6 +118,8 @@ local leftCar: { Drive: Drive, SecondsLeft: number }? = nil
 const isDriving = source(false)
 -- Whether this player sits in a car, but not at its wheel
 const isRiding = source(false)
+-- Whether this player looks out of their seat, and not at the car from behind
+const isInSeatView = source(true)
 const readings = source(NO_READINGS)
 const isTipped = source(false)
 const hasTestTools = source(false)
@@ -270,11 +272,9 @@ local function onSeatChanged(humanoid: Humanoid, seat: BasePart?)
 		return
 	end
 
-	sitting = {
-		Humanoid = humanoid,
-		Seat = seat,
-		Camera = DrivingCamera.new(model, seat, vehicle),
-	}
+	local camera = DrivingCamera.new(model, seat, vehicle)
+	sitting = { Humanoid = humanoid, Seat = seat, Camera = camera }
+	isInSeatView(camera:GetView() == "Seat")
 	controls:SetSeated(true)
 	-- The prompts of the car's other seats would cover the road, and they
 	-- take the key that shifts up.
@@ -408,6 +408,7 @@ end
 local function switchView()
 	if sitting then
 		sitting.Camera:SwitchView()
+		isInSeatView(sitting.Camera:GetView() == "Seat")
 	end
 end
 
@@ -433,6 +434,7 @@ function Module:Start()
 	task.spawn(DrivingScreen.mountAsync, {
 		IsDriving = isDriving,
 		IsRiding = isRiding,
+		IsInSeatView = isInSeatView,
 		Controls = controls,
 		IsTipped = isTipped,
 		Help = help,
