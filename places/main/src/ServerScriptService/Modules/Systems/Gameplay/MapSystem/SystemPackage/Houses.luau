@@ -9,6 +9,7 @@ const SeasonSharedService = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/SeasonSystem/SystemPackage/SeasonSharedService"
 )
 const Shapes = require("./Shapes")
+const addLightLid = require("./addLightLid")
 
 const Material = Enum.Material
 const rgb = Color3.fromRGB
@@ -190,6 +191,9 @@ function Module.dress(model: Model, house: House, place: CFrame)
 		end
 	end
 	FinishedBody.cover(plain)
+	if house.DoorId then
+		addLightLid(model, house.Size, place, house.Size.Y - Rooms.CeilingThickness)
+	end
 	local finished = FinishedBody.stand(look.Model, place * (look.At or CFrame.identity), model)
 	for _, piece in finished:GetChildren() do
 		if piece:IsA("BasePart") and PAINTED[piece.Name] then

@@ -12,6 +12,9 @@ const FarmLayout = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/FarmSystem/Implementation/FarmLayout"
 )
 const FarmModels = require("@game/ServerScriptService/Tests/Fixtures/FarmModels")
+const SeasonSharedService = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/SeasonSystem/SystemPackage/SeasonSharedService"
+)
 const buildBarn = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/FarmSystem/Implementation/buildBarn"
 )
@@ -70,8 +73,8 @@ describe("the finished farm", function()
 	end
 
 	const BUILDINGS: { { any } } = {
-		{ "house", buildHouse.build },
-		{ "barn", buildBarn.build },
+		{ "house", buildHouse.build, FarmLayout.HouseSize },
+		{ "barn", buildBarn.build, FarmLayout.BarnSize },
 	}
 	it.each(BUILDINGS)(
 		"is as hard as the grey one, block by block: %s",
@@ -127,58 +130,65 @@ describe("the finished farm", function()
 		expect(count).toBe(4)
 	end)
 
-	it("keeps the light of the sky out of the finished house, where nobody sees how", function()
-		local function shellsOf(parent: Instance): { BasePart }
-			local shells: { BasePart } = {}
-			for _, thing in parent:GetDescendants() do
-				if thing:IsA("BasePart") and thing.Name == "LightShell" then
-					table.insert(shells, thing)
-				end
+	local function lidsOf(parent: Instance): { BasePart }
+		local lids: { BasePart } = {}
+		for _, thing in parent:GetDescendants() do
+			if thing:IsA("BasePart") and thing.Name == "LightLid" then
+				table.insert(lids, thing)
 			end
-			return shells
 		end
-		-- Its own walls are drawn, and do it by themselves.
-		expect(#shellsOf(buildWith(buildHouse.build))).toBe(0)
-		local models = FarmModels.build({ "house", "house_snow", "barn", "barn_snow" })
-		models.Parent = ReplicatedStorage
-		table.insert(made, models)
+		return lids
+	end
 
-		local house = buildWith(buildHouse.build):FindFirstChild("House") :: Model
-		local shells = shellsOf(house)
+	it.each(BUILDINGS)(
+		"keeps the light of the sky out of its room, where nobody sees how: %s",
+		function(name: any, build: any)
+			-- Its own gables are drawn, and do it by themselves.
+			expect(#lidsOf(buildWith(build))).toBe(0)
+			local models = FarmModels.build({ name, `{name}_snow` })
+			models.Parent = ReplicatedStorage
+			table.insert(made, models)
 
-		local walls = 0
-		for _, wall in house:GetChildren() do
-			if wall:IsA("BasePart") and wall.Name == "Wall" then
-				walls += 1
-				local inside = 0
-				for _, shell in shells do
-					local away = wall.CFrame:PointToObjectSpace(shell.Position):Abs()
-					local slack = (wall.Size - shell.Size) / 2 - away
-					if math.min(slack.X, slack.Y, slack.Z) > 0.05 then
-						inside += 1
+			local parent = buildWith(build)
+			local lids = lidsOf(parent)
+
+			expect(#lids).toBe(1)
+			local lid = lids[1]
+			expect(lid.Transparency).toBe(0)
+			expect(lid.CastShadow).toBe(true)
+			expect(lid:FindFirstChild("Hidden")).toBeNil()
+			expect(lid.CanCollide or lid.CanQuery or lid.CanTouch).toBe(false)
+			-- Just over the ceiling, and nearly from wall to wall
+			local room = parent:FindFirstChild("Room", true) :: BasePart
+			local away, spare = room.CFrame:PointToObjectSpace(lid.Position), room.Size - lid.Size
+			expect(away.Y - (room.Size.Y + lid.Size.Y) / 2).toBeCloseTo(0.1)
+			expect(Vector2.new(away.X, away.Z).Magnitude).toBeLessThan(0.01)
+			expect(math.min(spare.X, spare.Z)).toBeGreaterThan(0)
+			expect(math.max(spare.X, spare.Z)).toBeLessThan(2.1)
+			-- No corner of it comes out of the roof.
+			local slabs = 0
+			for _, slab in parent:GetDescendants() do
+				if slab:IsA("BasePart") and slab.Name == "Roof" then
+					slabs += 1
+					for _, x in { -0.5, 0.5 } do
+						for _, z in { -0.5, 0.5 } do
+							local corner = lid.CFrame * (lid.Size * Vector3.new(x, 0.5, z))
+							local height = slab.CFrame:PointToObjectSpace(corner).Y
+							expect(height).toBeLessThan(slab.Size.Y / 2)
+						end
 					end
 				end
-				expect(inside).toBe(1)
 			end
+			expect(slabs).toBe(2)
 		end
-		expect(#shells).toBe(walls + 1)
-		for _, shell in shells do
-			expect(shell.Transparency).toBe(0)
-			expect(shell.CastShadow).toBe(true)
-			expect(shell:FindFirstChild("Hidden")).toBeNil()
-			expect(shell.CanCollide or shell.CanQuery or shell.CanTouch).toBe(false)
-		end
-		for _, bed in FarmLayout.Beds do
-			local over = 0
-			for _, shell in shells do
-				local away = shell.CFrame:PointToObjectSpace(PLACE * bed.Position):Abs()
-				if away.X < shell.Size.X / 2 and away.Z < shell.Size.Z / 2 then
-					over += 1
-				end
-			end
-			expect(over).toBe(1)
-		end
-		expect(#shellsOf(buildWith(buildBarn.build))).toBe(0)
+	)
+
+	it.each(BUILDINGS)("has a room light at night: %s", function(_: any, build: any, size: any)
+		buildWith(build)
+		local eyes = PLACE * Vector3.new(0.3 * size.X, 5, 0.3 * size.Y)
+		expect(SeasonSharedService:GetRoomLight(eyes)).toEqual(SeasonSharedService.LampLight)
+		local yard = PLACE * Vector3.new(0, 5, -size.Y / 2 - 1)
+		expect(SeasonSharedService:GetRoomLight(yard)).toBeNil()
 	end)
 
 	it("shows the finished house with its snow beside it, and no grey wall", function()

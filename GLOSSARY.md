@@ -60,14 +60,14 @@ The inside of a building that players can walk into, such as Mirja's shop. No ra
 _Avoid_: interior
 
 **Room light**:
-The soft light of a room's lamps, on a winter night, on what they don't shine at, such as somebody's back. The
-house has one. A room without one is as blue in there as the night.
+The soft light of a room's lamps, on a winter night, on what they don't shine at, such as somebody's back. Every
+building that players can go into has one. Without it, it is as blue in there as the night.
 _Avoid_: ambient, glow
 
-**Light shell**:
-Plain blocks inside the walls and over the ceiling of a finished building with a room light. Nobody sees them. They
-keep the light of the sky out, which goes through a thin mesh.
-_Avoid_: shell, occluder
+**Light lid**:
+A plain block between the ceiling and the roof of a finished building with a room. Nobody sees it. It keeps the light
+of the sky out, which goes through a thin mesh.
+_Avoid_: light shell, occluder
 
 **Inner wall**:
 A wall between two parts of the house. The house stays one room for the weather and for the warmth.
