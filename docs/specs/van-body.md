@@ -31,7 +31,8 @@ its top speed as 117 km/h. The lanes are too short to reach it.
 - **Its numbers** are from file 01, sections 13 and 14.4: 1,250 kg, 68 hp, at most 120 km/h, three
   seats. They are in `VehicleCatalog.Valko`.
 - **Its body** is plain grey blocks in the real size: 4.5 m long, 1.75 m wide and 1.95 m high. It has a
-  cab with three seats and a cargo bay behind it, open to the cab. The back doors don't open yet.
+  cab with three seats and a cargo bay behind it, open to the cab. The front doors open since `van-doors`. The back
+  doors don't yet.
 - **The fourth seat** is a wooden box in the cargo bay, behind the front seats. Its button says "Sit on
   the box", and you reach it from behind or from the side.
 - **Its engine** simply runs. The cold start comes with `van-cold-start`.

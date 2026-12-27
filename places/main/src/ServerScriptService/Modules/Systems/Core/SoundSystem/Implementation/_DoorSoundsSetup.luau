@@ -1,5 +1,11 @@
 --!strict
 
+const CarDoorClientService = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/VehicleSystem/SystemPackage/CarDoorClientService"
+)
+const CarDoors = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/VehicleSystem/SystemPackage/CarDoors"
+)
 const DoorClientService = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/MapSystem/SystemPackage/DoorClientService"
 )
@@ -12,8 +18,8 @@ const UseSharedService = require(
 const followTag = require("./followTag")
 
 --[[
-	The doors of the buildings, the bell on the shop's door, and the door of the
-	Kettu.
+	The doors of the buildings, the bell on the shop's door, the door of the Kettu
+	and those of the van.
 ]]
 local Module = {}
 
@@ -22,7 +28,7 @@ const SHOP_DOOR = "shop-door"
 -- What the ids of the Kettus' doors begin with
 const CAR_DOOR = "^door:"
 const SHUT_CAR_DOOR = "Open door"
--- Seconds until the Kettu's door falls into its lock
+-- Seconds until a car's door falls into its lock
 const CAR_SWING = 0.4
 
 local function onLeaf(leaf: BasePart, isOpening: boolean)
@@ -41,25 +47,34 @@ local function onLeaf(leaf: BasePart, isOpening: boolean)
 	end)
 end
 
--- The words on the door's button say what the door is.
-local function followCarDoor(part: BasePart): (() -> ())?
+-- For a car's door that begins to open or to shut.
+local function onCarDoor(door: BasePart, isShut: () -> boolean)
+	if not isShut() then
+		SoundClientService:Play("CarDoorOpen", { At = door.Position })
+		return
+	end
+	task.delay(CAR_SWING, function()
+		-- Somebody may have opened it again.
+		if isShut() then
+			SoundClientService:Play("CarDoorShut", { At = door.Position })
+		end
+	end)
+end
+
+-- The words on the button of the Kettu's door say what the door is.
+local function followKettuDoor(part: BasePart): (() -> ())?
 	local id = part:GetAttribute(USE.Id)
 	if not (typeof(id) == "string" and id:find(CAR_DOOR)) then
 		return nil
 	end
-	local wasShut = part:GetAttribute(USE.Text) == SHUT_CAR_DOOR
+	local function isShut(): boolean
+		return part:GetAttribute(USE.Text) == SHUT_CAR_DOOR
+	end
+	local wasShut = isShut()
 	local listener = part:GetAttributeChangedSignal(USE.Text):Connect(function()
-		local isShut = part:GetAttribute(USE.Text) == SHUT_CAR_DOOR
-		if isShut == wasShut then
-			return
-		end
-		wasShut = isShut
-		if isShut then
-			task.delay(CAR_SWING, function()
-				SoundClientService:Play("CarDoorShut", { At = part.Position })
-			end)
-		else
-			SoundClientService:Play("CarDoorOpen", { At = part.Position })
+		if isShut() ~= wasShut then
+			wasShut = isShut()
+			onCarDoor(part, isShut)
 		end
 	end)
 	return function()
@@ -69,7 +84,15 @@ end
 
 function Module:Start()
 	DoorClientService.Moved:Connect(onLeaf)
-	followTag(UseSharedService.Tag, followCarDoor)
+	followTag(UseSharedService.Tag, followKettuDoor)
+	CarDoorClientService.Moved:Connect(function(door: Motor6D)
+		local leaf = door.Part1
+		if leaf then
+			onCarDoor(leaf, function()
+				return not CarDoors.isOpen(door)
+			end)
+		end
+	end)
 end
 
 return Module

@@ -149,6 +149,8 @@ end
 const SEATS_Z = -1
 -- From there to the middle of the mesh of the finished seats
 const SEATS_MESH_BACK = 0.225
+-- The points of their hinges in the finished van. The plain one's stay shut.
+const LEFT_DOOR, RIGHT_DOOR = "door_l", "door_r"
 
 local function buildCabin(van: CarBuilder.CarBuilder)
 	van:Add("Floor", Vector3.new(5.9, 0.2, 5.2), CFrame.new(0, 1, -2.5), DARK)
@@ -197,17 +199,18 @@ local function buildCabin(van: CarBuilder.CarBuilder)
 	van:Add("SteeringWheel", Vector3.new(1.45, 0.12, 0.08), wheelMiddle, RUBBER)
 
 	van:Add("SeatBase", Vector3.new(5.6, 1, 1.7), CFrame.new(0, 1.6, SEATS_Z), TRIM)
-	local function addSeat(name: string, x: number, action: string)
+	local function addSeat(name: string, x: number, action: string, door: string)
 		local place = Vector3.new(x, 2.3, SEATS_Z)
-		addHiddenSeat(van, name, place, action)
+		local seat = addHiddenSeat(van, name, place, action)
+		seat:SetAttribute(VehicleSharedService.SeatAttributes.Door, door)
 		local cushion = van:Add("SeatCushion", Vector3.new(1.7, 0.4, 1.7), CFrame.new(place), DARK)
 		cushion.Material = Enum.Material.Leather
 		local back = CFrame.new(place + Vector3.new(0, 1.1, 0.95))
 		van:Add("SeatBack", Vector3.new(1.7, 2.1, 0.35), back, DARK)
 	end
-	addSeat(VehicleSharedService.DriverSeat, -1.85, "Drive")
-	addSeat("MiddleSeat", 0.1, "Ride along")
-	addSeat("PassengerSeat", 1.9, "Ride along")
+	addSeat(VehicleSharedService.DriverSeat, -1.85, "Drive", LEFT_DOOR)
+	addSeat("MiddleSeat", 0.1, "Ride along", RIGHT_DOOR)
+	addSeat("PassengerSeat", 1.9, "Ride along", RIGHT_DOOR)
 end
 
 local function buildCargoBay(van: CarBuilder.CarBuilder)
@@ -277,6 +280,8 @@ local function dress(van: CarBuilder.CarBuilder)
 	van:SwapMover("key", inside, "Key", FinishedBody.pointOf(inside, "key"))
 	const column = FinishedBody.pointOf(inside, "steering_wheel")
 	van:HangMover(WheelRig.SteeringWheel, inside, "SteeringWheel", column)
+	van:HangDoor(LEFT_DOOR, outside, "DoorL", "GlassDoorL")
+	van:HangDoor(RIGHT_DOOR, outside, "DoorR", "GlassDoorR")
 
 	-- Wherever the file has the seats, so that a newer one can't move them twice
 	const seats = FinishedBody.free(inside, "Seats")
