@@ -18,6 +18,7 @@ const WOOD = Color3.fromRGB(140, 104, 70)
 const LAMP = Color3.fromRGB(255, 246, 214)
 const TAIL_LAMP = Color3.fromRGB(176, 24, 24)
 const FAN = Color3.fromRGB(214, 176, 60)
+const TAPE = Color3.fromRGB(236, 221, 174)
 -- The dials stand on the dashboard and lean towards the driver.
 const DIALS = CFrame.new(-1.85, 4.25, -4.5) * CFrame.Angles(math.rad(-18), 0, 0)
 
@@ -66,6 +67,23 @@ const PLAIN_LAMPS_BACK = 8.11
 -- The heater that is painted on the finished dashboard, which leans a bit forwards
 const HEATER = CFrame.new(-0.2, 3.23, -4.05) * CFrame.Angles(math.rad(20), 0, 0)
 const HEATER_SIZE = Vector3.new(0.84, 0.28, 0.02)
+-- Right behind the glass of the windscreen, and reaching into its frame
+const FROST = CFrame.new(0, 5.06, -4.82) * CFrame.Angles(math.rad(19.65), 0, 0)
+const FROST_SIZE = Vector3.new(5.56, 2.95, 0.02)
+-- The tape around the rim of the finished steering wheel: degrees from its top, and
+-- studs along the rim. No gap is so wide that a driver who looks ahead sees none.
+const WHEEL_TAPES = {
+	{ At = 0, Wide = 0.18 },
+	{ At = 53, Wide = 0.11 },
+	{ At = 108, Wide = 0.15 },
+	{ At = 161, Wide = 0.11 },
+	{ At = -158, Wide = 0.15 },
+	{ At = -107, Wide = 0.11 },
+	{ At = -51, Wide = 0.14 },
+}
+-- From the middle of the wheel to the middle of its rim, and a bit more than the rim
+-- is thick
+const RIM_RADIUS, TAPE_THICK = 0.73, 0.132
 
 -- What a cold start moves and shows. Each one hangs on a Motor6D or stays beside
 -- the Body, so it is still there with the finished van.
@@ -273,6 +291,25 @@ local function buildCargoBay(van: CarBuilder.CarBuilder)
 end
 
 --[[
+	Winds tape around the rim of the finished steering wheel. From the driver's seat
+	only the top of the black ring is in view, and a plain ring looks the same however
+	far it is turned.
+]]
+local function tapeWheel(van: CarBuilder.CarBuilder, wheel: BasePart, column: CFrame)
+	local out = column.ZVector
+	local face = CFrame.fromMatrix(column.Position, Vector3.xAxis, out:Cross(Vector3.xAxis), out)
+	for _, tape in WHEEL_TAPES do
+		van:AddRound(
+			"WheelTape",
+			Vector3.new(tape.Wide, TAPE_THICK, TAPE_THICK),
+			face * CFrame.Angles(0, 0, -math.rad(tape.At)) * CFrame.new(0, RIM_RADIUS, 0),
+			TAPE,
+			wheel
+		)
+	end
+end
+
+--[[
 	Puts the finished van over the hulls, the seats, the wheels' motors and the
 	points of the plain one.
 ]]
@@ -291,7 +328,8 @@ local function dress(van: CarBuilder.CarBuilder)
 	van:SwapMover("choke_knob", inside, "ChokeKnob", FinishedBody.pointOf(inside, "choke_knob"))
 	van:SwapMover("key", inside, "Key", FinishedBody.pointOf(inside, "key"))
 	const column = FinishedBody.pointOf(inside, "steering_wheel")
-	van:HangMover(WheelRig.SteeringWheel, inside, "SteeringWheel", column)
+	const turning = van:HangMover(WheelRig.SteeringWheel, inside, "SteeringWheel", column)
+	tapeWheel(van, turning.Part1 :: BasePart, column)
 	van:HangDoor(LEFT_DOOR, outside, "DoorL", "GlassDoorL")
 	van:HangDoor(RIGHT_DOOR, outside, "DoorR", "GlassDoorR")
 
@@ -355,6 +393,11 @@ local function addHeaterPanel(van: CarBuilder.CarBuilder)
 	end
 end
 
+-- Another one behind the windscreen, on which the game draws the frost.
+local function addFrostPane(van: CarBuilder.CarBuilder)
+	FinishedBody.hide({ van:Add("FrostPane", FROST_SIZE, FROST, GLASS) })
+end
+
 --[[
 	Builds the Valko out of plain grey blocks, with its zero point on the
 	ground under its middle and its nose towards -z.
@@ -416,6 +459,7 @@ local function buildStandInValko(): Model
 	end
 	addRearLamps(van)
 	addHeaterPanel(van)
+	addFrostPane(van)
 	return van.Model
 end
 

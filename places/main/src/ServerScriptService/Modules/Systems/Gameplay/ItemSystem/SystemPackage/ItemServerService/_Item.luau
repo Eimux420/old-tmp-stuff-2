@@ -252,7 +252,7 @@ function Module.Become(self: Item, look: Model)
 	self.Model.PrimaryPart = root
 	self.Root = root
 	self.Model.Name = look.Name
-	for _, name in { "Hold", "Lies" } do
+	for _, name in { "Hold", "Lies", ItemSharedService.HandsAt, ItemSharedService.HandsOnBar } do
 		self.Model:SetAttribute(name, look:GetAttribute(name))
 	end
 	for _, piece in before do

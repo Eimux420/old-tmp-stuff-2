@@ -45,8 +45,7 @@ describe("the closed side roads", function()
 	end)
 
 	it("say so on both sides of their sign, the finished one too", function()
-		local function getBacks(): { SurfaceGui }
-			local parent = Instance.new("Folder")
+		local function getBacks(parent: Folder): { SurfaceGui }
 			ClosedRoads.build(parent)
 			local backs = {}
 			for _, words in parent:GetDescendants() do
@@ -58,10 +57,14 @@ describe("the closed side roads", function()
 			end
 			return backs
 		end
-		expect(#getBacks()).toBe(#MapCatalog.ClosedRoads)
+		local plain = Instance.new("Folder")
+		expect(#getBacks(plain)).toBe(#MapCatalog.ClosedRoads)
+		plain:Destroy()
 
 		local takeAway = FinishedModels.put()
-		local backs = getBacks()
+		-- In no world, a sign is there only as long as something holds on to its folder.
+		local finished = Instance.new("Folder")
+		local backs = getBacks(finished)
 		takeAway()
 		expect(#backs).toBe(#MapCatalog.ClosedRoads)
 		for _, words in backs do
@@ -82,5 +85,6 @@ describe("the closed side roads", function()
 				end
 			end
 		end
+		finished:Destroy()
 	end)
 end)
