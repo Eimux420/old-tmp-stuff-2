@@ -15,9 +15,12 @@ const dialPanel = require(
 const root, source = Vide.root, Vide.source
 
 const DIALS = { "Revs", "Speed", "Temperature" }
+const ALL_DIALS = { "Revs", "Tank", "Temperature", "Speed" }
 const AMBER = Color3.fromRGB(255, 184, 44)
 -- Where a needle points at its first and at its last mark, in degrees
 const FIRST, LAST = -125, 125
+-- How wide and how high a letter of the dials' font is, as parts of its line
+const LETTER = Vector2.new(0.5, 0.57)
 
 describe("dialPanel", function()
 	const isOn, rpm, speed, gear, temperature, fuel =
@@ -27,6 +30,28 @@ describe("dialPanel", function()
 
 	local function turnOf(dial: string): number
 		return panel[dial].Needle.Rotation
+	end
+
+	-- The place of a piece from the middle of its dial, and how far it reaches from
+	-- there. All three are parts of the dial, and words reach as far as their letters.
+	local function placeOf(piece: any): (Vector2, Vector2)
+		local at, size = piece.Position, piece.Size
+		local half = Vector2.new(size.X.Scale, size.Y.Scale) / 2
+		if piece:IsA("TextLabel") then
+			half = half.Y * Vector2.new(#piece.Text * LETTER.X, LETTER.Y)
+		end
+		return Vector2.new(at.X.Scale - 0.5, at.Y.Scale - 0.5), half
+	end
+
+	-- All that is written on a dial, or under it
+	local function writingsOf(dial: string): { any }
+		local found: { any } = {}
+		for _, piece in panel[dial]:GetChildren() do
+			if piece.Name == "Number" or piece.Name == "Label" or piece.Name == "Gear" then
+				table.insert(found, piece)
+			end
+		end
+		return found
 	end
 
 	-- The numbers of a dial, in the order in which the needle passes them
@@ -78,14 +103,14 @@ describe("dialPanel", function()
 		panel:Destroy()
 	end)
 
-	it("counts the speed to 140 km/h, with a number every 20", function()
-		expect(numbersOf("Speed")).toEqual({ "0", "20", "40", "60", "80", "100", "120", "140" })
+	it("counts the speed to 120 km/h, with a number every 20", function()
+		expect(numbersOf("Speed")).toEqual({ "0", "20", "40", "60", "80", "100", "120" })
 	end)
 
 	it.each({
 		{ Speed = 0, Turn = FIRST },
-		{ Speed = 70, Turn = 0 },
-		{ Speed = 140, Turn = LAST },
+		{ Speed = 60, Turn = 0 },
+		{ Speed = 120, Turn = LAST },
 		{ Speed = 200, Turn = LAST },
 	})("points at $Speed km/h", function(row)
 		speed(row.Speed)
@@ -145,30 +170,64 @@ describe("dialPanel", function()
 		for _, dial in DIALS do
 			expect(turnOf(dial)).toBeCloseTo(FIRST)
 		end
-		expect(panel.Speed.Gear.Text).toBe("")
+		expect(panel.Speed.Gear.Visible).toBe(false)
 	end)
 
-	it("draws every needle over the numbers and marks", function()
-		for _, dial in { "Tank", table.unpack(DIALS) } do
-			for _, piece in panel[dial]:GetChildren() do
-				if piece.Name == "Number" or piece.Name == "Mark" then
-					expect(piece.ZIndex).toBeLessThan(panel[dial].Needle.ZIndex)
+	it("leaves all that is written free of a needle that rests", function()
+		-- From the middle of a dial along its needle, and straight away from it
+		local along = Vector2.new(math.sin(math.rad(FIRST)), -math.cos(math.rad(FIRST)))
+		local away = Vector2.new(-along.Y, along.X)
+		for _, dial in ALL_DIALS do
+			local needle = panel[dial].Needle
+			for _, piece in writingsOf(dial) do
+				local at, half = placeOf(piece)
+				if at:Dot(along) > 0 then
+					local reach = half:Dot(away:Abs()) + needle.Size.X.Scale / 2
+					expect(math.abs(at:Dot(away))).toBeGreaterThan(reach)
 				end
 			end
 		end
 	end)
 
-	it("shows the gear that it is given", function()
+	it("keeps all that is written on a dial apart", function()
+		for _, dial in ALL_DIALS do
+			local writings = writingsOf(dial)
+			for i, piece in writings do
+				local at, half = placeOf(piece)
+				for other = 1, i - 1 do
+					local otherAt, otherHalf = placeOf(writings[other])
+					local gap = (at - otherAt):Abs() - half - otherHalf
+					-- About 2 pixels of the glass
+					expect(math.max(gap.X, gap.Y)).toBeGreaterThan(0.02)
+				end
+			end
+		end
+	end)
+
+	it("hides the short end of every needle under its cap", function()
+		for _, dial in ALL_DIALS do
+			local needle = panel[dial].Needle
+			local past = needle.Size.Y.Scale * (needle.Hand.Size.Y.Scale - 0.5)
+			local corner = Vector2.new(needle.Size.X.Scale / 2, past).Magnitude
+			expect(past).toBeGreaterThan(0)
+			expect(corner).toBeLessThan(panel[dial].Cap.Size.X.Scale / 2 - 0.02)
+		end
+	end)
+
+	it("shows the gear that it is given, and no empty plate", function()
+		expect(panel.Speed.Gear.Visible).toBe(false)
+
 		gear("R")
 
-		expect(panel.Speed.Gear.Text).toBe("R")
+		expect(panel.Speed.Gear.Visible).toBe(true)
+		expect(panel.Speed.Gear.Letter.Text).toBe("R")
 	end)
 
 	it("has its four dials beside each other, each in the panel", function()
 		-- The glass over the finished van's gauges, in studs
 		local width, height = 1.72, 0.52
 		local left = 0
-		for _, name in { "Revs", "Tank", "Temperature", "Speed" } do
+		for _, name in ALL_DIALS do
 			local dial = panel[name] :: Frame
 			local reach = dial.Size.Y.Scale * height / 2
 			local middle = dial.Position.X.Scale * width
@@ -177,5 +236,16 @@ describe("dialPanel", function()
 			expect(dial.Position.Y.Scale * height - reach).toBeGreaterThan(0)
 		end
 		expect(left).toBeLessThan(width)
+	end)
+
+	it("names each small dial between it and the lamps", function()
+		for _, name in { "Tank", "Temperature" } do
+			local dial = panel[name]
+			local at, half = placeOf(dial.Label)
+			local top = dial.Position.Y.Scale + (at.Y - half.Y) * dial.Size.Y.Scale
+			local bottom = dial.Position.Y.Scale + (at.Y + half.Y) * dial.Size.Y.Scale
+			expect(top).toBeGreaterThan(dial.Position.Y.Scale + dial.Size.Y.Scale / 2)
+			expect(bottom).toBeLessThan(panel.Lamps.Position.Y.Scale)
+		end
 	end)
 end)
