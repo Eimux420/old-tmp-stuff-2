@@ -14,6 +14,9 @@ const Drag = require("@self/Drag")
 const EngineClientService = require("../SystemPackage/EngineClientService")
 const Headlights = require("./Headlights")
 const Heater = require("./Heater")
+const HudClientService = require(
+	"@game/ServerScriptService/Modules/Systems/Core/HudSystem/SystemPackage/HudClientService"
+)
 const SteerControl = require("./SteerControl")
 const Inputs = require("@self/Inputs")
 const RearLamps = require("./RearLamps")
@@ -38,6 +41,11 @@ const KMH_PER_STUD = Units.MetresPerStud * 3.6
 -- Seconds until the server hears again what the lamps at the back show. One
 -- message that got lost would leave them wrong for a whole drive.
 const REAR_PAUSE = 1
+-- What a driver reads whose tank runs dry on the road. From this speed on, in km/h,
+-- the starting set isn't there to say it.
+const DRY_WARNING = "van-dry"
+const DRY = "Out of petrol. Let the van roll to the side"
+const ROLLING = 3
 
 --[[
 	What a driver needs to start a cold engine: its choke and Start, and the lights
@@ -61,8 +69,11 @@ local sentRear: { Model: Model?, Doing: number, At: number } = { Model = nil, Do
 local isChokeDragged = false
 local isChokeHeld = false
 local lastMoment: Moment? = nil
--- What the choke's light said when the line of words last changed
+-- What the choke's light said when the line of words last changed, and whether the
+-- tank was empty
 local saidArrow: ColdStart.ChokeArrow = "OK"
+local saidEmpty = false
+local isDryWarned = false
 -- Somebody who runs to the van still holds Shift when they sit down, and doesn't
 -- mean the choke with it.
 local isShiftFromRunning = false
@@ -166,6 +177,18 @@ local function connectInputs()
 	GuiService:GetPropertyChangedSignal("SelectedObject"):Connect(refreshKeys)
 end
 
+local function warnDry(isDry: boolean)
+	if isDry == isDryWarned then
+		return
+	end
+	isDryWarned = isDry
+	if isDry then
+		HudClientService:Warn(DRY_WARNING, "PullOver", DRY)
+	else
+		HudClientService:EndWarning(DRY_WARNING)
+	end
+end
+
 local function sitDown(engine: Engine)
 	isStartDown = false
 	isChokeDragged = false
@@ -173,7 +196,7 @@ local function sitDown(engine: Engine)
 	lastMoment = nil
 	set = StartingSet.new(engine.State.Phase == "Running")
 	isShiftFromRunning = isShiftDown()
-	saidArrow = engine.Readings.ChokeArrow
+	saidArrow, saidEmpty = engine.Readings.ChokeArrow, engine.Fuel <= 0
 	Controls.Caption(Captions.onSitting(engine, Screen.isTouch()))
 	isSeated(true)
 	refreshKeys()
@@ -182,6 +205,7 @@ end
 local function getUp()
 	isSeated(false)
 	isStarting(false)
+	warnDry(false)
 	letGo()
 end
 
@@ -209,6 +233,7 @@ end
 
 local function show(engine: Engine, dt: number)
 	local state, readings = engine.State, engine.Readings
+	local speed, isEmpty = getSpeed(engine.Model), engine.Fuel <= 0
 	if isChokeDragged then
 		-- Dragging to where the slider was last let go changes no state, so the
 		-- value is read here and not from an event.
@@ -224,10 +249,11 @@ local function show(engine: Engine, dt: number)
 
 	set = StartingSet.step(set, {
 		IsRunning = state.Phase == "Running",
-		Speed = getSpeed(engine.Model),
+		Speed = speed,
 		IsTouched = isStartDown or isChokeHeld,
 	}, dt)
 	isStarting(set.IsStarting)
+	warnDry(isEmpty and speed >= ROLLING)
 	hasLights(Headlights.isOn(engine.Model))
 	isHeaterHigh(Heater.isHigh(engine.Model))
 
@@ -237,14 +263,15 @@ local function show(engine: Engine, dt: number)
 	Controls.IsStartHeld(isStartDown and state.Phase ~= "Running")
 	Controls.BatteryLight(readings.BatteryLight)
 	Controls.ChokeArrow(readings.ChokeArrow)
-	if readings.ChokeArrow ~= saidArrow then
-		saidArrow = readings.ChokeArrow
-		local line = Captions.onChoke(engine, Screen.isTouch())
+	if readings.ChokeArrow ~= saidArrow or isEmpty ~= saidEmpty then
+		saidArrow, saidEmpty = readings.ChokeArrow, isEmpty
+		local line = Captions.onChange(engine, Screen.isTouch())
 		if line then
 			Controls.Caption(line)
 		end
 	end
 	Controls.FuelLight(readings.FuelLight)
+	Controls.IsTankEmpty(isEmpty)
 	Controls.BigPrompt(BigPrompt.write(engine, {
 		Choke = Widgets.keyHint("C", "D-pad"),
 		Start = Widgets.keyHint("F", "A", "Cross"),
@@ -278,7 +305,7 @@ local function followEngine(engine: Engine): Follower
 			end
 			local caption = Captions.of(moment, lastMoment, engine, Screen.isTouch())
 			lastMoment = moment
-			saidArrow = engine.Readings.ChokeArrow
+			saidArrow, saidEmpty = engine.Readings.ChokeArrow, engine.Fuel <= 0
 			if caption ~= nil then
 				Controls.Caption(caption)
 			end

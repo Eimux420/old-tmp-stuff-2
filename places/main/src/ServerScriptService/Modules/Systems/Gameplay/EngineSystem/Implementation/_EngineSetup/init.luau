@@ -23,7 +23,10 @@ const Headlights = require("./Headlights")
 const Heater = require("./Heater")
 const RearLamps = require("./RearLamps")
 const SteerControl = require("./SteerControl")
+const Tank = require("@self/Tank")
 const TestControls = require("@self/TestControls")
+const Units =
+	require("@game/ServerScriptService/Modules/Systems/Gameplay/VehicleSystem/SystemPackage/Units")
 const readAir = require("@self/readAir")
 
 type Engine = EngineServerService.Engine
@@ -32,8 +35,8 @@ type Engine = EngineServerService.Engine
 const COLD: { [string]: boolean } = { Valko = true }
 
 --[[
-	Puts a cold engine into every van that comes into the world, and gives new
-	players an easy first start.
+	Puts a cold engine into every van that comes into the world, with the petrol
+	that its farm remembers, and gives new players an easy first start.
 ]]
 local Module = {}
 
@@ -66,7 +69,8 @@ local function helpNewDrivers()
 	for _, engine in engines do
 		local state = engine.State
 		local isResting = state.Phase == "Off" or state.Phase == "Stalled"
-		if isResting and state.FirstTry == 0 and isNewDriver(engine) then
+		local canStart = isResting and engine.Fuel > 0
+		if canStart and state.FirstTry == 0 and isNewDriver(engine) then
 			state.FirstTry = 1
 		end
 	end
@@ -107,6 +111,21 @@ local function onCaught(engine: Engine)
 	end
 end
 
+local function saveTank(engine: Engine)
+	Tank.write(EngineServerService:GetUid(engine.Model), engine.Fuel)
+end
+
+local function saveTanks()
+	for _, engine in engines do
+		saveTank(engine)
+	end
+end
+
+local function getSpeed(model: Model): number
+	local block = model.PrimaryPart
+	return if block then block.AssemblyLinearVelocity.Magnitude * Units.MetresPerStud else 0
+end
+
 local function onCarAdded(model: Model)
 	if not COLD[model:GetAttribute(VehicleServerService.NameAttribute) :: string] then
 		return
@@ -127,8 +146,11 @@ local function onCarAdded(model: Model)
 		setup
 	)
 	engine.LeastCharge = ColdStartTest.LeastCharge
+	EngineServerService:SetFuel(engine, Tank.read(EngineServerService:GetUid(model)))
 	engines[model] = engine
 	model.Destroying:Once(function()
+		-- One that fell off the world comes back, with the same petrol.
+		saveTank(engine)
 		engines[model] = nil
 	end)
 	Headlights.set(model, false)
@@ -159,12 +181,14 @@ function Module:Init()
 	EngineServerService:SetWheelReader(function(model: Model, throttle: number): number?
 		return VehicleServerService:GetEngineRpm(model, throttle)
 	end)
+	EngineServerService:SetSpeedReader(getSpeed)
 	VehicleServerService:SetGasReader(function(model: Model): number?
 		local engine = engines[model]
 		return if engine and engine.State.Phase == "Running" then engine.Throttle else nil
 	end)
 	EngineServerService.Caught:Connect(onCaught)
 	VehicleServerService.CarAdded:Connect(onCarAdded)
+	SaveServerService.FarmSaving:Connect(saveTanks)
 end
 
 function Module:Start()

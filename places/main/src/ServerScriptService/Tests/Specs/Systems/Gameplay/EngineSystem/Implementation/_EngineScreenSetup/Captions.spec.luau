@@ -20,6 +20,7 @@ const SETUP: ColdStart.Setup = {
 	SoonestCatch = 0,
 }
 const HOLD: ColdStart.Input = { IsStartHeld = true, Throttle = 0, Rpm = 0 }
+const OUT_OF_PETROL = "Out of petrol. The VAN post at your gate can help"
 
 -- At -20 °C the engine needs the choke 80 % out.
 local function engineAt(choke: number): State
@@ -32,12 +33,17 @@ local function runningEngine(): State
 	end)
 end
 
-local function onSitting(state: State, isTouch: boolean?): string
-	return Captions.onSitting({
+local function subject(state: State, fuel: number?): Captions.Subject
+	return {
 		State = state,
 		Setup = SETUP,
 		Readings = ColdStart.read(state, SETUP.Oil, SETUP.Weather),
-	}, isTouch == true)
+		Fuel = fuel or 25,
+	}
+end
+
+local function onSitting(state: State, isTouch: boolean?): string
+	return Captions.onSitting(subject(state), isTouch == true)
 end
 
 describe("Captions", function()
@@ -58,17 +64,13 @@ describe("Captions", function()
 	end)
 
 	it("changes the words with the choke, but not over a running engine", function()
-		local function onChoke(state: State): string?
-			return Captions.onChoke({
-				State = state,
-				Setup = SETUP,
-				Readings = ColdStart.read(state, SETUP.Oil, SETUP.Weather),
-			}, false)
+		local function onChange(state: State): string?
+			return Captions.onChange(subject(state), false)
 		end
 
-		expect(onChoke(engineAt(100))).toBe("Push the choke in a bit, then hold Start")
-		expect(onChoke(engineAt(80))).toBe("Hold Start to start the engine")
-		expect(onChoke(runningEngine())).toBeNil()
+		expect(onChange(engineAt(100))).toBe("Push the choke in a bit, then hold Start")
+		expect(onChange(engineAt(80))).toBe("Hold Start to start the engine")
+		expect(onChange(runningEngine())).toBeNil()
 	end)
 
 	it("tells a driver who sits down at a flooded engine how to dry it", function()
@@ -79,5 +81,30 @@ describe("Captions", function()
 		expect(onSitting(engine, true)).toBe(
 			"Flooded! Choke in, hold Start and slide up onto the gas"
 		)
+	end)
+
+	it("tells a driver with an empty tank who can help, whatever the choke is", function()
+		for _, choke in { 0, 80, 100 } do
+			local empty = subject(engineAt(choke), 0)
+			expect(Captions.onSitting(empty, false)).toBe(OUT_OF_PETROL)
+			expect(Captions.onChange(empty, false)).toBe(OUT_OF_PETROL)
+		end
+	end)
+
+	it("says why the engine stalls and won't catch without petrol", function()
+		local empty = subject(engineAt(80), 0)
+		expect(Captions.of("Stall", "Catch", empty, false)).toBe(OUT_OF_PETROL)
+		expect(Captions.of("Crank", nil, empty, false)).toBe(
+			"The engine turns over, but the tank is empty"
+		)
+		expect(Captions.of("LetGo", "Crank", empty, false)).toBe(OUT_OF_PETROL)
+	end)
+
+	it("still says that the battery is weak, and leaves that line standing", function()
+		local empty = subject(engineAt(80), 0)
+		expect(Captions.of("Click", nil, empty, false)).toBe(
+			"Click. The battery is too weak to turn the engine"
+		)
+		expect(Captions.of("LetGo", "Click", empty, false)).toBeNil()
 	end)
 end)

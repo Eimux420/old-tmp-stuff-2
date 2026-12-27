@@ -93,6 +93,13 @@ function Module.register()
 			EngineServerService:Renew(engine, state, setup)
 		end
 	end)
+	DevToolsServerService:On(ColdStartTest.TankCommand, function(player: Player, change: string?)
+		local engine = findEngine(player)
+		local litres = if change then ColdStartTest.Tanks[change] else nil
+		if engine and litres then
+			EngineServerService:SetFuel(engine, litres)
+		end
+	end)
 end
 
 return Module

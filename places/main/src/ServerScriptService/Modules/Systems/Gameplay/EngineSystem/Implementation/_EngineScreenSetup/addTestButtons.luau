@@ -19,6 +19,7 @@ local function getLine(): string
 		`Engine: {string.lower(state.Phase)}`,
 		`{math.round(state.Temperature)} °C`,
 		`battery {math.round(state.Charge)}%`,
+		`petrol {string.format("%.1f", engine.Fuel)} L`,
 	}
 	if state.FirstTry > 0 then
 		table.insert(parts, "first start")
@@ -38,15 +39,19 @@ end
 ]]
 local function addTestButtons()
 	DevToolsClientService:AddLine(getLine)
-	for _, change in ColdStartTest.Changes do
-		DevToolsClientService:AddButton({
-			Group = GROUP,
-			Text = change,
-			OnTap = function()
-				DevToolsClientService:Send(ColdStartTest.Command, change)
-			end,
-		})
+	local function addButtons(command: string, changes: { string })
+		for _, change in changes do
+			DevToolsClientService:AddButton({
+				Group = GROUP,
+				Text = change,
+				OnTap = function()
+					DevToolsClientService:Send(command, change)
+				end,
+			})
+		end
 	end
+	addButtons(ColdStartTest.Command, ColdStartTest.Changes)
+	addButtons(ColdStartTest.TankCommand, ColdStartTest.TankChanges)
 	DevToolsClientService:AddButton({
 		Group = GROUP,
 		Text = "Helper lights",

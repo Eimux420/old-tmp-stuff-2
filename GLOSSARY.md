@@ -317,7 +317,7 @@ The button that sets a stuck vehicle upright, or back on the nearest road. The s
 _Avoid_: reset, flip, respawn
 
 **Van post**:
-The post at a farm's gate that brings the farm's van home while it is away.
+The post at a farm's gate that brings the farm's van home while it is away, and gives an empty one 5 litres of petrol.
 _Avoid_: bell, recall
 
 **Cargo bay**:
@@ -542,6 +542,10 @@ _Avoid_: controls list, hints
 **Start helper**:
 The three lights that show the driver how the battery, the choke and the petrol are.
 _Avoid_: hints, start lights
+
+**Tank dial**:
+The small dial TANK on the van's dashboard that shows how much petrol is left. Its word lights up at 6 litres.
+_Avoid_: fuel gauge (the light Fuel of the start helper is about the spark plugs), petrol meter
 
 **Tail light**:
 The red light at the back of a car while its headlights are on.

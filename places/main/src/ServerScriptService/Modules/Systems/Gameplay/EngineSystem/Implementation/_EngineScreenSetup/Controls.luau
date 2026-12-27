@@ -89,6 +89,7 @@ Module.IsTapStart = source(false)
 Module.BatteryLight = source("Green" :: ColdStart.BatteryLight)
 Module.ChokeArrow = source("OK" :: ColdStart.ChokeArrow)
 Module.FuelLight = source("Dry" :: ColdStart.FuelLight)
+Module.IsTankEmpty = source(false)
 Module.Caption = source("")
 -- For a first start, or nil
 Module.BigPrompt = source(nil :: string?)
@@ -117,8 +118,10 @@ local function chokeLook(arrow: ColdStart.ChokeArrow): Light
 	end
 end
 
-local function fuelLook(light: ColdStart.FuelLight): Light
-	if light == "Dry" then
+local function fuelLook(light: ColdStart.FuelLight, isTankEmpty: boolean): Light
+	if isTankEmpty then
+		return { Sign = "Cross", Word = "Empty" }
+	elseif light == "Dry" then
 		return { Sign = "Tick", Word = "Good", IsGood = true }
 	elseif light == "Wet" then
 		return { Word = "Wet" }
@@ -588,7 +591,7 @@ local function lights(): Frame
 			Icon = "Fuel",
 			LayoutOrder = 3,
 			Look = function()
-				return fuelLook(Module.FuelLight())
+				return fuelLook(Module.FuelLight(), Module.IsTankEmpty())
 			end,
 		}),
 	} :: any) :: Frame

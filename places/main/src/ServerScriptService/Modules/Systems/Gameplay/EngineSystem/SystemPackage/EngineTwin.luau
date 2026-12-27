@@ -2,6 +2,8 @@
 
 const ColdStart = require("@game/ServerScriptService/Modules/Shared/Sim/ColdStart")
 
+const FuelRules = require("./FuelRules")
+
 -- Seconds the server gets to agree that the engine runs, or has stopped. Longer
 -- than a slow phone's round trip.
 const PATIENCE = 1.5
@@ -84,17 +86,18 @@ end
 
 --[[
 	The twin after dt more seconds. server is the newest state that has arrived
-	from the server.
+	from the server, and fuel the litres in the tank there.
 ]]
 function Module.step(
 	twin: Twin,
 	server: ColdStart.State,
+	fuel: number,
 	input: ColdStart.Input,
 	setup: ColdStart.Setup,
 	dt: number,
 	roll: ColdStart.Roll
 ): Twin
-	local state = ColdStart.step(twin.State, input, setup, dt, roll)
+	local state = FuelRules.step(fuel, twin.State, input, setup, dt, roll)
 	local isApart = isRunning(state) ~= isRunning(server)
 	local isCalm = not input.IsStartHeld and not isApart
 	local new: Twin = {

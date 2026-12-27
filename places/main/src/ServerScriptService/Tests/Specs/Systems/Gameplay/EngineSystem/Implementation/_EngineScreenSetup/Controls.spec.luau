@@ -47,6 +47,7 @@ afterEach(function()
 	Controls.BatteryLight("Green")
 	Controls.ChokeArrow("OK")
 	Controls.FuelLight("Dry")
+	Controls.IsTankEmpty(false)
 	Controls.Caption("")
 	Controls.BigPrompt(nil)
 	Controls.CanStop(false)
@@ -90,6 +91,19 @@ describe("the three strips", function()
 			local sign = getStrip(name).Turned.Sign
 			expect(sign.Icon.Visible).toBe(false)
 			expect(sign.Mark.Visible).toBe(true)
+		end
+	end)
+end)
+
+describe("the strip Fuel", function()
+	it("says that the tank is empty before anything about the plugs", function()
+		Controls.IsTankEmpty(true)
+		local strip = getStrip("Fuel").Turned
+		for _, light in { "Dry", "Wet", "Flooded" } :: { any } do
+			Controls.FuelLight(light)
+			expect(strip.Word.Text).toBe("Empty")
+			expect(strip.Sign.Icon.Visible).toBe(true)
+			expect(strip.Sign.Icon.Sign.ImageColor3).toEqual(Theme.RedTape)
 		end
 	end)
 end)

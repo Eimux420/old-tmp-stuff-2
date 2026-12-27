@@ -2,6 +2,8 @@
 
 const ColdStart = require("@game/ServerScriptService/Modules/Shared/Sim/ColdStart")
 
+const FuelRules = require("./FuelRules")
+
 --[[
 	How the state of an engine reaches the clients: as attributes of the model
 	it is in. Only the server writes them, and every client reads them, so a
@@ -30,6 +32,7 @@ const CHARGE_STEP = 0.5
 const THROTTLE_STEP = 0.05
 const RPM_STEP = 50
 const LEAN_STEP = 0.5
+const FUEL_STEP = 0.1
 -- Nothing shows the exact time an engine has run, only its first minute's
 -- steam, stalls and smoke.
 const RUN_STEP = 5
@@ -118,6 +121,13 @@ function Module:ReadRpm(model: Model): number
 	return readNumber(model, "Rpm", 0)
 end
 
+--[[
+	Litres of petrol in the tank. It is 0 only when there is not a drop left.
+]]
+function Module:ReadFuel(model: Model): number
+	return readNumber(model, "Fuel", FuelRules.New)
+end
+
 function Module:ReadState(model: Model): ColdStart.State
 	local state = ColdStart.new(
 		readNumber(model, "Temperature", 0),
@@ -163,6 +173,10 @@ function Module:WriteState(model: Model, state: ColdStart.State, throttle: numbe
 	model:SetAttribute("RunTime", roundRunTime(state.RunTime))
 	model:SetAttribute("LeanTime", round(state.LeanTime, LEAN_STEP))
 	model:SetAttribute("RichTime", math.min(round(state.RichTime, RUN_STEP), LONGEST_RUN))
+end
+
+function Module:WriteFuel(model: Model, fuel: number)
+	model:SetAttribute("Fuel", if fuel > 0 then math.max(round(fuel, FUEL_STEP), FUEL_STEP) else 0)
 end
 
 function Module:WriteSeed(model: Model, seed: number)
