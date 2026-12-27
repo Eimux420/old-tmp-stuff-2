@@ -107,20 +107,24 @@ function Module.positionOf(place: BasePart | Attachment): Vector3
 end
 
 --[[
-	Whether a use is at most this many studs from a player's middle. A part
-	counts from its nearest side, so a barn door works from as far away as a
-	small one.
+	How many studs it is from a player's middle to a use. A part counts from its
+	nearest side, so a barn door works from as far away as a small one.
+]]
+function Module.distanceTo(place: BasePart | Attachment, from: Vector3): number
+	if place:IsA("Attachment") then
+		return (place.WorldPosition - from).Magnitude
+	end
+	local half = place.Size / 2
+	local nearest = place.CFrame * place.CFrame:PointToObjectSpace(from):Max(-half):Min(half)
+	return (nearest - from).Magnitude
+end
+
+--[[
+	Whether a use is at most this many studs from a player's middle.
 ]]
 function Module.isInReach(place: BasePart | Attachment, from: Vector3, reach: number): boolean
-	local nearest: Vector3
-	if place:IsA("Attachment") then
-		nearest = place.WorldPosition
-	else
-		local half = place.Size / 2
-		nearest = place.CFrame * place.CFrame:PointToObjectSpace(from):Max(-half):Min(half)
-	end
 	-- False as well for a player at no real place, who is not even far away.
-	return (nearest - from).Magnitude <= reach
+	return Module.distanceTo(place, from) <= reach
 end
 
 --[[
