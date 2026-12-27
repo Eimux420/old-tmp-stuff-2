@@ -1,8 +1,10 @@
 --!strict
 
 export type Look = {
-	-- The colour that lies over the thing
+	-- The colour that lies over the thing, and how much of it, from 0 to 1, while the
+	-- car is far away
 	Colour: Color3,
+	FarCover: number,
 	-- How bright the lamp is, and how many studs it reaches
 	Brightness: number,
 	Range: number,
@@ -18,13 +20,12 @@ const NAME = "LampShine"
 -- Warm, as the lamps of an old car are
 const LAMP_COLOUR = Color3.fromRGB(255, 236, 200)
 const LAMP_ANGLE = 100
--- How much of the colour lies over the thing while the car is so many studs away or
--- less, and so many or more. More of it near by would hide the fur, and the picture
--- on a sign.
-const NEAR = 30
+-- How much of the colour lies over the thing while the car is near. More of it would
+-- hide the fur, and the picture on a sign.
 const NEAR_COVER = 0.25
+-- Studs to a car that is near, and to one that is far away
+const NEAR = 30
 const FAR = 120
-const FAR_COVER = 0.6
 const FLAT = Vector3.new(1, 0, 1)
 
 local function hang(bearer: BasePart, thing: Model, look: Look): Attachment
@@ -77,7 +78,7 @@ local function setShine(thing: Model, share: number, from: Vector3, look: Look)
 	light.Brightness = look.Brightness * share
 	local cover = lamp:FindFirstChildOfClass("Highlight") :: Highlight
 	local far = math.clamp((way.Magnitude - NEAR) / (FAR - NEAR), 0, 1)
-	cover.FillTransparency = 1 - share * math.lerp(NEAR_COVER, FAR_COVER, far)
+	cover.FillTransparency = 1 - share * math.lerp(NEAR_COVER, look.FarCover, far)
 end
 
 return setShine

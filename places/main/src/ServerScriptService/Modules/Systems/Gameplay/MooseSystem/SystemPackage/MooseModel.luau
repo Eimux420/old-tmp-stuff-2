@@ -23,6 +23,7 @@ const LOOKS = 0.25
 -- What headlights make of its dark coat
 const SHINE: setShine.Look = {
 	Colour = Color3.fromRGB(214, 176, 128),
+	FarCover = 0.6,
 	Brightness = 3.5,
 	Range = 34,
 	Lamp = Vector3.new(14, 7, 14),

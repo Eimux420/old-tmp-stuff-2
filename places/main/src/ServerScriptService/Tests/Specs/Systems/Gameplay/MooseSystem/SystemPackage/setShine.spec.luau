@@ -14,6 +14,7 @@ const PLACE = CFrame.new(40, 300, -20) * CFrame.Angles(0, 1, 0)
 const FAR = PLACE.Position + Vector3.new(200, 0, 0)
 const LOOK: setShine.Look = {
 	Colour = Color3.new(1, 1, 1),
+	FarCover = 0.8,
 	Brightness = 4,
 	Range = 30,
 	Lamp = Vector3.new(6, 12, 16),
@@ -67,9 +68,9 @@ describe("setShine", function()
 	it("has more colour over it from far away, where nobody sees its fur", function()
 		setShine(thing, 1, FAR, LOOK)
 		local cover = thing:FindFirstChildWhichIsA("Highlight", true) :: Highlight
-		local fromFar = cover.FillTransparency
+		expect(cover.FillTransparency).toBeCloseTo(1 - LOOK.FarCover, 3)
 		setShine(thing, 1, PLACE.Position + Vector3.new(20, 0, 0), LOOK)
-		expect(cover.FillTransparency).toBeGreaterThan(fromFar)
+		expect(cover.FillTransparency).toBeGreaterThan(1 - LOOK.FarCover)
 		expect(cover.FillTransparency).toBeLessThan(1)
 	end)
 

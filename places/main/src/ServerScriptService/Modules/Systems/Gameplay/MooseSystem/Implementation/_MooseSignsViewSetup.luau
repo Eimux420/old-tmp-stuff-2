@@ -14,6 +14,8 @@ const setShine = require("../SystemPackage/setShine")
 const LOOKS_A_SECOND = 15
 const LOOK: setShine.Look = {
 	Colour = Color3.fromRGB(255, 226, 110),
+	-- Its lamp stands still, so its light is there in time. More colour hides the red rim.
+	FarCover = 0.25,
 	Brightness = 2.5,
 	Range = 18,
 	Lamp = Vector3.new(0, 14, 6),
