@@ -198,6 +198,11 @@ _Avoid_: log pile, wood storage
 Halvor Lind, 80, the old Ice Cup winner whose notes guide the crew.
 _Avoid_: the mentor, the old man
 
+**Paper tag**:
+What Halvor hung on a broken part: why it broke, and what to do now. A player reads it while the part
+is in their hands.
+_Avoid_: note, label
+
 **Halvor's note**:
 A paper with the farm's next goal, beside the house door, in the barn or on the job board.
 _Avoid_: quest, mission, task

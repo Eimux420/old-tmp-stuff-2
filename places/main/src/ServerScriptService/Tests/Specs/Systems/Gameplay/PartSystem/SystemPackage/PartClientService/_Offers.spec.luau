@@ -43,6 +43,9 @@ local function newCar(slotId: string, isCovered: boolean?): PartWorld.Car
 		IsFilled = function()
 			return false
 		end,
+		HasBroken = function()
+			return false
+		end,
 		IsHeld = function()
 			return false
 		end,
@@ -62,6 +65,7 @@ local function newPart(partType: string): PartWorld.CarPart
 		Root = newRoot(),
 		At = "hands:1",
 		Bolts = "",
+		IsBroken = false,
 	}
 end
 
@@ -70,6 +74,21 @@ local function textFrom(partType: string, car: PartWorld.Car, studs: number): st
 	local offer = Offers.carrying(newPart(partType), { car }, from)
 	return if offer then offer.Text else nil
 end
+
+describe("Offers.onFoot", function()
+	it("says that the part on the car is broken", function()
+		local carPart = newPart("battery_std")
+		carPart.CarUid, carPart.SlotId, carPart.Bolts = "a.kettu", "battery", "888"
+		local function text(): string?
+			local offer = Offers.onFoot({ carPart }, { newCar("battery") }, HERE)[1]
+			return if offer then offer.Text else nil
+		end
+		expect(text()).toBe("Work on battery")
+
+		carPart.IsBroken = true
+		expect(text()).toBe("Work on broken battery")
+	end)
+end)
 
 describe("Offers.carrying", function()
 	it("fits the battery and the seat a step before the car is in the way", function()
@@ -80,6 +99,25 @@ describe("Offers.carrying", function()
 
 	it("lets the player open the door before the seat goes in", function()
 		expect(textFrom("seat_front", newCar("seat_d", true), 6)).toBeNil()
+	end)
+
+	it("says what is broken, in the hands and on the car", function()
+		local car, old, new = newCar("battery"), newPart("battery_std"), newPart("battery_std")
+		old.IsBroken = true
+		local function textFor(carPart: PartWorld.CarPart): string?
+			local offer = Offers.carrying(carPart, { car }, HERE)
+			return if offer then offer.Text else nil
+		end
+		expect(textFor(old)).toBe("Fit broken battery")
+
+		car.IsFilled = function()
+			return true
+		end
+		expect(textFor(new)).toBe("This spot is taken")
+
+		car.HasBroken = car.IsFilled
+		expect(textFor(new)).toBe("Take the old one out first")
+		expect(textFor(old)).toBe("This spot is taken")
 	end)
 
 	it("counts for a spot where the part goes, against a door beside it", function()

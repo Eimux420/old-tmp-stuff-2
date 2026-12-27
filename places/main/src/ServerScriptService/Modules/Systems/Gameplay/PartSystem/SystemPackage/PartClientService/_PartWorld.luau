@@ -25,6 +25,8 @@ export type CarPart = {
 	CarUid: string?,
 	SlotId: string?,
 	Bolts: string,
+	-- Good for nothing any more
+	IsBroken: boolean,
 }
 
 export type Car = {
@@ -32,6 +34,8 @@ export type Car = {
 	-- The places on it where parts go
 	Slots: { Attachment },
 	IsFilled: FitRules.IsFilled,
+	-- Whether the part in this slot is broken
+	HasBroken: (slotId: string) -> boolean,
 	-- Whether the part in this slot carries the car, so it stays on
 	IsHeld: (slotId: string) -> boolean,
 	-- Whether something is in the way of the bolts in this slot
@@ -55,6 +59,7 @@ function Module.carParts(from: Vector3): { CarPart }
 			CarUid = carUid,
 			SlotId = slotId,
 			Bolts = if typeof(bolts) == "string" then bolts else "",
+			IsBroken = thing.IsBroken,
 		})
 	end
 	return list
@@ -85,12 +90,14 @@ function Module.cars(carParts: { CarPart }, from: Vector3): { Car }
 		local uid, builtIn = model:GetAttribute("Uid"), model:GetAttribute("BuiltIn")
 		if root and typeof(uid) == "string" and typeof(builtIn) == "string" then
 			local filled: { [string]: boolean? } = {}
+			local broken: { [string]: boolean? } = {}
 			for _, slotId in string.split(builtIn, ",") do
 				filled[slotId] = true
 			end
 			for _, carPart in carParts do
 				if carPart.CarUid == uid and carPart.SlotId then
 					filled[carPart.SlotId] = true
+					broken[carPart.SlotId] = carPart.IsBroken
 				end
 			end
 			local held = model:GetAttribute("Held")
@@ -100,6 +107,9 @@ function Module.cars(carParts: { CarPart }, from: Vector3): { Car }
 				Slots = points,
 				IsFilled = function(slotId: string): boolean
 					return filled[slotId] == true
+				end,
+				HasBroken = function(slotId: string): boolean
+					return broken[slotId] == true
 				end,
 				IsHeld = function(slotId: string): boolean
 					return typeof(held) == "string"

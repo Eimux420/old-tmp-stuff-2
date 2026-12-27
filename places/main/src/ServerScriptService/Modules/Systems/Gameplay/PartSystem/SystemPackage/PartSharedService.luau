@@ -47,13 +47,19 @@ export type Advice = {
 -- as long a bolt takes for each of its values.
 export type Slowness = { Attribute: string, Factors: { [string]: number? } }
 
--- The game supplies them through SetAreas, SetSides, SetViews, SetAdvice and
--- SetSlowness, so this package names no slot of any car.
+-- The game supplies them through SetAreas, SetSides, SetViews, SetAdvice,
+-- SetWhyBroken and SetSlowness, so this package names no slot of any car.
 local areas: { [string]: { string }? } = {}
 local sides: { [string]: string? } = {}
 local views: { [string]: Vector3? } = {}
 local advice: { [string]: Advice? } = {}
+local whyBroken: { [string]: string? } = {}
+local whyOther = ""
 local slowness: Slowness? = nil
+
+local function withState(name: string, isBroken: boolean?): string
+	return if isBroken then `Broken {string.lower(name)}` else name
+end
 
 --[[
 	Sets which slots of a car are worked on together, such as a wheel's and
@@ -102,6 +108,18 @@ end
 
 function Module:AdviceOn(partType: string): Advice?
 	return advice[partType]
+end
+
+--[[
+	Sets what the paper tag of each kind of broken part says: why it broke, and what to
+	do now. other is for all the rest.
+]]
+function Module:SetWhyBroken(whyByType: { [string]: string? }, other: string)
+	whyBroken, whyOther = whyByType, other
+end
+
+function Module:WhyBroken(partType: string): string
+	return whyBroken[partType] or whyOther
 end
 
 function Module:SetSlowness(new: Slowness?)
@@ -189,9 +207,10 @@ end
 
 --[[
 	A part's short name: "Wheel" for "Wheel (steel rim and tyre)".
+	A broken one is a "Broken wheel".
 ]]
-function Module:PartName(partType: string): string
-	return ItemSharedService:NameOf(partType)
+function Module:PartName(partType: string, isBroken: boolean?): string
+	return withState(ItemSharedService:NameOf(partType), isBroken)
 end
 
 --[[
@@ -203,11 +222,12 @@ function Module:ShortSlotName(slotId: string): string
 end
 
 --[[
-	What goes in a slot, and where: "Front corner, right".
+	What goes in a slot, and where: "Front corner, right". isBroken is about the part in
+	it.
 ]]
-function Module:SlotName(slotId: string): string
+function Module:SlotName(slotId: string, isBroken: boolean?): string
 	local name, side = self:ShortSlotName(slotId), sides[slotId]
-	return if side then `{name}, {side}` else name
+	return withState(if side then `{name}, {side}` else name, isBroken)
 end
 
 return Module

@@ -33,8 +33,13 @@ local function newRoot(): Part
 	return root
 end
 
--- A car with places at these spots, some of which have their part already.
-local function newCar(spots: { [string]: Vector3 }, filled: { string }): PartWorld.Car
+-- A car with places at these spots, some of which have their part already, and the
+-- broken ones of those.
+local function newCar(
+	spots: { [string]: Vector3 },
+	filled: { string },
+	broken: { string }?
+): PartWorld.Car
 	local root = newRoot()
 	local points = {}
 	for slotId, at in spots do
@@ -49,6 +54,9 @@ local function newCar(spots: { [string]: Vector3 }, filled: { string }): PartWor
 		Slots = points,
 		IsFilled = function(slotId: string): boolean
 			return table.find(filled, slotId) ~= nil
+		end,
+		HasBroken = function(slotId: string): boolean
+			return broken ~= nil and table.find(broken, slotId) ~= nil
 		end,
 		IsHeld = function()
 			return false
@@ -69,6 +77,7 @@ local function newPart(partType: string, slotId: string, bolts: string): PartWor
 		CarUid = "a.kettu",
 		SlotId = slotId,
 		Bolts = bolts,
+		IsBroken = false,
 	}
 end
 
@@ -106,7 +115,20 @@ describe("WaitingWork.find", function()
 
 	it("shows only where the part in the hands goes", function()
 		local car = newCar({ battery = Vector3.zero, seat_d = Vector3.new(4, 0, 0) }, {})
-		expect(keysOf(WaitingWork.find({}, { car }, HERE, "seat_front"))).toEqual({ "seat_d" })
+		local seat = newPart("seat_front", "seat_p", "")
+		expect(keysOf(WaitingWork.find({}, { car }, HERE, seat))).toEqual({ "seat_d" })
+	end)
+
+	it("shows where a broken part has to come out for the one in the hands", function()
+		local car = newCar({ battery = Vector3.zero }, { "battery" }, { "battery" })
+		local old, new =
+			newPart("battery_std", "battery", "888"), newPart("battery_std", "none", "")
+		old.IsBroken = true
+		expect(WaitingWork.find({ old }, { car }, HERE)).toEqual({})
+		expect(keysOf(WaitingWork.find({ old }, { car }, HERE, new))).toEqual({ "battery loose" })
+		-- Two broken ones: nothing is won by changing them.
+		new.IsBroken = true
+		expect(WaitingWork.find({ old }, { car }, HERE, new)).toEqual({})
 	end)
 
 	it("shows nothing from far away", function()
