@@ -1,6 +1,6 @@
 ---
-status: the main plan and summer are decided, and rows 36 to 42 wait for your answer
-updated: 2026-12-22
+status: the main plan and summer are decided, and rows 36 to 50 wait for your answer
+updated: 2026-12-23
 ---
 # Questions to decide
 
@@ -63,7 +63,7 @@ December, so there section 17 wins. Everywhere else this file wins.
 | Date | Question | Answer |
 |---|---|---|
 | 20 December 2026 | How does the game look? | low-poly models with real photo textures, kept small for phones (main plan, section 10) |
-| 21 December 2026 | Where does the code live? | in the private GitHub repository `cold-start`, copied from your `roblox-game-template` with a fresh history |
+| 21 December 2026 | Where does the code live? | in the GitHub repository `old-tmp-stuff-2`, public since 27 December 2026, copied from your `roblox-game-template` with a fresh history |
 | 21 December 2026 | Keep Windows Smart App Control on, though it blocks `pesde`? | yes. `bash tools/get-packages.sh` copies in the packages CI installed instead (`CLAUDE.md`) |
 | 22 December 2026 | On which side does the driver sit? | on the left, and cars drive on the right side of the road, as in Finland, Norway and Sweden (file 01, sections 2 and 13) |
 | 22 December 2026 | Which feels better in a turn on snow, the grip helper on or off? | on. So driving with keys starts with it on (file 01, section 12.7). A gamepad still starts with every assist off, and touch with all of them on |
@@ -71,8 +71,13 @@ December, so there section 17 wins. Everywhere else this file wins.
 
 ## Still open
 
-No question about the main plan or summer is open. The three tests of Phase 0 left these seven. Say
-yes to the recommended answer, or say what you want instead. Until then the game stays as it is.
+No question about the main plan or summer is open. The three tests of Phase 0 left rows 36 to 42, the plan for
+Phase 1 brought rows 43 to 50, and the season test row 51. Say yes to the recommended answer, or say what you want
+instead. One yes to all of them clears the list.
+
+On 23 December 2026 you told the main chat to start Phase 1 and to ask nothing that night. So the chats build with
+the recommended answers for now. That is not your yes yet, and each of them can still change. The reasons for
+rows 43 to 50 are in file 07.
 
 | # | Question | Recommended answer |
 |---|---|---|
@@ -83,6 +88,15 @@ yes to the recommended answer, or say what you want instead. Until then the game
 | 40 | Should the Kettu be quicker? It takes 19.5 seconds from 0 to 100 km/h and gets no faster than 127 km/h. The plan says 16 seconds and 130 km/h | not now. You said the driving feels good, so the car stays as it is, and file 01 gets these two numbers. If it feels slow on the real map in Phase 1, one number makes it quicker: with 97% of the engine's power at the wheels instead of 85% (file 01, section 8.2), it takes 16 seconds and reaches 138 km/h |
 | 41 | Do the van's starter, its catch and its idle sound like one engine to you? They are different recordings, and the chats can't hear them | keep them for now, and make one set of sounds from one old engine with the engine sounds in Phase 2. If one sounds wrong to you now, say which, and it goes first |
 | 42 | Should the phone buzz for a moment when the engine catches? | yes, a short buzz, like the one for each click of a bolt. You feel it on a real phone before it stays |
+| 43 | Does the Kettu drive at the end of Phase 1? | no. She stands on her own four wheels with a glowing dashboard, and her engine is built up to the cylinder head on the stand. You drive the van |
+| 44 | Where do the pistons, the oil pump and the head gasket come from in Phase 1? Oskari's garage opens in Phase 2 | good pistons lie in the box MOTOR, Mirja sells the pump (140 D) and the gasket (45 D) until Oskari opens, and the letters come back once every day in the game |
+| 45 | What stays out of Phase 1? | the list in file 07, question 3: farms 3 to 8, the sauna, thirst and tiredness, the paper map, the settings page and more. If time runs short, the moose goes next. Sleep stood here too. On 27 December 2026 you asked for "sleeping in a bed", so it is in Phase 1 now |
+| 46 | When do you get a cheap Android phone? | before order 4, bought or borrowed: a Moto G05, an Oppo A18 or another one with 2 to 4 GB of memory. Phase 1 can't end without one |
+| 47 | What happens to your farm when you press Stop in Studio? | it is gone, always. Your real farm lives in the published test place in the Roblox app, from order 7 on |
+| 48 | Who moves a car, the device of its driver or the server? | the driver's device, as the authority test advises. The server still puts a cheating car back |
+| 49 | What does a new player start with? | gears that change by themselves, also with keys and a gamepad, and a warmth bar that is about half full |
+| 50 | May a friend ride in the back of the van? | yes, on a box in the cargo bay, and nobody gets a fine for it |
+| 51 | Should the snow on the ground get a real pattern, with grains and small hollows? Now it is one plain colour. For a pattern, Studio stores a small picture file in your Roblox account | yes, but only when the real map is made, from Roblox's own snow pictures. For the season test the plain colour is enough, and no more files are stored before you say yes (`docs/specs/season-test.md`) |
 
 An answered row keeps its number and moves up to the decided ones. A new question goes in the table
 here with the next number: the question, and your idea for an answer. Two technical ones wait in

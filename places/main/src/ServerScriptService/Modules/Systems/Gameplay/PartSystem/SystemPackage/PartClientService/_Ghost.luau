@@ -3,8 +3,15 @@
 const CollectionService = game:GetService("CollectionService")
 const TweenService = game:GetService("TweenService")
 
+const ItemSharedService = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/ItemSystem/SystemPackage/ItemSharedService"
+)
+const PartShapes = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/ItemSystem/SystemPackage/PartShapes"
+)
+const Screen = require("@game/ServerScriptService/Modules/Utilities/Screen")
+
 const PartSharedService = require("../PartSharedService")
-const Screen = require("./_Screen")
 
 --[[
 	The see-through copy of a carried part that shows where it goes on the car.
@@ -40,14 +47,24 @@ local function fadeCarried(model: Model, fade: number)
 	end
 end
 
+-- The part as it will look in this slot. A door for the left side shows as the
+-- right one on the right.
+local function shapeFor(model: Model, slotId: string): Model
+	local partType = model:GetAttribute("PartType")
+	if typeof(partType) == "string" and model.Name ~= PartShapes.nameOf(partType, slotId) then
+		return PartShapes.get(partType, slotId) or model:Clone()
+	end
+	return model:Clone()
+end
+
 -- A copy of the part that nothing can touch and the game does not take for a
 -- real one.
-local function newCopy(model: Model, colour: Color3): Model
-	local copy = model:Clone()
+local function newCopy(model: Model, slotId: string, colour: Color3): Model
+	local copy = shapeFor(model, slotId)
 	CollectionService:RemoveTag(copy, PartSharedService.CarPartTag)
 	copy.Name = "Ghost"
 	for _, thing in copy:GetDescendants() do
-		if thing:IsA("BasePart") then
+		if thing:IsA("BasePart") and thing.Name ~= ItemSharedService.RustyTwin then
 			thing.Anchored = true
 			thing.CanCollide = false
 			thing.CanQuery = false
@@ -56,7 +73,16 @@ local function newCopy(model: Model, colour: Color3): Model
 			thing.Color = colour
 			thing.Material = Enum.Material.SmoothPlastic
 			thing.Transparency = 0.72
-		elseif thing:IsA("JointInstance") or thing:IsA("WeldConstraint") then
+			-- A picture would hide the colour.
+			if thing:IsA("MeshPart") then
+				thing.TextureID = ""
+			end
+		elseif
+			thing.Name == ItemSharedService.RustyTwin
+			or thing:IsA("SurfaceAppearance")
+			or thing:IsA("JointInstance")
+			or thing:IsA("WeldConstraint")
+		then
 			thing:Destroy()
 		end
 	end
@@ -96,14 +122,15 @@ function Module:Show(key: string, model: Model, slot: Attachment, colour: Color3
 		return
 	end
 	self:Hide()
-	local root = model.PrimaryPart
+	local copy = newCopy(model, slot.Name, colour)
+	local root = copy.PrimaryPart
 	local mount = if root then root:FindFirstChild("Mount") else nil
-	if mount == nil or not mount:IsA("Attachment") then
+	if root == nil or mount == nil or not mount:IsA("Attachment") then
+		copy:Destroy()
 		return
 	end
-	local copy = newCopy(model, colour)
 	local outline = newOutline(copy, colour)
-	copy:PivotTo(slot.WorldCFrame * mount.CFrame:Inverse())
+	copy:PivotTo(slot.WorldCFrame * mount.CFrame:Inverse() * root.PivotOffset)
 	copy.Parent = workspace
 	local pulse: Tween? = nil
 	if not Screen.isCalm() then

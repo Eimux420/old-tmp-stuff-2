@@ -13,8 +13,10 @@ const VehicleCatalog = require(
 const VehicleSim = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/VehicleSystem/SystemPackage/VehicleSim"
 )
+const VehicleTypes = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/VehicleSystem/SystemPackage/VehicleTypes"
+)
 
-const KETTU = VehicleCatalog.Kettu
 -- m/s², what falls at 196.2 studs per second squared
 const WORLD_GRAVITY = 54.936
 -- Roblox moves things this often a second, whatever the frame rate.
@@ -34,6 +36,8 @@ const NO_CONTROLS: DrivingAssists.Controls = {
 }
 
 export type Options = {
+	-- The Kettu unless it is given
+	Vehicle: VehicleTypes.Vehicle?,
 	-- Its name in GripCatalog
 	Surface: string,
 	Tyre: GripCatalog.Tyre,
@@ -51,8 +55,8 @@ export type Options = {
 }
 
 --[[
-	A Kettu that drives on a flat plane without a place around it: the real
-	vehicle on a simple body, in metres and seconds.
+	A vehicle that drives on a flat plane without a place around it: the real one
+	on a simple body, in metres and seconds.
 ]]
 local Module = {}
 Module.__index = Module
@@ -61,11 +65,13 @@ export type TestCar = typeof(setmetatable(
 	{} :: {
 		Controls: DrivingAssists.Controls,
 		Settings: DrivingAssists.Settings,
+		IsEngineRunning: boolean,
 		Position: Vector3,
 		Rotation: CFrame,
 		Velocity: Vector3,
 		Spin: Vector3,
 		State: VehicleSim.State,
+		_Vehicle: VehicleTypes.Vehicle,
 		_Road: Vector3?,
 		_Surface: GripCatalog.Surface,
 		_Tyre: GripCatalog.Tyre,
@@ -81,20 +87,23 @@ function Module.new(options: Options): TestCar
 	local rotation = CFrame.Angles(slope, 0, 0)
 	local normal = rotation.UpVector
 	local speed = (options.Speed or 0) / 3.6
-	local state = VehicleSim.newState(KETTU)
+	local vehicle = options.Vehicle or VehicleCatalog.Kettu
+	local state = VehicleSim.newState(vehicle)
 	state.Assists.Gear = options.Gear or state.Assists.Gear
 	state.Engine.Gear = state.Assists.Gear
 	for index in state.Chassis.Spins do
-		state.Chassis.Spins[index] = speed / KETTU.Definition.WheelRadius
+		state.Chassis.Spins[index] = speed / vehicle.Definition.WheelRadius
 	end
 	return setmetatable({
 		Controls = table.clone(NO_CONTROLS),
 		Settings = options.Settings or DrivingAssists.AllOff,
-		Position = normal * (KETTU.Definition.CentreHeight + (options.Drop or 0)),
+		IsEngineRunning = true,
+		Position = normal * (vehicle.Definition.CentreHeight + (options.Drop or 0)),
 		Rotation = rotation,
 		Velocity = rotation.LookVector * speed,
 		Spin = Vector3.zero,
 		State = state,
+		_Vehicle = vehicle,
 		_Road = options.Road,
 		_Surface = surface,
 		_Tyre = options.Tyre,
@@ -103,7 +112,7 @@ function Module.new(options: Options): TestCar
 end
 
 local function getContacts(self: TestCar): { Chassis.Contact }
-	local definition = KETTU.Definition
+	local definition = self._Vehicle.Definition
 	local down = -self.Rotation.UpVector
 	local atRest = RAY_ABOVE + definition.WheelRadius
 	local contacts: { Chassis.Contact } = {}
@@ -128,7 +137,7 @@ local function getContacts(self: TestCar): { Chassis.Contact }
 end
 
 local function move(self: TestCar, output: Chassis.Output, dt: number)
-	local definition = KETTU.Definition
+	local definition = self._Vehicle.Definition
 	local inertia = definition.Inertia
 	local steps = math.max(math.round(dt * PHYSICS_HZ), 1)
 	local pace = dt / steps
@@ -163,8 +172,9 @@ function Module.Step(self: TestCar, dt: number)
 			Controls = self.Controls,
 			Settings = self.Settings,
 			Road = self._Road,
+			IsEngineRunning = self.IsEngineRunning,
 		},
-		KETTU,
+		self._Vehicle,
 		{
 			Rotation = self.Rotation,
 			Velocity = self.Velocity,
@@ -214,7 +224,7 @@ end
 
 -- Metres above where the car stands at rest.
 function Module.GetHeight(self: TestCar): number
-	return self.Position:Dot(self._Normal) - KETTU.Definition.CentreHeight
+	return self.Position:Dot(self._Normal) - self._Vehicle.Definition.CentreHeight
 end
 
 return Module

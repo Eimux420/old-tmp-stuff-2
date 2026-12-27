@@ -6,8 +6,10 @@ const RunService = game:GetService("RunService")
 const Vide = require("@game/ReplicatedStorage/Packages/vide")
 Vide.strict = RunService:IsStudio()
 
+const changed = Vide.changed
 const cleanup = Vide.cleanup
 const create = Vide.create
+const effect = Vide.effect
 const mount = Vide.mount
 const show = Vide.show
 const source = Vide.source
@@ -15,41 +17,74 @@ const source = Vide.source
 const DrivingAssists = require("./DrivingAssists")
 const DrivingControls = require("./DrivingControls")
 const GripCatalog = require("./GripCatalog")
+const Icon = require("@game/ServerScriptService/Modules/Shared/Look/Icon")
+const KeyHint =
+	require("@game/ServerScriptService/Modules/Systems/Core/UseSystem/SystemPackage/KeyHint")
 const ScreenFacts = require("./ScreenFacts")
-const Theme = require("@self/Theme")
+const PedalPad = require("@self/PedalPad")
+const RowPlace = require("@self/RowPlace")
+const ScreenThings = require("@game/ServerScriptService/Modules/Shared/Look/ScreenThings")
 const VehicleTypes = require("./VehicleTypes")
+const keyList = require("@self/keyList")
 const setupPanel = require("@self/setupPanel")
 const speedometer = require("@self/speedometer")
+const tapeTab = require("@self/tapeTab")
 const touchControls = require("@self/touchControls")
 const wheelPanel = require("@self/wheelPanel")
 
-const KEYS = {
-	"W gas    S brake",
-	"A D steer    Space handbrake",
-	"E Q gears    V view",
-	"R upright    X get out",
+const VIEW_KEYS = { Key = Enum.KeyCode.V, PadKey = Enum.KeyCode.ButtonR3 }
+const LEAVE_KEYS = { Key = Enum.KeyCode.X, PadKey = Enum.KeyCode.ButtonY }
+const HELP_KEYS = { Key = Enum.KeyCode.R, PadKey = Enum.KeyCode.ButtonX }
+
+export type StarterButton = {
+	Name: string,
+	Icon: Icon.Name | () -> Icon.Name,
+	Text: () -> string,
+	Keys: KeyHint.Keys?,
+	LayoutOrder: number,
+	IsShown: () -> boolean,
+	-- Whether what it switches is on
+	IsOn: (() -> boolean)?,
+	-- Hears a finger, the mouse or the gamepad come down on it
+	Press: (input: InputObject) -> (),
 }
-const XBOX_KEYS = {
-	"RT gas    Left stick steer",
-	"LT brake    B handbrake",
-	"RB LB gears    Y get out",
-	"RS view    D-pad down upright",
-	"View button setup",
+
+-- The gas pedal on a touch screen, for a button beside it.
+export type Gas = {
+	-- Pixels from the right edge of the screen that it takes
+	GetRoom: () -> number,
+	-- How far down a thumb at this place on the screen has it, or nil beside it
+	Read: (position: Vector2) -> number?,
 }
-const PLAYSTATION_KEYS = {
-	"R2 gas    Left stick steer",
-	"L2 brake    Circle handbrake",
-	"R1 L1 gears    Triangle get out",
-	"R3 view    D-pad down upright",
-	"Create button setup",
+
+--[[
+	What another system adds for a car whose engine has to be started. The driver
+	has its controls while IsStarting is true, and those of the driving after it.
+]]
+export type Starter = {
+	IsStarting: () -> boolean,
+	-- Whether the car's own dials show the speed and the gear to its driver
+	HasSpeedDial: () -> boolean,
+	-- More buttons for the row at the top
+	Buttons: { StarterButton },
+	-- Everything else, on the whole screen
+	Build: (gas: Gas) -> any,
 }
-const HINT_TEXT_SIZE = 16
+
+-- What the button that helps a stuck car says, and whether it works now,
+-- or later, once the pause after the last help is over
+export type Help = { Text: string, IsReady: boolean, IsWaiting: boolean }
 
 export type Props = {
 	IsDriving: () -> boolean,
 	-- Whether the player sits in a car, but not at its wheel
 	IsRiding: () -> boolean,
+	-- Whether the player looks out of their seat, and not at the car from behind
+	IsInSeatView: () -> boolean,
 	Controls: DrivingControls.DrivingControls,
+	-- Whether the car leans so far that it needs help to stand
+	IsTipped: () -> boolean,
+	Help: () -> Help,
 	Readings: () -> VehicleTypes.Readings,
 	-- Metres that the last stop from 50 km/h took
 	LastStop: () -> number?,
@@ -57,6 +92,13 @@ export type Props = {
 	Settings: () -> DrivingAssists.Settings,
 	OnPickTyre: (tyre: GripCatalog.Tyre) -> (),
 	OnPickSettings: (settings: DrivingAssists.Settings) -> (),
+	-- Whether the driver still has to learn the keys of driving
+	IsLearning: () -> boolean,
+	-- Whether the grips, the setup and the last stop show, for testing the driving
+	HasTestTools: () -> boolean,
+	-- Hears how large the row of buttons on the screen is, in units
+	OnRowSize: (size: Vector2) -> (),
+	Starter: Starter?,
 }
 
 --[[
@@ -65,60 +107,91 @@ export type Props = {
 ]]
 local Module = {}
 
-local function topButton(props: {
-	Name: string,
-	Text: string | () -> string,
-	LayoutOrder: number,
-	Visible: (() -> boolean)?,
-	Activated: (() -> ())?,
-}): TextButton
-	return create("TextButton")({
-		Name = props.Name,
-		LayoutOrder = props.LayoutOrder,
-		Size = UDim2.fromOffset(78, 72),
-		Visible = props.Visible or true,
-		BackgroundColor3 = Theme.Button,
-		BackgroundTransparency = 0.25,
-		Font = Theme.BoldFont,
-		Text = props.Text,
-		TextColor3 = Theme.Text,
-		TextSize = 17,
-		Activated = props.Activated,
-
-		create("UICorner")({ CornerRadius = Theme.Corner }),
-	})
-end
+type RowSpec = {
+	Buttons: { TextButton },
+	-- Whether its screen is the one that shows
+	IsShown: () -> boolean,
+	OnSize: (size: Vector2) -> (),
+}
 
 -- The buttons at the top right.
-local function topRow(buttons: { TextButton }): Frame
-	return create("Frame")({
+local function topRow(spec: RowSpec): Frame
+	local size = source(Vector2.zero)
+	local row = create("Frame")({
 		Name = "TopButtons",
 		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -16, 0, 8),
-		Size = UDim2.fromOffset(340, 72),
+		Position = UDim2.new(1, -RowPlace.Right, 0, RowPlace.Top),
+		AutomaticSize = Enum.AutomaticSize.XY,
 		BackgroundTransparency = 1,
 
 		create("UIListLayout")({
 			FillDirection = Enum.FillDirection.Horizontal,
 			HorizontalAlignment = Enum.HorizontalAlignment.Right,
-			Padding = UDim.new(0, 8),
-		}),
-		buttons,
-	})
+			Padding = UDim.new(0, RowPlace.Gap),
+			SortOrder = Enum.SortOrder.LayoutOrder,
+			changed("AbsoluteContentSize", function(pixels: Vector2)
+				size(pixels / ScreenFacts.uiScale())
+			end),
+		} :: any),
+		spec.Buttons,
+	}) :: Frame
+	effect(function()
+		if spec.IsShown() then
+			spec.OnSize(size())
+			ScreenThings.add("SeatButtons", row)
+		end
+	end)
+	return row
 end
 
-local function topButtons(props: {
-	Controls: DrivingControls.DrivingControls,
-	HasSetupButton: () -> boolean,
-	OnSetup: () -> (),
-}): Frame
-	local upright = topButton({ Name = "PutUpright", Text = "Upright", LayoutOrder = 1 })
+local function topButtons(
+	props: {
+		Controls: DrivingControls.DrivingControls,
+		IsShown: () -> boolean,
+		OnRowSize: (size: Vector2) -> (),
+		HasSetupButton: () -> boolean,
+		OnSetup: () -> (),
+		-- Whether the driver drives, and doesn't start the engine
+		IsMoving: () -> boolean,
+		IsTipped: () -> boolean,
+		Help: () -> Help,
+		Starter: Starter?,
+	}
+): Frame
+	local upright = tapeTab({
+		Name = "PutUpright",
+		Icon = "Hand",
+		Text = function()
+			return props.Help().Text
+		end,
+		Keys = HELP_KEYS,
+		IsLocked = function()
+			return not props.Help().IsReady
+		end,
+		LayoutOrder = 1,
+		-- A van on its roof can't start its engine first. On a phone the button
+		-- is only there while it does something.
+		Visible = function()
+			local help = props.Help()
+			if ScreenFacts.isTouch() then
+				return props.IsTipped() or help.IsReady
+			end
+			return props.IsMoving() or props.IsTipped() or help.IsWaiting or help.IsReady
+		end,
+	})
 	cleanup(props.Controls:BindButton("PutUpright", upright))
-	local view = topButton({ Name = "SwitchView", Text = "View", LayoutOrder = 2 })
+	local view = tapeTab({
+		Name = "SwitchView",
+		Icon = "View",
+		Text = "View",
+		Keys = VIEW_KEYS,
+		LayoutOrder = 2,
+	})
 	cleanup(props.Controls:BindButton("SwitchView", view))
 	-- Third, because the open panel covers the first button on a small phone.
-	local setup = topButton({
+	local setup = tapeTab({
 		Name = "Setup",
+		Icon = "Note",
 		Text = "Setup",
 		LayoutOrder = 3,
 		Visible = props.HasSetupButton,
@@ -126,53 +199,33 @@ local function topButtons(props: {
 	})
 	-- A gamepad that starts picking buttons starts here.
 	setup.SelectionOrder = -1
-	local leave = topButton({ Name = "Leave", Text = "Get out", LayoutOrder = 4 })
+	local leave = tapeTab({
+		Name = "Leave",
+		Icon = "GetOut",
+		Text = "Get out",
+		Keys = LEAVE_KEYS,
+		LayoutOrder = 4,
+	})
 	cleanup(props.Controls:BindButton("Leave", leave))
 
-	return topRow({ upright, view, setup, leave })
-end
-
-local function getKeys(): { string }
-	if ScreenFacts.isPlayStation() then
-		return PLAYSTATION_KEYS
+	local buttons = { upright, view, setup, leave }
+	local extra: { StarterButton } = if props.Starter then props.Starter.Buttons else {}
+	for _, button in extra do
+		table.insert(
+			buttons,
+			tapeTab({
+				Name = button.Name,
+				Icon = button.Icon,
+				Text = button.Text,
+				Keys = button.Keys,
+				IsOn = button.IsOn,
+				LayoutOrder = button.LayoutOrder,
+				Visible = button.IsShown,
+				InputBegan = button.Press,
+			})
+		)
 	end
-	return if ScreenFacts.isGamepad() then XBOX_KEYS else KEYS
-end
-
--- What the keys do, in short lines or in half as many long ones.
-local function getHintLines(): { string }
-	local keys = getKeys()
-	if not ScreenFacts.isRoomy() then
-		return keys
-	end
-	local lines = {}
-	for i = 1, #keys, 2 do
-		table.insert(lines, if keys[i + 1] then `{keys[i]}    {keys[i + 1]}` else keys[i])
-	end
-	return lines
-end
-
-local function keyHints(): TextLabel
-	return create("TextLabel")({
-		Name = "KeyHints",
-		AnchorPoint = Vector2.new(1, 1),
-		Position = UDim2.new(1, -16, 1, -12),
-		-- AutomaticSize keeps the old size when the text gets another line.
-		Size = function()
-			local width = if ScreenFacts.isRoomy() then 410 else 204
-			return UDim2.fromOffset(width, (#getHintLines() + 1) * HINT_TEXT_SIZE)
-		end,
-		BackgroundColor3 = Theme.Plate,
-		BackgroundTransparency = Theme.PlateTransparency,
-		Font = Theme.Font,
-		Text = function()
-			return table.concat(getHintLines(), "\n")
-		end,
-		TextColor3 = Theme.Text,
-		TextSize = HINT_TEXT_SIZE,
-
-		create("UICorner")({ CornerRadius = Theme.Corner }),
-	})
+	return topRow({ Buttons = buttons, IsShown = props.IsShown, OnSize = props.OnRowSize })
 end
 
 local function drivingScreen(props: Props): ScreenGui
@@ -180,9 +233,29 @@ local function drivingScreen(props: Props): ScreenGui
 		return props.Settings().HasAutomaticGearbox
 	end
 
+	local starter = props.Starter
+	local function isMoving(): boolean
+		return not (starter and starter.IsStarting())
+	end
+
+	local pedal: Frame? = nil
+	local gas: Gas = {
+		GetRoom = PedalPad.getGasRoom,
+		Read = function(position: Vector2): number?
+			-- A thumb that slides off its far side still has it.
+			-- The pedal of an earlier drive by touch may still be known.
+			if not (ScreenFacts.isTouch() and pedal) or position.X < pedal.AbsolutePosition.X then
+				return nil
+			end
+			local bottom = pedal.AbsolutePosition.Y + pedal.AbsoluteSize.Y
+			return PedalPad.press((bottom - position.Y) / pedal.AbsoluteSize.Y)
+		end,
+	}
+
 	-- The panel would hide the road on a small screen, so there it opens on a
 	-- tap.
 	local isSetupOpen = source(false)
+	local hasTestTools = props.HasTestTools
 	local function isSetupFixed(): boolean
 		return ScreenFacts.isRoomy() and not ScreenFacts.isTouch()
 	end
@@ -197,26 +270,50 @@ local function drivingScreen(props: Props): ScreenGui
 		Name = "DrivingScreen",
 		Enabled = props.IsDriving,
 		ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets,
+		-- The display reaches into the strip that a phone keeps free at the bottom.
+		ClipToDeviceSafeArea = false,
+
+		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
 
 		create("UIScale")({ Scale = ScreenFacts.uiScale }),
-		wheelPanel({ Readings = props.Readings }),
-		speedometer({
-			Readings = props.Readings,
-			LastStop = props.LastStop,
-			HasAutomaticGearbox = hasAutomaticGearbox,
-		}),
+		show(isMoving, function()
+			return {
+				speedometer({
+					-- The dials say the same to somebody who sees them.
+					IsShown = function()
+						local hasDial = starter ~= nil and starter.HasSpeedDial()
+						return not (hasDial and props.IsInSeatView())
+					end,
+					Readings = props.Readings,
+					LastStop = props.LastStop,
+					HasTestTools = hasTestTools,
+					HasAutomaticGearbox = hasAutomaticGearbox,
+				}),
+			}
+		end),
+		show(function()
+			return isMoving() and hasTestTools() and ScreenFacts.hasRoomForWheels()
+		end, function()
+			return wheelPanel({ Readings = props.Readings })
+		end),
 		topButtons({
 			Controls = props.Controls,
+			IsShown = props.IsDriving,
+			OnRowSize = props.OnRowSize,
 			HasSetupButton = function()
-				return not isSetupFixed()
+				return isMoving() and hasTestTools() and not isSetupFixed()
 			end,
+			IsMoving = isMoving,
+			IsTipped = props.IsTipped,
+			Help = props.Help,
+			Starter = starter,
 			OnSetup = function()
 				isSetupOpen(not isSetupOpen())
 			end,
 		}),
 		setupPanel({
 			IsShown = function()
-				return isSetupFixed() or isSetupOpen()
+				return isMoving() and hasTestTools() and (isSetupFixed() or isSetupOpen())
 			end,
 			Tyre = props.Tyre,
 			Settings = props.Settings,
@@ -230,13 +327,27 @@ local function drivingScreen(props: Props): ScreenGui
 			end,
 		}),
 		show(function()
-			return not ScreenFacts.isTouch()
-		end, keyHints),
+			-- Nothing else tells the keys for shifting by hand and for the setup.
+			local isNeeded = props.IsLearning() or not hasAutomaticGearbox() or hasTestTools()
+			return isNeeded and isMoving() and not ScreenFacts.isTouch()
+		end, function()
+			return keyList({
+				HasGearKeys = function()
+					return not hasAutomaticGearbox()
+				end,
+				HasSetup = hasTestTools,
+			})
+		end),
+		if starter then starter.Build(gas) else {},
 		show(function()
 			return props.IsDriving() and ScreenFacts.isTouch()
 		end, function()
 			return touchControls({
 				Controls = props.Controls,
+				IsMoving = isMoving,
+				OnGas = function(new: Frame)
+					pedal = new
+				end,
 				HasGearButtons = function()
 					return not hasAutomaticGearbox()
 				end,
@@ -245,33 +356,22 @@ local function drivingScreen(props: Props): ScreenGui
 	})
 end
 
--- A button's words, and below them the key that does the same.
-local function withKey(
-	words: string,
-	keys: { Key: string, Xbox: string, PlayStation: string }
-): () -> string
-	return function()
-		if ScreenFacts.isTouch() then
-			return words
-		elseif ScreenFacts.isPlayStation() then
-			return `{words}\n{keys.PlayStation}`
-		end
-		return `{words}\n{if ScreenFacts.isGamepad() then keys.Xbox else keys.Key}`
-	end
-end
-
 -- What a passenger sees: the view and the way out, with their keys.
 local function ridingScreen(props: Props): ScreenGui
-	local view = topButton({
+	local view = tapeTab({
 		Name = "SwitchView",
-		Text = withKey("View", { Key = "V", Xbox = "RS", PlayStation = "R3" }),
+		Icon = "View",
+		Text = "View",
+		Keys = VIEW_KEYS,
 		LayoutOrder = 1,
 	})
 	cleanup(props.Controls:BindButton("SwitchView", view))
 	-- At the edge, where the driver has it too.
-	local leave = topButton({
+	local leave = tapeTab({
 		Name = "Leave",
-		Text = withKey("Get out", { Key = "X", Xbox = "Y", PlayStation = "Triangle" }),
+		Icon = "GetOut",
+		Text = "Get out",
+		Keys = LEAVE_KEYS,
 		LayoutOrder = 2,
 	})
 	cleanup(props.Controls:BindButton("Leave", leave))
@@ -282,7 +382,11 @@ local function ridingScreen(props: Props): ScreenGui
 		ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets,
 
 		create("UIScale")({ Scale = ScreenFacts.uiScale }),
-		topRow({ view, leave }),
+		topRow({
+			Buttons = { view, leave },
+			IsShown = props.IsRiding,
+			OnSize = props.OnRowSize,
+		}),
 	})
 end
 

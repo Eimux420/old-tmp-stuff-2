@@ -48,8 +48,8 @@ type ValueSpec = {
 
 local Module = {}
 
--- crk belongs to every part type, and pl to every type that plugs into the
--- loom.
+-- crk belongs to every part type of a car, and pl to every type that plugs into
+-- the loom.
 const EVERY_TYPE: { string } = {}
 const PLUGGED: { string } = {}
 for _, partType in Parts.TypeList do
@@ -107,6 +107,7 @@ const SPECS: { ValueSpec } = {
 	amount("bf", { "master_cyl" }, "Brake fluid", "%", 0, 100, 0),
 	amount("fuel", { "tank_40" }, "Petrol", "L", 0, 40, 0),
 	switch("deice", { "tank_40" }, "Fuel line de-icer added"),
+	amount("fuel", { "jerrycan" }, "Petrol", "L", 0, 10, 10),
 	amount("chg", { "battery_std", "battery_hd" }, "Charge", "%", 0, 100, 80),
 	{
 		Key = "mix",
@@ -246,6 +247,25 @@ const VEHICLE: { VehicleValue } = {
 		Min = 0,
 		Max = 1,
 		IsWhole = true,
+		IsSaved = true,
+	},
+	{
+		-- 1 from the first day until the wheels are on and the car is let down.
+		Key = "blk",
+		Meaning = "Stands on its blocks",
+		Min = 0,
+		Max = 1,
+		IsWhole = true,
+		IsSaved = true,
+	},
+	{
+		-- Of the van. The Kettu's tank is a part, and keeps its own.
+		Key = "fuel",
+		Meaning = "Petrol",
+		Unit = "L",
+		Min = 0,
+		Max = 50,
+		IsWhole = false,
 		IsSaved = true,
 	},
 }

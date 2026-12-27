@@ -3,16 +3,21 @@
 const GuiService = game:GetService("GuiService")
 const Players = game:GetService("Players")
 
+const ItemSharedService = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/ItemSystem/SystemPackage/ItemSharedService"
+)
+const Screen = require("@game/ServerScriptService/Modules/Utilities/Screen")
+
 const BoltRing = require("./_BoltRing")
 const FitRules = require("../FitRules")
 const HandTool = require("./_HandTool")
 const HudState = require("./_HudState")
 const Inputs = require("./_Inputs")
+const OwnTool = require("./_OwnTool")
 const PartConfig = require("../PartConfig")
 const PartSharedService = require("../PartSharedService")
 const PartWorld = require("./_PartWorld")
 const RingLayout = require("../RingLayout")
-const Screen = require("./_Screen")
 const Turning = require("./_Turning")
 
 --[[
@@ -40,10 +45,14 @@ const HOP_SPEED = 18
 -- (Hud).
 const EDGE_TOP, EDGE_BOTTOM, EDGE_SIDE = 88, 40, 146
 
--- How long the tool stays on a bolt after its last step, in seconds.
-const TOOL_STAYS = 0.6
 -- How fast another player's tool follows their steps.
 const CREW_FOLLOW = 14
+
+-- The way from the hand on a tool to this player's elbow, as they see it: to the right,
+-- down and nearer.
+const OWN_ARM = Vector3.new(1, -0.8, 0.9)
+-- Another player's arm comes from their shoulder, seen from the middle of their body.
+const SHOULDER = Vector3.new(1, 0.6, 0)
 
 export type Target = {
 	Bolt: Turning.Bolt,
@@ -52,7 +61,6 @@ export type Target = {
 	Ring: BoltRing.BoltRing,
 	Turner: Player?, -- another player whose hands are on it
 	Tool: HandTool.HandTool?,
-	ToolUntil: number,
 	ToolLevel: number,
 	Hop: number, -- how far the ring is up from under a finger, from 0 to 1
 }
@@ -118,7 +126,6 @@ local function addTargets(carPart: PartWorld.CarPart)
 			Point = point,
 			Size = sizes[number],
 			Ring = BoltRing.new(rings, lines),
-			ToolUntil = 0,
 			ToolLevel = 0,
 			Hop = 0,
 		}
@@ -148,7 +155,7 @@ local function showTurners()
 			target.Turner = turner
 			if turner then
 				target.ToolLevel = Turning:LevelOf(target.Bolt, os.clock())
-				target.Ring:ShowOwner(turner.DisplayName, PartSharedService:CrewColour(turner))
+				target.Ring:ShowOwner(turner.DisplayName, ItemSharedService:CrewColour(turner))
 			else
 				target.Ring:ShowOwner(nil, nil)
 			end
@@ -242,23 +249,42 @@ local function placeRings(now: number, dt: number)
 	end
 end
 
--- Which tool is on a bolt, if one is.
-local function toolOn(target: Target, now: number): string?
-	if Turning:IsTurning(target.Bolt) then
-		target.ToolUntil = now + TOOL_STAYS
+-- The bolt this player's own tool is on, by its key. It is settled before any
+-- tool is placed, so the last bolt loses the tool in the frame the next one
+-- gets it.
+local function findOwnTool(now: number): string?
+	for _, target in targets do
+		if Turning:IsTurning(target.Bolt) then
+			return OwnTool:Follow(target.Bolt.Key, now)
+		end
 	end
+	return OwnTool:Follow(nil, now)
+end
+
+-- Which tool is on a bolt, if one is. Another player on it has their own.
+local function toolOn(target: Target, ownKey: string?): string?
 	if target.Turner then
 		local toolId = target.Turner:GetAttribute("Tool")
 		return if typeof(toolId) == "string" then toolId else nil
 	end
-	return if now < target.ToolUntil then HudState.Tool() else nil
+	return if target.Bolt.Key == ownKey then HudState.Tool() else nil
+end
+
+local function armOf(target: Target): Vector3
+	local character = if target.Turner then target.Turner.Character else nil
+	local body = if character then character.PrimaryPart else nil
+	return if body
+		then body.CFrame * SHOULDER - target.Point.WorldPosition
+		else workspace.CurrentCamera.CFrame:VectorToWorldSpace(OWN_ARM)
 end
 
 local function placeTools(now: number, dt: number)
+	local ownKey = findOwnTool(now)
 	for _, target in targets do
-		local toolId = toolOn(target, now)
+		local toolId = toolOn(target, ownKey)
+		local colour = ItemSharedService:CrewColour(target.Turner or localPlayer)
 		local tool = target.Tool
-		if tool and tool.ToolId ~= toolId then
+		if tool and (tool.ToolId ~= toolId or tool.Colour ~= colour) then
 			tool:Destroy()
 			tool = nil
 		end
@@ -269,8 +295,8 @@ local function placeTools(now: number, dt: number)
 				level = math.lerp(target.ToolLevel, level, 1 - math.exp(-CREW_FOLLOW * dt))
 			end
 			target.ToolLevel = level
-			local shown: HandTool.HandTool = tool or HandTool.new(toolId)
-			shown:Place(target.Point, headLevel(level))
+			local shown: HandTool.HandTool = tool or HandTool.new(toolId, colour)
+			shown:Place(target.Point, headLevel(level), armOf(target))
 			tool = shown
 		end
 		target.Tool = tool
@@ -284,6 +310,7 @@ function Module:SetUp(rings: Frame, lines: Frame, newHandlers: Handlers)
 	ringLayer = rings
 	lineLayer = lines
 	handlers = newHandlers
+	task.spawn(HandTool.load)
 end
 
 --[[
@@ -315,6 +342,7 @@ function Module:Clear()
 	held = nil
 	shownKey = ""
 	Turning:Clear()
+	OwnTool:Clear()
 	for _, target in targets do
 		target.Ring:Destroy()
 		if target.Tool then

@@ -28,7 +28,7 @@ export type SaveTrial = typeof(setmetatable(
 		-- The save as the game would play with it.
 		Live: SaveTypes.Save,
 		-- The farm as it was when SAVE was last pressed.
-		Saved: SaveTypes.Farm?,
+		Saved: SaveTypes.FarmRecord?,
 	},
 	Module
 ))
@@ -67,7 +67,7 @@ function Module.new(random: Random): SaveTrial
 		Server = server,
 		Keeper = keeper,
 		Live = live,
-		Saved = nil :: SaveTypes.Farm?,
+		Saved = nil :: SaveTypes.FarmRecord?,
 	}, Module)
 end
 

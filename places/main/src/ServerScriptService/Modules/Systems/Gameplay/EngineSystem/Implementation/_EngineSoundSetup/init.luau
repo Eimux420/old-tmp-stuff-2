@@ -10,6 +10,8 @@ const GROUP = "Engine"
 -- The clips are quiet next to a game's other sounds. The limiter after this
 -- keeps a catch right in front of the driver from crackling.
 const GAIN = 1.6
+-- Studs. EngineVoice is silent from 220 on.
+const HEARD = 225
 
 --[[
 	Gives every engine its sound, heard from the camera.
@@ -41,7 +43,7 @@ end
 
 function Module:Init()
 	addListener()
-	EngineClientService:Follow(function(engine: EngineClientService.Engine)
+	EngineClientService:Follow(HEARD, function(engine: EngineClientService.Engine)
 		return EngineVoice.new(engine, GROUP)
 	end)
 end

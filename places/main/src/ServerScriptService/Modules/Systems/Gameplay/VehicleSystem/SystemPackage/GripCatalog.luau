@@ -50,6 +50,39 @@ const ICE: Surface = {
 	SlideGrip = 0.85,
 	Drag = 0,
 }
+const GRAVEL: Surface = {
+	Name = "Gravel",
+	Grip = { Summer = 0.6, Winter = 0.54, Studded = 0.5 },
+	PeakSlip = 0.2,
+	SlideGrip = 0.85,
+	Drag = 0,
+}
+const LOOSE_GRAVEL: Surface = {
+	Name = "Loose gravel",
+	Grip = { Summer = 0.4, Winter = 0.36, Studded = 0.33 },
+	PeakSlip = 0.25,
+	SlideGrip = 0.9,
+	Drag = 0,
+}
+-- Grass, forest floor, peat, earth and sand
+const SOIL: Surface = {
+	Name = "Grass or earth",
+	Grip = { Summer = 0.45, Winter = 0.41, Studded = 0.38 },
+	PeakSlip = 0.2,
+	SlideGrip = 0.9,
+	Drag = 0,
+}
+
+-- Mud grips the same at each level. Deeper mud holds the car back more.
+local function mud(level: number, drag: number): Surface
+	return {
+		Name = `Mud, level {level}`,
+		Grip = { Summer = 0.35, Winter = 0.32, Studded = 0.3 },
+		PeakSlip = 0.25,
+		SlideGrip = 0.95,
+		Drag = drag,
+	}
+end
 
 const SURFACE_OF_MATERIAL: { [Enum.Material]: Surface? } = {
 	[Enum.Material.Asphalt] = DRY_ASPHALT,
@@ -65,6 +98,12 @@ const SURFACE_OF_NAME: { [string]: Surface? } = {
 	Slush = SLUSH,
 	FreshSnow = FRESH_SNOW,
 	Ice = ICE,
+	Gravel = GRAVEL,
+	LooseGravel = LOOSE_GRAVEL,
+	Soil = SOIL,
+	Mud1 = mud(1, 0.03),
+	Mud2 = mud(2, 0.08),
+	Mud3 = mud(3, 0.15),
 }
 
 --[[
@@ -78,7 +117,8 @@ Module.Surfaces = SURFACE_OF_NAME
 
 --[[
 	The surface under a wheel. A bridge or a floor names its own in its Surface
-	attribute, which comes in as named. A material without a surface drives like
+	attribute, and so does whoever reads the ground (VehicleSharedService). The
+	name comes in as named. A material without a surface drives like
 	dry asphalt.
 ]]
 function Module.getSurface(material: Enum.Material, named: unknown): Surface

@@ -1,13 +1,15 @@
 --!strict
 
+const UseLooks =
+	require("@game/ServerScriptService/Modules/Systems/Core/UseSystem/SystemPackage/UseLooks")
+const UseRules =
+	require("@game/ServerScriptService/Modules/Systems/Core/UseSystem/SystemPackage/UseRules")
 const exhaustiveMatch = require("@game/ServerScriptService/Modules/Utilities/exhaustiveMatch")
 
 const FitRules = require("../FitRules")
-const Palette = require("./_Palette")
 const PartConfig = require("../PartConfig")
 const PartSharedService = require("../PartSharedService")
 const PartWorld = require("./_PartWorld")
-const WalkView = require("./_WalkView")
 
 --[[
 	What a player on foot can do right here: with the parts in reach, or with
@@ -15,10 +17,6 @@ const WalkView = require("./_WalkView")
 ]]
 local Module = {}
 
--- How much looking a quarter turn away from a thing counts against it, in
--- studs. At 10, the nearer of two parts side by side won while the player
--- looked straight at the other one.
-const LOOK_WEIGHT = 30
 -- How near a slot must be to say that a part does not go there.
 const WRONG_REACH = 5
 -- How much an answer counts against its slot, in studs. So a slot where the
@@ -28,13 +26,16 @@ const WRONG_REACH = 5
 const ANSWER_WEIGHTS: { [FitRules.Answer]: number } = {
 	Fits = 0,
 	Blocked = 0,
-	Taken = 3,
-	Wrong = 4,
+	Taken = 9,
+	Wrong = 10,
 }
 
+-- Whoever brings a part to its spot wants to fit it there, and not to shut the
+-- car door beside it.
+const FIT_WEIGHT = -3
+
 export type Kind =
-	"PickUp"
-	| "Work" -- opens Work mode
+	"Work" -- opens Work mode
 	| "LiftOff" -- for a fitted part without bolts
 	| FitRules.Answer -- what a slot says to the part in the hands
 
@@ -42,39 +43,19 @@ export type Offer = {
 	Key: string, -- stays the same while it is about the same thing
 	Kind: Kind,
 	CarPart: PartWorld.CarPart,
-	SlotId: string, -- "" for a loose part
+	SlotId: string,
 	Place: Attachment | BasePart,
 	Text: string,
-	Look: Palette.Look,
+	Look: UseLooks.Look,
+	Weight: number, -- studs that count against it
 }
 
-const LOOKS: { [FitRules.Answer]: Palette.Look } = {
+const LOOKS: { [FitRules.Answer]: UseLooks.Look } = {
 	Fits = "Fits",
 	Blocked = "Blocked",
 	Taken = "Refused",
 	Wrong = "Refused",
 }
-
-local function positionOf(place: Attachment | BasePart): Vector3
-	return if place:IsA("Attachment") then place.WorldPosition else place.Position
-end
-
--- How far something is, as if things the player does not look at were
--- farther away.
-local function weigh(at: Vector3, from: Vector3): number
-	local view = workspace.CurrentCamera.CFrame
-	local way, look = at - view.Position, view.LookVector
-	if WalkView:IsBehind() then
-		-- From behind, the player looks along the ground.
-		way = (at - from) * Vector3.new(1, 0, 1)
-		look *= Vector3.new(1, 0, 1)
-	end
-	local distance = (at - from).Magnitude
-	if way.Magnitude < 0.1 or look.Magnitude < 0.1 then
-		return distance
-	end
-	return distance + (1 - way.Unit:Dot(look.Unit)) * LOOK_WEIGHT
-end
 
 local function newOffer(carPart: PartWorld.CarPart, kind: Kind, text: string): Offer
 	return {
@@ -85,6 +66,7 @@ local function newOffer(carPart: PartWorld.CarPart, kind: Kind, text: string): O
 		Place = carPart.Root,
 		Text = text,
 		Look = "Action",
+		Weight = 0,
 	}
 end
 
@@ -110,12 +92,15 @@ function Module.onFoot(
 		if (carPart.Root.Position - from).Magnitude > PartConfig.OfferReach then
 			continue
 		end
-		local name = string.lower(PartSharedService:PartName(carPart.Type))
+		local name = string.lower(PartSharedService:PartName(carPart.Type, carPart.IsBroken))
 		local slotId, car = carPart.SlotId, carOf(carPart, cars)
-		if carPart.At == PartSharedService.InWorld then
-			table.insert(offers, newOffer(carPart, "PickUp", `Pick up {name}`))
-		elseif slotId and car and #FitRules.sitsOn(slotId, car.IsFilled) == 0 then
-			local slotName = string.lower(PartSharedService:SlotName(slotId))
+		local isFree = slotId ~= nil
+			and car ~= nil
+			and #FitRules.sitsOn(slotId, car.IsFilled) == 0
+			and not car.IsHeld(slotId)
+			and not car.IsCovered(slotId)
+		if slotId and isFree then
+			local slotName = string.lower(PartSharedService:SlotName(slotId, carPart.IsBroken))
 			table.insert(
 				offers,
 				if carPart.Bolts == ""
@@ -128,18 +113,21 @@ function Module.onFoot(
 end
 
 local function slotText(
-	partType: string,
+	carPart: PartWorld.CarPart,
+	car: PartWorld.Car,
 	slotId: string,
 	answer: FitRules.Answer,
 	first: string?
 ): string
-	local name = PartSharedService:PartName(partType)
+	local name = PartSharedService:PartName(carPart.Type, carPart.IsBroken)
 	if answer == "Fits" then
 		return `Fit {string.lower(name)}`
 	elseif answer == "Blocked" then
-		return `{PartSharedService:SlotName(first or slotId)} goes on first`
+		return `First fit {string.lower(PartSharedService:SlotName(first or slotId))}`
 	elseif answer == "Taken" then
-		return "This spot is taken"
+		return if car.HasBroken(slotId) and not carPart.IsBroken
+			then "Take the old one out first"
+			else "This spot is taken"
 	elseif answer == "Wrong" then
 		return `{name} does not go here`
 	end
@@ -160,24 +148,24 @@ local function newSlotOffer(
 		CarPart = carPart,
 		SlotId = slotId,
 		Place = point,
-		Text = slotText(carPart.Type, slotId, answer, first),
+		Text = slotText(carPart, car, slotId, answer, first),
 		Look = LOOKS[answer],
+		Weight = if answer == "Fits" then FIT_WEIGHT else ANSWER_WEIGHTS[answer],
 	}
 end
 
 --[[
-	What the best slot near the player says to the part in their hands.
+	What the best slot near the player says to the part in their hands. A slot
+	behind a shut door says nothing, so the button opens the door first.
 ]]
 function Module.carrying(carPart: PartWorld.CarPart, cars: { PartWorld.Car }, from: Vector3): Offer?
+	local view = workspace.CurrentCamera.CFrame
 	local best: Offer? = nil
 	local lightest = math.huge
 	for _, car in cars do
-		for _, point in car.Root:GetChildren() do
-			if not point:IsA("Attachment") then
-				continue
-			end
+		for _, point in car.Slots do
 			local distance = (point.WorldPosition - from).Magnitude
-			if distance > PartConfig.GhostReach then
+			if distance > PartConfig.GhostReach or car.IsCovered(point.Name) then
 				continue
 			end
 			local answer: FitRules.Answer, first: string? =
@@ -185,27 +173,11 @@ function Module.carrying(carPart: PartWorld.CarPart, cars: { PartWorld.Car }, fr
 			if answer == "Wrong" and distance > WRONG_REACH then
 				continue
 			end
-			local weight = weigh(point.WorldPosition, from) + ANSWER_WEIGHTS[answer]
+			local weight = UseRules.weigh(point.WorldPosition, from, view) + ANSWER_WEIGHTS[answer]
 			if weight < lightest then
 				best = newSlotOffer(carPart, car, point, answer, first)
 				lightest = weight
 			end
-		end
-	end
-	return best
-end
-
---[[
-	The offer the player means: the nearest one they look at.
-]]
-function Module.best(offers: { Offer }, from: Vector3): Offer?
-	local best: Offer? = nil
-	local lightest = math.huge
-	for _, offer in offers do
-		local weight = weigh(positionOf(offer.Place), from)
-		if weight < lightest then
-			best = offer
-			lightest = weight
 		end
 	end
 	return best

@@ -186,9 +186,9 @@ Roblox counts players who leave in their first 60 seconds against a game, so the
 | 0:05 | You sit in the van at the farm gate. Snow is falling. The radio reads out the temperature, such as "Minus 18 this morning in Frostvik." The engine is dead | The mood |
 | 0:10 | Big prompts: PULL CHOKE, then HOLD TO START. The first cold start always works within three tries | The signature mechanic |
 | 0:20 | The van roars and its heater fan whirrs. You drive up the farm track to the house, and the van slides a little on the ice | Driving, cold, heat |
-| 0:45 | At the house, Halvor's note is on the door: "Light the stove. The Kettu is in the barn." | Notes guide you |
+| 0:45 | At the house, Halvor's note is on the door: "Light the stove and eat. There is bread in your bag. The Kettu is the orange car in the barn." | Notes guide you |
 | 1:00 | You light the stove with one log, and warmth comes back fast indoors | Heat sources |
-| 2:00 | You open the barn: the orange Kettu on blocks, parts in boxes. Note: "Start with the wheels." | The long goal |
+| 2:00 | You open the barn: the orange Kettu on blocks, parts in boxes. Note: "Eat some bread first. Then start with the wheels." | The long goal |
 | 3:00 | You bolt on the four wheels in a guided Work mode lesson, then jack the car down off the blocks | Bolting |
 | 5:00 | Note: "You need food and a battery. Mirja's shop, in the village." You drive there, and a moose crosses the road | Travel and hazards |
 | 8:00 | At Mirja's you buy food, coffee and a battery. The job board offers the starter job: 6 village mailboxes or a firewood bundle | Shops and jobs |
@@ -569,7 +569,7 @@ A Dusty Trip has stayed popular for almost three years by adding a new tag such 
 | Phones can't run it | Most players use 2 to 4 GB Android phones | Performance budgets from day one, and a test on a real cheap phone every week |
 | Photo textures use too much memory | Textures are the biggest memory cost on a phone | Small textures in shared sheets, budgets checked by script, and a memory test on the cheap phone in Phase 0 |
 | The turn of the year is too heavy for cheap phones | The whole map changes behind a 3-second fade | The season test. It has to pass on a real phone before summer is built, with a longer loading screen as the first way out (file 06, section 13) |
-| One tester for many coders | You play and judge every piece, so finished work can pile up | At most 3 coder chats at once, a Main Tester chat that checks work before you play it, and outside testers from Phase 1 |
+| One tester for many coders | You play and judge every piece, so finished work can pile up | At most 3 coder chats at once, the main chat plays the pieces together before you do, and outside testers from Phase 1 |
 | Too complicated for kids | MSC has no tutorial, and 12% of its negative reviews say you need guides | Halvor's notes, know-how, Work mode outlines, the "won't start" checklist |
 | Scope too big | The car alone is a lot of work | Ship the launch list only; everything else waits for player data |
 | Griefing | Public servers mix strangers | Permissions, reduced damage between crews, ghost mode for rammers |

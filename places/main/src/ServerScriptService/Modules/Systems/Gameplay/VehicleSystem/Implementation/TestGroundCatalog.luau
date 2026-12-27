@@ -43,6 +43,8 @@ Module.Jump = { Middle = Vector2.new(690, 560), Size = Vector3.new(40, 5, 32) }
 
 -- Where the test car waits, on the asphalt lane with its nose towards -z
 Module.CarStart = CFrame.new(230, Module.Top, 0)
+-- The van stands to its right, with room for a player between them.
+Module.VanStart = CFrame.new(247, Module.Top, 0)
 
 --[[
 	The way the road goes at a place on the ground, or nil where there is no

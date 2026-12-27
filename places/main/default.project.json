@@ -26,10 +26,21 @@
       "$className": "MaterialService",
       "$properties": {
         "Use2022Materials": true
+      },
+      "$path": "src/MaterialService",
+      "$ignoreUnknownInstances": true
+    },
+    "Players": {
+      "$className": "Players",
+      "$properties": {
+        "CharacterAutoLoads": false
       }
     },
     "ReplicatedStorage": {
       "$className": "ReplicatedStorage",
+      "Models": {
+        "$path": "src/ReplicatedStorage/Models"
+      },
       "Packages": {
         "$path": "../../roblox_packages"
       }
@@ -57,8 +68,14 @@
     "Workspace": {
       "$className": "Workspace",
       "$properties": {
+        "ModelStreamingBehavior": "Improved",
         "PlayerScriptsUseInputActionSystem": "Enabled",
-        "SignalBehavior": "Deferred"
+        "SignalBehavior": "Deferred",
+        "StreamingEnabled": true,
+        "StreamingIntegrityMode": "PauseOutsideLoadedArea",
+        "StreamingMinRadius": 128,
+        "StreamingTargetRadius": 1024,
+        "StreamOutBehavior": "Opportunistic"
       },
       "$path": "src/Workspace",
       "$ignoreUnknownInstances": true

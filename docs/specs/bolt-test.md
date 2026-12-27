@@ -4,6 +4,9 @@ Phase 0, order 2 (`docs/game-design/05_ai_team_workflow.md`, section 8). Branch 
 playable test that asks one question: can you fit one part and tighten its bolts by touch in Work
 mode, and is it fun?
 
+In Studio you start in the village now. The board "TEST GROUNDS" beside the start takes you to the
+old start, and the directions here count from there.
+
 West of the spawn stands a car on blocks without its front wheels, and a bench with loose parts. You
 pick up a wheel, carry it to the car and fit it on the green ghost. Work mode opens, and you hold a
 ring for each bolt until it is green.
@@ -38,14 +41,15 @@ What works less well:
 - The four bolts of a wheel sit so close together that their rings stand beside them. A thin line
   leads from each ring to its bolt.
 
-What I would change:
+What I would change. You decide each of them in `docs/game-design/Questions to decide.md`, and the
+number is its row there:
 
-1. Add Loosen all, with the same rule as Tighten all: after 3 fits.
-2. Let players get the socket set early. The wrench is right for the first few parts and slow for a
-   whole car.
-3. If holding feels dull to you with the ratchet too, let quick taps in the rhythm of the clicks go
-   a little faster than holding. Then your hands have something to do, and holding still works for
-   everyone else.
+- 36: Add Loosen all, with the same rule as Tighten all: after 3 fits.
+- 39: Let players get the socket set early. The wrench is right for the first few parts and slow for
+  a whole car.
+- 37: If holding gets dull on a whole car, let quick taps in the rhythm of the clicks go a little
+  faster than holding. Then your hands have something to do, and holding still works for everyone
+  else.
 
 ## What you can do
 
@@ -62,6 +66,9 @@ What I would change:
 | Look around in Work mode | Drag, pinch to zoom | A and D turn, W and S zoom, or drag | Right stick turns, RB and LB zoom |
 | Change the tool | Tap it | 1, 2, 3 | Press the left stick |
 | Leave Work mode | Back button | Q or Backspace | B |
+
+Since `shiver-bolts` you can't change the tool: everybody has the wrench in Phase 1. The three tool buttons, the keys 1,
+2 and 3 and the press of the left stick are gone, and so is step 7 under "Trying it in Studio".
 
 ## How it is built
 
@@ -95,9 +102,7 @@ The design files leave these open, or the test needs something else than the gam
 
 | Choice | Why |
 |---|---|
-| Q or Backspace leaves Work mode, not Esc | Roblox keeps Esc for its own menu, and a game can't take it |
 | Buttons in Work mode are 60 pixels high on the Galaxy A06. File 04, section 10.3 says no button is smaller than Roblox's jump button, which is 70 there | Four of them stand above each other at each side, and that phone has 280 pixels for them. A bigger screen gets up to 70. With a mouse they are 48 |
-| Tighten all works after 3 fits | File 04, section 7.3 says after Know-how 3. File 01, section 5.4 says Know-how 2, which is 3 fits, and has the whole table |
 | Every fit counts for Know-how | File 01, section 5.4 counts the same part once per in-game hour, which is 75 seconds by day. Here you fit the same two wheels again and again, and would stand and wait |
 | Three tools to switch between in Work mode | In the game you buy them, and the fastest is used by itself. Here you compare 2.4, 1.4 and 0.8 seconds with one tap |
 | On a gamepad, tapping Y is Undo and holding it is Tighten all | File 01 gives Y to Tighten all and names no button for Undo |
@@ -180,8 +185,9 @@ chat is the same kind since the branch `place-settings`.
 5. Carry it to the front of the car. A green wheel shows where it goes. Press E.
 6. The camera moves close. Hold the left mouse button on a ring until all its pieces are green. Do
    all four.
-7. Press 3 for the ratchet. Hold the right mouse button on a ring to loosen that bolt, then tighten
-   it again. Do the same with 1 (wrench) and 2 (socket set), and feel the difference.
+7. (Gone since `shiver-bolts`: there is only the wrench now.) Press 3 for the ratchet. Hold the right
+   mouse button on a ring to loosen that bolt, then tighten it again. Do the same with 1 (wrench)
+   and 2 (socket set), and feel the difference.
 8. Press Q to step back. On the other side of the car the front corner goes on first, and then the
    second wheel. Bring the wheel first and its shape is orange.
 9. Take a wheel off again: loosen its four bolts and press E for Lift off. In the first 10 seconds
@@ -242,11 +248,8 @@ each. I chose them by their names and their sound waves, so please listen to the
 
 ## For you to decide later
 
-| Question | What I would do |
-|---|---|
-| Should there be a Loosen all too? | Yes, after 3 fits, like Tighten all |
-| Should taps in the rhythm of the clicks be faster than holding? | Only if holding feels dull to you. Play it first |
-| Should every button in Work mode be as big as Roblox's jump button on a small phone too? | No. They are 60 pixels there and the jump button is 70. For 70, one of the four at the right has to go somewhere else |
+The questions from this test are rows 36 to 39 of `docs/game-design/Questions to decide.md`: Loosen
+all, quick taps, the size of the buttons on a small phone, and when the socket set comes.
 
 ## Worth knowing for the real one
 

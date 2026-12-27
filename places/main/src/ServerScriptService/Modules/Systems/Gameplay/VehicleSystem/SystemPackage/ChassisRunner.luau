@@ -1,12 +1,12 @@
 --!strict
 
 const Chassis = require("@game/ServerScriptService/Modules/Shared/Sim/Chassis")
-const DrivingAssists = require("./DrivingAssists")
-const EngineSim = require("@game/ServerScriptService/Modules/Shared/Sim/EngineSim")
 const GripCatalog = require("./GripCatalog")
 const Units = require("./Units")
+const VehicleSharedService = require("./VehicleSharedService")
 const VehicleSim = require("./VehicleSim")
 const VehicleTypes = require("./VehicleTypes")
+const getUnmannedDriver = require("./getUnmannedDriver")
 
 -- One Roblox unit of force in N, and one of torque in N·m.
 const METRES = Units.MetresPerStud
@@ -19,22 +19,6 @@ const RAY_ABOVE = 0.6
 -- Roblox units of force and of torque. The car weighs about 7,500 of them, so a
 -- smaller change does nothing. The server would still send it to every player.
 const LEAST_CHANGE = 0.5
-
-const NOBODY: VehicleSim.Driver = {
-	Controls = {
-		Throttle = 0,
-		-- The handbrake alone holds only the rear wheels. A car that still
-		-- rolls would swing round on it, and one on an icy slope would slide.
-		Brake = 1,
-		Steer = 0,
-		IsHandbrakeOn = true,
-		GearChange = 0,
-		IsSteerOnOff = false,
-		IsPedalOnOff = false,
-	},
-	Settings = DrivingAssists.AllOff,
-	Road = nil,
-}
 
 --[[
 	Drives one car model: casts its wheel rays, works out the vehicle, and puts
@@ -63,23 +47,6 @@ export type ChassisRunner = typeof(setmetatable(
 	},
 	Module
 ))
-
--- The engine's state lives on the car and not in here, so the car could run
--- under Server Authority. Until then only the driver's device sees it change:
--- an attribute that a client writes does not reach the server.
-local function writeEngine(model: Model, engine: EngineSim.State)
-	model:SetAttribute("Rpm", engine.Rpm)
-	model:SetAttribute("Gear", engine.Gear)
-	model:SetAttribute("ShiftSecondsLeft", engine.ShiftSecondsLeft)
-end
-
-local function readEngine(model: Model): EngineSim.State
-	return {
-		Rpm = model:GetAttribute("Rpm") :: number,
-		Gear = model:GetAttribute("Gear") :: number,
-		ShiftSecondsLeft = model:GetAttribute("ShiftSecondsLeft") :: number,
-	}
-end
 
 --[[
 	The model holds a MassBlock with the VectorForce and the Torque that the
@@ -113,11 +80,9 @@ function Module.new(model: Model, vehicle: VehicleTypes.Vehicle): ChassisRunner
 		}
 	end
 
-	local state = VehicleSim.newState(vehicle)
-	writeEngine(model, state.Engine)
 	return setmetatable({
 		Contacts = contacts,
-		State = state,
+		State = VehicleSim.newState(vehicle),
 		_Model = model,
 		_Vehicle = vehicle,
 		_Block = block,
@@ -150,7 +115,8 @@ local function castWheel(self: ChassisRunner, index: number, tyre: GripCatalog.T
 		return
 	end
 
-	local surface = GripCatalog.getSurface(result.Material, result.Instance:GetAttribute("Surface"))
+	local named = result.Instance:GetAttribute("Surface") or VehicleSharedService:ReadGround(result)
+	local surface = GripCatalog.getSurface(result.Material, named)
 	contact.Compression = atRest - result.Distance * METRES
 	contact.Point = (result.Position - frame.Position) * METRES
 	contact.Normal = result.Normal
@@ -176,7 +142,6 @@ function Module.Step(
 	local block = self._Block
 	local velocity = block.AssemblyLinearVelocity * METRES
 	self._Speed = velocity:Dot(block.CFrame.LookVector)
-	self.State.Engine = readEngine(self._Model)
 	local state, output = VehicleSim.step(self.State, driver, self._Vehicle, {
 		Rotation = block.CFrame.Rotation,
 		Velocity = velocity,
@@ -184,7 +149,6 @@ function Module.Step(
 		Gravity = workspace.Gravity * METRES,
 	}, self.Contacts, dt)
 	self.State = state
-	writeEngine(self._Model, state.Engine)
 
 	local force, torque = output.Force / NEWTONS, output.Torque / NEWTON_METRES
 	if (force - self._Force.Force).Magnitude > LEAST_CHANGE then
@@ -196,11 +160,33 @@ function Module.Step(
 end
 
 --[[
-	Holds up a car that nobody drives for a frame of dt seconds, with its brakes
-	on.
+	Holds up a car that nobody drives for a frame of dt seconds. It stands with
+	its brakes on, follows its tow rope, or goes round by itself.
 ]]
 function Module.Hold(self: ChassisRunner, dt: number)
-	self:Step(NOBODY, "Winter", dt)
+	local gear = self.State.Assists.Gear
+	local driver = getUnmannedDriver(self._Model, self._Block, self._Vehicle, gear)
+	self:Step(driver, "Winter", dt)
+end
+
+-- Looks what the wheels stand on, for a car that another device moves.
+function Module.Look(self: ChassisRunner)
+	for index = 1, 4 do
+		castWheel(self, index, "Winter")
+	end
+end
+
+--[[
+	Whether any wheel touches the ground now, by rays of this side's own.
+]]
+function Module.HasGround(self: ChassisRunner): boolean
+	for index = 1, 4 do
+		castWheel(self, index, "Winter")
+		if self.Contacts[index].IsTouching then
+			return true
+		end
+	end
+	return false
 end
 
 -- What the driving screen shows, as it is now.
@@ -223,6 +209,7 @@ function Module.GetReadings(self: ChassisRunner): VehicleTypes.Readings
 		Revs = engine.Rpm / stats.LimitRpm,
 		Gear = engine.Gear,
 		HasHigherGear = engine.Gear < #stats.Gears,
+		IsEngineRunning = VehicleSharedService:IsEngineRunning(self._Model),
 		IsBraking = self.State.Assists.Brake > 0,
 		Wheels = wheels,
 	}

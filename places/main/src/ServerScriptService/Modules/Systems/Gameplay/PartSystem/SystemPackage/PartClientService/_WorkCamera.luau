@@ -1,10 +1,11 @@
 --!strict
 
-const Screen = require("./_Screen")
+const Screen = require("@game/ServerScriptService/Modules/Utilities/Screen")
 
 --[[
 	The close camera of Work mode. It looks at one point and moves around it on
-	a ball, always from the side the bolts face.
+	a ball, always from the side the bolts face. UseSystem has taken the camera
+	from Roblox meanwhile.
 ]]
 local Module = {}
 Module.__index = Module
@@ -37,18 +38,19 @@ export type WorkCamera = typeof(setmetatable(
 		-- The view to come from and to go back to.
 		StartPlace: CFrame,
 		StartFieldOfView: number,
-		StartType: Enum.CameraType,
 	},
 	Module
 ))
 
 --[[
-	Takes over the camera. target is the point to look at, out the way the
-	bolts face, and distance how far away to start.
+	Starts from where the camera is. target is the point to look at, out the way
+	the bolts face, and distance how far away to start. view is the way from
+	target to where the camera goes first, for a place that has a best one.
 ]]
-function Module.new(target: Vector3, out: Vector3, distance: number): WorkCamera
+function Module.new(target: Vector3, out: Vector3, distance: number, view: Vector3?): WorkCamera
 	local camera = workspace.CurrentCamera
-	local level = Vector3.new(out.X, 0, out.Z)
+	local ahead = view or out
+	local level = Vector3.new(ahead.X, 0, ahead.Z)
 	-- Bolts that look straight up have no side of their own, so the camera
 	-- stays on the side it comes from.
 	if level.Magnitude < 0.2 then
@@ -59,21 +61,23 @@ function Module.new(target: Vector3, out: Vector3, distance: number): WorkCamera
 		level = Vector3.zAxis
 	end
 	local start = math.clamp(distance, NEAREST, FARTHEST)
-	local startType = camera.CameraType
-	camera.CameraType = Enum.CameraType.Scriptable
+	local sideways, up = FIRST_SIDEWAYS, FIRST_UP
+	if view then
+		sideways = 0
+		up = math.clamp(math.asin(view.Unit.Y), LOWEST, HIGHEST)
+	end
 	return setmetatable({
 		Target = target,
 		Ahead = CFrame.lookAlong(target, level),
-		Sideways = FIRST_SIDEWAYS,
-		Up = FIRST_UP,
+		Sideways = sideways,
+		Up = up,
 		Distance = start,
-		WantSideways = FIRST_SIDEWAYS,
-		WantUp = FIRST_UP,
+		WantSideways = sideways,
+		WantUp = up,
 		WantDistance = start,
 		OpenedAt = os.clock(),
 		StartPlace = camera.CFrame,
 		StartFieldOfView = camera.FieldOfView,
-		StartType = startType,
 	}, Module)
 end
 
@@ -112,13 +116,11 @@ function Module.Step(self: WorkCamera, dt: number, lower: number)
 end
 
 --[[
-	Puts the camera back the way it was.
+	Looks again the way the player looked before. Roblox's camera goes on from
+	there.
 ]]
 function Module.Close(self: WorkCamera)
-	local camera = workspace.CurrentCamera
-	camera.FieldOfView = self.StartFieldOfView
-	camera.CFrame = self.StartPlace
-	camera.CameraType = self.StartType
+	workspace.CurrentCamera.CFrame = self.StartPlace
 end
 
 return Module

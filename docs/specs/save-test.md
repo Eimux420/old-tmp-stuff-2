@@ -35,8 +35,10 @@ this one puts ProfileStore behind the same code.
 
 ## What a save looks like
 
-One key holds one player: `schema`, `cash`, and `farms` with `main`, and later `hardcore` beside it. A
-farm has the part records and vehicle records of `Shared/Types`.
+One key holds one player: `schema`, `player`, and `farms` with `main`, and later `hardcore` beside it. A
+farm has the part records and vehicle records of `Shared/Types`. Since `phase-1-shared`, each system has a
+drawer of its own in `player` or in a farm, and cash is in the player's drawer `money`
+(`docs/specs/phase-1-shared.md`).
 
 These stop a save from being written (file 04, sections 6 and 9.5):
 
@@ -45,7 +47,7 @@ These stop a save from being written (file 04, sections 6 and 9.5):
 - two parts or two vehicles with one id, or one without an id
 - a part type that doesn't exist, a condition outside 0 to 100, bolts that are not steps from 0 to 8, or a
   quality other than 0, 1 or 2
-- a part without a place we know, or one in the yard without a position
+- a part without a place we know, or one on the ground without a position
 - an extra value that `PartValues` turns down, on a part or on a vehicle
 - a value Roblox can't store, such as a Vector3 somebody put on a part. Roblox would refuse every write of
   the whole save and not say why. Our log says where the value is

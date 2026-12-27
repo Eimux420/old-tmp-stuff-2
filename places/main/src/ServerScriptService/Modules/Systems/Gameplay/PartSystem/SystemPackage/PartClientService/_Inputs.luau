@@ -2,12 +2,15 @@
 
 const ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-const HudState = require("./_HudState")
+const UseClientService = require(
+	"@game/ServerScriptService/Modules/Systems/Core/UseSystem/SystemPackage/UseClientService"
+)
 
 --[[
-	The keys and gamepad buttons of walking, carrying, fitting and Work mode,
-	as Input Action System contexts (file 04, section 10.1). Buttons on the
-	screen call the same functions, so nothing here is only for one device.
+	The keys and gamepad buttons of walking and of Work mode, as Input
+	Action System contexts (file 04, section 10.1). Buttons on the screen call
+	the same functions, so nothing here is only for one device. E and the
+	gamepad's X are UseSystem's, except in Work mode.
 
 	Roblox keeps Esc for its own menu, so Q leaves Work mode instead. Q and
 	the gamepad's B always mean "put away": drop, or go back.
@@ -16,10 +19,7 @@ local Module = {}
 
 export type Actions = {
 	SwitchView: InputAction,
-	Use: InputAction,
 	UndoOnFoot: InputAction,
-	Fit: InputAction,
-	Drop: InputAction,
 
 	Leave: InputAction,
 	LiftOff: InputAction,
@@ -29,18 +29,12 @@ export type Actions = {
 	TightenAll: InputAction,
 	-- A tap of the gamepad's Y is Undo. Held, it is Tighten all.
 	UndoOrAll: InputAction,
-	-- One key for each tool in PartConfig, in its order.
-	Tools: { InputAction },
-	NextTool: InputAction,
 	-- Both are read every frame while Work mode is on.
 	Orbit: InputAction,
 	Zoom: InputAction,
 }
 
 local actions: Actions? = nil
--- On while the player walks, beside one of the others.
-local walking: InputContext? = nil
-const byMode: { [string]: InputContext? } = {}
 
 local function newContext(name: string, priority: number): InputContext
 	local context = Instance.new("InputContext")
@@ -107,20 +101,15 @@ local function build(): Actions
 	local Key = Enum.KeyCode
 	local always = newContext("PartsWalking", 400)
 	local onFoot = newContext("PartsOnFoot", 500)
-	local carrying = newContext("PartsCarrying", 600)
 	local working = newContext("PartsWorkMode", 2000)
 	-- Nothing else hears a key that Work mode uses.
 	working.Sink = true
-	walking = always
-	byMode.OnFoot = onFoot
-	byMode.Carrying = carrying
-	byMode.Working = working
+	UseClientService:AddKeys(always, { "Walking", "Carrying" })
+	UseClientService:AddKeys(onFoot, { "Walking" })
+	UseClientService:AddKeys(working, { "Bolting" })
 	return {
 		SwitchView = newButton(always, "SwitchView", { Key.V, Key.DPadUp }),
-		Use = newButton(onFoot, "Use", { Key.E, Key.ButtonX }),
 		UndoOnFoot = newButton(onFoot, "Undo", { Key.Z, Key.ButtonY }),
-		Fit = newButton(carrying, "Fit", { Key.E, Key.ButtonX }),
-		Drop = newButton(carrying, "Drop", { Key.Q, Key.ButtonB }),
 
 		Leave = newButton(working, "Leave", { Key.Q, Key.Backspace, Key.ButtonB }),
 		LiftOff = newButton(working, "LiftOff", { Key.E, Key.ButtonX }),
@@ -129,13 +118,6 @@ local function build(): Actions
 		Loosen = newButton(working, "Loosen", { Key.ButtonL2 }),
 		TightenAll = newButton(working, "TightenAll", { Key.F }),
 		UndoOrAll = newButton(working, "UndoOrAll", { Key.ButtonY }),
-		Tools = {
-			newButton(working, "Tool1", { Key.One }),
-			newButton(working, "Tool2", { Key.Two }),
-			newButton(working, "Tool3", { Key.Three }),
-		},
-		-- Roblox keeps the right stick's press while a ring is chosen.
-		NextTool = newButton(working, "NextTool", { Key.ButtonL3 }),
 		Orbit = newOrbit(working),
 		Zoom = newZoom(working),
 	}
@@ -152,20 +134,6 @@ function Module:Actions(): Actions
 	local new = build()
 	actions = new
 	return new
-end
-
---[[
-	Turns on the keys for what the player is doing.
-]]
-function Module:SetMode(mode: HudState.Mode)
-	for name, context in byMode do
-		if context then
-			context.Enabled = name == mode
-		end
-	end
-	if walking then
-		walking.Enabled = mode == "OnFoot" or mode == "Carrying"
-	end
 end
 
 --[[

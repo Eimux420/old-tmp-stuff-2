@@ -27,6 +27,7 @@ export type Driver = {
 	Settings: DrivingAssists.Settings,
 	-- The way the road goes at the car, or nil away from any road
 	Road: Vector3?,
+	IsEngineRunning: boolean,
 }
 
 --[[
@@ -72,6 +73,7 @@ local function withoutGearChange(driver: Driver): Driver
 		Controls = controls,
 		Settings = driver.Settings,
 		Road = driver.Road,
+		IsEngineRunning = driver.IsEngineRunning,
 	}
 end
 
@@ -101,9 +103,11 @@ local function stepOnce(
 		FrontGrip = (frontLeft.Grip + frontRight.Grip) / 2,
 		RoadTurn = getRoadTurn(rotation, driver.Road),
 		Wheels = state.Wheels,
+		IsEngineRunning = driver.IsEngineRunning,
 	}, vehicle, dt)
 
 	local engine, drive = EngineSim.step(state.Engine, {
+		IsRunning = driver.IsEngineRunning,
 		Throttle = assists.Throttle * (1 - assists.GripRelease),
 		Gear = assists.Gear,
 		IsClutchDown = controls.IsHandbrakeOn,

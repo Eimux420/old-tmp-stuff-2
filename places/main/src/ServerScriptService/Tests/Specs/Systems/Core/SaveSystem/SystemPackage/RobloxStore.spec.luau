@@ -12,6 +12,8 @@ const it = JestGlobals.it
 
 const SaveKeeper =
 	require("@game/ServerScriptService/Modules/Systems/Core/SaveSystem/SystemPackage/SaveKeeper")
+const SaveRules =
+	require("@game/ServerScriptService/Modules/Systems/Core/SaveSystem/SystemPackage/SaveRules")
 const SaveTypes =
 	require("@game/ServerScriptService/Modules/Systems/Core/SaveSystem/SystemPackage/SaveTypes")
 const TestFarm = require(
@@ -154,17 +156,57 @@ describe("RobloxStore", function()
 	it("gives a new player the save of a new player, and stores it", function()
 		local keeper = newKeeper()
 
-		expect(openWith(keeper)).toEqual(SCHEMA.Blank())
+		expect(openWith(keeper)).toEqual(SaveRules.blank(SCHEMA))
 
 		keeper:Close(key)
 		waitUntil(isLetGo)
-		expect(stored()).toEqual(SCHEMA.Blank())
+		expect(stored()).toEqual(SaveRules.blank(SCHEMA))
+	end)
+
+	it("says whose save it is, so that Roblox finds it for a player", function()
+		local keeper = newKeeper()
+		openWith(keeper)
+		keeper:Close(key)
+		waitUntil(isLetGo)
+
+		expect(entries[key].UserIds).toEqual({ keyNumber })
+	end)
+
+	it("says when it can't write, and when it can again", function()
+		local troubles: { boolean } = {}
+		local keeper = SaveKeeper.new({
+			Store = store,
+			Schema = SCHEMA,
+			OnTrouble = function(_key: string, isInTrouble: boolean)
+				table.insert(troubles, isInTrouble)
+			end,
+		})
+		openWith(keeper)
+		failures = 2
+		for _ = 1, 2 do
+			local left = failures
+			keeper:Write(key)
+			waitUntil(function()
+				return failures < left
+			end)
+		end
+		waitUntil(function()
+			return #troubles == 1
+		end)
+		keeper:Write(key)
+		waitUntil(function()
+			return #troubles == 2
+		end)
+
+		expect(troubles).toEqual({ true, false })
+		keeper:Close(key)
+		waitUntil(isLetGo)
 	end)
 
 	it("brings a farm with all 55 parts back the same, field by field", function()
 		local keeper = newKeeper()
 		local save = openWith(keeper)
-		save.cash = 1234.5
+		save.player.money.cash = 1234.5
 		save.farms.main = TestFarm.build(Random.new(1995))
 		save.farms.hardcore = TestFarm.build(Random.new(1978))
 		local saved = deepCopy(save)
@@ -179,14 +221,14 @@ describe("RobloxStore", function()
 	it("keeps the last good save when a bad one is skipped", function()
 		local keeper = newKeeper()
 		local save = openWith(keeper)
-		save.cash = 450
+		save.player.money.cash = 450
 		expect(keeper:Write(key)).toBeNil()
 
-		save.cash = -1
+		save.player.money.cash = -1
 
 		expect(keeper:Write(key)).toContain("cash")
 		keeper:Close(key)
-		expect(openWith(keeper).cash).toBe(450)
+		expect(openWith(keeper).player.money.cash).toBe(450)
 	end)
 
 	it("brings an older save up, and puts its original away first", function()
@@ -258,13 +300,13 @@ describe("RobloxStore", function()
 
 			keeper:Write(key)
 			-- Only a write after that one can store this.
-			save.cash = 450
+			save.player.money.cash = 450
 
 			waitUntil(isLetGo)
 			expect(lost).toEqual({ key })
-			expect(stored().cash).toBe(450)
+			expect(stored().player.money.cash).toBe(450)
 			-- This server can have the save again.
-			expect(openWith(keeper).cash).toBe(450)
+			expect(openWith(keeper).player.money.cash).toBe(450)
 		end)
 
 		it("takes nothing from another server once the player has left this one", function()
@@ -300,22 +342,22 @@ describe("RobloxStore", function()
 				table.insert(lost, lostKey)
 			end)
 			local save = openWith(keeper)
-			save.cash = 450
+			save.player.money.cash = 450
 			keeper:Write(key)
 			waitUntil(function()
-				return stored().cash == 450
+				return stored().player.money.cash == 450
 			end)
 			local meta = entries[key].Data.MetaData
 			meta.ActiveSession = { game.PlaceId, "another server", "its session" }
 			meta.SessionLoadCount += 1
 
-			save.cash = 9999
+			save.player.money.cash = 9999
 			keeper:Write(key)
 
 			waitUntil(function()
 				return #lost == 1
 			end)
-			expect(stored().cash).toBe(450)
+			expect(stored().player.money.cash).toBe(450)
 			expect(keeper:Write(key)).toBe("it is not open on this server")
 		end)
 	end)
@@ -411,11 +453,11 @@ describe("RobloxStore", function()
 		it("is waited for by the keeper, so a quick rejoin loses nothing", function()
 			local keeper = newKeeper()
 			local save = openWith(keeper)
-			save.cash = 450
+			save.player.money.cash = 450
 			failures = 1
 			keeper:Close(key)
 
-			expect(openWith(keeper).cash).toBe(450)
+			expect(openWith(keeper).player.money.cash).toBe(450)
 		end)
 	end)
 end)

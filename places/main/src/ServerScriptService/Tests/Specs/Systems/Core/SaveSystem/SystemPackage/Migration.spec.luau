@@ -41,7 +41,7 @@ describe("Migration.run", function()
 			end
 		end
 
-		Migration.run({ schema = 2 }, { Current = 5, Steps = steps, Blank = SCHEMA.Blank })
+		Migration.run({ schema = 2 }, { Current = 5, Steps = steps, Drawers = SCHEMA.Drawers })
 
 		expect(ran).toEqual({ 2, 3, 4 })
 	end)
@@ -64,7 +64,7 @@ describe("Migration.run", function()
 				save.farm.parts[1].t = "carb_single"
 			end,
 		}
-		local schema = { Current = 3, Steps = steps, Blank = SCHEMA.Blank }
+		local schema = { Current = 3, Steps = steps, Drawers = SCHEMA.Drawers }
 
 		-- Schema 1 without a farm makes the step fail, and nothing leads on from 2.
 		expect(Migration.run({ schema = 1 }, schema).Status).toBe("Broken")

@@ -257,7 +257,8 @@ Every key of file 01, section 14.2, with the part types it belongs to, its unit,
 allowed values, its step where file 01 gives one, and its value when new. `crk` belongs to every
 part type, and `pl` to every type that plugs into the loom. `chain` belongs to `wheel_steel` but
 only means something on the rear wheels. The values each vehicle keeps (`te`, `tet` for when `te`
-was set, `cab`, `odo`, `stk`, `frost`, `sunk`) are listed too, with whether they are saved.
+was set, `cab`, `odo`, `stk`, `frost`, `sunk`, `blk`, `fuel`) are listed too, with whether they are
+saved.
 
 `PartValues.isValid(typeId, key, value)` says whether a value may stand in a saved part: a finite
 number, inside its range, one of its allowed values where there is a list, and a whole number for

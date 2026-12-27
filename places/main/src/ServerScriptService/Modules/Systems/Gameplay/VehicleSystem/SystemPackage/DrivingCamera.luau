@@ -4,6 +4,12 @@ const Players = game:GetService("Players")
 const RunService = game:GetService("RunService")
 const UserInputService = game:GetService("UserInputService")
 
+const HandWay = require("./HandWay")
+const ItemSharedService = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/ItemSystem/SystemPackage/ItemSharedService"
+)
+
+const SteeringHands = require("./SteeringHands")
 const VehicleSharedService = require("./VehicleSharedService")
 const VehicleTypes = require("./VehicleTypes")
 
@@ -19,10 +25,6 @@ const WALKING_FIELD_OF_VIEW = 70
 const HEAD_FOLLOWS = 0.6
 const TIPPING_UP = 0.7
 const TIPPED_UP = 0.2
--- Studs behind and above the car, and the height the camera looks at
-const CHASE_BACK = 21
-const CHASE_UP = 8
-const CHASE_LOOK_UP = 3.5
 -- How quickly the chase camera swings behind the car, a second
 const CHASE_TURN_RATE = 5
 -- Studs per second. Slower than this the chase camera looks where the nose
@@ -65,6 +67,7 @@ export type DrivingCamera = typeof(setmetatable(
 		_Seat: BasePart,
 		-- Where the eyes are, from the car's pivot
 		_EyePoint: Vector3,
+		_Vehicle: VehicleTypes.Vehicle,
 		_IsDriver: boolean,
 		_Yaw: number,
 		_Pitch: number,
@@ -73,7 +76,11 @@ export type DrivingCamera = typeof(setmetatable(
 		_Finger: InputObject?,
 		_Stick: Vector2,
 		_ChaseFrame: CFrame,
+		-- Radians that the engine tilts the head to one side now
+		_Shake: number,
 		_Hidden: { BasePart },
+		-- The driver's own, which they see in place of their body
+		_Hands: SteeringHands.SteeringHands?,
 		_Connections: { RBXScriptConnection },
 	},
 	Module
@@ -84,10 +91,16 @@ local function showBody(self: DrivingCamera)
 		part.LocalTransparencyModifier = 0
 	end
 	table.clear(self._Hidden)
+	if self._Hands then
+		self._Hands:Show(false)
+	end
 end
 
 local function hideBody(self: DrivingCamera)
 	showBody(self)
+	if self._Hands then
+		self._Hands:Show(true)
+	end
 	local character = Players.LocalPlayer.Character
 	if not character then
 		return
@@ -112,7 +125,7 @@ local function getSeatFrame(self: DrivingCamera): CFrame
 	return CFrame.new(pivot * self._EyePoint)
 		* rotation
 		* CFrame.Angles(0, -self._Yaw, 0)
-		* CFrame.Angles(self._Pitch, 0, 0)
+		* CFrame.Angles(self._Pitch, 0, self._Shake)
 end
 
 local function getChaseFrame(self: DrivingCamera, dt: number): CFrame
@@ -129,11 +142,12 @@ local function getChaseFrame(self: DrivingCamera, dt: number): CFrame
 	local target = CFrame.lookAlong(Vector3.zero, ahead)
 	self._ChaseFrame = self._ChaseFrame:Lerp(target, 1 - math.exp(-CHASE_TURN_RATE * dt))
 
-	local middle = pivot.Position + Vector3.new(0, CHASE_LOOK_UP, 0)
+	local chase = self._Vehicle.Chase
+	local middle = pivot.Position + Vector3.new(0, chase.LookUp, 0)
 	local swing = self._ChaseFrame.Rotation
 		* CFrame.Angles(0, -self._Yaw, 0)
 		* CFrame.Angles(self._Pitch, 0, 0)
-	local eye = middle + swing * Vector3.new(0, CHASE_UP - CHASE_LOOK_UP, CHASE_BACK)
+	local eye = middle + swing * Vector3.new(0, chase.Up - chase.LookUp, chase.Back)
 	return CFrame.lookAt(eye, middle)
 end
 
@@ -162,6 +176,9 @@ local function update(self: DrivingCamera, dt: number)
 	camera.FieldOfView = if isSeat then SEAT_FIELD_OF_VIEW else CHASE_FIELD_OF_VIEW
 	camera.CFrame = if isSeat then getSeatFrame(self) else getChaseFrame(self, dt)
 	camera.Focus = self._Seat.CFrame
+	if isSeat and self._Hands then
+		self._Hands:Follow(dt)
+	end
 end
 
 -- Dragging with the right mouse button looks around, and so does a finger that
@@ -201,19 +218,25 @@ local function onInputEnded(self: DrivingCamera, input: InputObject)
 end
 
 function Module.new(model: Model, seat: BasePart, vehicle: VehicleTypes.Vehicle): DrivingCamera
+	local eyes = VehicleSharedService:GetEyePoint(model, seat, vehicle)
+	local isDriver = seat.Name == VehicleSharedService.DriverSeat
+	local colour = ItemSharedService:CrewColour(Players.LocalPlayer)
 	local self = setmetatable({
 		_View = "Seat" :: View,
 		_Model = model,
 		_Seat = seat,
-		_EyePoint = VehicleSharedService:GetEyePoint(model, seat, vehicle),
-		_IsDriver = seat.Name == VehicleSharedService.DriverSeat,
+		_EyePoint = eyes,
+		_Vehicle = vehicle,
+		_IsDriver = isDriver,
 		_Yaw = 0,
 		_Pitch = 0,
 		_LookedAt = 0,
 		_Finger = nil,
 		_Stick = Vector2.zero,
 		_ChaseFrame = model:GetPivot().Rotation,
+		_Shake = 0,
 		_Hidden = {},
+		_Hands = if isDriver then SteeringHands.new(model, eyes, colour) else nil,
 		_Connections = {},
 	}, Module) :: DrivingCamera
 
@@ -255,6 +278,23 @@ function Module.Look(self: DrivingCamera, right: number, up: number)
 	self._LookedAt = os.clock()
 end
 
+-- Tilts the head to one side, in radians, until the next call. Only the view from
+-- the seat shows it.
+function Module.Shake(self: DrivingCamera, tilt: number)
+	self._Shake = tilt
+end
+
+-- Takes the driver's right hand off the steering wheel to this thing, until the next call.
+function Module.Reach(self: DrivingCamera, thing: HandWay.Thing?)
+	if self._Hands then
+		self._Hands:Reach(thing)
+	end
+end
+
+function Module.GetView(self: DrivingCamera): View
+	return self._View
+end
+
 function Module.SwitchView(self: DrivingCamera)
 	self._View = if self._View == "Seat" then "Chase" else "Seat"
 	self._Yaw, self._Pitch = 0, 0
@@ -272,6 +312,9 @@ function Module.Destroy(self: DrivingCamera)
 		connection:Disconnect()
 	end
 	showBody(self)
+	if self._Hands then
+		self._Hands:Destroy()
+	end
 	stopLooking(self)
 	local camera = workspace.CurrentCamera
 	if camera then
