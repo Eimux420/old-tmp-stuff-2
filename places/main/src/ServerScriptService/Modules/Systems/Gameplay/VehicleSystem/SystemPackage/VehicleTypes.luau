@@ -15,6 +15,9 @@ export type Vehicle = {
 	CentreOfMass: Vector3,
 	-- Where the driver's eyes are
 	EyePoint: Vector3,
+	-- The eyes of whoever sits in a seat with this name. In any other seat they are
+	-- as far from the seat as the driver's.
+	SeatEyes: { [string]: Vector3 }?,
 	-- How far behind and above the car the chase camera is, and the height it
 	-- looks at
 	Chase: { Back: number, Up: number, LookUp: number },

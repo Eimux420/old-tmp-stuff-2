@@ -46,9 +46,9 @@ and its nose looks towards -z. The numbers are in studs of 0.28 m.
 
 | Name | What it is | Where (x, y, z) |
 |---|---|---|
-| `DriverSeat` | Seat | -1.85, 2.30, -2.00 |
-| `MiddleSeat` | Seat | 0.10, 2.30, -2.00 |
-| `PassengerSeat` | Seat | 1.90, 2.30, -2.00 |
+| `DriverSeat` | Seat | -1.85, 2.30, -1.00 (-2.00 before `van-seat-back`) |
+| `MiddleSeat` | Seat | 0.10, 2.30, -1.00 (-2.00 before) |
+| `PassengerSeat` | Seat | 1.90, 2.30, -1.00 (-2.00 before) |
 | `CargoSeat` | Seat on the box | 1.00, 3.05, 1.30 |
 | `cargo_1` | Attachment on the bay's floor | -1.10, 2.10, 3.70 |
 | `cargo_2` | the same | 1.10, 2.10, 3.70 |
