@@ -8,8 +8,8 @@ const LITRES_A_MINUTE = 0.12
 const LITRES_A_KM = 1.1
 
 --[[
-	The petrol in the van's tank, in litres: how fast its engine burns it, and what
-	an engine does without any.
+	The petrol in the van's tank, in litres: how fast its engine burns it, what an
+	engine does without any, and what more of it costs.
 ]]
 local Module = {}
 
@@ -17,6 +17,8 @@ local Module = {}
 Module.Tank = 50
 Module.New = 25
 Module.Low = 6
+-- What takes fewer litres than this is full.
+Module.Least = 0.5
 
 --[[
 	What is left after the engine has run for so many seconds and driven so many
@@ -25,6 +27,11 @@ Module.Low = 6
 function Module.burn(fuel: number, metres: number, seconds: number): number
 	local burnt = LITRES_A_MINUTE * seconds / 60 + LITRES_A_KM * metres / 1000
 	return math.max(fuel - burnt, 0)
+end
+
+-- What so many litres cost, in whole dalers. price is for one of them.
+function Module.cost(litres: number, price: number): number
+	return math.max(math.round(price * litres), 1)
 end
 
 -- An amount of petrol as players read it, such as "16.5 L".

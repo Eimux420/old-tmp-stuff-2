@@ -14,7 +14,7 @@ export type Subject = {
 	Fuel: number,
 }
 
-const OUT_OF_PETROL = "Out of petrol. The VAN post at your gate can help"
+const OUT_OF_PETROL = "Out of petrol. A jerrycan or your VAN post can help"
 const TOO_WEAK = "Click. The battery is too weak to turn the engine"
 const FLOODED = "Flooded! Push the choke in, give full gas and hold Start"
 const FLOODED_ON_TOUCH = "Flooded! Choke in, hold Start and slide up onto the gas"

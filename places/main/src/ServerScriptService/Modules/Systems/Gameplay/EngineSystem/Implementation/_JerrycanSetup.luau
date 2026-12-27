@@ -3,6 +3,7 @@
 const CollectionService = game:GetService("CollectionService")
 
 const CanRules = require("./CanRules")
+const Cans = require("./Cans")
 const ColdStartTest = require("./ColdStartTest")
 const DevToolsServerService = require(
 	"@game/ServerScriptService/Modules/Systems/Tooling/DevToolsSystem/SystemPackage/DevToolsServerService"
@@ -10,24 +11,30 @@ const DevToolsServerService = require(
 const FarmServerService = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/FarmSystem/SystemPackage/FarmServerService"
 )
+const HudServerService = require(
+	"@game/ServerScriptService/Modules/Systems/Core/HudSystem/SystemPackage/HudServerService"
+)
 const ItemServerService = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/ItemSystem/SystemPackage/ItemServerService"
 )
 const ItemSharedService = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/ItemSystem/SystemPackage/ItemSharedService"
 )
-const UseServerService = require(
-	"@game/ServerScriptService/Modules/Systems/Core/UseSystem/SystemPackage/UseServerService"
+const ShopServerService = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/EconomySystem/SystemPackage/ShopServerService"
 )
 
 --[[
 	The jerrycans in the world. Each says on its button how much petrol is in it, and a
-	full one is heavier in the hands than an empty one.
+	full one is heavier in the hands than an empty one. Whoever buys one hears where the
+	petrol goes.
 ]]
 local Module = {}
 
 -- Studs before a developer where the can of the test panel comes
 const BEFORE = CFrame.new(0, 0, -3)
+const WHERE = "Pour it into the van. Petrol cap: right side, at the back"
+const WHERE_SECONDS = 8
 
 local function show(model: Instance)
 	local uid = model:GetAttribute("Uid")
@@ -36,15 +43,7 @@ local function show(model: Instance)
 	end
 	local record = ItemServerService:Read(uid)
 	if record then
-		local litres = CanRules.read(record)
-		model:SetAttribute(ItemSharedService.Note, CanRules.describe(litres))
-	end
-end
-
-local function weigh(player: Player)
-	local item = ItemServerService:GetCarried(player)
-	if item and item.Record.t == CanRules.Type then
-		UseServerService:SetHands(player, CanRules.weigh(CanRules.read(item.Record)))
+		Cans.show(model, CanRules.read(record))
 	end
 end
 
@@ -69,7 +68,12 @@ function Module:Init()
 	end
 	ItemServerService.Moved:Connect(function(_uid: string, _at: string, player: Player?)
 		if player then
-			weigh(player)
+			Cans.weigh(player)
+		end
+	end)
+	ShopServerService.Bought:Connect(function(player: Player, _shopId: string, goodsId: string)
+		if goodsId == CanRules.Type then
+			HudServerService:Warn(player, CanRules.Type, "News", WHERE, WHERE_SECONDS)
 		end
 	end)
 	DevToolsServerService:On(ColdStartTest.CanCommand, give)

@@ -217,6 +217,15 @@ describe("buildStandInValko", function()
 		expect(left.Z).toBeLessThan(-7.5)
 	end)
 
+	it("has its petrol cap on the right side, behind the back wheel", function()
+		local cap = getPoint("petrol_cap")
+		local plate = (van:FindFirstChild("Body") :: Model):FindFirstChild("PetrolCap") :: BasePart
+
+		expect((plate.Position - cap).Magnitude).toBeLessThan(0.01)
+		expect(cap.X).toBeGreaterThan(3)
+		expect(cap.Z).toBeGreaterThan(5)
+	end)
+
 	it("throws a shadow with its big parts and with nothing else", function()
 		local throwing: { [string]: number } = {}
 		for _, part in van:GetDescendants() do
