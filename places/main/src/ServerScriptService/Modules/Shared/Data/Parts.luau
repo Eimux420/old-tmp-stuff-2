@@ -3,7 +3,8 @@
 --[[
 	The Kettu's part types and slots, copied from file 01: the 55 parts
 	(section 3), what must be fitted first (section 4.2), the upgrades
-	(section 11.1) and the part catalog (section 14.1).
+	(section 11.1) and the part catalog (section 14.1). And the things that
+	players carry and a farm saves like a part, though they fit on no car.
 
 	Part type ids and slot ids are stored in saved farms, so they stay as they
 	are once a farm has saved them. A new part gets a new id.
@@ -1038,6 +1039,19 @@ const UPGRADE_TYPES: { PartSpec } = {
 	},
 }
 
+const THING_TYPES: { PartSpec } = {
+	{
+		Id = "jerrycan",
+		Name = "Jerrycan with petrol",
+		Slots = {},
+		Bolts = {},
+		Mass = 9.5, -- with its 10 litres
+		Price = 30,
+		Sellers = { "Mirja" },
+		Fragility = 0,
+	},
+}
+
 -- The Kettu's 55 slots in file 01's order, then the 9 that upgrades bring.
 -- One line each: id, row, group, install level, crash zones, fit first, then
 -- the factory part and its state when the barn opens.
@@ -1119,9 +1133,15 @@ end
 for _, spec in UPGRADE_TYPES do
 	table.insert(TypeList, upgrade(partType(spec)))
 end
+const ThingList: { PartType } = {}
+for _, spec in THING_TYPES do
+	table.insert(ThingList, partType(spec))
+end
 const Types: { [string]: PartType? } = {}
-for _, part in TypeList do
-	Types[part.Id] = part
+for _, list in { TypeList, ThingList } do
+	for _, part in list do
+		Types[part.Id] = part
+	end
 end
 
 const SlotList: { Slot } = {}
@@ -1135,6 +1155,9 @@ end
 return {
 	-- Every part type: the Kettu's own, then the upgrades.
 	TypeList = TypeList,
+	-- What fits on no car, such as a jerrycan.
+	ThingList = ThingList,
+	-- Both by their ids.
 	Types = Types,
 	-- Every slot in file 01's order, then the slots upgrades bring.
 	SlotList = SlotList,
