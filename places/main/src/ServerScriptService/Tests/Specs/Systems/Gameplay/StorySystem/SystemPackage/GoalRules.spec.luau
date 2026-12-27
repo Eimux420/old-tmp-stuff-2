@@ -78,7 +78,7 @@ local function moreOf(story: NoteRules.Story, changes: { [string]: any }?): stri
 end
 
 describe("the goal card of somebody who isn't new", function()
-	it("should have one line, which says everything", function()
+	it("should have one line for one goal", function()
 		expect(goalOf(at("stove"), oldPlayer())).toEqual({ Words = "Light the stove" })
 		expect(goalOf(at("wheels", { "wheel_fl" }), oldPlayer())).toEqual({
 			Words = "Wheels 1 of 4",
@@ -88,7 +88,8 @@ describe("the goal card of somebody who isn't new", function()
 	it("should put food first, and then the wheel", function()
 		const wheels = at("wheels")
 		expect(goalOf(wheels, oldPlayer({ IsStarving = true }))).toEqual({
-			Words = "Eat something. Wheels 0 of 4",
+			Words = "Eat something",
+			More = "Wheels 0 of 4",
 		})
 		expect(goalOf(wheels, oldPlayer())).toEqual({
 			Words = "Step 1 of 3: Take a wheel from the barn wall",
@@ -101,9 +102,10 @@ describe("the goal card of somebody who isn't new", function()
 		})
 	end)
 
-	it("should say that the car can come down beside the next goal", function()
+	it("should say that the car can come down, and the next goal below it", function()
 		expect(goalOf(at("shop"), oldPlayer({ IsReadyToLower = true }))).toEqual({
-			Words = "Lower the car. Food and battery 0 of 2",
+			Words = "Lower the car",
+			More = "Food and battery 0 of 2",
 		})
 	end)
 
@@ -112,6 +114,13 @@ describe("the goal card of somebody who isn't new", function()
 		expect(goalOf(at("supper"), oldPlayer({ IsStarving = true }))).toEqual({
 			Words = "Eat something",
 		})
+	end)
+
+	it("should fit on the page", function()
+		for _, note in NoteCatalog.Notes do
+			const goal = goalOf(at(note.Id), oldPlayer({ IsStarving = true })) :: Goal
+			expect(#(goal.More or "")).toBeLessThanOrEqual(MOST_LETTERS)
+		end
 	end)
 end)
 

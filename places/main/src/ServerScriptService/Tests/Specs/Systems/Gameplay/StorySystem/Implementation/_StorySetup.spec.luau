@@ -285,17 +285,17 @@ describe("The story's setup", function()
 		SurvivalServerService.GetBars = function()
 			return bars
 		end
-		local function lineAt(hunger: number): string?
+		local function linesAt(hunger: number): { string? }
 			bars.Hunger = hunger
 			SurvivalServerService.HungerStageChanged:Fire(owner, Needs.hungerStage(bars))
-			return owner:GetAttribute("StoryLine")
+			return { owner:GetAttribute("StoryLine"), owner:GetAttribute("StoryMore") }
 		end
 
-		expect(lineAt(20)).toBe("Light the stove")
-		expect(lineAt(19)).toBe("Eat something. Light the stove")
+		expect(linesAt(20)).toEqual({ "Light the stove" })
+		expect(linesAt(19)).toEqual({ "Eat something", "Light the stove" })
 		story.note = "wheels"
-		expect(lineAt(19)).toBe("Eat something. Wheels 0 of 4")
-		expect(lineAt(60)).toBe("Step 1 of 3: Take a wheel from the barn wall")
+		expect(linesAt(19)).toEqual({ "Eat something", "Wheels 0 of 4" })
+		expect(linesAt(60)).toEqual({ "Step 1 of 3: Take a wheel from the barn wall" })
 	end)
 
 	it("gives a new player a second line, and one line again once they aren't new", function()
