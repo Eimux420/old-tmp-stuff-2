@@ -37,6 +37,12 @@ describe("roomFor", function()
 		end
 	end)
 
+	it("should stand at the left end there, off the buttons below the bar", function()
+		const _, room = Top.roomFor(PAGE, SMALLEST, false, false)
+		expect(room).toBe(PAGE)
+		expect(GoalNote.middleIn(room, 1)).toBe(PAGE / 2)
+	end)
+
 	it("should end where something stands", function()
 		const barsEnd, moneyStart = neighboursIn(SMALLEST)
 		const left, width = Top.roomFor(PAGE, SMALLEST, true, true)

@@ -24,10 +24,11 @@ Work mode. So the room of both is empty most of the time, and the card takes it.
 |---|---|
 | In a seat | Whole, 200 pixels wide, between the bread and the Test button |
 | In a seat, for the six seconds of the money | Half as large. It starts beside the bread, and the envelope lies on its right end |
-| On foot | Whole |
+| On foot | Whole, beside Roblox's own buttons at the left. The scrap with the note's sign hangs clear of the bag and the food |
 | On foot, at a counter | 173 pixels wide, beside the envelope, with both lines |
 
-Phones of 695 pixels and more have room for everything, and there the card doesn't change. Nor does it on a PC.
+Phones of 695 pixels and more have room for everything. There only the scrap hangs a little further in. On a PC nothing
+changes.
 
 ## How it is built
 
@@ -35,7 +36,7 @@ Phones of 695 pixels and more have room for everything, and there the card doesn
 |---|---|
 | `HudClientService/_Top` | `roomFor` gives the card its room. `IsTaken` knows whether something stands in the two places |
 | `HudClientService:Fill(place, build, isShown)` | `isShown` is new, for what comes and goes: the bars and the money say when they are there |
-| `HudClientService/_GoalNote` | `middleIn` keeps a card that is too wide off the bars. On a phone a new goal grows to the right, away from the bread |
+| `HudClientService/_GoalNote` | `middleIn` keeps a card that is too wide off the bars. On a phone a new goal grows to the right, away from the bread, and the scrap hangs a little inside the card's corner |
 | `HudClientService/_WarningView` | `hasRoomForBoth` says whether the tape has its second line |
 
 ## Chosen while the developer slept

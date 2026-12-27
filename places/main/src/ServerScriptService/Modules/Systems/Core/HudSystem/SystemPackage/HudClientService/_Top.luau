@@ -53,7 +53,8 @@ Module.IsTaken = { Bars = source(false), Money = source(false) }
 --[[
 	Where the room for the goal starts in a bar this wide, and how wide it is. That is
 	between the bars and the money. On a small phone a page of this width doesn't fit
-	there, and then the place of what isn't there now belongs to the room, too.
+	there, and then the place of what isn't there now belongs to the room, too. The page
+	stands at the left end of it, because the buttons below the bar are at the right.
 ]]
 function Module.roomFor(
 	page: number,
@@ -64,7 +65,8 @@ function Module.roomFor(
 	const isNarrow = bar - LEFT - RIGHT < page
 	const left = if isNarrow and not hasBars then Theme.Edge else LEFT
 	const right = if isNarrow and not hasMoney then RIGHT - MONEY_WIDTH - Theme.Gap else RIGHT
-	return left, bar - left - right
+	const width = bar - left - right
+	return left, if isNarrow then math.min(width, page) else width
 end
 
 --[[
