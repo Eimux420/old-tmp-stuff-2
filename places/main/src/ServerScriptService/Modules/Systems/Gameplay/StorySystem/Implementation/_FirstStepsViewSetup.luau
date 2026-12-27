@@ -51,7 +51,8 @@ const THINGS: { [FirstSteps.Step]: ScreenThings.Name } = {
 const KEPT_OFF: { ScreenThings.Name } = { "Needs", "Card", "Goal", "UseButton", "PlaceMark", "Bag" }
 
 const step = source(nil :: FirstSteps.Step?)
-const state = source(UseClientService:GetState())
+-- On foot, with nothing in their hands
+const isWalking = source(false)
 const hasEaten = source(false)
 const thing = source(nil :: Rect?)
 const taken = source({} :: { Rect })
@@ -91,12 +92,12 @@ end
 
 -- Finds the thing of the step again, which may move and hide at any time.
 local function follow()
-	isBagOpen(#ScreenThings.find({ "Food" }, screen) > 0)
 	local now = step()
 	if now == nil then
 		thing(nil)
 		return
 	end
+	isBagOpen(#ScreenThings.find({ "Food" }, screen) > 0)
 	thing(ScreenThings.find({ THINGS[now] }, screen)[1])
 	taken(ScreenThings.find(KEPT_OFF, screen))
 end
@@ -113,7 +114,7 @@ local function build(): Instance
 	Vide.effect(function()
 		step(FirstSteps.pick({
 			IsNew = isNew() == true,
-			IsFree = state() == "Walking" and not HudClientService:HasWarning(),
+			IsFree = isWalking() and not HudClientService:HasWarning(),
 			Note = note(),
 			Place = place(),
 			Hunger = SurvivalClientService.Hunger() or 100,
@@ -134,8 +135,13 @@ local function build(): Instance
 	})
 end
 
+local function onState()
+	isWalking(UseClientService:GetState() == "Walking")
+end
+
 function Module:Start()
-	UseClientService.StateChanged:Connect(state)
+	UseClientService.StateChanged:Connect(onState)
+	onState()
 	task.spawn(function()
 		screen.Parent = localPlayer:WaitForChild("PlayerGui")
 		Vide.mount(build, screen)

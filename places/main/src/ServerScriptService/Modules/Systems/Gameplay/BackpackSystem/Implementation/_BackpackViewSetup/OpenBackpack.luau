@@ -134,7 +134,7 @@ function Module.openBackpack(position: UDim2, isOpen: () -> boolean): GuiObject
 	Vide.effect(function()
 		const first = BackpackRules.firstMeal(BackpackClientService.Contents())
 		if first then
-			ScreenThings.add("Food", (foods :: any)[first])
+			ScreenThings.add("Food", foods:FindFirstChild(first) :: GuiObject)
 		end
 	end)
 	const scale = Instance.new("UIScale")
