@@ -42,9 +42,9 @@ local function thing(size: Vector3, shape: Enum.PartType?): Model
 	return model
 end
 
-local function find(model: Model, isSeen: boolean?): (HandPlaces.Place, HandPlaces.Place)
-	local left = HandPlaces.find(model, BODY, "Left", isSeen == true)
-	local right = HandPlaces.find(model, BODY, "Right", isSeen == true)
+local function find(model: Model): (HandPlaces.Place, HandPlaces.Place)
+	local left = HandPlaces.find(model, BODY, "Left", false)
+	local right = HandPlaces.find(model, BODY, "Right", false)
 	return left :: HandPlaces.Place, right :: HandPlaces.Place
 end
 
@@ -108,19 +108,6 @@ describe("the places of the hands", function()
 		expect(right.Point.X).toBeCloseTo(-left.Point.X)
 	end)
 
-	it("are further ahead on a deep thing where the eyes see them", function()
-		-- An axle with two links that go back to the belly
-		local model = thing(Vector3.new(4, 0.2, 0.2))
-		add(model, Vector3.new(0.3, 0.2, 1), HELD * CFrame.new(-0.8, 0, 0.6))
-		add(model, Vector3.new(0.3, 0.2, 1), HELD * CFrame.new(0.8, 0, 0.6))
-
-		local _, near = find(model)
-		local _, seen = find(model, true)
-
-		expect(near.Point.Z).toBeGreaterThan(-1)
-		expect(seen.Point.Z).toBeLessThan(-1.6)
-	end)
-
 	it("are one place for one hand on a door beside the body", function()
 		local model = thing(Vector3.new(0.4, 3.7, 4.1))
 		model:PivotTo(BODY * CFrame.new(2.4, -0.7, -0.4))
@@ -131,6 +118,9 @@ describe("the places of the hands", function()
 		expect(right.On).toBe("Beside")
 		expect(right.Point.X).toBeCloseTo(2.2)
 		expect(right.Into:FuzzyEq(Vector3.xAxis, 0.001)).toBe(true)
+		-- Its own player sees the hand further ahead.
+		local seen = HandPlaces.find(model, BODY, "Right", true) :: HandPlaces.Place
+		expect(seen.Point.Z).toBeLessThan(right.Point.Z - 1)
 	end)
 
 	it("are where the thing itself says it", function()
@@ -241,10 +231,10 @@ describe("how high a thing is in first person", function()
 	-- A wheel as it is held: its middle, half its size, and the eyes over the body
 	local MIDDLE, HALF, EYE = Vector3.new(0, -0.8, -1.8), Vector3.new(1.1, 1.1, 0.35), 1.5
 
-	-- How far under the middle of the picture the top of it is, in degrees
+	-- How far under the middle of the picture its top is at the far edge, in degrees
 	local function topUnder(pitch: number): number
 		local top = MIDDLE.Y + HALF.Y + HandPlaces.lift(MIDDLE, HALF, EYE, math.rad(pitch))
-		return pitch - math.deg(math.atan2(top - EYE, -MIDDLE.Z))
+		return pitch - math.deg(math.atan2(top - EYE, HALF.Z - MIDDLE.Z))
 	end
 
 	it("keeps its top at the lower edge, ahead and a little up or down", function()
