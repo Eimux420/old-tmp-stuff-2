@@ -64,9 +64,8 @@ python sheet_cab.py <folder with the old pictures> <folder with the new ones>
 - A bend of just 30 degrees is an edge for the painter on some sides and none on others. So the round edge bends by 28, 33 and 28.
 - Each takes less than 20 seconds. The numbers for the checker are in `wanted_tools.json`: the wheel nut, and how the game holds a tool.
 - `tools_points.json` gives `Mount` an `out`, like a bolt point: minus z looks out of the bolt at the player.
-- `studio.py` and `check_rbxm.luau` know the points lists by name, and `tools_points` is missing in both (`LISTS`). They are shared,
-  so the wrench was put together with a copy of `studio.py` that has the word. Until it is in, `check_rbxm.luau` says one NO:
-  `wrench.rbxm is in points.json`. With the word all 11,534 checks say yes.
+- `studio.py` and `check_rbxm.luau` know the points lists by name (`LISTS`). `tools_points` is in both since pull request 166, and
+  all 11,534 checks say yes. A new set with a list of its own has to be named there too.
 - Nobody has to type the code that `studio.py part` prints. Put it into a ModuleScript in a file, `import_rbxm` that file, and
   `require` it once. `export_rbxm` then saves the models. The files were as long as those of `studio.py pack`, with the same sum
   of their bytes.
