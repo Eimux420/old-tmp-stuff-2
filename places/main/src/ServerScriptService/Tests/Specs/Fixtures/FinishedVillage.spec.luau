@@ -173,6 +173,124 @@ describe("a finished door", function()
 	end)
 end)
 
+describe("a finished house with a room", function()
+	-- Whether a block of its light shell is in this place of the house
+	local function isCovered(house: Instance, spot: Vector3): boolean
+		local at = placeOf(house) * spot
+		for _, block in house:GetChildren() do
+			if block:IsA("BasePart") and block.Name == "LightShell" then
+				local away = block.CFrame:PointToObjectSpace(at):Abs()
+				local half = block.Size / 2
+				if away.X < half.X and away.Y < half.Y and away.Z < half.Z then
+					return true
+				end
+			end
+		end
+		return false
+	end
+
+	-- Whether a block lies between the two faces of a wall, one stud thick, that is so far
+	-- from the middle of the house
+	local function isInWall(low: number, high: number, away: number): boolean
+		local near, far = math.min(math.abs(low), math.abs(high)), math.max(-low, high)
+		return low * high > 0 and near > away - 1 and far < away
+	end
+
+	it.each({
+		{ House = "Shop", Size = Vector3.new(60, 15, 40) },
+		{ House = "House3", Size = Vector3.new(32, 11, 22) },
+		{ House = "House4", Size = Vector3.new(28, 12, 24) },
+	})("keeps the light of the sky out of $House, where nobody sees or feels how", function(row)
+		local house = find(village, row.House)
+		local place, half = placeOf(house), row.Size / 2
+		local count = 0
+		for _, block in house:GetChildren() do
+			if block.Name == "LightShell" then
+				count += 1
+				expect(block.Transparency).toBe(0)
+				expect(block.CastShadow).toBe(true)
+				expect(block:FindFirstChild("OutOfSight")).toBeNil()
+				expect(block.CanCollide or block.CanQuery or block.CanTouch).toBe(false)
+				local low, high = cornersOf(block, place)
+				local isHidden = isInWall(low.X, high.X, half.X)
+					or isInWall(low.Z, high.Z, half.Z)
+					or low.Y > row.Size.Y - 0.4
+				expect(isHidden).toBe(true)
+			end
+		end
+		expect(count).toBe(19)
+		for _, x in { -0.9, 0, 0.9 } do
+			for _, z in { -0.9, 0, 0.9 } do
+				local overCeiling = Vector3.new(x * half.X, row.Size.Y + 0.1, z * half.Z)
+				expect(isCovered(house, overCeiling)).toBe(true)
+			end
+		end
+		local eyes = place * Vector3.new(0, 6, 0)
+		expect(SeasonSharedService:GetRoomLight(eyes)).toEqual(SeasonSharedService.LampLight)
+	end)
+
+	-- One window of each pair, as big as the hole in the model maker's file
+	it.each({
+		{ House = "Shop", Face = "front", X = 18.6, Z = -19.5, Wide = 9, Low = 3.4, High = 9.6 },
+		{ House = "Shop", Face = "back", X = 18.6, Z = 19.5, Wide = 3.6, Low = 6, High = 9.6 },
+		{
+			House = "House3",
+			Face = "front",
+			X = 9.92,
+			Z = -10.5,
+			Wide = 3.6,
+			Low = 3.92,
+			High = 7.52,
+		},
+		{
+			House = "House3",
+			Face = "back",
+			X = 9.92,
+			Z = 10.5,
+			Wide = 3.6,
+			Low = 3.92,
+			High = 7.52,
+		},
+		{
+			House = "House4",
+			Face = "front",
+			X = 8.68,
+			Z = -11.5,
+			Wide = 3.6,
+			Low = 4.44,
+			High = 8.04,
+		},
+		{
+			House = "House4",
+			Face = "back",
+			X = 8.68,
+			Z = 11.5,
+			Wide = 3.6,
+			Low = 4.44,
+			High = 8.04,
+		},
+	})("leaves the windows at the $Face of $House clear", function(row)
+		local house = find(village, row.House)
+		for _, side in { -1, 1 } do
+			local middle = Vector3.new(side * row.X, (row.Low + row.High) / 2, row.Z)
+			for _, across in { -1, 1 } do
+				for _, up in { -1, 1 } do
+					local corner = Vector3.new(across * row.Wide, up * (row.High - row.Low), 0) / 2
+					local outward = Vector3.new(across, up, 0)
+					expect(isCovered(house, middle + corner - 0.05 * outward)).toBe(false)
+					expect(isCovered(house, middle + corner + 0.3 * outward)).toBe(true)
+				end
+			end
+		end
+	end)
+
+	it("is one that players can go into, and no other house has a light shell", function()
+		for _, name in { "House1", "House2", "House5", "House6", "Church" } do
+			expect(find(village, name):FindFirstChild("LightShell")).toBeNil()
+		end
+	end)
+end)
+
 describe("the finished village", function()
 	it("puts each house, its colour and its snow over the plain one", function()
 		for number, name in HOUSES do

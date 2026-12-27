@@ -60,8 +60,8 @@ The inside of a building that players can walk into, such as Mirja's shop. No ra
 _Avoid_: interior
 
 **Room light**:
-The soft light of a room's lamps, on a winter night, on what they don't shine at, such as somebody's back. The
-house has one. A room without one is as blue in there as the night.
+The soft light of a room's lamps, on a winter night, on what they don't shine at, such as somebody's back. Every
+building that players can go into has one. Without it, it is as blue in there as the night.
 _Avoid_: ambient, glow
 
 **Light shell**:

@@ -66,6 +66,10 @@ Module.RoomTag = "Room"
 -- needs walls and a ceiling out of plain blocks that are drawn: Roblox sees no roof
 -- in a thin mesh, and lights what is under it with the colour of the sky.
 Module.RoomLightAttribute = "RoomLight"
+-- That colour for a room with warm bulbs. Roblox also lights the land outside with
+-- every colour of it that is brighter than the winter night's own (72, 88, 128), so
+-- with more red the snow behind a window would turn violet.
+Module.LampLight = Color3.fromRGB(88, 78, 50)
 
 function Module:GetSeason(): Season
 	return if workspace:GetAttribute(SEASON) == "Summer" then "Summer" else "Winter"

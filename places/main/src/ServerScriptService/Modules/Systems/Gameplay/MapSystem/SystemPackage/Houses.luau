@@ -46,6 +46,9 @@ export type Look = {
 	Door: string?,
 	-- The zero point of the door, from the middle of the leaf it was made for
 	DoorAt: CFrame?,
+	-- The two windows beside the door of a house with a room, if they are bigger than
+	-- the plain ones
+	FrontWindows: Rooms.Window?,
 }
 
 --[[
@@ -190,6 +193,9 @@ function Module.dress(model: Model, house: House, place: CFrame)
 		end
 	end
 	FinishedBody.cover(plain)
+	if house.DoorId then
+		Rooms.keepSkyOut(model, house.Size, place, look.FrontWindows)
+	end
 	local finished = FinishedBody.stand(look.Model, place * (look.At or CFrame.identity), model)
 	for _, piece in finished:GetChildren() do
 		if piece:IsA("BasePart") and PAINTED[piece.Name] then

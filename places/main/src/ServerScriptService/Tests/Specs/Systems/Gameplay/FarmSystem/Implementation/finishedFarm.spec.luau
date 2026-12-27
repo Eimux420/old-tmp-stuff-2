@@ -12,6 +12,9 @@ const FarmLayout = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/FarmSystem/Implementation/FarmLayout"
 )
 const FarmModels = require("@game/ServerScriptService/Tests/Fixtures/FarmModels")
+const SeasonSharedService = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/SeasonSystem/SystemPackage/SeasonSharedService"
+)
 const buildBarn = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/FarmSystem/Implementation/buildBarn"
 )
@@ -70,8 +73,8 @@ describe("the finished farm", function()
 	end
 
 	const BUILDINGS: { { any } } = {
-		{ "house", buildHouse.build },
-		{ "barn", buildBarn.build },
+		{ "house", buildHouse.build, FarmLayout.HouseSize },
+		{ "barn", buildBarn.build, FarmLayout.BarnSize },
 	}
 	it.each(BUILDINGS)(
 		"is as hard as the grey one, block by block: %s",
@@ -127,58 +130,73 @@ describe("the finished farm", function()
 		expect(count).toBe(4)
 	end)
 
-	it("keeps the light of the sky out of the finished house, where nobody sees how", function()
-		local function shellsOf(parent: Instance): { BasePart }
-			local shells: { BasePart } = {}
-			for _, thing in parent:GetDescendants() do
-				if thing:IsA("BasePart") and thing.Name == "LightShell" then
-					table.insert(shells, thing)
-				end
+	local function shellsOf(parent: Instance): { BasePart }
+		local shells: { BasePart } = {}
+		for _, thing in parent:GetDescendants() do
+			if thing:IsA("BasePart") and thing.Name == "LightShell" then
+				table.insert(shells, thing)
 			end
-			return shells
 		end
-		-- Its own walls are drawn, and do it by themselves.
-		expect(#shellsOf(buildWith(buildHouse.build))).toBe(0)
-		local models = FarmModels.build({ "house", "house_snow", "barn", "barn_snow" })
-		models.Parent = ReplicatedStorage
-		table.insert(made, models)
+		return shells
+	end
 
-		local house = buildWith(buildHouse.build):FindFirstChild("House") :: Model
-		local shells = shellsOf(house)
+	it.each(BUILDINGS)(
+		"keeps the light of the sky out of its room, where nobody sees how: %s",
+		function(name: any, build: any, size: any)
+			-- Its own walls are drawn, and do it by themselves.
+			expect(#shellsOf(buildWith(build))).toBe(0)
+			local models = FarmModels.build({ name, `{name}_snow` })
+			models.Parent = ReplicatedStorage
+			table.insert(made, models)
 
-		local walls = 0
-		for _, wall in house:GetChildren() do
-			if wall:IsA("BasePart") and wall.Name == "Wall" then
-				walls += 1
-				local inside = 0
-				for _, shell in shells do
-					local away = wall.CFrame:PointToObjectSpace(shell.Position):Abs()
-					local slack = (wall.Size - shell.Size) / 2 - away
-					if math.min(slack.X, slack.Y, slack.Z) > 0.05 then
-						inside += 1
+			local parent = buildWith(build)
+			local shells = shellsOf(parent)
+
+			local walls = 0
+			for _, wall in parent:GetDescendants() do
+				if wall:IsA("BasePart") and wall.Name == "Wall" then
+					walls += 1
+					local inside = 0
+					for _, shell in shells do
+						local away = wall.CFrame:PointToObjectSpace(shell.Position):Abs()
+						local slack = (wall.Size - shell.Size) / 2 - away
+						if math.min(slack.X, slack.Y, slack.Z) > 0.05 then
+							inside += 1
+						end
 					end
+					expect(inside).toBe(1)
 				end
-				expect(inside).toBe(1)
 			end
-		end
-		expect(#shells).toBe(walls + 1)
-		for _, shell in shells do
-			expect(shell.Transparency).toBe(0)
-			expect(shell.CastShadow).toBe(true)
-			expect(shell:FindFirstChild("Hidden")).toBeNil()
-			expect(shell.CanCollide or shell.CanQuery or shell.CanTouch).toBe(false)
-		end
-		for _, bed in FarmLayout.Beds do
-			local over = 0
+			expect(#shells).toBe(walls + 1)
 			for _, shell in shells do
-				local away = shell.CFrame:PointToObjectSpace(PLACE * bed.Position):Abs()
-				if away.X < shell.Size.X / 2 and away.Z < shell.Size.Z / 2 then
-					over += 1
+				expect(shell.Transparency).toBe(0)
+				expect(shell.CastShadow).toBe(true)
+				expect(shell:FindFirstChild("Hidden")).toBeNil()
+				expect(shell.CanCollide or shell.CanQuery or shell.CanTouch).toBe(false)
+			end
+			-- The one over the ceiling reaches nearly to every wall.
+			for _, x in { -0.9, 0, 0.9 } do
+				for _, z in { -0.9, 0, 0.9 } do
+					local spot = PLACE * Vector3.new(x * size.X / 2, 0, z * size.Y / 2)
+					local over = 0
+					for _, shell in shells do
+						local away = shell.CFrame:PointToObjectSpace(spot):Abs()
+						if away.X < shell.Size.X / 2 and away.Z < shell.Size.Z / 2 then
+							over += 1
+						end
+					end
+					expect(over).toBe(1)
 				end
 			end
-			expect(over).toBe(1)
 		end
-		expect(#shellsOf(buildWith(buildBarn.build))).toBe(0)
+	)
+
+	it.each(BUILDINGS)("has a room light at night: %s", function(_: any, build: any, size: any)
+		buildWith(build)
+		local eyes = PLACE * Vector3.new(0.3 * size.X, 5, 0.3 * size.Y)
+		expect(SeasonSharedService:GetRoomLight(eyes)).toEqual(SeasonSharedService.LampLight)
+		local yard = PLACE * Vector3.new(0, 5, -size.Y / 2 - 1)
+		expect(SeasonSharedService:GetRoomLight(yard)).toBeNil()
 	end)
 
 	it("shows the finished house with its snow beside it, and no grey wall", function()

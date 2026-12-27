@@ -1,5 +1,7 @@
 --!strict
 
+const LightShell =
+	require("@game/ServerScriptService/Modules/Systems/Gameplay/MapSystem/SystemPackage/LightShell")
 const SeasonSharedService = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/SeasonSystem/SystemPackage/SeasonSharedService"
 )
@@ -7,7 +9,8 @@ const Shapes =
 	require("@game/ServerScriptService/Modules/Systems/Gameplay/MapSystem/SystemPackage/Shapes")
 
 const Finished = require("@game/ServerScriptService/Modules/Shared/Finished")
-const wallPieces = require("./wallPieces")
+const wallPieces =
+	require("@game/ServerScriptService/Modules/Systems/Gameplay/MapSystem/SystemPackage/wallPieces")
 
 const Material = Enum.Material
 const rgb = Color3.fromRGB
@@ -26,9 +29,6 @@ const ROOF_THICKNESS = 0.6
 const SNOW_THICKNESS = 1.1
 const OVERHANG = 1.4
 const FRAME = 0.4
--- How far inside a wall its light shell stays, so that nobody sees it
-const SHELL_SLACK = 0.1
-const SHELL_COLOUR = rgb(40, 36, 34)
 
 export type Side = "Front" | "Back" | "Left" | "Right"
 export type Kind = "Door" | "Window"
@@ -54,8 +54,6 @@ export type Hall = {
 	-- The walls inside, or nil for bare planks
 	Inside: Color3?,
 	Openings: { Opening },
-	-- The light of its lamps at night on what they don't shine at, or nil for none
-	Light: Color3?,
 	-- The name of the finished model that hides all this, such as "house". The snow
 	-- on its roof is "house_snow".
 	Finished: string?,
@@ -179,8 +177,7 @@ end
 
 -- Nobody sees or feels it. It keeps the rain and the snow out, and says how light it
 -- is in there at night.
-local function fillRoom(model: Model, hall: Hall, place: CFrame)
-	local size = hall.Size
+local function fillRoom(model: Model, size: Vector3, place: CFrame)
 	local room =
 		Shapes.box(model, "Room", size, place * CFrame.new(0, size.Y / 2, 0), Color3.new(1, 1, 1))
 	room.Transparency = 1
@@ -188,32 +185,18 @@ local function fillRoom(model: Model, hall: Hall, place: CFrame)
 	room.CanTouch = false
 	room.CanQuery = false
 	room.CastShadow = false
-	room:SetAttribute(SeasonSharedService.RoomLightAttribute, hall.Light)
+	room:SetAttribute(SeasonSharedService.RoomLightAttribute, SeasonSharedService.LampLight)
 	room:AddTag(SeasonSharedService.RoomTag)
 end
 
--- A finished building is one thin skin, and Roblox lights its rooms as if they stood
--- under the open sky. Only blocks that it draws keep that light out. So these lie
--- inside the walls and over the ceiling.
-local function buildLightShell(model: Model, hall: Hall, place: CFrame)
-	local function add(size: Vector3, at: CFrame)
-		local block = Shapes.box(model, "LightShell", size, at, SHELL_COLOUR)
-		block.CanCollide = false
-		block.CanTouch = false
-		block.CanQuery = false
-	end
-	local slack = 2 * SHELL_SLACK * Vector3.one
+-- Keeps the light of the sky out of the finished building.
+local function buildLightShell(model: Model, size: Vector3, place: CFrame)
 	for _, wall in model:GetChildren() do
 		if wall:IsA("BasePart") and wall.Name == "Wall" then
-			add(wall.Size - slack, wall.CFrame)
+			LightShell.addWall(model, wall.Size, wall.CFrame)
 		end
 	end
-	local size, thickness = hall.Size, WALL - 2 * SHELL_SLACK
-	add(
-		-- Less deep than the room, because the roof comes down to the ceiling at the eaves.
-		Vector3.new(size.X - 1, thickness, size.Z - 2),
-		place * CFrame.new(0, size.Y + SHELL_SLACK + thickness / 2, 0)
-	)
+	LightShell.addCeiling(model, size, place, size.Y)
 end
 
 --[[
@@ -255,7 +238,7 @@ local function buildHall(model: Model, hall: Hall, place: CFrame)
 			Material.WoodPlanks
 		)
 	end
-	fillRoom(model, hall, place)
+	fillRoom(model, size, place)
 	coverRoof(model, "Roof", hall, place, 0, ROOF_THICKNESS, ROOF, Material.Slate)
 
 	local snow = Instance.new("Model")
@@ -268,8 +251,8 @@ local function buildHall(model: Model, hall: Hall, place: CFrame)
 			Parent = model,
 			Blocks = { model } :: { Instance },
 		})
-		if finished and hall.Light then
-			buildLightShell(model, hall, place)
+		if finished then
+			buildLightShell(model, size, place)
 		end
 		Finished.put({
 			Name = `{hall.Finished}_snow`,

@@ -4,7 +4,8 @@ const FarmLayout = require("./FarmLayout")
 const Models = require("@game/ServerScriptService/Modules/Shared/Models")
 const Shapes =
 	require("@game/ServerScriptService/Modules/Systems/Gameplay/MapSystem/SystemPackage/Shapes")
-const wallPieces = require("./wallPieces")
+const wallPieces =
+	require("@game/ServerScriptService/Modules/Systems/Gameplay/MapSystem/SystemPackage/wallPieces")
 
 const Material = Enum.Material
 const rgb = Color3.fromRGB
