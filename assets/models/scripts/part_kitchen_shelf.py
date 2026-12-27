@@ -33,13 +33,15 @@ def pan(name, x, r, surface):
 def ladle(x, low, surface):
     """A long spoon. The bowl hangs below."""
     ring = lambda y, r, z: [(x - r, y, z - r * 0.5), (x + r, y, z - r * 0.5), (x + r, y, z + r * 0.4), (x - r, y, z + r * 0.4)]
-    return [box(surface + "stem", (x - 0.03, low + 0.14, -0.16), (x + 0.03, 0.26, -0.12), surface), loft(surface + "bowl", [ring(low, 0.085, -0.15), ring(low + 0.19, 0.155, -0.15)], surface)]
+    return [box(surface + "stem", (x - 0.03, low + 0.14, -0.16), (x + 0.03, 0.26, -0.12), surface),
+            loft(surface + "bowl", [ring(low, 0.085, -0.15), ring(low + 0.19, 0.155, -0.15)], surface)]
 
 
 def shelf():
     brackets = [prism("arm", [(x, 0.50, -0.02), (x, 0.50, -0.62), (x, -0.06, -0.02)], (0.10, 0, 0), "plank") for x in (-1.66, 1.56)]
     jars = [box(word.lower(), (x - wide / 2, 0.605, -0.58), (x + wide / 2, 0.60 + high, -0.18), "jar", top=(0.02, 0.02)) for word, x, wide, high, _ in JARS]
-    bowls = lathe("bowls", ((0, 0.17), (0.30, 0.34)), 6, (("side", "strip", "bowls"),), at=(-0.80, 0.605, -0.40), axis=(0, 1, 0), caps=(("foot", "bowls"), ("in", "bowls")))
+    bowls = lathe("bowls", ((0, 0.17), (0.30, 0.34)), 6, (("side", "strip", "bowls"),), at=(-0.80, 0.605, -0.40), axis=(0, 1, 0),
+                  caps=(("foot", "bowls"), ("in", "bowls")))
     return [box("plank", (-1.8, 0.50, -0.8), (1.8, 0.60, 0), "plank"), box("strip", (-1.78, 0.18, -0.09), (1.78, 0.38, 0), "strip"), *brackets, *jars, bowls,
             *pan("iron", 1.02, 0.46, "ironpan"), *pan("copper", 0.12, 0.36, "copperpan"), *ladle(-0.66, -0.80, "tinned"), *ladle(-1.18, -0.66, "blueware")]
 
@@ -47,18 +49,23 @@ def shelf():
 def phone():
     """Black, with a dial. The receiver lies on its fork above, and its cord hangs in a bow."""
     y, z = 0.44, -0.58
-    receiver = prism("receiver", [(0.48, y - 0.04, z), (0.50, y + 0.20, z), (0.30, y + 0.34, z), (-0.30, y + 0.34, z), (-0.50, y + 0.20, z), (-0.48, y - 0.04, z), (-0.26, y + 0.14, z), (0.26, y + 0.14, z)], (0, 0, 0.26), "bakelite")
+    receiver = prism("receiver", [(0.48, y - 0.04, z), (0.50, y + 0.20, z), (0.30, y + 0.34, z), (-0.30, y + 0.34, z), (-0.50, y + 0.20, z),
+                                  (-0.48, y - 0.04, z), (-0.26, y + 0.14, z), (0.26, y + 0.14, z)], (0, 0, 0.26), "bakelite")
     ring = lambda x, y, z: [(x - 0.03, y, z - 0.02), (x + 0.03, y, z - 0.02), (x, y, z + 0.03)]
     cord = loft("cord", [ring(0.44, 0.42, -0.45), ring(0.47, -0.40, -0.28), ring(0.36, -0.77, -0.18), ring(0.22, -0.66, -0.16)], "cord")
-    dial = lathe("dial", ((0, 0.33), (0.07, 0.27)), 8, (("face", "disc", "dial"),), at=(0, -0.12, -0.425), axis=(0, 0.143, -1), caps=(("foot", "dial"), ("face", "dial")))
-    return [loft("set", [[(-0.40, -0.70, -0.52), (0.40, -0.70, -0.52), (0.40, -0.70, 0), (-0.40, -0.70, 0)], [(-0.34, 0.42, -0.36), (0.34, 0.42, -0.36), (0.34, 0.42, 0), (-0.34, 0.42, 0)]], "bakelite"),
+    dial = lathe("dial", ((0, 0.33), (0.07, 0.27)), 8, (("face", "disc", "dial"),), at=(0, -0.12, -0.425), axis=(0, 0.143, -1),
+                 caps=(("foot", "dial"), ("face", "dial")))
+    return [loft("set", [[(-0.40, -0.70, -0.52), (0.40, -0.70, -0.52), (0.40, -0.70, 0), (-0.40, -0.70, 0)],
+                         [(-0.34, 0.42, -0.36), (0.34, 0.42, -0.36), (0.34, 0.42, 0), (-0.34, 0.42, 0)]], "bakelite"),
             box("fork", (-0.22, 0.40, -0.52), (0.22, 0.585, -0.12), "bakelite"), receiver, dial, cord]
 
 
 def build():
     return {"meshes": {"shelf/Home": shelf(), "Phone": phone()}, "models": {"kitchen_shelf": ("shelf/Home",), "house_phone": ("Phone",)},
-            "sizes": {"plank.back": 0.03, "plank": 0.8, "strip.back": 0.03, "strip": 0.9, "arm.side": 0.6, "arm": 0.7, "tea.front": 2.0, "salt.front": 2.0, "oats.front": 2.0, "tea.back": 0.05, "salt.back": 0.05, "oats.back": 0.05, "tea": 0.7, "salt": 0.7, "oats": 0.7,
-                      "iron.back": 0.05, "copper.back": 0.05, "irongrip": 0.8, "coppergrip": 0.8, "iron": 1.2, "copper": 1.2, "bowls.foot": 0.05, "tinned": 0.8, "blueware": 0.8,
+            "sizes": {"plank.back": 0.03, "plank": 0.8, "strip.back": 0.03, "strip": 0.9, "arm.side": 0.6, "arm": 0.7, "tea.front": 2.0,
+                      "salt.front": 2.0, "oats.front": 2.0, "tea.back": 0.05, "salt.back": 0.05, "oats.back": 0.05, "tea": 0.7, "salt": 0.7, "oats": 0.7,
+                      "iron.back": 0.05, "copper.back": 0.05, "irongrip": 0.8, "coppergrip": 0.8, "iron": 1.2, "copper": 1.2, "bowls.foot": 0.05,
+                      "tinned": 0.8, "blueware": 0.8,
                       "receiver": 1.1, "set.start": 0.1, "set.end": 0.4, "set.side": 0.9, "fork": 0.5, "dial.foot": 0.05, "dial": 2.2, "cord": 0.8}}
 
 
@@ -139,6 +146,8 @@ def dial(some):
 
 
 SURFACES = {
-    "plank": lambda some: pine(some, "#B08048", 1164), "strip": strip, "jar": jar, "bowls": bowls, "ironpan": pan_paint("iron", "#2B2C30", "#3A3B40", "#8D939B"), "copperpan": pan_paint("copper", "#B4643A", "#C9A78A", "#F6CBA4"),
-    "tinned": lambda some: coats.metal(some, "#AEB4B8", 1166, rust=0.05), "blueware": lambda some: glaze(some, "#3F6684", 1168, 0.6), "bakelite": set_, "dial": dial, "cord": lambda some: Coat(some, rgb("#232327") * (0.7 + 0.6 * (np.sin(some.spot[:, 1] * 120) > 0))[:, None]),
+    "plank": lambda some: pine(some, "#B08048", 1164), "strip": strip, "jar": jar, "bowls": bowls,
+    "ironpan": pan_paint("iron", "#2B2C30", "#3A3B40", "#8D939B"), "copperpan": pan_paint("copper", "#B4643A", "#C9A78A", "#F6CBA4"),
+    "tinned": lambda some: coats.metal(some, "#AEB4B8", 1166, rust=0.05), "blueware": lambda some: glaze(some, "#3F6684", 1168, 0.6), "bakelite": set_,
+    "dial": dial, "cord": lambda some: Coat(some, rgb("#232327") * (0.7 + 0.6 * (np.sin(some.spot[:, 1] * 120) > 0))[:, None]),
 }

@@ -29,18 +29,23 @@ def along(name, outline, x0, x1, surface):
 def build():
     seat = along("seat", [(0.62, 0.78), (-1.26, 0.78), (-1.35, 1.02), (-1.28, 1.33), (-1.02, 1.44), (0.62, 1.36)], 0.015, 2.50, "cord")
     back = along("back", [(0.44, 0.9), (0.62, 2.58), (0.84, 2.88), (1.20, 2.94), (1.40, 2.66), (1.40, 0.15)], -2.52, 2.52, "cord")
-    arm = loft("arm", [[(x, y, z) for x, y in ((2.50, 0.10), (2.50, 1.78), (2.62, 2.06), (2.90, 2.16), (3.14, 2.02), (3.20, 1.74), (3.20, 0.10))] for z in (-1.36, 1.38)], "cord", split=True)
+    arm = loft("arm", [[(x, y, z) for x, y in ((2.50, 0.10), (2.50, 1.78), (2.62, 2.06), (2.90, 2.16), (3.14, 2.02), (3.20, 1.74),
+                                               (3.20, 0.10))] for z in (-1.36, 1.38)], "cord", split=True)
     # The blanket hangs from the back down to the seat and over its front edge.
-    blanket = along("blanket", [(1.22, 2.99), (0.80, 2.94), (0.56, 2.60), (0.41, 1.45), (-1.03, 1.50), (-1.33, 1.37), (-1.40, 1.00), (-1.385, 0.46), (-1.30, 0.46), (0.95, 1.00)], 0.72, 2.08, "blanket")
+    blanket = along("blanket", [(1.22, 2.99), (0.80, 2.94), (0.56, 2.60), (0.41, 1.45), (-1.03, 1.50), (-1.33, 1.37), (-1.40, 1.00), (-1.385, 0.46),
+                                (-1.30, 0.46), (0.95, 1.00)], 0.72, 2.08, "blanket")
     def cushion(name, x, y, z, turn, lean):
         ring = lambda r, z: [(-r, -r, z), (r, -r, z), (r, r, z), (-r, r, z)]
         shape = loft(name, [ring(0.36, -0.17), ring(0.55, 0.0), ring(0.36, 0.17)], name, split=True)
         return moved(shape, Matrix.Translation((x, y, z)) @ Matrix.Rotation(math.radians(turn), 4, "Y") @ Matrix.Rotation(math.radians(lean), 4, "X"))
     # Of two halves that share their pixels, the first one is painted. That is the half without the blanket and its shadow.
-    return {"meshes": {"Home": [box("base", (-2.54, 0.10, -1.20), (2.54, 0.90, 1.36), "base"), box("feet", (-3.05, 0, -1.17), (3.05, 0.12, 1.2), "feet"), mirrored(seat), seat, back, arm, mirrored(arm), blanket,
+    return {"meshes": {"Home": [box("base", (-2.54, 0.10, -1.20), (2.54, 0.90, 1.36), "base"),
+                                box("feet", (-3.05, 0, -1.17), (3.05, 0.12, 1.2), "feet"), mirrored(seat), seat, back, arm, mirrored(arm), blanket,
                                 cushion("one", -1.92, 1.96, 0.10, 16, 14), cushion("two", 2.02, 2.02, 0.02, -20, 16)]}, "models": {"sofa": ("Home",)},
-            "sizes": {"base.front": 0.7, "base": 0.03, "feet.front": 0.15, "feet": 0.03, "seat.side0": 0.03, "seat.side5": 0.03, "seat.start": 0.15, "seat.end": 0.03, "back.side0": 0.7, "back.side4": 0.05, "back.side5": 0.03, "back.side3": 0.5, "back.start": 0.06, "back.end": 0.06,
-                      "arm.side0": 0.45, "arm.side5": 0.7, "arm.side6": 0.03, "arm.end": 0.1, "blanket.side0": 1.2, "blanket.side7": 0.03, "blanket.side8": 0.03, "blanket.side9": 0.03, "blanket.start": 0.25, "blanket.end": 0.25, "blanket": 1.35,
+            "sizes": {"base.front": 0.7, "base": 0.03, "feet.front": 0.15, "feet": 0.03, "seat.side0": 0.03, "seat.side5": 0.03, "seat.start": 0.15,
+                      "seat.end": 0.03, "back.side0": 0.7, "back.side4": 0.05, "back.side5": 0.03, "back.side3": 0.5, "back.start": 0.06, "back.end": 0.06,
+                      "arm.side0": 0.45, "arm.side5": 0.7, "arm.side6": 0.03, "arm.end": 0.1, "blanket.side0": 1.2, "blanket.side7": 0.03,
+                      "blanket.side8": 0.03, "blanket.side9": 0.03, "blanket.start": 0.25, "blanket.end": 0.25, "blanket": 1.35,
                       "one.start": 1.3, "one.end": 0.2, "two.start": 1.3, "two.end": 0.2, "one": 0.9, "two": 0.9}}
 
 
@@ -64,7 +69,8 @@ def sofa(some):
     coat.add(rgb("#2C140C"), 0.6 * look * smooth(0.05, 0.01, np.abs(x)))
     for a in (0.80, 1.72):
         far = np.hypot(np.abs(x) - a, (y - 2.12) * 0.98)
-        coat.add(rgb("#2C140C"), 0.55 * look * smooth(0.26, 0.05, far)).add(rgb("#6A3421"), look * smooth(0.065, 0.050, far)).add(rgb("#C98A5E"), 0.6 * look * smooth(0.03, 0.01, np.hypot(np.abs(x) - a, y - 2.14)))
+        coat.add(rgb("#2C140C"), 0.55 * look * smooth(0.26, 0.05, far)).add(rgb("#6A3421"), look * smooth(0.065, 0.050, far)).add(rgb("#C98A5E"),
+            0.6 * look * smooth(0.03, 0.01, np.hypot(np.abs(x) - a, y - 2.14)))
     return coat
 
 
@@ -117,4 +123,5 @@ def cushion(name, back, seed):
     return paint
 
 
-SURFACES = {"cord": sofa, "base": base, "feet": lambda some: Coat(some, rgb("#1E1612") * np.ones((some.count, 1))), "blanket": blanket, "one": cushion("one", CREW[2], 1050), "two": cushion("two", CREW[3], 1052)}
+SURFACES = {"cord": sofa, "base": base, "feet": lambda some: Coat(some, rgb("#1E1612") * np.ones((some.count, 1))), "blanket": blanket,
+            "one": cushion("one", CREW[2], 1050), "two": cushion("two", CREW[3], 1052)}

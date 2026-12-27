@@ -38,16 +38,22 @@ def pull(x, y, upright=False):
 def build():
     side = [box("body", (1.34, 0.28, -0.86), (3.95, 2.20, 0.98), "cream"), box("work", (1.34, 2.20, -1.0), (4.0, TOP, 1.0), "work")]
     fronts = [box(name, (a, 0.34, -0.93), (b, 2.14, -0.86), "front") for name, a, b in (("one", 1.39, 3.91), ("two", -3.91, -1.39))]
-    sink = Carved(box("sink", (-1.34, 1.52, -0.95), (1.34, 2.42, 1.0), "sink")).cut(box("basin", (-1.12, 1.80, -0.72), (1.12, 3.0, 0.50), "basin", bottom=(0.10, 0.08))).faces(mirror=False)
+    sink = Carved(box("sink", (-1.34, 1.52, -0.95), (1.34, 2.42, 1.0), "sink")).cut(box("basin", (-1.12, 1.80, -0.72), (1.12, 3.0, 0.50), "basin",
+                                                                                        bottom=(0.10, 0.08))).faces(mirror=False)
     neck = loft("neck", [square(0, y, z, r) for y, z, r in ((2.40, 0.76, 0.075), (2.58, 0.74, 0.055), (2.655, 0.56, 0.05), (2.60, 0.06, 0.045))], "chrome")
     turns = [post("turn", (s * 0.22, 2.41, 0.76), (0, 1, 0), 0.05, 0.17, 3, "chrome", 0.10) for s in (-1, 1)]
-    board = moved(box("board", (-0.72, 0, -0.42), (0.72, 0.08, 0.42), "board"), Matrix.Translation((2.75, TOP + 0.002, 0.12)) @ Matrix.Rotation(math.radians(9), 4, "Y"))
-    return {"meshes": {"kitchen_bench/Home": [*side, *(mirrored(s) for s in side), *fronts, sink, neck, *turns, board, box("plinth", (-3.86, 0, -0.72), (3.86, 0.28, 0.9), "dark"),
-                                              box("drape", (-1.34, 0.31, -0.90), (1.34, 1.52, -0.84), "drape"), box("towel", (-0.98, 1.26, -1.0), (-0.34, 2.36, -0.95), "towel"),
+    board = moved(box("board", (-0.72, 0, -0.42), (0.72, 0.08, 0.42), "board"),
+                  Matrix.Translation((2.75, TOP + 0.002, 0.12)) @ Matrix.Rotation(math.radians(9), 4, "Y"))
+    return {"meshes": {"kitchen_bench/Home": [*side, *(mirrored(s) for s in side), *fronts, sink, neck, *turns, board,
+                                              box("plinth", (-3.86, 0, -0.72), (3.86, 0.28, 0.9), "dark"),
+                                              box("drape", (-1.34, 0.31, -0.90), (1.34, 1.52, -0.84), "drape"),
+                                              box("towel", (-0.98, 1.26, -1.0), (-0.34, 2.36, -0.95), "towel"),
                                               *(pull(2.03, b - 0.20) for _, b in ROWS), *(pull(x, 1.75, True) for x in (2.84, -2.48, -2.84))]},
             "models": {"kitchen_bench": ("kitchen_bench/Home",)},
-            "sizes": {"body.front": 0.25, "body.back": 0.03, "body.top": 0.03, "body.bottom": 0.03, "body.left": 0.03, "work.bottom": 0.03, "work.back": 0.03, "work.left": 0.03, "work.right": 0.6, "one.back": 0.03, "two.back": 0.03,
-                      "one.front": 1.15, "two.front": 1.15, "sink.y-": 0.03, "sink.z+": 0.03, "sink.x": 0.05, "plinth.front": 0.35, "plinth": 0.03, "drape.back": 0.03, "drape": 1.0, "towel.back": 0.03, "towel": 1.2, "board.bottom": 0.05, "pull": 0.8}}
+            "sizes": {"body.front": 0.25, "body.back": 0.03, "body.top": 0.03, "body.bottom": 0.03, "body.left": 0.03, "work.bottom": 0.03,
+                      "work.back": 0.03, "work.left": 0.03, "work.right": 0.6, "one.back": 0.03, "two.back": 0.03,
+                      "one.front": 1.15, "two.front": 1.15, "sink.y-": 0.03, "sink.z+": 0.03, "sink.x": 0.05, "plinth.front": 0.35, "plinth": 0.03,
+                      "drape.back": 0.03, "drape": 1.0, "towel.back": 0.03, "towel": 1.2, "board.bottom": 0.05, "pull": 0.8}}
 
 
 def front(some):
@@ -57,7 +63,8 @@ def front(some):
     look = some.normal[:, 2] < -0.7
     far, gap = np.full(some.count, 9.0), np.full(some.count, 9.0)
     for a, b in DOORS:
-        far = np.where((x > a - 0.03) & (x < b + 0.03), np.maximum(np.abs(x - (a + b) / 2) - (b - a) / 2 + 0.17, np.abs(y - (LOW + HIGH) / 2) - (HIGH - LOW) / 2 + 0.17), far)
+        far = np.where((x > a - 0.03) & (x < b + 0.03), np.maximum(np.abs(x - (a + b) / 2) - (b - a) / 2 + 0.17,
+                                                                   np.abs(y - (LOW + HIGH) / 2) - (HIGH - LOW) / 2 + 0.17), far)
         gap = np.minimum(gap, np.abs(np.maximum(np.abs(x - (a + b) / 2) - (b - a) / 2 - 0.01, np.abs(y - (LOW + HIGH) / 2) - (HIGH - LOW) / 2 - 0.01)))
     for a, b in ROWS:
         inside = (x > DRAWERS[0] - 0.03) & (x < DRAWERS[1] + 0.03)

@@ -35,7 +35,8 @@ LIFT = 0.03
 def block(low, high):
     """The twelve triangles of a box"""
     p = [Vector((low[0] if k & 1 else high[0], low[1] if k & 2 else high[1], low[2] if k & 4 else high[2])) for k in range(8)]
-    return [[p[i] for i in some] for a, b, c, d in ((0, 1, 3, 2), (4, 5, 7, 6), (0, 1, 5, 4), (2, 3, 7, 6), (0, 2, 6, 4), (1, 3, 7, 5)) for some in ((a, b, c), (a, c, d))]
+    return [[p[i] for i in some] for a, b, c, d in ((0, 1, 3, 2), (4, 5, 7, 6), (0, 1, 5, 4), (2, 3, 7, 6), (0, 2, 6, 4),
+                                                    (1, 3, 7, 5)) for some in ((a, b, c), (a, c, d))]
 
 
 def reaches(one, corners, room):
@@ -64,8 +65,10 @@ def main():
         a, b = model.box()
         say(sorted(model.meshes) == sorted(meshes), f"{name}: meshes {sorted(model.meshes)}")
         say(len(model.all) <= most, f"{name}: {len(model.all)} triangles of {most}")
-        say(all(a[k] >= low[k] - 0.001 and b[k] <= high[k] + 0.001 for k in range(3)), f"{name}: from {[round(v, 2) for v in a]} to {[round(v, 2) for v in b]}, wanted {low} to {high}")
-        say(all(b[k] - a[k] >= FILLED * (high[k] - low[k]) for k in range(3)), f"{name}: fills its size {[round((b[k] - a[k]) / (high[k] - low[k]), 2) for k in range(3)]}")
+        say(all(a[k] >= low[k] - 0.001 and b[k] <= high[k] + 0.001 for k in range(3)),
+            f"{name}: from {[round(v, 2) for v in a]} to {[round(v, 2) for v in b]}, wanted {low} to {high}")
+        say(all(b[k] - a[k] >= FILLED * (high[k] - low[k]) for k in range(3)),
+            f"{name}: fills its size {[round((b[k] - a[k]) / (high[k] - low[k]), 2) for k in range(3)]}")
         sheets = {m["name"] for m in model.words.get("materials", [])}
         plain = {"glass"} if any(mesh.startswith("Glow") for mesh in meshes) else set()
         say(sheets == {*wanted["sheets"], *plain} and not model.words.get("images"), f"{name}: sheets {sorted(sheets)}")

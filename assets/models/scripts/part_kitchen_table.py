@@ -49,27 +49,39 @@ def table():
     legs = [moved(leg, Matrix.Diagonal((s, 1, t, 1))) for s in (1, -1) for t in (1, -1)]
     # A woven runner across the table. It hangs down on both sides.
     line = ((1.98, -1.545), (2.625, -1.535), (2.625, 1.535), (1.98, 1.545), (1.98, 1.525), (2.60, 1.515), (2.60, -1.515), (1.98, -1.525))
-    paper = moved(box("paper", (-0.62, 0, -0.44), (0.62, 0.03, 0.44), "paper"), Matrix.Translation((-1.42, TOP + 0.002, 0.30)) @ Matrix.Rotation(math.radians(17), 4, "Y"))
-    return [box("top", (-2.5, 2.46, -1.5), (2.5, TOP, 1.5), "top", bottom=(0.05, 0.05)), box("frame", (-2.16, 2.06, -1.18), (2.16, 2.47, 1.18), "blue"), *legs, prism("runner", [(-0.58, y, z) for y, z in line], (1.16, 0, 0), "runner"), paper]
+    paper = moved(box("paper", (-0.62, 0, -0.44), (0.62, 0.03, 0.44), "paper"),
+                  Matrix.Translation((-1.42, TOP + 0.002, 0.30)) @ Matrix.Rotation(math.radians(17), 4, "Y"))
+    return [box("top", (-2.5, 2.46, -1.5), (2.5, TOP, 1.5), "top", bottom=(0.05, 0.05)),
+            box("frame", (-2.16, 2.06, -1.18), (2.16, 2.47, 1.18), "blue"), *legs,
+            prism("runner", [(-0.58, y, z) for y, z in line], (1.16, 0, 0), "runner"), paper]
 
 
 def desk():
     """An old desk with three drawers. Somebody drew the car on it."""
     def sheet(name, x, z, turn, wide, high, thick=0.018):
-        return moved(box(name, (-wide / 2, 0, -high / 2), (wide / 2, thick, high / 2), name), Matrix.Translation((x, 2.702, z)) @ Matrix.Rotation(math.radians(turn), 4, "Y"))
-    pencil = moved(post("pencil", (-0.26, 0.03, 0), (1, 0, 0), 0.03, 0.52, 3, "pencil", 0.012), Matrix.Translation((-0.62, 2.722, 0.50)) @ Matrix.Rotation(math.radians(38), 4, "Y"))
-    return [box("desktop", (-2.2, 2.56, -0.2), (2.2, 2.7, 1.6), "desktop", bottom=(0.04, 0.04)), box("chest", (0.86, 0.0, -0.06), (2.10, 2.57, 1.5), "desk"), box("drawers", (0.93, 0.26, -0.13), (2.03, 2.50, -0.06), "drawers"),
-            box("panel", (-2.10, 0, 0.0), (-1.94, 2.57, 1.5), "desk"), box("wide", (-1.94, 2.18, -0.06), (0.86, 2.57, 1.4), "wide"), sheet("plan", -0.02, 0.62, -7, 1.30, 0.86), sheet("letter", -1.32, 0.60, 14, 0.62, 0.86), pencil]
+        return moved(box(name, (-wide / 2, 0, -high / 2), (wide / 2, thick, high / 2), name),
+                     Matrix.Translation((x, 2.702, z)) @ Matrix.Rotation(math.radians(turn), 4, "Y"))
+    pencil = moved(post("pencil", (-0.26, 0.03, 0), (1, 0, 0), 0.03, 0.52, 3, "pencil", 0.012),
+                   Matrix.Translation((-0.62, 2.722, 0.50)) @ Matrix.Rotation(math.radians(38), 4, "Y"))
+    return [box("desktop", (-2.2, 2.56, -0.2), (2.2, 2.7, 1.6), "desktop", bottom=(0.04, 0.04)),
+            box("chest", (0.86, 0.0, -0.06), (2.10, 2.57, 1.5), "desk"), box("drawers", (0.93, 0.26, -0.13), (2.03, 2.50, -0.06), "drawers"),
+            box("panel", (-2.10, 0, 0.0), (-1.94, 2.57, 1.5), "desk"), box("wide", (-1.94, 2.18, -0.06), (0.86, 2.57, 1.4), "wide"),
+            sheet("plan", -0.02, 0.62, -7, 1.30, 0.86), sheet("letter", -1.32, 0.60, 14, 0.62, 0.86), pencil]
 
 
 def build():
     chairs = [[moved(s, Matrix.Translation((x, 0, z)) @ Matrix.Rotation(math.radians(turn), 4, "Y")) for s in chair(k)] for k, (x, z, turn) in enumerate(CHAIRS)]
     before = [moved(s, Matrix.Translation((-0.45, 0, -0.68)) @ Matrix.Rotation(math.radians(172), 4, "Y")) for s in chair(0)]
-    return {"meshes": {"table/Home": table() + sum(chairs, []), "desk/Home": desk() + before}, "models": {"kitchen_table": ("table/Home",), "writing_desk": ("desk/Home",)},
-            "sizes": {"top.bottom": 0.04, "top.top": 0.85, "frame.top": 0.02, "frame.bottom": 0.04, "tleg.start": 0.2, "tleg.end": 0.04, "paper.top": 2.2, "paper": 0.2,
-                      "runner.front": 0.1, "runner.back": 0.1, "runner": 0.62, **{f"seat{k}.bottom": 0.05 for k in range(4)}, "seat": 0.85, "leg.foot": 0.1, "leg.top": 0.1, "stick.foot": 0.1, "stick.top": 0.1, "leg": 0.9, "stick": 0.8,
-                      "desktop.top": 0.9, "desktop.bottom": 0.03, "desktop.back": 0.03, "chest.front": 0.2, "chest.back": 0.03, "chest.top": 0.02, "chest.bottom": 0.02, "chest.left": 0.5, "chest": 0.8, "drawers.back": 0.02,
-                      "panel.top": 0.02, "panel.bottom": 0.02, "panel.back": 0.02, "panel": 0.7, "wide.back": 0.02, "wide.top": 0.02, "wide.bottom": 0.03, "wide.left": 0.02, "wide.right": 0.02, "plan.top": 1.5, "plan": 0.2, "letter.top": 1.5, "letter": 0.2}}
+    return {"meshes": {"table/Home": table() + sum(chairs, []), "desk/Home": desk() + before},
+            "models": {"kitchen_table": ("table/Home",), "writing_desk": ("desk/Home",)},
+            "sizes": {"top.bottom": 0.04, "top.top": 0.85, "frame.top": 0.02, "frame.bottom": 0.04, "tleg.start": 0.2, "tleg.end": 0.04,
+                      "paper.top": 2.2, "paper": 0.2,
+                      "runner.front": 0.1, "runner.back": 0.1, "runner": 0.62, **{f"seat{k}.bottom": 0.05 for k in range(4)}, "seat": 0.85,
+                      "leg.foot": 0.1, "leg.top": 0.1, "stick.foot": 0.1, "stick.top": 0.1, "leg": 0.9, "stick": 0.8,
+                      "desktop.top": 0.9, "desktop.bottom": 0.03, "desktop.back": 0.03, "chest.front": 0.2, "chest.back": 0.03, "chest.top": 0.02,
+                      "chest.bottom": 0.02, "chest.left": 0.5, "chest": 0.8, "drawers.back": 0.02,
+                      "panel.top": 0.02, "panel.bottom": 0.02, "panel.back": 0.02, "panel": 0.7, "wide.back": 0.02, "wide.top": 0.02,
+                      "wide.bottom": 0.03, "wide.left": 0.02, "wide.right": 0.02, "plan.top": 1.5, "plan": 0.2, "letter.top": 1.5, "letter": 0.2}}
 
 
 def top(some):
@@ -88,7 +100,8 @@ def runner(some):
     """Woven in stripes: red, cream and blue."""
     x, _, z = some.place.T
     along = np.abs(x) / 0.58
-    colour = np.where((along > 0.80)[:, None], rgb("#EDE4CC"), np.where((along > 0.62)[:, None], rgb(RED), np.where((along > 0.54)[:, None], rgb("#EDE4CC"), np.where((along > 0.40)[:, None], rgb(BLUE), rgb("#EDE4CC")))))
+    colour = np.where((along > 0.80)[:, None], rgb("#EDE4CC"), np.where((along > 0.62)[:, None], rgb(RED), np.where((along > 0.54)[:, None],
+        rgb("#EDE4CC"), np.where((along > 0.40)[:, None], rgb(BLUE), rgb("#EDE4CC")))))
     # In the middle a row of little squares, as they are woven in
     a, b = np.abs(x) / 0.13, np.abs(some.spot[:, 1] / 0.32 % 1.0 - 0.5) / 0.36
     colour = np.where(((a + b < 1.0) & (along < 0.4))[:, None], rgb(RED), colour)

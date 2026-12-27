@@ -36,7 +36,8 @@ def boots():
 
 
 def build():
-    return {"meshes": {"boots/Home": boots(), "rug/Home": [box("mat", (-2.8, 0, -1.7), (2.8, 0.06, 1.7), "mat")]}, "models": {"boots": ("boots/Home",), "small_rug": ("rug/Home",)},
+    return {"meshes": {"boots/Home": boots(), "rug/Home": [box("mat", (-2.8, 0, -1.7), (2.8, 0.06, 1.7), "mat")]},
+            "models": {"boots": ("boots/Home",), "small_rug": ("rug/Home",)},
             "sizes": {"tray.bottom": 0.02, "tray.top": 0.6, "tray": 0.5, "boot": 0.95, "mat.top": 0.72, "mat.bottom": 0.02, "mat": 0.3}}
 
 
@@ -72,7 +73,8 @@ def tray(some):
     rim = np.minimum(2.48 - np.abs(x), 0.53 - np.abs(z))
     coat.add(rgb("#16171A"), 0.7 * up * smooth(0.10, 0.075, rim) * smooth(0.045, 0.060, rim)).add(rgb("#7E8286"), 0.5 * smooth(0.05, 0.0, rim))
     pool = clouds(some.place, 0.45, 1232)
-    return coat.add(rgb("#8FA6B3"), 0.55 * up * smooth(0.56, 0.60, pool) * (rim > 0.1)).add(rgb("#DDE8EE"), 0.6 * up * smooth(0.015, 0.0, np.abs(pool - 0.60)) * (rim > 0.1))
+    return coat.add(rgb("#8FA6B3"), 0.55 * up * smooth(0.56, 0.60, pool) * (rim > 0.1)).add(rgb("#DDE8EE"),
+                                                                                            0.6 * up * smooth(0.015, 0.0, np.abs(pool - 0.60)) * (rim > 0.1))
 
 
 def mat(some):

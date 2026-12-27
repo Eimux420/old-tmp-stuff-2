@@ -19,7 +19,8 @@ from textures import Coat, clouds, rgb, smooth
 def outline(z, inside=0.0, low=0.26):
     """The fridge as one sees it from its front: straight below, round above."""
     w, h = 1.2 - inside, 5.4 - inside
-    return [(-w, low + inside, z), (w, low + inside, z), (w, h - 0.62, z), (w - 0.17, h - 0.19, z), (w - 0.60, h, z), (-w + 0.60, h, z), (-w + 0.17, h - 0.19, z), (-w, h - 0.62, z)]
+    return [(-w, low + inside, z), (w, low + inside, z), (w, h - 0.62, z), (w - 0.17, h - 0.19, z), (w - 0.60, h, z), (-w + 0.60, h, z),
+            (-w + 0.17, h - 0.19, z), (-w, h - 0.62, z)]
 
 
 def build():
@@ -28,7 +29,8 @@ def build():
     grip = box("grip", (-1.03, 3.02, -1.15), (-0.90, 4.02, -1.04), "chrome", bottom=(0.03, 0.02))
     papers = [box("list", (0.10, 3.10, -1.085), (0.62, 3.86, -1.058), "list"), box("drawing", (-0.62, 3.22, -1.085), (0.0, 3.70, -1.058), "drawing")]
     return {"meshes": {"Fridge": [body, door, grip, *papers, box("foot", (-1.08, 0, -0.66), (1.08, 0.27, 1.05), "rubber")]}, "models": {"fridge": ("Fridge",)},
-            "sizes": {"case.side0": 0.03, "case.side1": 0.75, "case.side7": 0.75, "case.side": 0.6, "case.start": 0.03, "case.end": 0.03, "lid.start": 0.03, "lid.side": 0.5, "foot.front": 0.3, "foot": 0.03,
+            "sizes": {"case.side0": 0.03, "case.side1": 0.75, "case.side7": 0.75, "case.side": 0.6, "case.start": 0.03, "case.end": 0.03,
+                      "lid.start": 0.03, "lid.side": 0.5, "foot.front": 0.3, "foot": 0.03,
                       "grip.back": 0.1, "grip": 0.8, "list.front": 2.3, "list": 0.2, "drawing.front": 2.3, "drawing": 0.2}}
 
 
@@ -52,10 +54,12 @@ def lid(some):
     # A chrome strip with a snowflake, and grey around the handle where hands go
     coat.add(rgb("#6B5A3E"), 0.30 * look * smooth(0.60, 0.10, np.hypot((x + 0.80) * 1.1, (y - 3.5) * 0.7) + 0.25 * clouds(some.place, 0.2, 1006)))
     far = np.maximum(np.abs(x) - 0.52, np.abs(y - 4.62) - 0.055)
-    coat.add(rgb("#4A4C50"), 0.6 * look * smooth(0.035, 0.0, far)).add(rgb("#C9CDD0"), look * smooth(0.010, -0.010, far)).add((1, 1, 1), 0.8 * look * (far < 0) * smooth(0.02, 0.0, np.abs(y - 4.635)))
+    coat.add(rgb("#4A4C50"), 0.6 * look * smooth(0.035, 0.0, far)).add(rgb("#C9CDD0"), look * smooth(0.010, -0.010, far)).add((1, 1, 1),
+        0.8 * look * (far < 0) * smooth(0.02, 0.0, np.abs(y - 4.635)))
     a, b = x, y - 4.62
     r, turn = np.hypot(a, b), np.arctan2(b, a)
-    coat.add(rgb("#41607A"), look * smooth(0.17, 0.155, r)).add(rgb("#E8F0F4"), look * smooth(0.03, 0.012, r * np.abs(np.sin(3 * turn)) * 0.62) * smooth(0.14, 0.12, r))
+    coat.add(rgb("#41607A"), look * smooth(0.17, 0.155, r)).add(rgb("#E8F0F4"),
+                                                                look * smooth(0.03, 0.012, r * np.abs(np.sin(3 * turn)) * 0.62) * smooth(0.14, 0.12, r))
     return coat
 
 
@@ -104,4 +108,6 @@ def drawing(some):
     return magnet(coat, x, y, 0.185, "#3F5E77").shade(0.7 + 0.3 * some.light)
 
 
-SURFACES = {"case": case, "lid": lid, "chrome": coats.chrome, "rubber": lambda some: Coat(some, rgb("#2A2B2D") * (0.8 + 0.4 * clouds(some.place, 0.3, 1018))[:, None]).shade(0.5 + 0.5 * some.light), "list": shopping, "drawing": drawing}
+SURFACES = {"case": case, "lid": lid, "chrome": coats.chrome,
+            "rubber": lambda some: Coat(some, rgb("#2A2B2D") * (0.8 + 0.4 * clouds(some.place, 0.3, 1018))[:, None]).shade(0.5 + 0.5 * some.light),
+            "list": shopping, "drawing": drawing}

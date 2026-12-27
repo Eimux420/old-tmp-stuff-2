@@ -21,25 +21,32 @@ DRAWERS = ((0.62, 1.16), (1.22, 1.76), (1.82, 2.36))
 
 
 def sideboard():
-    legs = [loft("sleg", [[(x + s * 0.10 - a, 0, z + t * 0.06 - a), (x + s * 0.10 + a, 0, z + t * 0.06 - a), (x + s * 0.10, 0, z + t * 0.06 + a)], [(x - 0.11, 0.52, z - 0.11), (x + 0.11, 0.52, z - 0.11), (x, 0.52, z + 0.11)]], "leg")
+    legs = [loft("sleg", [[(x + s * 0.10 - a, 0, z + t * 0.06 - a), (x + s * 0.10 + a, 0, z + t * 0.06 - a), (x + s * 0.10, 0, z + t * 0.06 + a)],
+                          [(x - 0.11, 0.52, z - 0.11), (x + 0.11, 0.52, z - 0.11), (x, 0.52, z + 0.11)]], "leg")
             for a in (0.055,) for s, x in ((-1, -2.05), (1, 2.05)) for t, z in ((-1, -0.46), (1, 0.52))]
     pulls = [prism("spull", [(-0.24, y - 0.04, -0.70), (-0.24, y + 0.04, -0.70), (-0.24, y, -0.75)], (0.48, 0, 0), "brass") for y in (0.95, 1.55, 2.15)]
-    return [box("board", (-2.42, 0.50, -0.64), (2.42, 2.58, 0.72), "board"), box("cover", (-2.5, 2.58, -0.75), (2.5, 2.7, 0.75), "cover"), box("fronts", (-2.34, 0.58, -0.70), (2.34, 2.50, -0.64), "fronts"), *legs, *pulls]
+    return [box("board", (-2.42, 0.50, -0.64), (2.42, 2.58, 0.72), "board"), box("cover", (-2.5, 2.58, -0.75), (2.5, 2.7, 0.75), "cover"),
+            box("fronts", (-2.34, 0.58, -0.70), (2.34, 2.50, -0.64), "fronts"), *legs, *pulls]
 
 
 def radio():
     """A wooden table radio, twenty years older than the year of the game. The village's station is at 98."""
     line = ((0.85, 0.05), (0.85, 0.98), (0.72, 1.16), (0.60, 1.2), (-0.60, 1.2), (-0.72, 1.16), (-0.85, 0.98), (-0.85, 0.05))
     case = loft("radio", [[(x, y, z) for x, y in line] for z in (-0.32, 0.4)], "walnut", ends=("face", "walnut"))
-    knobs = [lathe("knob", ((0, 0.115), (0.075, 0.095)), 6, (("side", "strip", "knob"),), at=(x, 0.29, -0.32), axis=(0, 0, -1), caps=(("foot", "knob"), ("top", "knob"))) for x in (0.62, -0.62)]
-    return {"Home": [case, *knobs, box("rfoot", (-0.74, 0, -0.26), (0.74, 0.06, 0.34), "leg")], "GlowDial": [box("glow", (-0.70, 1.045, -0.34), (0.70, 1.075, -0.30), "glow")]}
+    knobs = [lathe("knob", ((0, 0.115), (0.075, 0.095)), 6, (("side", "strip", "knob"),), at=(x, 0.29, -0.32), axis=(0, 0, -1),
+                   caps=(("foot", "knob"), ("top", "knob"))) for x in (0.62, -0.62)]
+    return {"Home": [case, *knobs, box("rfoot", (-0.74, 0, -0.26), (0.74, 0.06, 0.34), "leg")],
+            "GlowDial": [box("glow", (-0.70, 1.045, -0.34), (0.70, 1.075, -0.30), "glow")]}
 
 
 def build():
     tuner = radio()
-    return {"meshes": {"board/Home": sideboard(), "radio/Home": tuner["Home"], "GlowDial": tuner["GlowDial"]}, "models": {"sideboard": ("board/Home",), "house_radio": ("radio/Home", "GlowDial")},
-            "sizes": {"board.front": 0.12, "board.back": 0.02, "board.top": 0.02, "board.bottom": 0.03, "board.right": 0.02, "board": 0.8, "cover.bottom": 0.02, "cover.back": 0.03, "cover": 0.85, "fronts.back": 0.02, "fronts.front": 1.0, "fronts": 0.4,
-                      "sleg.start": 0.05, "sleg.end": 0.05, "sleg": 0.7, "spull": 0.7, "radio.start": 2.0, "radio.end": 0.05, "radio.side": 0.9, "knob.foot": 0.05, "knob": 1.6, "rfoot.front": 0.4, "rfoot": 0.03, "glow": 0.3}}
+    return {"meshes": {"board/Home": sideboard(), "radio/Home": tuner["Home"], "GlowDial": tuner["GlowDial"]},
+            "models": {"sideboard": ("board/Home",), "house_radio": ("radio/Home", "GlowDial")},
+            "sizes": {"board.front": 0.12, "board.back": 0.02, "board.top": 0.02, "board.bottom": 0.03, "board.right": 0.02, "board": 0.8,
+                      "cover.bottom": 0.02, "cover.back": 0.03, "cover": 0.85, "fronts.back": 0.02, "fronts.front": 1.0, "fronts": 0.4,
+                      "sleg.start": 0.05, "sleg.end": 0.05, "sleg": 0.7, "spull": 0.7, "radio.start": 2.0, "radio.end": 0.05, "radio.side": 0.9,
+                      "knob.foot": 0.05, "knob": 1.6, "rfoot.front": 0.4, "rfoot": 0.03, "glow": 0.3}}
 
 
 def fronts(some):
@@ -53,7 +60,8 @@ def fronts(some):
     coat.add(rgb("#160C06"), 0.9 * look * smooth(0.032, 0.012, gap)).add(rgb("#E3B27A"), 0.30 * look * smooth(0.020, 0.0, np.abs(gap - 0.040)))
     # Doors of the sixties: a round grip is cut into each.
     far = np.hypot(np.abs(x) - 1.02, y - 1.55)
-    return coat.add(rgb("#160C06"), 0.9 * look * smooth(0.105, 0.085, far)).add(rgb("#E3B27A"), 0.6 * look * smooth(0.03, 0.0, np.abs(far - 0.115)) * (y < 1.55))
+    return coat.add(rgb("#160C06"), 0.9 * look * smooth(0.105, 0.085, far)).add(rgb("#E3B27A"),
+                                                                                0.6 * look * smooth(0.03, 0.0, np.abs(far - 0.115)) * (y < 1.55))
 
 
 def cover(some):
@@ -94,7 +102,8 @@ def face(some):
     # The buttons between the knobs
     for k in range(4):
         far = np.maximum(np.abs(x + 0.315 - 0.21 * k) - 0.085, np.abs(y - 0.29) - 0.055)
-        coat.add(rgb("#1E120A"), 0.7 * look * smooth(0.022, 0.0, far)).add(rgb("#E9DDBC"), look * smooth(0.006, -0.006, far)).add((1, 1, 1), 0.5 * look * (far < 0) * smooth(0.015, 0.0, np.abs(y - 0.33)))
+        coat.add(rgb("#1E120A"), 0.7 * look * smooth(0.022, 0.0, far)).add(rgb("#E9DDBC"), look * smooth(0.006, -0.006, far)).add((1, 1, 1),
+            0.5 * look * (far < 0) * smooth(0.015, 0.0, np.abs(y - 0.33)))
     written(coat, x, y - 0.135, "FROSTVIK 98", 0.050, 0.010, "#E2BE74", soft=0.004)
     return coat
 
@@ -111,4 +120,6 @@ def knob(some):
     return coat.shade(0.5 + 0.5 * some.light)
 
 
-SURFACES = {"board": lambda some: pine(some, WALNUT, 1090, fine=0.06, worn=0.4), "fronts": fronts, "cover": cover, "leg": lambda some: pine(some, "#4A2E1A", 1092), "walnut": lambda some: pine(some, WALNUT, 1094, fine=0.05, worn=0.7, along=2), "face": face, "knob": knob}
+SURFACES = {"board": lambda some: pine(some, WALNUT, 1090, fine=0.06, worn=0.4), "fronts": fronts, "cover": cover,
+            "leg": lambda some: pine(some, "#4A2E1A", 1092), "walnut": lambda some: pine(some, WALNUT, 1094, fine=0.05, worn=0.7, along=2),
+            "face": face, "knob": knob}

@@ -31,17 +31,24 @@ BOOKS = ((0, 0.10, 1.98, 0.84, 11), (0, -1.96, -0.62, 0.72, 8), (1, -0.42, 1.98,
 def car(x, y, z, turn):
     """The Kettu as a toy: its side cut out of wood, painted orange, with wheels painted on."""
     side = ((-0.44, 0.07), (0.44, 0.07), (0.45, 0.22), (0.24, 0.26), (0.10, 0.42), (-0.24, 0.42), (-0.38, 0.27), (-0.45, 0.25))
-    return moved(prism("toy", [(a, b, -0.17) for a, b in side], (0, 0, 0.34), "toy"), Matrix.Translation((x, y, z)) @ Matrix.Rotation(math.radians(turn), 4, "Y"))
+    return moved(prism("toy", [(a, b, -0.17) for a, b in side], (0, 0, 0.34), "toy"),
+                 Matrix.Translation((x, y, z)) @ Matrix.Rotation(math.radians(turn), 4, "Y"))
 
 
 def build():
     case = Carved(box("rack", (-2.1, 0, -0.5), (2.1, 5.44, 0.6), "rack")).cut(*(box("bay", (-1.99, a, -1), (1.99, b, 0.48), "bay") for a, b in ROWS)).faces(mirror=False)
     books = [box(f"books{k}", (a, ROWS[row][0] + 0.004, -0.36), (b, ROWS[row][0] + high, 0.30), f"books{k}") for k, (row, a, b, high, _) in enumerate(BOOKS)]
-    lean = moved(box("leaning", (-0.09, 0, -0.33), (0.09, 0.80, 0.33), "leaning"), Matrix.Translation((-0.40, ROWS[0][0] + 0.03, -0.02)) @ Matrix.Rotation(math.radians(-15), 4, "Z"))
+    lean = moved(box("leaning", (-0.09, 0, -0.33), (0.09, 0.80, 0.33), "leaning"),
+                 Matrix.Translation((-0.40, ROWS[0][0] + 0.03, -0.02)) @ Matrix.Rotation(math.radians(-15), 4, "Z"))
     pile = [box("pile", (-1.80, ROWS[1][0] + 0.004, -0.40), (-0.92, ROWS[1][0] + 0.40, 0.26), "pile")]
-    return {"meshes": {"Home": [case, box("cap", (-2.2, 5.44, -0.6), (2.2, 5.6, 0.6), "rack", bottom=(0.06, 0.04)), *books, lean, *pile, box("dust", (-1.985, ROWS[2][0] - 0.02, -0.478), (1.985, ROWS[2][0] + 0.018, 0.47), "dust"), car(-0.62, ROWS[3][0] + 0.004, -0.12, 14)]}, "models": {"bookshelf": ("Home",)},
-            "sizes": {"dust.top": 0.8, "dust": 0.05, "rack.z+": 0.02, "rack.z-": 0.45, "rack.y+": 0.05, "rack.y-": 0.03, "rack.x": 0.6, "cap.back": 0.03, "cap.bottom": 0.15, "cap.top": 0.35, "cap": 0.7, "bay.z": 0.42, "bay.x": 0.35, "bay.y+": 0.5, "bay.y-": 0.12,
-                      **{f"books{k}.{side}": 0.03 for k in range(4) for side in ("back", "bottom")}, "books": 1.0, "leaning.back": 0.05, "leaning.bottom": 0.05, "leaning": 0.9, "pile.back": 0.03, "pile.bottom": 0.03, "pile": 0.9, "toy.back": 1.3, "toy.front": 1.3, "toy": 0.8}}
+    return {"meshes": {"Home": [case, box("cap", (-2.2, 5.44, -0.6), (2.2, 5.6, 0.6), "rack", bottom=(0.06, 0.04)), *books, lean, *pile, box("dust",
+        (-1.985, ROWS[2][0] - 0.02, -0.478), (1.985, ROWS[2][0] + 0.018, 0.47), "dust"), car(-0.62, ROWS[3][0] + 0.004, -0.12, 14)]},
+        "models": {"bookshelf": ("Home",)},
+            "sizes": {"dust.top": 0.8, "dust": 0.05, "rack.z+": 0.02, "rack.z-": 0.45, "rack.y+": 0.05, "rack.y-": 0.03, "rack.x": 0.6,
+                      "cap.back": 0.03, "cap.bottom": 0.15, "cap.top": 0.35, "cap": 0.7, "bay.z": 0.42, "bay.x": 0.35, "bay.y+": 0.5, "bay.y-": 0.12,
+                      **{f"books{k}.{side}": 0.03 for k in range(4) for side in ("back", "bottom")}, "books": 1.0, "leaning.back": 0.05,
+                      "leaning.bottom": 0.05, "leaning": 0.9, "pile.back": 0.03, "pile.bottom": 0.03, "pile": 0.9, "toy.back": 1.3, "toy.front": 1.3,
+                      "toy": 0.8}}
 
 
 def rack(some):
@@ -128,4 +135,6 @@ def toy(some):
     return coat.shade(0.5 + 0.5 * some.light)
 
 
-SURFACES = {"rack": rack, "bay": bay, "dust": dust, **{f"books{k}": books(k) for k in range(4)}, "leaning": lambda some: cloth(some, "#2F4B66", 1146, 0.3).add(rgb("#D9B968"), 0.7 * (some.normal[:, 2] < -0.7) * (np.abs(np.abs(some.place[:, 1] - 0.70) - 0.26) < 0.02)), "pile": pile, "toy": toy}
+SURFACES = {"rack": rack, "bay": bay, "dust": dust, **{f"books{k}": books(k) for k in range(4)},
+            "leaning": lambda some: cloth(some, "#2F4B66", 1146, 0.3).add(rgb("#D9B968"),
+                                                                          0.7 * (some.normal[:, 2] < -0.7) * (np.abs(np.abs(some.place[:, 1] - 0.70) - 0.26) < 0.02)), "pile": pile, "toy": toy}

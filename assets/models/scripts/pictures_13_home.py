@@ -35,7 +35,8 @@ HUNG = ("kitchen_shelf", "house_phone", "photo_crew", "photo_kettu", "ice_cup_pe
 DOORWAYS, HALF, DOORWAY_TOP = (-6.4, 5.7), 2.2, 7.6
 BEDS = (-6.4, 0, 5.7, 11.4)
 LAMPS = ((-6.5, 0, 1500), (12.8, -8.9, 420), (12.8, 5.5, 620))
-THERE = (("stove", place(-15, FLOOR, 11)), ("woodbox", place(-8, FLOOR, 12)), ("home", place()), ("jackets", place(-6, FLOOR, -12.95, 180)), ("shop_mat", place(0, FLOOR, -11.9)),
+THERE = (("stove", place(-15, FLOOR, 11)), ("woodbox", place(-8, FLOOR, 12)), ("home", place()), ("jackets", place(-6, FLOOR, -12.95, 180)),
+         ("shop_mat", place(0, FLOOR, -11.9)),
          ("coffee_cup", place(-11.5, FLOOR + 2.6, -8.7)), ("thermos", place(-12.4, FLOOR + 2.6, -8.9)))
 # Halvor's papers: where, how wide and high, his words in lines, and how high a line is
 PAPERS = ((place(6.05, FLOOR + 5.7, 1.45, 90), 2.8, 2.6, "Four beds. In 1979\nmy whole race crew\nslept here. The Kettu\nneeds a crew again.\nHalvor", 0.36),
@@ -89,8 +90,10 @@ def add_walls(files, top):
     sides = [side for a, b, low in pieces for side in (((6.05, low, a), (6.05, CEILING, b)), ((6.45, low, b), (6.45, CEILING, a)))]
     sides += [((19.2, FLOOR, -3.6), (6.45, CEILING, -3.6)), ((6.45, FLOOR, -3.2), (19.2, CEILING, -3.2))]
     wallpaper(files, [(a, (b[0], min(b[1], top), b[2])) for a, b in sides if a[1] < top])
-    boards = [box("board", (6.05, top - 0.03, -14.2), (6.45, top, 14.2), "board"), box("board", (6.45, top - 0.03, -3.6), (19.2, top, -3.2), "board")] if top == CEILING else [
-        *(box("board", (6.05, top - 0.03, a), (6.45, top, b), "board") for a, b, low in pieces if low < top), box("board", (6.45, top - 0.03, -3.6), (19.2, top, -3.2), "board")]
+    boards = [box("board", (6.05, top - 0.03, -14.2), (6.45, top, 14.2), "board"),
+              box("board", (6.45, top - 0.03, -3.6), (19.2, top, -3.2), "board")] if top == CEILING else [
+        *(box("board", (6.05, top - 0.03, a), (6.45, top, b), "board") for a, b, low in pieces if low < top),
+        box("board", (6.45, top - 0.03, -3.6), (19.2, top, -3.2), "board")]
     for z in DOORWAYS:
         boards += [box("board", (5.95, FLOOR, z + s * (HALF + 0.2) - 0.2), (6.55, DOORWAY_TOP + 0.4, z + s * (HALF + 0.2) + 0.2), "board") for s in (-1, 1)]
         boards.append(box("board", (5.95, DOORWAY_TOP, z - HALF), (6.55, DOORWAY_TOP + 0.4, z + HALF), "board"))
@@ -101,7 +104,8 @@ def add_papers():
     """The game writes on them by itself (`buildPapers.luau`). Here a hand of Windows stands in for the one of Roblox."""
     path = "C:/Windows/Fonts/Inkfree.ttf"
     for number, (where, wide, high, text, size) in enumerate(PAPERS):
-        put(dress(make_mesh(f"Paper {number}", [box("paper", (-wide / 2, -high / 2, -0.1), (wide / 2, high / 2, 0), "paper")], None, "paper"), plain("#F0E8D0", 0.9)), where)
+        put(dress(make_mesh(f"Paper {number}", [box("paper", (-wide / 2, -high / 2, -0.1), (wide / 2, high / 2, 0), "paper")], None, "paper"),
+                  plain("#F0E8D0", 0.9)), where)
         words = bpy.data.curves.new(f"Words {number}", "FONT")
         words.body, words.size, words.align_x, words.align_y = text, size, "CENTER", "CENTER"
         if os.path.exists(path):

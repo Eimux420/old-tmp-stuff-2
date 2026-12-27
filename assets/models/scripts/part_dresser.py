@@ -33,15 +33,23 @@ def build():
         things.append(box(name, (x - 0.22, LOW[0] + 0.004, -0.02), (x + 0.22, LOW[0] + high, 0.42), "tin", top=(0.02, 0.02)))
     for k, x in enumerate(MUGS):
         y, z = LOW[0] + 0.004, 0.13
-        things.append(lathe(f"mug{k}", ((0, 0.135), (0.32, 0.165)), 6, (("side", "strip", f"mug{k}"),), at=(x, y, z), axis=(0, 1, 0), caps=(("foot", f"mug{k}"), ("in", "coffee"))))
-        things.append(prism(f"ear{k}", [(x - 0.13, y + 0.05, z - 0.03), (x - 0.13, y + 0.29, z - 0.03), (x - 0.29, y + 0.19, z - 0.03)], (0, 0, 0.05), f"mug{k}"))
+        things.append(lathe(f"mug{k}", ((0, 0.135), (0.32, 0.165)), 6, (("side", "strip", f"mug{k}"),), at=(x, y, z), axis=(0, 1, 0),
+                            caps=(("foot", f"mug{k}"), ("in", "coffee"))))
+        things.append(prism(f"ear{k}", [(x - 0.13, y + 0.05, z - 0.03), (x - 0.13, y + 0.29, z - 0.03), (x - 0.29, y + 0.19, z - 0.03)], (0, 0, 0.05),
+                            f"mug{k}"))
     # One plate leans before the others, which are painted on the back.
     lean = math.radians(12)
-    things.append(lathe("plate", ((0, 0.62), (0.07, 0.36)), 8, (("face", "disc", "plate"),), at=(-0.62, HIGH[0] + 0.62, 0.30), axis=(0, math.sin(lean), math.cos(lean)), caps=(("face", "plate"), ("back", "plate"))))
-    return {"meshes": {"Home": [box("chest", (-2.04, 0, -0.68), (2.04, 2.52, 0.75), "case"), box("doors", (-1.93, 0.30, -0.73), (1.93, 2.44, -0.68), "doors"), box("counter", (-2.1, 2.52, -0.75), (2.1, 2.67, 0.75), "counter"), case,
+    things.append(lathe("plate", ((0, 0.62), (0.07, 0.36)), 8, (("face", "disc", "plate"),), at=(-0.62, HIGH[0] + 0.62, 0.30),
+                        axis=(0, math.sin(lean), math.cos(lean)), caps=(("face", "plate"), ("back", "plate"))))
+    return {"meshes": {"Home": [box("chest", (-2.04, 0, -0.68), (2.04, 2.52, 0.75), "case"),
+                                box("doors", (-1.93, 0.30, -0.73), (1.93, 2.44, -0.68), "doors"),
+                                box("counter", (-2.1, 2.52, -0.75), (2.1, 2.67, 0.75), "counter"), case,
                                 box("crown", (-2.1, 6.36, -0.26), (2.1, 6.6, 0.75), "crown", bottom=(0.09, 0.0)), *things]}, "models": {"dresser": ("Home",)},
-            "sizes": {"chest.front": 0.25, "chest.back": 0.03, "chest.top": 0.02, "chest.bottom": 0.03, "chest.right": 0.02, "chest": 0.8, "case.z-": 0.5, "case.y": 0.03, "case.z+": 0.03, "case.x": 0.55, "doors.back": 0.02, "doors": 1.0, "counter.back": 0.03, "counter.bottom": 0.03, "counter": 0.8,
-                      "crown.back": 0.03, "crown.top": 0.25, "crown.bottom": 0.1, "shelf.x": 0.5, "shelf.y-": 0.3, "shelf.y+": 0.6, "shelf.z": 1.0, "coffee.front": 2.2, "sugar.front": 2.2, "flour.front": 2.2, "coffee": 0.3, "sugar": 0.3, "flour": 0.3,
+            "sizes": {"chest.front": 0.25, "chest.back": 0.03, "chest.top": 0.02, "chest.bottom": 0.03, "chest.right": 0.02, "chest": 0.8,
+                      "case.z-": 0.5, "case.y": 0.03, "case.z+": 0.03, "case.x": 0.55, "doors.back": 0.02, "doors": 1.0, "counter.back": 0.03,
+                      "counter.bottom": 0.03, "counter": 0.8,
+                      "crown.back": 0.03, "crown.top": 0.25, "crown.bottom": 0.1, "shelf.x": 0.5, "shelf.y-": 0.3, "shelf.y+": 0.6, "shelf.z": 1.0,
+                      "coffee.front": 2.2, "sugar.front": 2.2, "flour.front": 2.2, "coffee": 0.3, "sugar": 0.3, "flour": 0.3,
                       **{f"mug{k}.foot": 0.1 for k in range(4)}, "mug": 0.9, "ear": 0.7, "plate.back": 0.05, "plate": 1.0}}
 
 
@@ -51,7 +59,8 @@ def flower(coat, x, y, size, look, colour, turned=0.0):
     a = a - 0.16 * np.sin(b * 2.2) * turned
     # Each leaf is long and narrow, and leans out from the foot of the stem.
     c, d = (np.abs(a) - 0.21) * 0.85 - (b + 0.42) * 0.52, (np.abs(a) - 0.21) * 0.52 + (b + 0.42) * 0.85
-    coat.add(rgb("#3F5A3C"), look * smooth(0.12, -0.12, np.hypot(c / 0.085, d / 0.42) - 1)).add(rgb("#3F5A3C"), look * smooth(0.06, 0.03, np.abs(a)) * (b < 0.25) * (b > -0.85))
+    coat.add(rgb("#3F5A3C"), look * smooth(0.12, -0.12, np.hypot(c / 0.085, d / 0.42) - 1)).add(rgb("#3F5A3C"),
+                                                                                                look * smooth(0.06, 0.03, np.abs(a)) * (b < 0.25) * (b > -0.85))
     cup = np.hypot(a / 0.34, (b - 0.36) / 0.36) - 1
     coat.add(rgb(colour), look * smooth(0.08, -0.08, cup))
     return coat.add(rgb("#F1E4C4"), 0.75 * look * smooth(0.10, 0.03, np.abs(np.hypot(a / 0.17, (b - 0.33) / 0.26) - 1)) * (cup < 0))
@@ -74,7 +83,8 @@ def doors(some):
     for kx, ky in ((0.16, 1.32), (0.965, 2.135)):
         far = np.hypot(np.abs(x) - kx, y - ky)
         coat.add(rgb("#16222B"), 0.6 * look * smooth(0.12, 0.06, np.hypot(np.abs(x) - kx, y - ky + 0.03)))
-        coat.add(rgb("#C6A052"), look * smooth(0.075, 0.063, far)).add(rgb("#F6E3A8"), 0.9 * look * smooth(0.034, 0.012, np.hypot(np.abs(x) - kx + 0.02, y - ky - 0.02)))
+        coat.add(rgb("#C6A052"), look * smooth(0.075, 0.063, far)).add(rgb("#F6E3A8"),
+                                                                       0.9 * look * smooth(0.034, 0.012, np.hypot(np.abs(x) - kx + 0.02, y - ky - 0.02)))
     return coat
 
 
@@ -123,7 +133,8 @@ def tin(some):
         coat.add(rgb("#EFE4C6"), look * smooth(0.008, -0.008, np.maximum(np.abs(a) - 0.195, np.abs(b) - 0.085)))
         written(coat, np.where(look, a, 99.0), b, word, 0.085, 0.017, "#2E2620", soft=0.005)
         coat.add(rgb("#EFE4C6"), 0.8 * look * smooth(0.016, 0.008, np.abs(y - LOW[0] - high * 0.86)))
-    coat.add(rgb("#F6E9CC"), 0.5 * smooth(0.02, 0.0, some.edge)).add(rgb("#5A3A20"), 0.6 * smooth(0.035, 0.02, some.edge + 0.05 * clouds(some.place, 0.1, 1028)))
+    coat.add(rgb("#F6E9CC"), 0.5 * smooth(0.02, 0.0, some.edge)).add(rgb("#5A3A20"),
+                                                                     0.6 * smooth(0.035, 0.02, some.edge + 0.05 * clouds(some.place, 0.1, 1028)))
     return coat.shade(0.5 + 0.5 * some.light)
 
 
@@ -138,6 +149,8 @@ def crown(some):
 
 
 SURFACES = {
-    "case": lambda some: painted(some, BLUE, 1032), "doors": doors, "counter": lambda some: pine(some, "#A9773F", 1034, worn=1.3), "shelf": shelf, "crown": crown, "tin": tin, "plate": plate,
-    "coffee": lambda some: Coat(some, rgb("#5C5348") * np.ones((some.count, 1))), **{f"mug{k}": (lambda some, k=k: china(some, CREW[k], 1036 + k)) for k in range(4)},
+    "case": lambda some: painted(some, BLUE, 1032), "doors": doors, "counter": lambda some: pine(some, "#A9773F", 1034, worn=1.3), "shelf": shelf,
+    "crown": crown, "tin": tin, "plate": plate,
+    "coffee": lambda some: Coat(some, rgb("#5C5348") * np.ones((some.count, 1))),
+    **{f"mug{k}": (lambda some, k=k: china(some, CREW[k], 1036 + k)) for k in range(4)},
 }

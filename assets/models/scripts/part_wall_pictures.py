@@ -26,15 +26,19 @@ CREW_PHOTO, KETTU_PHOTO = (1.28, 0.88, -0.72), (1.00, 0.70, -0.542)
 def frame(name, wide, high, bar):
     """A frame that slopes inward to its picture."""
     ring = lambda w, h, z: [(-w, -h, z), (w, -h, z), (w, h, z), (-w, h, z)]
-    return loft(name, [ring(wide / 2, high / 2, 0), ring(wide / 2, high / 2, -0.12), ring(wide / 2 - bar, high / 2 - bar, -0.055)], "frame", ends=("frame", name), split=True)
+    return loft(name, [ring(wide / 2, high / 2, 0), ring(wide / 2, high / 2, -0.12), ring(wide / 2 - bar, high / 2 - bar, -0.055)], "frame",
+                ends=("frame", name), split=True)
 
 
 def build():
     flag = prism("flag", [(1.30, 0.70, -0.075), (1.30, -0.70, -0.075), (-1.40, 0.0, -0.075)], (0, 0, 0.045), "flag")
-    return {"meshes": {"crew/Home": [frame("crew", 3.0, 2.2, 0.17)], "kettu/Home": [frame("kettu", 2.4, 1.8, 0.15)], "pennant/Home": [flag, box("rod", (1.27, -0.75, -0.1), (1.40, 0.75, -0.0), "rod")],
-                       "calendar/Home": [box("card", (-0.7, -1.0, -0.045), (0.7, 1.0, 0), "card"), box("pad", (-0.63, -0.94, -0.1), (0.63, -0.03, -0.045), "pad")]},
+    return {"meshes": {"crew/Home": [frame("crew", 3.0, 2.2, 0.17)], "kettu/Home": [frame("kettu", 2.4, 1.8, 0.15)],
+                       "pennant/Home": [flag, box("rod", (1.27, -0.75, -0.1), (1.40, 0.75, -0.0), "rod")],
+                       "calendar/Home": [box("card", (-0.7, -1.0, -0.045), (0.7, 1.0, 0), "card"),
+                                         box("pad", (-0.63, -0.94, -0.1), (0.63, -0.03, -0.045), "pad")]},
             "models": {"photo_crew": ("crew/Home",), "photo_kettu": ("kettu/Home",), "ice_cup_pennant": ("pennant/Home",), "calendar_1995": ("calendar/Home",)},
-            "sizes": {"crew.start": 0.02, "kettu.start": 0.02, "crew.end": 1.0, "kettu.end": 1.0, "crew.side": 0.45, "kettu.side": 0.45, "flag.back": 0.03, "flag.front": 0.75, "flag.side": 0.2, "rod.back": 0.05, "rod": 0.3,
+            "sizes": {"crew.start": 0.02, "kettu.start": 0.02, "crew.end": 1.0, "kettu.end": 1.0, "crew.side": 0.45, "kettu.side": 0.45,
+                      "flag.back": 0.03, "flag.front": 0.75, "flag.side": 0.2, "rod.back": 0.05, "rod": 0.3,
                       "card.front": 1.15, "card": 0.1, "pad.front": 1.25, "pad.back": 0.03, "pad": 0.2}}
 
 
@@ -117,5 +121,6 @@ def pad(some):
     return coat.shade(0.72 + 0.28 * some.light)
 
 
-SURFACES = {"frame": lambda some: pine(some, "#6E4526", 1216, worn=0.7), "crew": photo("crew", CREW_PHOTO, "HALVOR AND HIS CREW 1979", 0.105), "kettu": photo("kettu", KETTU_PHOTO, "HALVOR'S KETTU 1979", 0.100),
+SURFACES = {"frame": lambda some: pine(some, "#6E4526", 1216, worn=0.7), "crew": photo("crew", CREW_PHOTO, "HALVOR AND HIS CREW 1979", 0.105),
+            "kettu": photo("kettu", KETTU_PHOTO, "HALVOR'S KETTU 1979", 0.100),
             "flag": flag, "rod": lambda some: pine(some, "#A97B49", 1218), "card": card, "pad": pad}

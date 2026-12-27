@@ -53,18 +53,22 @@ def person(x, z, turn, tall, coat, friend, halvor=False):
     arms.append(post("arm", from_, hand - from_, 0.25, (hand - from_).length, 6, "s", 0.19))
     thing(arms, coat, at)
     thing([box("mitten", tuple(hand - Vector((0.2, 0.2, 0.2))), tuple(hand + Vector((0.2, 0.2, 0.2))), "s")], "#E8DFC8", at)
-    thing([loft("scarf", [ring(3.80, 0.52, 0.46), ring(4.08, 0.46, 0.42)], "s"), box("end", (0.10, 3.05, -0.60), (0.40, 3.95, -0.46), "s")], "#EFE6D0" if halvor else "#8E342C", at)
+    thing([loft("scarf", [ring(3.80, 0.52, 0.46), ring(4.08, 0.46, 0.42)], "s"), box("end", (0.10, 3.05, -0.60), (0.40, 3.95, -0.46), "s")],
+          "#EFE6D0" if halvor else "#8E342C", at)
     thing([loft("head", [ring(3.98, 0.30, 0.30), ring(4.20, 0.42, 0.42), ring(4.62, 0.44, 0.44), ring(4.90, 0.30, 0.30)], "s")], SKIN, at)
     thing([box("eye", (s * 0.15 - 0.04, 4.45, -0.46), (s * 0.15 + 0.04, 4.54, -0.40), "s") for s in (-1, 1)], "#1E1A18", at)
     thing([box("smile", (-0.13, 4.15, -0.46), (0.13, 4.22, -0.39), "s", bottom=(0.06, 0))], "#F7F1E6", at)
     if halvor:
         thing([box("moustache", (-0.21, 4.22, -0.50), (0.21, 4.33, -0.40), "s", bottom=(0.0, 0.0))], "#6B4A2C", at)
     thing([loft("hat", [ring(4.60, 0.50, 0.50), ring(4.82, 0.50, 0.50), ring(5.10, 0.30, 0.30)], "s")], "#D9641E" if halvor else coat, at)
-    thing([loft("edge", [ring(4.58, 0.53, 0.53), ring(4.74, 0.53, 0.53)], "s"), lathe("ball", ((0, 0.06), (0.14, 0.17), (0.28, 0.06)), 6, (("side", "strip", "s"),) * 2, at=(0, 5.05, 0), axis=(0, 1, 0))], "#EFE6D0", at)
+    thing([loft("edge", [ring(4.58, 0.53, 0.53), ring(4.74, 0.53, 0.53)], "s"),
+           lathe("ball", ((0, 0.06), (0.14, 0.17), (0.28, 0.06)), 6, (("side", "strip", "s"),) * 2, at=(0, 5.05, 0), axis=(0, 1, 0))], "#EFE6D0", at)
     if halvor:
         cup = at @ Matrix.Translation(hand + Vector((0, 0.20, 0)))
-        thing([lathe("cup", ((0, 0.24), (0.10, 0.22), (0.18, 0.06), (0.36, 0.06), (0.52, 0.26), (1.05, 0.40)), 10, (("side", "strip", "s"),) * 5, axis=(0, 1, 0)),
-               *(prism("ear", [(s * 0.32, 0.92, -0.03), (s * 0.60, 0.86, -0.03), (s * 0.54, 0.56, -0.03), (s * 0.26, 0.58, -0.03)], (0, 0, 0.06), "s") for s in (-1, 1))], "#E8B838", cup, 0.3)
+        thing([lathe("cup", ((0, 0.24), (0.10, 0.22), (0.18, 0.06), (0.36, 0.06), (0.52, 0.26), (1.05, 0.40)), 10, (("side", "strip", "s"),) * 5,
+                     axis=(0, 1, 0)),
+               *(prism("ear", [(s * 0.32, 0.92, -0.03), (s * 0.60, 0.86, -0.03), (s * 0.54, 0.56, -0.03), (s * 0.26, 0.58, -0.03)], (0, 0, 0.06),
+                       "s") for s in (-1, 1))], "#E8B838", cup, 0.3)
 
 
 def number_on():
@@ -76,7 +80,8 @@ def number_on():
         hit, spot, *_ = bpy.context.scene.ray_cast(depths, Vector((s * 20, -0.55, 1.75)), Vector((-s, 0, 0)))
         x = spot.x + s * 0.05 if hit else s * 3.0
         thing([post("disc", (x, 1.75, 0.55), (s, 0, 0), 0.72, 0.03, 20, "s")], "#F4F1E8", place())
-        seven = [(0.05 * s + x, 1.75 + b, 0.55 - s * c) for c, b in ((-0.30, 0.42), (0.32, 0.42), (0.32, 0.27), (0.02, -0.44), (-0.17, -0.44), (0.12, 0.25), (-0.30, 0.25))]
+        seven = [(0.05 * s + x, 1.75 + b, 0.55 - s * c) for c, b in ((-0.30, 0.42), (0.32, 0.42), (0.32, 0.27), (0.02, -0.44), (-0.17, -0.44),
+                                                                     (0.12, 0.25), (-0.30, 0.25))]
         thing([prism("seven", seven, (0.02 * s, 0, 0), "s")], "#1C1C1E", place())
 
 

@@ -16,16 +16,20 @@ from sheet import EDGE, MODELS, paper, words
 
 WIDE = 1300
 ROOMS = {
-    "the house from above": ("above",), "the kitchen": ("kitchen", "table"), "the living room": ("living", "sofa"), "the bedrooms": ("owner", "friends", "wall"),
+    "the house from above": ("above",), "the kitchen": ("kitchen", "table"), "the living room": ("living", "sofa"),
+    "the bedrooms": ("owner", "friends", "wall"),
     "beside the front door": ("door",), "the house in the evening": ("evening_sofa", "evening"),
 }
 # Every piece with its words, in the order of the list. What hangs on a wall comes last.
 PIECES = {
-    "kitchen_bench": "Kitchen bench with a sink", "kitchen_table": "Table with four chairs", "sofa": "Sofa with a blanket", "fridge": "Fridge", "dresser": "Dresser", "wardrobe": "Wardrobe, two of them",
-    "sideboard": "Sideboard", "house_radio": "Radio", "bedside": "Bedside table, three of them", "bookshelf": "Bookshelf with an empty shelf", "writing_desk": "Writing desk",
+    "kitchen_bench": "Kitchen bench with a sink", "kitchen_table": "Table with four chairs", "sofa": "Sofa with a blanket", "fridge": "Fridge",
+    "dresser": "Dresser", "wardrobe": "Wardrobe, two of them",
+    "sideboard": "Sideboard", "house_radio": "Radio", "bedside": "Bedside table, three of them", "bookshelf": "Bookshelf with an empty shelf",
+    "writing_desk": "Writing desk",
     "small_rug": "Small rug, two of them", "boots": "Boots, a pair for each bed", "kitchen_shelf": "Wall shelf with pans", "house_phone": "Phone",
 }
-WALL = {"photo_crew": "Halvor and his crew of 1979", "photo_kettu": "Halvor's Kettu", "ice_cup_pennant": "Pennant of the Ice Cup", "calendar_1995": "Calendar from Mirja's shop"}
+WALL = {"photo_crew": "Halvor and his crew of 1979", "photo_kettu": "Halvor's Kettu", "ice_cup_pennant": "Pennant of the Ice Cup",
+        "calendar_1995": "Calendar from Mirja's shop"}
 
 
 def load(folder, name):

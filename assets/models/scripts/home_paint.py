@@ -107,5 +107,6 @@ def brass(some, seed=965):
 
 
 SURFACES = {
-    "cream": lambda some: painted(some, CREAM, 904), "blue": lambda some: painted(some, BLUE, 906), "dark": lambda some: painted(some, "#3A332B", 912, worn=0.4), "iron": black_iron, "brass": brass,
+    "cream": lambda some: painted(some, CREAM, 904), "blue": lambda some: painted(some, BLUE, 906),
+    "dark": lambda some: painted(some, "#3A332B", 912, worn=0.4), "iron": black_iron, "brass": brass,
 }
