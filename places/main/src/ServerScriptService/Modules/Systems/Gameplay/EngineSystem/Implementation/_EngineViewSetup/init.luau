@@ -1,5 +1,6 @@
 --!strict
 
+const DriverHand = require("@self/DriverHand")
 const EngineClientService = require("../SystemPackage/EngineClientService")
 const FarBeam = require("@self/FarBeam")
 const VanView = require("@self/VanView")
@@ -13,13 +14,14 @@ const SAT_IN = 60
 
 --[[
 	Shows what every engine does on the van it is in: the fan, the smoke, the choke
-	knob, the key and the dials, how it shakes those inside, how far its lights
-	reach, and the frost that its heater melts.
+	knob, the key and the dials, the driver's hand on them, how it shakes those inside,
+	how far its lights reach, and the frost that its heater melts.
 ]]
 local Module = {}
 
 function Module:Init()
 	EngineClientService:Follow(VAN_SEEN, VanView.new)
+	EngineClientService:Follow(SAT_IN, DriverHand.new)
 	EngineClientService:Follow(LIGHT_SEEN, FarBeam.new)
 	EngineClientService:Follow(SAT_IN, WindscreenFrost.new)
 end

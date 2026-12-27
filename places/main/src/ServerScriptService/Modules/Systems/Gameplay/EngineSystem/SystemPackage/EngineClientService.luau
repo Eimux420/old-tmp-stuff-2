@@ -51,6 +51,8 @@ export type Engine = {
 	Fuel: number,
 	-- When the cough that is due comes.
 	CoughAt: number?,
+	-- When this player moved the choke last, by os.clock. The choke helper doesn't count.
+	ChokeMovedAt: number?,
 	-- Which of the engines the server has put in this model it is.
 	Version: number,
 }
@@ -488,6 +490,7 @@ function Module:SetChoke(choke: number)
 	local drive = driving
 	if drive ~= nil and drive.Twin.State.Choke ~= choke then
 		drive.Twin = EngineTwin.setChoke(drive.Twin, choke)
+		drive.Engine.ChokeMovedAt = os.clock()
 		drive.Outbox[Module.ChokeControl] = choke
 	end
 end

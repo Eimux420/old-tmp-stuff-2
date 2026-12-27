@@ -17,8 +17,11 @@ In the van both gloves stay on the steering wheel while the choke slides out and
 
 ## How
 
-- `DriverHand` in `EngineSystem`'s `_EngineViewSetup` says what the hand is on now: the key, the knob or the wheel. It reads
-  that from the engine, so keys, buttons, the slider and a gamepad all work without a line of their own.
+- `HandRules` in `EngineSystem`'s `_EngineViewSetup` says what the hand is on now: the key, the knob or the wheel. `DriverHand`
+  beside it tells the rules what the engine does, so keys, buttons, the slider and a gamepad all work without a line of their
+  own.
+- `EngineClientService` remembers when the player moved the choke last. The choke helper pushes it in by itself as the engine
+  warms up, and the hand must not hang on the knob for that whole drive.
 - `VehicleClientService:Reach` takes the hand there. It works like `ShakeView`: the engine asks, and the driving moves the
   driver's view.
 - `SteeringHands` moves the right hand between the wheel and that thing. It reads where the thing is from the motor that moves

@@ -26,6 +26,7 @@ const SchedulerSharedService = require(
 )
 const Screen = require("@game/ServerScriptService/Modules/Utilities/Screen")
 const ScreenFacts = require("./ScreenFacts")
+const SteeringHands = require("./SteeringHands")
 const StopMeter = require("./StopMeter")
 const TowRope = require("./TowRope")
 const Units = require("./Units")
@@ -117,6 +118,7 @@ local Module = setmetatable({}, VehicleSharedService)
 export type Starter = DrivingScreen.Starter
 export type StarterButton = DrivingScreen.StarterButton
 export type Gas = DrivingScreen.Gas
+export type Thing = SteeringHands.Thing
 
 local controls: DrivingControls.DrivingControls
 local drive: Drive? = nil
@@ -234,6 +236,14 @@ end
 function Module:ShakeView(model: Model, tilt: number)
 	if sitting and sitting.Seat:IsDescendantOf(model) then
 		sitting.Camera:Shake(tilt)
+	end
+end
+
+-- Takes the right hand of a player who drives this car to something beside the steering
+-- wheel, or back to the wheel with nil. Only they see it.
+function Module:Reach(model: Model, thing: Thing?)
+	if sitting and sitting.Seat:IsDescendantOf(model) then
+		sitting.Camera:Reach(thing)
 	end
 end
 
