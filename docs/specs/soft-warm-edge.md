@@ -28,3 +28,10 @@ blue of the cold don't change either.
 
 1. Press Play. Press **T** and **Warmth 30%**, and walk to a burning stove, or turn the heater up in the van with a warm engine.
 2. When three arrows point up, a thin rim of warm light comes for three seconds. The picture inside it stays clean.
+
+## How it was tried
+
+In Studio, alone, on 27 December, by day in the van with a warm engine and the heater on high. The rim came with the third
+arrow, stayed for three seconds, and was thin and soft. The picture inside it stayed clean.
+
+Not tried: at the burning stove in the house.
