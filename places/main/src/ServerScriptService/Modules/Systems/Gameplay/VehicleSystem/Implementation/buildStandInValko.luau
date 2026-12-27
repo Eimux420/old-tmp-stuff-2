@@ -268,6 +268,8 @@ local function dress(van: CarBuilder.CarBuilder)
 	van:SwapMover("gas_pedal", inside, "GasPedal", CFrame.new(pedal.Position))
 	van:SwapMover("choke_knob", inside, "ChokeKnob", FinishedBody.pointOf(inside, "choke_knob"))
 	van:SwapMover("key", inside, "Key", FinishedBody.pointOf(inside, "key"))
+	const column = FinishedBody.pointOf(inside, "steering_wheel")
+	van:HangMover(WheelRig.SteeringWheel, inside, "SteeringWheel", column)
 
 	-- The game draws its own dials, on a flat glass over the painted ones.
 	const painted = inside:FindFirstChild("Gauges")

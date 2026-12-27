@@ -307,6 +307,14 @@ function Module.DressBody(
 	return dressed
 end
 
+-- Hangs a piece on a motor of the car, right where the piece is now.
+local function hang(self: CarBuilder, motor: Motor6D, piece: BasePart, at: CFrame)
+	motor.C0 = self.Block.CFrame:ToObjectSpace(at)
+	motor.C1 = piece.CFrame:ToObjectSpace(at)
+	motor.Part1 = piece
+	piece.Parent = self.Model
+end
+
 --[[
 	Hangs a piece of a finished model on a motor of the car, in the place of its
 	block. at is where it turns or slides in the world: along +Z, or around its own
@@ -315,15 +323,31 @@ end
 function Module.SwapMover(self: CarBuilder, name: string, model: Model, mesh: string, at: CFrame)
 	local motor = self.Block:FindFirstChild(name)
 	assert(motor and motor:IsA("Motor6D"), `the car has no motor {name}`)
-	local piece = FinishedBody.free(model, mesh)
 	local old = motor.Part1
-	motor.C0 = self.Block.CFrame:ToObjectSpace(at)
-	motor.C1 = piece.CFrame:ToObjectSpace(at)
-	motor.Part1 = piece
-	piece.Parent = self.Model
+	hang(self, motor, FinishedBody.free(model, mesh), at)
 	if old then
 		takeAway(self, old)
 	end
+end
+
+--[[
+	The same for a piece that stands still on the plain car, so it has no motor
+	yet. It gets a new one with this name.
+]]
+function Module.HangMover(
+	self: CarBuilder,
+	name: string,
+	model: Model,
+	mesh: string,
+	at: CFrame
+): BasePart
+	local piece = FinishedBody.free(model, mesh)
+	local motor = Instance.new("Motor6D")
+	motor.Name = name
+	motor.Part0 = self.Block
+	hang(self, motor, piece, at)
+	motor.Parent = self.Block
+	return piece
 end
 
 --[[

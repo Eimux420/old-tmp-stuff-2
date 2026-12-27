@@ -126,7 +126,7 @@ describe("the finished van", function()
 		expect(lamps).toBe(2)
 	end)
 
-	it("moves the finished fan, knob, key and pedal from where they rest", function()
+	it("moves each finished mover from where it rests", function()
 		local van = keep(buildStandInValko())
 		local block = van.PrimaryPart :: BasePart
 		local meshes: { [string]: { string } } = {
@@ -134,6 +134,7 @@ describe("the finished van", function()
 			choke_knob = { "van_inside", "ChokeKnob" },
 			key = { "van_inside", "Key" },
 			gas_pedal = { "van_inside", "GasPedal" },
+			steering_wheel = { "van_inside", "SteeringWheel" },
 		}
 		for name, mesh in meshes do
 			local motor = block:FindFirstChild(name) :: Motor6D
@@ -149,6 +150,16 @@ describe("the finished van", function()
 			Vector3.zAxis
 		)
 		expect(out:FuzzyEq(Vector3.new(0, 0.4187, 0.9081), 1e-2)).toBe(true)
+	end)
+
+	it("turns its steering wheel on a column that points at the driver", function()
+		local van = keep(buildStandInValko())
+		local block = van.PrimaryPart :: BasePart
+		local motor = block:FindFirstChild(WheelRig.SteeringWheel) :: Motor6D
+		local column = (block.CFrame * motor.C0):VectorToWorldSpace(Vector3.zAxis)
+
+		expect(column:FuzzyEq(Vector3.new(0, 0.766, 0.6428), 1e-2)).toBe(true)
+		expect(motor.C1.Position.Magnitude).toBeLessThan(0.01)
 	end)
 
 	it("has the game's dials over the painted gauges, facing the driver", function()
