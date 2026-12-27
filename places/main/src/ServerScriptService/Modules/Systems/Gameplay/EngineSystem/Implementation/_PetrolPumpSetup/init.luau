@@ -149,7 +149,7 @@ local function open(pump: Instance)
 	UseServerService:Add({
 		Id = `{CanRules.FillUse}:{#displays}`,
 		At = place,
-		Text = CanRules.atPump(0, PRICE).Text,
+		Text = CanRules.FillText,
 		WithFullHands = true,
 		OnUse = function(player: Player)
 			fillCan(player, display)

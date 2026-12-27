@@ -28,11 +28,13 @@ local function readCan(): number?
 	return if typeof(litres) == "number" then litres else nil
 end
 
-local function say(use: Use, button: CanRules.Button): Use
-	use.Text = button.Text
-	use.Note = button.Note
-	if button.IsRefused then
-		use.Look = "Refused"
+local function say(use: Use, button: CanRules.Button?): Use?
+	if button == nil then
+		return nil
+	end
+	use.Text, use.Note = button.Text, button.Note
+	if not button.IsReady then
+		-- Nobody has to hold it for seconds to hear why.
 		use.Hold = nil
 	end
 	return use

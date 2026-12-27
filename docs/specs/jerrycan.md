@@ -15,14 +15,15 @@ It comes in three small pull requests, one on top of the other:
 
 | When | What |
 |---|---|
-| At Mirja's counter | A red can on the shelf, at its right end, with the card "Jerrycan with petrol 30 D". You buy it like a battery, and it comes into your hands |
-| Just after that | "Pour it in at the van's petrol cap, on the right side at the back" |
+| At Mirja's counter | A red can on the shelf, at its right end, with the card "Jerrycan 30 D". You buy it like a battery, and it comes into your hands |
+| Just after that | "Pour it into the van. Petrol cap: right side, at the back" |
 | With the can in your hands | A full one is heavy: you walk slower, and can't run or jump. With less than 4 litres in it you can run |
 | On the ground and in the van | "Pick up jerrycan", "Load jerrycan", "Take out jerrycan", and in small how much is in it: "10 L", "6.5 L" or "empty". It takes one of the four places in the van |
-| At the van's petrol cap, with the can in your hands | The button says **Pour in petrol**, and in small "10 L". Hold it for 4 seconds, and the petrol is in the tank. A line says "The van got 10 L of petrol. The jerrycan is empty" |
-| The tank has no room for all of it | The tank is full, and the rest stays in the can: "The van got 4 L of petrol. 6 L are left in the jerrycan" |
-| The can is empty, or the tank is full | The button says that, in red |
-| At the petrol pump, with the can in your hands | The button says **Fill the jerrycan**, and in small what that costs, such as "10 L for 25 D". It is full at once, and the numbers on the pump run |
+| At the van's petrol cap, with the can in your hands | The button says **Pour in petrol**, and in small "10 L". Hold it for 4 seconds, and the petrol is in the tank. A line says "Poured in 10 L. The jerrycan is empty" |
+| The tank has no room for all of it | The tank is full, and the rest stays in the can: "Poured in 4 L. 6 L are left in the jerrycan" |
+| The tank is full already | The button says so in small. Who presses it all the same reads it in red |
+| The can is empty | There is no button at the petrol cap. The next press loads the can |
+| At the petrol pump, with the can in your hands | The button says **Fill the jerrycan**, and in small what that costs, such as "10 L for 25 D". It is full at once, and the numbers on the pump run. After that the button says "it is full" in small |
 | On the van | A small round petrol cap on its right side, behind the back wheel. The finished van has had one from the start |
 | In a van without petrol | "Out of petrol. A jerrycan or your VAN post can help" |
 
@@ -34,7 +35,8 @@ It comes in three small pull requests, one on top of the other:
   never lost, like every other thing.
 - You can pour from 7 studs around the petrol cap, so from behind the van too. The button is there only for a player with
   a jerrycan in their hands.
-- With too little money for a full can the pump asks first, as it does for a full tank.
+- With too little money for a full can the pump asks first, as it does for a full tank: "You have only 10 D. Press again
+  for 4 L."
 - Anybody may pour petrol into anybody's van. It costs only the one who gives it, and it helps a stranger on the road.
 - The server does all of it. It looks what is in the player's hands, how far away the van is, and how much room its
   tank has. The 4 seconds are there against slips.

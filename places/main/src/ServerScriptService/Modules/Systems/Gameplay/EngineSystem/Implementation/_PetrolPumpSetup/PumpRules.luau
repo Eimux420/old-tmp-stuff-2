@@ -43,12 +43,12 @@ function Module.sell(what: string, room: number, price: number, cash: number?): 
 		return { Litres = room, Cost = cost }
 	end
 	local litres = cash / price
-	local costs, has = MoneyRules.words(cost), MoneyRules.words(cash)
-	local part = FuelRules.words(litres)
+	local has, part = MoneyRules.words(cash), FuelRules.words(litres)
 	return {
 		Litres = litres,
 		Cost = cash,
-		Ask = `A full {what} costs {costs}, and you have {has}. Press again for {part}.`,
+		-- A longer question lies on the buttons of a small phone.
+		Ask = `You have only {has}. Press again for {part}.`,
 	}
 end
 

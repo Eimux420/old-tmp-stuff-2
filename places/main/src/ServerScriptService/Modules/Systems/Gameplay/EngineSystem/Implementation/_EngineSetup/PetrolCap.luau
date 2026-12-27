@@ -51,7 +51,7 @@ function Module.open(engine: Engine)
 	UseServerService:Add({
 		Id = `{CanRules.PourUse}:{EngineServerService:GetUid(engine.Model)}`,
 		At = cap,
-		Text = CanRules.atVan(CanRules.Size, 0).Text,
+		Text = CanRules.PourText,
 		WithFullHands = true,
 		Hold = POUR_SECONDS,
 		OnUse = function(player: Player)

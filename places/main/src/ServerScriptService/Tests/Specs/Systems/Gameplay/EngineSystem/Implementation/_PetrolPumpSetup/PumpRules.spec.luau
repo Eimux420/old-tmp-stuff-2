@@ -29,14 +29,12 @@ describe("PumpRules", function()
 		expect(answer).toEqual({
 			Litres = 16,
 			Cost = 40,
-			Ask = "A full tank costs 63 D, and you have 40 D. Press again for 16 L.",
+			Ask = "You have only 40 D. Press again for 16 L.",
 		})
 	end)
 
 	it("talks about the can to whoever fills one", function()
-		expect(PumpRules.sell("jerrycan", 10, PRICE, 10).Ask).toBe(
-			"A full jerrycan costs 25 D, and you have 10 D. Press again for 4 L."
-		)
+		expect(PumpRules.sell("jerrycan", 10, PRICE, 10).Litres).toBe(4)
 		expect(PumpRules.sell("jerrycan", 0, PRICE, 10).No).toBe("The jerrycan is full.")
 	end)
 

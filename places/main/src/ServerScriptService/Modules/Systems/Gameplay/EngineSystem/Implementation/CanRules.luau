@@ -25,9 +25,9 @@ export type Pouring = {
 -- What a button says to somebody who holds a can
 export type Button = {
 	Text: string,
-	Note: string?,
-	-- Whether it can't be done now. Text says why.
-	IsRefused: boolean,
+	Note: string,
+	-- Whether a press does it now. If not, Note says why.
+	IsReady: boolean,
 }
 
 -- Its type in Data/Parts, and the key of its petrol in Data/PartValues
@@ -44,6 +44,9 @@ Module.Attribute = "Litres"
 -- What the ids of the uses at a petrol cap and at a petrol pump begin with
 Module.PourUse = "pour"
 Module.FillUse = "fillcan"
+-- What their buttons say
+Module.PourText = "Pour in petrol"
+Module.FillText = "Fill the jerrycan"
 
 -- kg of the can itself, and of a litre of petrol
 const CAN, LITRE = 2, 0.75
@@ -96,18 +99,23 @@ function Module.tell(pouring: Pouring): string
 	local rest = if pouring.Left < DROPS
 		then EMPTY
 		else `{FuelRules.words(pouring.Left)} are left in the jerrycan`
-	return `The van got {FuelRules.words(pouring.Litres)} of petrol. {rest}`
+	return `Poured in {FuelRules.words(pouring.Litres)}. {rest}`
 end
 
 --[[
-	The button at the petrol cap of a van with fuel in its tank.
+	The button at the petrol cap of a van with fuel in its tank. There is none for an
+	empty can.
 ]]
-function Module.atVan(litres: number, fuel: number): Button
-	local no = Module.pour(litres, fuel).No
-	if no then
-		return { Text = no, IsRefused = true }
+function Module.atVan(litres: number, fuel: number): Button?
+	if litres < DROPS then
+		return nil
 	end
-	return { Text = "Pour in petrol", Note = Module.describe(litres), IsRefused = false }
+	local isReady = Module.pour(litres, fuel).No == nil
+	return {
+		Text = Module.PourText,
+		Note = if isReady then Module.describe(litres) else "the tank is full",
+		IsReady = isReady,
+	}
 end
 
 --[[
@@ -115,14 +123,12 @@ end
 ]]
 function Module.atPump(litres: number, price: number): Button
 	local room = Module.Size - litres
-	if room < FuelRules.Least then
-		return { Text = "The jerrycan is full", IsRefused = true }
-	end
+	local isReady = room >= FuelRules.Least
 	local cost = MoneyRules.words(FuelRules.cost(room, price))
 	return {
-		Text = "Fill the jerrycan",
-		Note = `{FuelRules.words(room)} for {cost}`,
-		IsRefused = false,
+		Text = Module.FillText,
+		Note = if isReady then `{FuelRules.words(room)} for {cost}` else "it is full",
+		IsReady = isReady,
 	}
 end
 

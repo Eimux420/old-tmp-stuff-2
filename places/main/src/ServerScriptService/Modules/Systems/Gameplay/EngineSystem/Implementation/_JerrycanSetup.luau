@@ -33,7 +33,7 @@ local Module = {}
 
 -- Studs before a developer where the can of the test panel comes
 const BEFORE = CFrame.new(0, 0, -3)
-const WHERE = "Pour it in at the van's petrol cap, on the right side at the back"
+const WHERE = "Pour it into the van. Petrol cap: right side, at the back"
 const WHERE_SECONDS = 8
 
 local function show(model: Instance)
