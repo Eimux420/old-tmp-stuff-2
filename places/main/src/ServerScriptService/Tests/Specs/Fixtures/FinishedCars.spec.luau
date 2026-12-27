@@ -15,6 +15,9 @@ const FinishedModels = require("@game/ServerScriptService/Tests/Fixtures/Finishe
 const KettuPlaces = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/ItemSystem/SystemPackage/KettuPlaces"
 )
+const VehicleCatalog = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/VehicleSystem/Implementation/VehicleCatalog"
+)
 const VehicleSharedService = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/VehicleSystem/SystemPackage/VehicleSharedService"
 )
@@ -103,7 +106,7 @@ describe("the finished van", function()
 		local body = van:FindFirstChild("Body") :: Model
 		local place = find(body, "DoorL").Position - van:GetPivot().Position
 
-		expect(plainInSight(van)).toEqual({})
+		expect(plainInSight(van)).toEqual(table.create(7, "WheelTape"))
 		expect(place:FuzzyEq(middleOf("van_body", "DoorL", CFrame.identity), 1e-2)).toBe(true)
 		expect(looseMeshes(van)).toEqual({})
 	end)
@@ -164,6 +167,39 @@ describe("the finished van", function()
 		expect(column:FuzzyEq(Vector3.new(0, 0.766, 0.6428), 1e-2)).toBe(true)
 		expect(motor.C1.Position.Magnitude).toBeLessThan(0.01)
 	end)
+
+	it(
+		"shows tape on its steering wheel to a driver who looks ahead, however it is turned",
+		function()
+			local van = keep(buildStandInValko())
+			van.Parent = workspace
+			local block = van.PrimaryPart :: BasePart
+			local motor = block:FindFirstChild(WheelRig.SteeringWheel) :: Motor6D
+			local column = block.CFrame * motor.C0
+			local eyes = van:GetPivot() * CFrame.new(VehicleCatalog.Valko.EyePoint)
+			-- Half of the 75 degrees that the driver sees from the top to the bottom
+			local edge = math.tan(math.rad(75 / 2))
+			local tapes: { Vector3 } = {}
+			for _, part in (motor.Part1 :: BasePart):GetConnectedParts(false) :: { any } do
+				if part.Name == "WheelTape" then
+					table.insert(tapes, column:PointToObjectSpace(part.Position))
+				end
+			end
+
+			expect(#tapes).toBe(7)
+			for turned = -150, 150, 5 do
+				local seen = 0
+				for _, place in tapes do
+					local now = column * CFrame.Angles(0, 0, math.rad(turned)) * place
+					local view = eyes:PointToObjectSpace(now)
+					if view.Z < 0 and math.abs(view.Y / view.Z) < edge then
+						seen += 1
+					end
+				end
+				expect(seen).toBeGreaterThan(0)
+			end
+		end
+	)
 
 	it.each({
 		{ Seat = "DriverSeat", Side = -1, Door = "DoorL", Glass = "GlassDoorL" },
