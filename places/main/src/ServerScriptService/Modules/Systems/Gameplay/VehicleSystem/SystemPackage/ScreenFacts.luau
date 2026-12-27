@@ -24,6 +24,15 @@ function Module.getHeight(): number
 	return (Screen.view().Y - Screen.topBar()) / Screen.scale()
 end
 
+-- The size of what is free for a screen's controls, in units: between the notches of a
+-- phone, below Roblox's own bar and above the strip at the bottom.
+function Module.getFreeSize(): Vector2
+	-- It changes together with the view, which the scale follows.
+	local scale = Screen.scale()
+	local free = GuiService:GetInsetArea(Enum.ScreenInsets.CoreUISafeInsets)
+	return Vector2.new(free.Width, free.Height) / scale
+end
+
 -- How deep the strip at the bottom is that a phone keeps free for a finger's
 -- gestures, in units. What is only there to read may lie in it.
 function Module.getStripBelow(): number

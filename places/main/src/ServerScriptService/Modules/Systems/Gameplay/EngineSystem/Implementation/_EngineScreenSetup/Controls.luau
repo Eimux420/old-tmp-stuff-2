@@ -26,8 +26,9 @@ const VehicleClientService = require(
 
 const create, source, spring = Vide.create, Vide.source, Vide.spring
 
-const EDGE = 16
-const CHOKE_SIZE, PHONE_CHOKE_SIZE = Vector2.new(116, 300), Vector2.new(92, 236)
+const EDGE = HelperPlace.Edge
+const CHOKE_SIZE = Vector2.new(116, 300)
+const PHONE_CHOKE_SIZE = Vector2.new(HelperPlace.PhoneChoke, 236)
 -- Room above and below the choke's slot, for its words.
 const SLOT_END = 34
 const KNOB, PHONE_KNOB = 74, 60
@@ -44,9 +45,25 @@ const GAP = 14
 const CHOKE_KEYS = { Key = Enum.KeyCode.C, PadKey = Enum.KeyCode.DPadUp }
 const START_KEYS = { Key = Enum.KeyCode.F, PadKey = Enum.KeyCode.ButtonA }
 const LIGHT_SIZE = Vector2.new(168, 58)
-const PHONE_LIGHT_SIZE = Vector2.new(124, HelperPlace.PhoneStrip)
-const COMPACT_LIGHT_SIZE = Vector2.new(78, HelperPlace.PhoneStrip)
 const LIGHT_TURNS = { -1, 1, -1 }
+-- Where the icon and the sign are on a strip, in parts of it
+const LIGHT_PLACES: { [HelperPlace.Strips]: { Icon: UDim2, IconSize: UDim2, Sign: UDim2 } } = {
+	NameAndWord = {
+		Icon = UDim2.fromScale(0.05, 0),
+		IconSize = UDim2.fromScale(0.23, 1),
+		Sign = UDim2.fromScale(0.87, 0.5),
+	},
+	OneWord = {
+		Icon = UDim2.fromScale(0.12, 0.06),
+		IconSize = UDim2.fromScale(0.4, 0.5),
+		Sign = UDim2.fromScale(0.7, 0.32),
+	},
+	Signs = {
+		Icon = UDim2.fromScale(0.04, 0),
+		IconSize = UDim2.fromScale(0.54, 1),
+		Sign = UDim2.fromScale(0.77, 0.5),
+	},
+}
 const PEN_GREEN = Color3.fromRGB(27, 100, 44)
 
 export type Actions = {
@@ -140,10 +157,9 @@ local function chokeSize(): Vector2
 	return if Screen.isPhone() then PHONE_CHOKE_SIZE else CHOKE_SIZE
 end
 
--- Whether the strips have room only for a sign and one word
-local function isCompact(): boolean
-	local width = Screen.view().X / Screen.scale()
-	return HelperPlace.isCompact(Screen.isPhone(), width, Screen.isTouch())
+local function strips(): HelperPlace.Strips
+	local width = ScreenFacts.getFreeSize().X
+	return HelperPlace.stripsFor(Screen.isPhone(), width, Screen.isTouch())
 end
 
 -- A line of the marker pen
@@ -446,11 +462,10 @@ local function light(spec: LightSpec): Instance
 		Name = spec.Name,
 		LayoutOrder = spec.LayoutOrder,
 		Size = function()
-			local size = if isCompact()
-				then COMPACT_LIGHT_SIZE
-				elseif Screen.isPhone() then PHONE_LIGHT_SIZE
-				else LIGHT_SIZE
-			return UDim2.fromOffset(size.X, size.Y)
+			if Screen.isPhone() then
+				return UDim2.fromOffset(HelperPlace.PhoneWidths[strips()], HelperPlace.PhoneStrip)
+			end
+			return UDim2.fromOffset(LIGHT_SIZE.X, LIGHT_SIZE.Y)
 		end,
 		BackgroundTransparency = 1,
 		-- The lights lie in a list, and Roblox draws nothing in one turned.
@@ -467,14 +482,10 @@ local function light(spec: LightSpec): Instance
 			row({
 				Name = "Icon",
 				Position = function()
-					return if isCompact()
-						then UDim2.fromScale(0.12, 0.06)
-						else UDim2.fromScale(0.05, 0)
+					return LIGHT_PLACES[strips()].Icon
 				end,
 				Size = function()
-					return if isCompact()
-						then UDim2.fromScale(0.4, 0.5)
-						else UDim2.fromScale(0.23, 1)
+					return LIGHT_PLACES[strips()].IconSize
 				end,
 				Icon.icon({
 					Icon = function()
@@ -495,21 +506,21 @@ local function light(spec: LightSpec): Instance
 				TextSize = textSize,
 				Text = spec.Name,
 				Visible = function()
-					return not isCompact()
+					return strips() == "NameAndWord"
 				end,
 			}),
 			marked({
 				Name = "Word",
 				Position = function()
-					return if isCompact()
+					return if strips() == "OneWord"
 						then UDim2.fromScale(0, 0.55)
 						else UDim2.fromScale(0.29, 0.48)
 				end,
 				Size = function()
-					return UDim2.fromScale(if isCompact() then 1 else 0.5, 0.4)
+					return UDim2.fromScale(if strips() == "OneWord" then 1 else 0.5, 0.4)
 				end,
 				TextXAlignment = function()
-					return if isCompact()
+					return if strips() == "OneWord"
 						then Enum.TextXAlignment.Center
 						else Enum.TextXAlignment.Left
 				end,
@@ -518,15 +529,16 @@ local function light(spec: LightSpec): Instance
 				Text = function()
 					return look().Word
 				end,
+				Visible = function()
+					return strips() ~= "Signs"
+				end,
 			}),
 			-- A plain frame: in a row Roblox wouldn't draw the arrows turned.
 			create("Frame")({
 				Name = "Sign",
 				AnchorPoint = Vector2.new(0.5, 0.5),
 				Position = function()
-					return if isCompact()
-						then UDim2.fromScale(0.7, 0.32)
-						else UDim2.fromScale(0.87, 0.5)
+					return LIGHT_PLACES[strips()].Sign
 				end,
 				Size = function()
 					return UDim2.fromOffset(signSize(), signSize())
@@ -566,7 +578,7 @@ local function lights(): Frame
 		-- The caption stays without them, for players who can't hear.
 		Visible = Module.HasHelper,
 		create("UIListLayout")({
-			Padding = UDim.new(0, 6),
+			Padding = UDim.new(0, HelperPlace.StripGap),
 			FillDirection = Enum.FillDirection.Horizontal,
 			SortOrder = Enum.SortOrder.LayoutOrder,
 		}),
@@ -626,7 +638,10 @@ local function caption(): Frame
 			Text = Module.Caption,
 			create("UISizeConstraint")({
 				MaxSize = function()
-					return Vector2.new(if Screen.isPhone() then 380 else 620, 200)
+					local width = if Screen.isPhone()
+						then HelperPlace.captionWidth(ScreenFacts.getFreeSize().X)
+						else 620
+					return Vector2.new(width, 200)
 				end,
 			}),
 			create("UIPadding")({

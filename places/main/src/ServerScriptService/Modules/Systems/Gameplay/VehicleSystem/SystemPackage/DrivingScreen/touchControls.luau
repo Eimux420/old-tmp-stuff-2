@@ -41,6 +41,10 @@ local function chalk(): Color3
 	return Theme.Chalk
 end
 
+local function padSize(): UDim2
+	return UDim2.new(0, PedalPad.getWidth(), PAD_SIZE.Y, 0)
+end
+
 -- The lines on a pedal. Those that the pedal is down to are bright.
 local function treads(pressed: () -> number): { Frame }
 	local lines = {}
@@ -116,7 +120,7 @@ local function pedals(props: Props): Frame
 		Name = "Pedals",
 		AnchorPoint = Vector2.new(1, 1),
 		Position = UDim2.new(1, -EDGE.X, 1, -EDGE.Y),
-		Size = PAD_SIZE,
+		Size = padSize,
 		OnThumbs = function(thumbs: { Vector2 })
 			local onThrottle, onBrake = 0, 0
 			for _, thumb in thumbs do
@@ -190,7 +194,7 @@ local function steering(props: { Controls: DrivingControls.DrivingControls }): F
 		Name = "Steering",
 		AnchorPoint = Vector2.new(0, 1),
 		Position = UDim2.new(0, EDGE.X, 1, -EDGE.Y),
-		Size = PAD_SIZE,
+		Size = padSize,
 		OnThumbs = function(thumbs: { Vector2 })
 			local sides = 0
 			for _, thumb in thumbs do
