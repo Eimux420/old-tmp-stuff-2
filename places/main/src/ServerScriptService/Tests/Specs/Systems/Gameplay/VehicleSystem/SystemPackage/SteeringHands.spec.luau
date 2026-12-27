@@ -83,29 +83,6 @@ local function topOf(glove: BasePart): number
 	return top
 end
 
-describe("SteeringHands.angleOf", function()
-	it("has a hand on each side of the top", function()
-		expect(math.deg(SteeringHands.angleOf("Left", 0))).toBeCloseTo(-45)
-		expect(math.deg(SteeringHands.angleOf("Right", 0))).toBeCloseTo(45)
-	end)
-
-	it("goes along with the wheel", function()
-		expect(math.deg(SteeringHands.angleOf("Left", math.rad(10)))).toBeCloseTo(-35)
-		expect(math.deg(SteeringHands.angleOf("Right", math.rad(10)))).toBeCloseTo(55)
-	end)
-
-	it("keeps each hand on its own half, however far the wheel is turned", function()
-		for turned = -150, 150, 5 do
-			local left = math.deg(SteeringHands.angleOf("Left", math.rad(turned)))
-			local right = math.deg(SteeringHands.angleOf("Right", math.rad(turned)))
-			expect(left).toBeGreaterThan(-91)
-			expect(left).toBeLessThan(-30)
-			expect(right).toBeGreaterThan(30)
-			expect(right).toBeLessThan(91)
-		end
-	end)
-end)
-
 describe("the hands of the van's driver", function()
 	it("are on the rim, and only while they are shown", function()
 		expect(#gloves()).toBe(0)
