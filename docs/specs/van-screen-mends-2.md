@@ -39,6 +39,21 @@ larger phone or a PC most of them have room, and stay where they were.
 | `BackpackSystem/…/_BackpackViewSetup/init` | The closed bag is drawn under a warning |
 | `EngineSystem/…/_EngineScreenSetup/Controls`, `VehicleSystem/…/DrivingScreen/init`, `touchControls` | One line each: here is the choke, the helper, Start, the row, the handbrake |
 
+## Tried in Studio
+
+On 27 December, alone, by touch on a pretend phone of 568 x 320 with a notch:
+
+- With the engine off I turned the van through 24 directions. 80 marks came up, and none lay on the choke, PULL CHOKE, the
+  lights, Start, the gas or the buttons at the top.
+- The choke and Start work with the thumb, and the engine runs after 2 seconds.
+- "Petrol is low. Mirja's shop has a pump" ends before HANDBRAKE.
+- The passenger's seat has View and "Get out" in their places, and the marks stand under them.
+- Mended: the long question at the pump kept off "Fill up", but went behind the closed bag, and nobody could read its
+  middle. It gives up the gauges first now, then View, and the bag last. And the closed bag lies under a warning. I tried
+  both by hand in the running game, and then the whole question could be read.
+- Not seen yet: that mend in a build of its own, and a warning while the bag is open.
+- Not tried: a real phone.
+
 ## Chosen while the developer slept
 
 | Question | Chosen | Why |
