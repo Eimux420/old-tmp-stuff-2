@@ -39,3 +39,24 @@ In Studio that went wrong on 2 of 3 joins.
 3. Press **X**. You stand beside the van and walk as before.
 4. Get in again. You sit.
 5. With two players: both look at each other in the van right after joining.
+
+## How it was tried
+
+Played on 27 December in Studio by one player.
+
+- **The first try did not work.** The body still stood in the seat. Roblox's script ended my animation a hundredth of a second
+  after it began. Now mine waits for that script.
+- **Five fresh joins, ten more arrivals and one join on a small phone:** the body sat every time, 16 of 16. In 4 of them Roblox's
+  own animation was missing, so there the body would have stood.
+- **All four seats of the van:** the body sits, and getting out leaves nothing behind. Walking looks as before.
+- **The arms** still go to the wheel, and to the key while F is held.
+- **In a bed** the legs lie at the same angles with this piece and without it.
+- The server has the same animation on the body, and that is what friends see.
+
+Not tried: two real players, and a real phone.
+
+## Found on the way
+
+Somebody who lies in a bed looks around and lifts both arms, as if they were awake. Friends in the room see it. `_SleepBodySetup`
+takes the first standing animation that it finds in the body. Roblox puts two there, and one of them looks around. It was so before
+this piece, and it is not mended here. The calm one has the name `Animation1`.
