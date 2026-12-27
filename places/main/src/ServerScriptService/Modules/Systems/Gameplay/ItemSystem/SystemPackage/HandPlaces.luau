@@ -40,11 +40,8 @@ const NEAR, INWARDS = { 0.3, 0, -0.3, 0.6, -0.6 }, 0.25
 const STRAIGHT = 0.5
 
 -- On a wider one the hands are this far from its middle: the first of these where it
--- has something to hold. The eyes see a hand that is ahead, so there another one is
--- better that is this much nearer to the middle of the thing. What is no thicker than
--- BAR is a bar.
+-- has something to hold. What is no thicker than BAR is a bar.
 const ASIDE = { 0.8, 1.1, 1.4, 0.5 }
-const BETTER = 0.5
 const BAR = 0.35
 -- Two spots over each other belong together with no more than this between them.
 const FLAT = 0.2
@@ -172,24 +169,17 @@ local function holdAt(thing: Model, body: CFrame, x: number, height: number): Pl
 end
 
 -- The place on the side of a wide thing that looks to the body
-local function onNearSide(thing: Model, body: CFrame, out: number, isSeen: boolean): Place
+local function onNearSide(thing: Model, body: CFrame, out: number): Place
 	local middle, half = Module.boxOf(thing, body)
 	local height = middle.Y + half.Y * HIGH
-	local best: Place? = nil
 	for _, aside in ASIDE do
 		local place = holdAt(thing, body, middle.X + out * aside, height)
-		if place and best == nil then
-			best = place
-		elseif place and best then
-			local off = math.abs(place.Point.Z - middle.Z)
-			best = if off < math.abs(best.Point.Z - middle.Z) - BETTER then place else best
-		end
-		if best and not isSeen then
-			break
+		if place then
+			return place
 		end
 	end
 	local point = Vector3.new(middle.X + out * ASIDE[1], height, middle.Z + half.Z)
-	return best or { Point = point, Into = AHEAD, On = "Front" }
+	return { Point = point, Into = AHEAD, On = "Front" }
 end
 
 -- The place on the side of a thing that both arms reach around
@@ -221,7 +211,8 @@ end
 
 --[[
 	Where the hand of one side goes, or nil for the hand that has nothing to hold of a
-	thing beside the body. With isSeen it is a place that the player's own eyes see.
+	thing beside the body. With isSeen it is further ahead there, where the player's own
+	eyes see it.
 	A thing can say it itself in the attributes HandsAt and HandsOnBar.
 ]]
 function Module.find(thing: Model, body: CFrame, side: Side, isSeen: boolean): Place?
@@ -252,7 +243,7 @@ function Module.find(thing: Model, body: CFrame, side: Side, isSeen: boolean): P
 	end
 
 	if math.abs(middle.X + out * half.X) > WIDEST then
-		return onNearSide(thing, body, out, isSeen)
+		return onNearSide(thing, body, out)
 	end
 	return atSide(thing, body, out)
 end
