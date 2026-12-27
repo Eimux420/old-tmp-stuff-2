@@ -685,7 +685,7 @@ The first hour (main plan, section 6) runs on the same steps. This is what diffe
 | 0:05 | Low evening sun over the farm gate. The radio reads out the server's real temperature: "Plus 16 this evening in Frostvik." The van's battery is weak after the long winter |
 | 0:10 | PULL CHOKE A LITTLE, then HOLD TO START. It works within three tries (6.3) |
 | 0:20 | The gravel crunches, and the back of the van steps out a little |
-| 0:45 | The note says the same: "Light the stove. The Kettu is in the barn." |
+| 0:45 | The note says the same: "Light the stove and eat. There is bread in your bag. The Kettu is the orange car in the barn." |
 | 1:00 | The prompt at the stove is "Light the stove and put the kettle on". A packet of tea stands beside it. The lesson is the stove and the kettle. The one about warmth waits for the first winter morning (below) |
 | 5:00 | The moose crosses here too |
 | 20:00 | It is light outside, but the barn is dim with its doors shut, so the dashboard lights still glow |

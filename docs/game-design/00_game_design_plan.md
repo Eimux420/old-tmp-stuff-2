@@ -186,7 +186,7 @@ Roblox counts players who leave in their first 60 seconds against a game, so the
 | 0:05 | You sit in the van at the farm gate. Snow is falling. The radio reads out the temperature, such as "Minus 18 this morning in Frostvik." The engine is dead | The mood |
 | 0:10 | Big prompts: PULL CHOKE, then HOLD TO START. The first cold start always works within three tries | The signature mechanic |
 | 0:20 | The van roars and its heater fan whirrs. You drive up the farm track to the house, and the van slides a little on the ice | Driving, cold, heat |
-| 0:45 | At the house, Halvor's note is on the door: "Light the stove. The Kettu is in the barn." | Notes guide you |
+| 0:45 | At the house, Halvor's note is on the door: "Light the stove and eat. There is bread in your bag. The Kettu is the orange car in the barn." | Notes guide you |
 | 1:00 | You light the stove with one log, and warmth comes back fast indoors | Heat sources |
 | 2:00 | You open the barn: the orange Kettu on blocks, parts in boxes. Note: "Start with the wheels." | The long goal |
 | 3:00 | You bolt on the four wheels in a guided Work mode lesson, then jack the car down off the blocks | Bolting |
