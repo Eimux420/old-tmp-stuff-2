@@ -101,11 +101,14 @@ The logs and the back door use two finished models that are in the game already:
 
 ## How it was tried
 
-On 27 December in Studio, from the board to the eighth log: with keys at 1920 x 1080, and with taps on phones of 568 x 320,
-667 x 375 and 844 x 390.
+On 27 December in Studio, at 1920 x 1080 and on phones of 568 x 320, 667 x 375 and 844 x 390.
 
+- With keys: the job at the board, a log from the pile, into the van and out of it, and onto the rack.
+- With taps at 568 x 320: the job, a log from the pile, and the first and the eighth log onto the rack. At 844 x 390 the job.
+- Test calls brought some of the logs in between, and moved the player and the van from place to place.
 - 8 logs took the money from 380 D to 460 D. The logs lay on the rack, and the mark counted along.
 - 07:00 came after the third log. The other five still counted, and then the board had new ones at once.
 - At night the lamp over the back door lights the rack.
 - With letters and logs at once no mark lay on another one, on foot and in the van. On the farm there was none for the logs.
-- Not tried: two players at once, a real phone and a gamepad. The specs cover the logs of friends.
+- Not tried: a drive with logs in the van, two players at once, a real phone and a gamepad. The specs cover the logs of
+  friends.
