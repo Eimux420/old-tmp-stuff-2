@@ -12,9 +12,7 @@ const HandPlaces = require(
 
 -- Up in the air, away from everything the open place holds, and turned
 const BODY = CFrame.new(4000, 900, -4000) * CFrame.Angles(0, math.rad(35), 0)
-const HAND = Vector3.new(0.6, 0.3, 0.6)
 const HELD = CFrame.new(0, -0.5, -1.8)
--- Where an arm hangs along its own Y, its fingers are at -Y.
 const AHEAD, UP = Vector3.new(0, 0, -1), Vector3.yAxis
 
 local made: { Instance } = {}
@@ -26,42 +24,42 @@ afterEach(function()
 	table.clear(made)
 end)
 
-local function thing(size: Vector3, shape: Enum.PartType?): Model
-	local model = Instance.new("Model")
+local function add(model: Model, size: Vector3, at: CFrame, shape: Enum.PartType?): Part
 	local part = Instance.new("Part")
 	part.Anchored = true
 	part.Shape = shape or Enum.PartType.Block
 	part.Size = size
-	part.CFrame = BODY * HELD
+	part.CFrame = BODY * at
 	part.Parent = model
-	model.PrimaryPart = part
+	return part
+end
+
+local function thing(size: Vector3, shape: Enum.PartType?): Model
+	local model = Instance.new("Model")
+	model.PrimaryPart = add(model, size, HELD, shape)
 	model.Parent = workspace
 	table.insert(made, model)
 	return model
 end
 
-local function find(model: Model): (CFrame, CFrame)
-	return HandPlaces.find(model, BODY, HAND, "Left"), HandPlaces.find(model, BODY, HAND, "Right")
-end
-
--- The way the palms look: that of the right hand is on its -X, and of the left on its X.
-local function palms(left: CFrame, right: CFrame): (Vector3, Vector3)
-	return left.RightVector, -right.RightVector
+local function find(model: Model, isSeen: boolean?): (HandPlaces.Place, HandPlaces.Place)
+	local left = HandPlaces.find(model, BODY, "Left", isSeen == true)
+	local right = HandPlaces.find(model, BODY, "Right", isSeen == true)
+	return left :: HandPlaces.Place, right :: HandPlaces.Place
 end
 
 describe("the places of the hands", function()
-	it("are at both sides of a thing, with the palms against it", function()
+	it("are at both sides of a thing", function()
 		local left, right = find(thing(Vector3.new(1.6, 1, 0.8)))
 
-		expect(left.X).toBeCloseTo(-0.8 - HAND.X / 2)
-		expect(right.X).toBeCloseTo(0.8 + HAND.X / 2)
-		expect(right.Y).toBeCloseTo(left.Y)
-		expect(right.Z).toBeCloseTo(left.Z)
-		expect((-left.UpVector):FuzzyEq(AHEAD, 0.001)).toBe(true)
-		expect((-right.UpVector):FuzzyEq(AHEAD, 0.001)).toBe(true)
-		local leftPalm, rightPalm = palms(left, right)
-		expect(leftPalm.X).toBeGreaterThan(0.8)
-		expect(rightPalm.X).toBeLessThan(-0.8)
+		expect(left.On).toBe("Side")
+		expect(right.On).toBe("Side")
+		expect(left.Point.X).toBeCloseTo(-0.8)
+		expect(right.Point.X).toBeCloseTo(0.8)
+		expect(right.Point.Y).toBeCloseTo(left.Point.Y)
+		expect(right.Point.Z).toBeCloseTo(left.Point.Z)
+		expect(left.Into:FuzzyEq(Vector3.xAxis, 0.001)).toBe(true)
+		expect(right.Into:FuzzyEq(-Vector3.xAxis, 0.001)).toBe(true)
 	end)
 
 	it("follow a round thing instead of the box around it", function()
@@ -71,34 +69,83 @@ describe("the places of the hands", function()
 
 		local _, right = find(model)
 
-		expect(right.X - HAND.X / 2).toBeLessThan(1.08)
-		expect(right.X - HAND.X / 2).toBeGreaterThan(0.95)
+		expect(right.Point.X).toBeLessThan(1.08)
+		expect(right.Point.X).toBeGreaterThan(0.95)
+		-- The hand leans with it.
+		expect(right.Into.Y).toBeLessThan(-0.2)
 	end)
 
-	it("are below a thing that is too wide for the arms", function()
-		local left, right = find(thing(Vector3.new(3.6, 0.4, 1)))
+	it("are where a thing is widest, not on a hose before it", function()
+		local model = thing(Vector3.new(1.8, 1.4, 0.3))
+		add(model, Vector3.new(0.3, 1.2, 0.8), HELD * CFrame.new(0, 0, 0.55))
 
-		expect(right.Y).toBeCloseTo(HELD.Y - 0.2 - HAND.X / 2)
-		expect(left.Y).toBeCloseTo(right.Y)
-		expect(right.X).toBeCloseTo(-left.X)
-		for _, palm in { palms(left, right) } do
-			expect(palm:FuzzyEq(UP, 0.001)).toBe(true)
-		end
+		local left, right = find(model)
+
+		expect(left.Point.X).toBeCloseTo(-0.9)
+		expect(right.Point.X).toBeCloseTo(0.9)
 	end)
 
-	it("are flat on a door, whose lower edge is out of reach", function()
-		local left, right = find(thing(Vector3.new(4.1, 3.7, 0.4)))
+	it("go around a bar that is too wide for the arms", function()
+		local left, right = find(thing(Vector3.new(4.6, 0.2, 0.2)))
 
-		-- On the side that looks to the body
-		expect(right.Z).toBeCloseTo(HELD.Z + 0.2 + HAND.X / 2)
-		expect(left.Z).toBeCloseTo(right.Z)
-		expect(right.X).toBeCloseTo(-left.X)
-		for _, palm in { palms(left, right) } do
-			expect(palm:FuzzyEq(AHEAD, 0.001)).toBe(true)
+		for _, place in { left, right } do
+			expect(place.On).toBe("Bar")
+			-- In the middle of it
+			expect(math.abs(place.Point.Y - HELD.Y)).toBeLessThan(0.1)
+			expect(math.abs(place.Point.Z - HELD.Z)).toBeLessThan(0.1)
 		end
-		for _, hand in { left, right } do
-			expect((-hand.UpVector).Y).toBeGreaterThan(0.9)
+		expect(right.Point.X).toBeCloseTo(-left.Point.X)
+	end)
+
+	it("are on the near side of a wide thing", function()
+		local left, right = find(thing(Vector3.new(4.6, 1.2, 0.6)))
+
+		for _, place in { left, right } do
+			expect(place.On).toBe("Front")
+			expect(place.Into:FuzzyEq(AHEAD, 0.001)).toBe(true)
+			expect(place.Point.Z).toBeCloseTo(HELD.Z + 0.3)
 		end
+		expect(right.Point.X).toBeCloseTo(-left.Point.X)
+	end)
+
+	it("are further ahead on a deep thing where the eyes see them", function()
+		-- An axle with two links that go back to the belly
+		local model = thing(Vector3.new(4, 0.2, 0.2))
+		add(model, Vector3.new(0.3, 0.2, 1), HELD * CFrame.new(-0.8, 0, 0.6))
+		add(model, Vector3.new(0.3, 0.2, 1), HELD * CFrame.new(0.8, 0, 0.6))
+
+		local _, near = find(model)
+		local _, seen = find(model, true)
+
+		expect(near.Point.Z).toBeGreaterThan(-1)
+		expect(seen.Point.Z).toBeLessThan(-1.6)
+	end)
+
+	it("are one place for one hand on a door beside the body", function()
+		local model = thing(Vector3.new(0.4, 3.7, 4.1))
+		model:PivotTo(BODY * CFrame.new(2.4, -0.7, -0.4))
+
+		local _, right = find(model)
+
+		expect(HandPlaces.find(model, BODY, "Left", false)).toBeNil()
+		expect(right.On).toBe("Beside")
+		expect(right.Point.X).toBeCloseTo(2.2)
+		expect(right.Into:FuzzyEq(Vector3.xAxis, 0.001)).toBe(true)
+	end)
+
+	it("are where the thing itself says it", function()
+		local model = thing(Vector3.new(4.8, 0.9, 0.9))
+		model:SetAttribute("HandsAt", Vector3.new(1.6, 0.1, 0.2))
+
+		local left, right = find(model)
+		expect(right.Point:FuzzyEq(HELD.Position + Vector3.new(1.6, 0.1, 0.2), 0.001)).toBe(true)
+		expect(left.Point:FuzzyEq(HELD.Position + Vector3.new(-1.6, 0.1, 0.2), 0.001)).toBe(true)
+		expect(right.On).toBe("Front")
+
+		model:SetAttribute("HandsOnBar", true)
+		expect(find(model).On).toBe("Bar")
+		-- It comes so near that the hands are before the belly.
+		expect(HandPlaces.roomBefore(model, BODY)).toBeCloseTo(1.6 - 0.65)
 	end)
 
 	it("don't care what else is beside the thing", function()
@@ -111,22 +158,49 @@ describe("the places of the hands", function()
 		wall.Parent = workspace
 		table.insert(made, wall)
 
-		expect(select(2, find(model)):FuzzyEq(before, 0.001)).toBe(true)
+		expect(select(2, find(model)).Point:FuzzyEq(before.Point, 0.001)).toBe(true)
+	end)
+end)
+
+describe("how a hand is turned", function()
+	local function placeWith(into: Vector3): HandPlaces.Place
+		return { Point = Vector3.zero, Into = into, On = "Side" }
+	end
+
+	it("has its palm on the thing, and its fingers as they should point", function()
+		local right = HandPlaces.lay(placeWith(-Vector3.xAxis), "Right", AHEAD)
+		local left = HandPlaces.lay(placeWith(Vector3.xAxis), "Left", AHEAD)
+
+		for _, hand in { left, right } do
+			expect(hand.LookVector:FuzzyEq(AHEAD, 0.001)).toBe(true)
+			expect(hand.UpVector:FuzzyEq(UP, 0.001)).toBe(true)
+		end
+		-- The palm of a right hand is on its -X, and that of a left one on its X.
+		expect(right.RightVector:FuzzyEq(Vector3.xAxis, 0.001)).toBe(true)
+		expect(left.RightVector:FuzzyEq(Vector3.xAxis, 0.001)).toBe(true)
+	end)
+
+	it("is a whole hand, however the thing and the fingers lie", function()
+		for _, fingers in { AHEAD, UP, Vector3.new(-1, 0.4, -0.3), Vector3.xAxis } do
+			local hand = HandPlaces.lay(placeWith(-Vector3.xAxis), "Right", fingers)
+			local across = hand.RightVector:Cross(hand.UpVector)
+			expect(across:FuzzyEq(-hand.LookVector, 0.001)).toBe(true)
+		end
 	end)
 end)
 
 describe("how near a thing comes", function()
 	-- The right hand on a wheel, and an arm as long as most bodies have
 	local REACH =
-		{ Place = Vector3.new(1.3, -0.4, -1.7), Shoulder = Vector3.new(1, 0.6, 0), Length = 1.6 }
+		{ Hand = Vector3.new(1.3, -0.4, -1.7), Shoulder = Vector3.new(1, 0.6, 0), Length = 1.6 }
 	local ROOM = 0.8
 
 	local function distance(way: Vector3): number
-		return (REACH.Place + way - REACH.Shoulder).Magnitude
+		return (REACH.Hand + way - REACH.Shoulder).Magnitude
 	end
 
 	it("is just so much that the arm reaches it", function()
-		local way = HandPlaces.comeCloser(REACH, 0, ROOM)
+		local way = HandPlaces.comeCloser(REACH, ROOM)
 
 		expect(way.Z).toBeGreaterThan(0)
 		expect(way.Z).toBeLessThan(ROOM)
@@ -137,25 +211,29 @@ describe("how near a thing comes", function()
 
 	it("is not at all for a thing that is near enough", function()
 		local near = table.clone(REACH)
-		near.Place = Vector3.new(0.9, 0, -0.9)
+		near.Hand = Vector3.new(0.9, 0, -0.9)
 
-		expect(HandPlaces.comeCloser(near, 0, ROOM)).toBe(Vector3.zero)
+		expect(HandPlaces.comeCloser(near, ROOM)).toBe(Vector3.zero)
 	end)
 
 	it("goes up as well when there is no room before the body", function()
-		local way = HandPlaces.comeCloser(REACH, 0, 0.1)
+		local way = HandPlaces.comeCloser(REACH, 0.1)
 
 		expect(way.Z).toBeCloseTo(0.1)
 		expect(way.Y).toBeGreaterThan(0)
 	end)
 
-	it("keeps the thing in reach, however far down the player looks", function()
-		for raised = -1, 1.5, 0.05 do
-			local way = HandPlaces.comeCloser(REACH, raised, ROOM)
-			-- A Vector3 keeps fewer digits than a number.
-			expect(way.Y).toBeGreaterThan(raised - 0.001)
-			expect(distance(way)).toBeLessThan(REACH.Length)
-		end
+	it("ends before the belly, whatever reaches past the sides of the body", function()
+		-- One stud deep, with its middle 1.8 studs away
+		local model = thing(Vector3.new(4, 0.4, 1))
+		local room = HandPlaces.roomBefore(model, BODY)
+		expect(room).toBeGreaterThan(0.5)
+		expect(room).toBeLessThan(0.7)
+
+		add(model, Vector3.new(0.3, 0.4, 2), HELD * CFrame.new(1.8, 0, 1))
+		expect(HandPlaces.roomBefore(model, BODY)).toBeCloseTo(room)
+		add(model, Vector3.new(0.3, 0.4, 2), HELD * CFrame.new(0, 0, 1))
+		expect(HandPlaces.roomBefore(model, BODY)).toBe(0)
 	end)
 end)
 
@@ -172,6 +250,13 @@ describe("how high a thing is in first person", function()
 	it("keeps its top at the lower edge, ahead and a little up or down", function()
 		for _, pitch in { -10, 0, 10, 20 } do
 			expect(topUnder(pitch)).toBeCloseTo(20)
+		end
+	end)
+
+	it("leaves a door beside the body where it is", function()
+		local beside, door = Vector3.new(2.5, -0.7, -0.4), Vector3.new(0.5, 1.8, 2.1)
+		for _, pitch in { -60, 0, 60 } do
+			expect(HandPlaces.lift(beside, door, EYE, math.rad(pitch))).toBe(0)
 		end
 	end)
 
