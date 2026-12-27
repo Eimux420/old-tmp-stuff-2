@@ -32,8 +32,9 @@ It is all in `SurvivalSystem/SystemPackage/HungerWarnings`. Each step has a numb
 
 ## Try it
 
-1. Press Play and get out of the van with **E**. Press **T** and then **Hunger 15%**. The red tape says that you are very
-   hungry.
-2. Press **B** and click on the bread. The tape goes, and "You are hungry" does not come after it.
-3. Press **Hunger 15%** again. The tape doesn't come back, because you know it.
-4. Press **Hunger 100%** and then **Hunger 15%**. Now it comes again.
+1. Press Play and get out of the van with **E**. Press **T** and then **Hunger 30%**. The red tape says "You are hungry". If it
+   doesn't, press **New player on, off** once.
+2. Press **B** and click on the bread. The tape goes.
+3. Press **T** and **Hunger 30%** again. The tape doesn't come back, because you know it.
+4. Press **Hunger 100%** and then **Hunger 30%**. Now it comes again.
+5. Press **Hunger 100%** and then **Hunger 15%**, and eat a slice. "You are hungry" does not come after "You are very hungry".
