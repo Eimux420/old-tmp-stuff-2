@@ -13,6 +13,8 @@ const HelperPlace = require(
 const WARNING = 0.33
 -- Below Roblox's own bar, on a phone of 568 x 320
 const SMALLEST_HEIGHT = 262
+-- What Lights, View and Get out take from the right edge on a touch screen
+const THREE_BUTTONS = 204
 
 describe("the place of the start helper", function()
 	it("is at the top on phones and in low windows", function()
@@ -30,10 +32,26 @@ describe("the place of the start helper", function()
 		expect(bottom).toBeLessThanOrEqual(WARNING * SMALLEST_HEIGHT)
 	end)
 
-	it("has one word for each strip where two don't fit beside the buttons", function()
-		expect(HelperPlace.isCompact(true, 568, true)).toBe(true)
-		expect(HelperPlace.isCompact(true, 705, true)).toBe(false)
-		expect(HelperPlace.isCompact(true, 740, false)).toBe(true)
-		expect(HelperPlace.isCompact(false, 740, false)).toBe(false)
+	it("leaves words out of the strips where they don't fit beside the buttons", function()
+		expect(HelperPlace.stripsFor(true, 473, true)).toBe("Signs")
+		expect(HelperPlace.stripsFor(true, 568, true)).toBe("OneWord")
+		expect(HelperPlace.stripsFor(true, 705, true)).toBe("NameAndWord")
+		expect(HelperPlace.stripsFor(true, 740, false)).toBe("OneWord")
+		expect(HelperPlace.stripsFor(false, 740, false)).toBe("NameAndWord")
+	end)
+
+	it("ends before the buttons, however little is free between the notches", function()
+		for width = 473, 900 do
+			local strips: HelperPlace.Strips = HelperPlace.stripsFor(true, width, true)
+			local right = HelperPlace.PhoneLeft
+				+ 3 * HelperPlace.PhoneWidths[strips]
+				+ 2 * HelperPlace.StripGap
+			expect(right).toBeLessThan(width - THREE_BUTTONS)
+		end
+	end)
+
+	it("has a caption that ends at the screen's edge, and is never a very long line", function()
+		expect(HelperPlace.PhoneLeft + HelperPlace.captionWidth(473)).toBe(473 - HelperPlace.Edge)
+		expect(HelperPlace.captionWidth(900)).toBe(380)
 	end)
 end)
