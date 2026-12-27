@@ -117,6 +117,9 @@ describe("The story's setup", function()
 		JobServerService.IsPayDue = function()
 			return false
 		end
+		JobServerService.HasDone = function()
+			return false
+		end
 		battery, isTight = nil, false
 		PartServerService.IsTight = function(_, _carUid: string, slot: string): boolean
 			return isTight and (slot ~= "battery" or battery ~= nil)
