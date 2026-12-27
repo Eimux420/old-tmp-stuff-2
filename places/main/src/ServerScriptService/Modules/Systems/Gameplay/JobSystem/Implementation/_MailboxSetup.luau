@@ -48,7 +48,8 @@ const GET_OUT_DOWN = 106
 const ORDER = 5
 -- In a seat the notes stay behind the gauges and pedals, and the marks do always.
 const ORDER_IN_SEAT = -1
-const KEPT_OFF: { ScreenThings.Name } = { "Needs", "Card", "UseButton" }
+const KEPT_OFF: { ScreenThings.Name } =
+	{ "Needs", "Card", "UseButton", "Bag", "View", "Run", "Jump", "Stick" }
 
 type Shows = "Button" | "Mark" | "GetOut"
 

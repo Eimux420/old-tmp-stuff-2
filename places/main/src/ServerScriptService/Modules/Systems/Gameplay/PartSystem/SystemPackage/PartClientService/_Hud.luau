@@ -9,6 +9,7 @@ const NeedLooks = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/SurvivalSystem/SystemPackage/NeedLooks"
 )
 const Screen = require("@game/ServerScriptService/Modules/Utilities/Screen")
+const ScreenThings = require("@game/ServerScriptService/Modules/Shared/Look/ScreenThings")
 const Tape = require("@game/ServerScriptService/Modules/Shared/Look/Tape")
 const Theme = require("@game/ServerScriptService/Modules/Shared/Theme")
 const Vide = require("@game/ReplicatedStorage/Packages/vide")
@@ -313,7 +314,7 @@ local function board(): Instance
 end
 
 local function viewButton(handlers: Handlers): Instance
-	return TapeButton.tapeButton({
+	const button = TapeButton.tapeButton({
 		Name = "SwitchView",
 		Order = 1,
 		Size = function()
@@ -333,6 +334,8 @@ local function viewButton(handlers: Handlers): Instance
 		end,
 		Tap = handlers.SwitchView,
 	})
+	ScreenThings.add("View", button :: GuiObject)
+	return button
 end
 
 local function dropWords(): string
