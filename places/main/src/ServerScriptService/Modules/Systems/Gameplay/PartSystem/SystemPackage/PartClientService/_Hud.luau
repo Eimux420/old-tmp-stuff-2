@@ -12,7 +12,6 @@ const Vide = require("@game/ReplicatedStorage/Packages/vide")
 
 const HudState = require("./_HudState")
 const NoteCard = require("./_NoteCard")
-const PartConfig = require("../PartConfig")
 const TapeButton = require("./_TapeButton")
 const ToolBoard = require("./_ToolBoard")
 
@@ -155,6 +154,8 @@ local function backButton(handlers: Handlers): Instance
 		Text = function()
 			return "Back"
 		end,
+		-- The close view stays when the work is done, and here is the way out.
+		IsPicked = HudState.IsDone,
 		Keys = PUT_AWAY_KEYS,
 		IsShown = isWorking,
 		Tap = handlers.Back,
@@ -227,7 +228,7 @@ local function wayButton(way: HudState.Way, order: number): Instance
 		end,
 		IsStacked = true,
 		IsPicked = function()
-			return HudState.Way() == way
+			return HudState.Way() == way and not HudState.IsDone()
 		end,
 		IsShown = function()
 			return isWorking() and Screen.isTouch()
@@ -262,7 +263,7 @@ local function allButton(handlers: Handlers): Instance
 			elseif HudState.CanTightenAll() then
 				return "hold 1 second"
 			end
-			return `fit {PartConfig.FitsForAll}: {HudState.Fits()} of {PartConfig.FitsForAll}`
+			return HudState.lockedWords()
 		end,
 		WordSize = 15,
 		Keys = ALL_KEYS,
