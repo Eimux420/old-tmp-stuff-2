@@ -31,7 +31,7 @@ const source = Vide.source
 		HudClientService:Fill("Money", function()
 			return create("TextLabel")({ ... })
 		end)
-		HudClientService:SetGoal("Buy a battery at Mirja's shop")
+		HudClientService:SetGoal("Buy a battery", "At Mirja's shop")
 		HudClientService:Warn("storm", "Weather", "A storm is coming")
 ]]
 local Module = {}
@@ -40,6 +40,7 @@ local Module = {}
 const LOOKS_A_SECOND = 4
 
 const goal = source(nil :: string?)
+const goalMore = source(nil :: string?)
 const reading = source(nil :: GoalNote.Reading?)
 const state = source("Walking" :: StateRules.State)
 const shown = source(nil :: WarningRules.Warning?)
@@ -82,10 +83,14 @@ function Module:Fill(place: Top.Place, build: () -> Instance): () -> ()
 end
 
 --[[
-	Says in one short line what to do next, or nothing.
+	Says in one short line what to do next, or nothing. more is a small line below it,
+	such as where that is. It isn't there on a phone that has no room for it.
 ]]
-function Module:SetGoal(words: string?)
-	goal(words)
+function Module:SetGoal(words: string?, more: string?)
+	Vide.batch(function()
+		goal(words)
+		goalMore(more)
+	end)
 end
 
 --[[
@@ -158,7 +163,7 @@ end
 function Module:Start()
 	Sounds:SetUp()
 	local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
-	Top:Mount(playerGui, goalNow, reading)
+	Top:Mount(playerGui, { Words = goalNow, More = goalMore, Reading = reading })
 	WarningView:Mount(playerGui, shown, warningPlace)
 end
 

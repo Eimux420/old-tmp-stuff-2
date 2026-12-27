@@ -148,6 +148,15 @@ function Module:GetLetters(player: Player): { number }?
 end
 
 --[[
+	Whether a player has posted all their letters and still waits for the pay.
+]]
+function Module:IsPayDue(player: Player): boolean
+	local memories = memoriesOf(player)
+	local memory = memories and memories[JobSharedService.Letters]
+	return memory ~= nil and memory.due ~= nil
+end
+
+--[[
 	Gives a player the letters from the board, or tells them why not.
 ]]
 function Module:TakeLetters(player: Player, now: number)

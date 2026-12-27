@@ -24,6 +24,9 @@ export type Food = {
 	BuffSeconds: number?,
 }
 
+-- What a new player has in the backpack at the start
+Module.First = "rye_bread"
+
 const MINUTE = 60
 
 local function food(

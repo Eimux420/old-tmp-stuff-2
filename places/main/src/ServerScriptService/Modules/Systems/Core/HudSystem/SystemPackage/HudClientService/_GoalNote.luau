@@ -31,6 +31,14 @@ export type Reading = {
 	Press: () -> (),
 }
 
+export type Goal = {
+	-- The line itself, or nil for no goal
+	Words: () -> string?,
+	-- The small line below it, or nil for none
+	More: () -> string?,
+	Reading: () -> Reading?,
+}
+
 const SIZE = Page.SmallSize
 const TURN = -1
 -- On a screen that is not in somebody's hands it is larger.
@@ -44,8 +52,14 @@ const SHRINK = TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.In
 
 -- Where the box and the words are on the page. A red line is between them.
 const BOX, BOX_AT = 15, Vector2.new(17, 33)
-const WORDS_LEFT, WORDS_TOP, WORDS_HEIGHT = 40, 14, 38
-const WORDS_SIZE, LEAST_WORDS_SIZE = 23, 14
+const WORDS_LEFT, WORDS_RIGHT, WORDS_TOP, WORDS_HEIGHT = 40, 6, 14, 38
+const WORDS_SIZE = 23
+-- In pixels, for a phone. Smaller words can't be read there.
+const LEAST_WORDS_SIZE = 14
+-- With a second line the words are in one row, and that line stands on the printed one.
+const FIRST_TOP, FIRST_SIZE = 12, 22
+const MORE_TOP, MORE_SIZE = 33, 17
+const BOX_WITH_MORE = 28
 const PRESSED_SCALE = 0.96
 const SCRAP_HEIGHT, SCRAP_TURN, SIGN = 30, 4, 20
 -- How far it reaches past the page at the right, and lies on it at the bottom
@@ -69,15 +83,10 @@ function Module.tapSize(scale: number, finger: number): Vector2
 end
 
 --[[
-	What of a goal is on a page at this scale. The smallest phone has room for one
-	row of words. Of two sentences only the first shows there, and not half of the
-	other one, too.
+	Whether a second line can be read on a page at this scale.
 ]]
-function Module.wordsAt(goal: string, scale: number): string
-	if WORDS_HEIGHT * scale >= 2 * LEAST_WORDS_SIZE then
-		return goal
-	end
-	return string.match(goal, "^(.-%.) ") or goal
+function Module.hasRoomForMore(scale: number): boolean
+	return MORE_SIZE * scale >= LEAST_WORDS_SIZE
 end
 
 -- What shows that there is a note to open, and with which key
@@ -126,21 +135,61 @@ local function scrap(reading: Reading): Instance
 	} :: any)
 end
 
+-- One row of words, which grows and shrinks with the page
+local function row(name: string, top: number, size: number, text: () -> string): Instance
+	return create("TextLabel")({
+		Name = name,
+		Position = UDim2.fromOffset(WORDS_LEFT, top),
+		Size = UDim2.new(1, -WORDS_LEFT - WORDS_RIGHT, 0, size),
+		BackgroundTransparency = 1,
+		Font = Theme.Hand,
+		Text = text,
+		TextColor3 = Theme.PenBlue,
+		TextSize = size,
+		TextXAlignment = Enum.TextXAlignment.Left,
+	} :: any)
+end
+
+-- A goal without a second line has the whole page. A long one stands in two rows, and
+-- in smaller words.
+local function wholePage(words: () -> string, scale: () -> number): Instance
+	return create("TextLabel")({
+		Name = "Words",
+		Position = UDim2.fromOffset(WORDS_LEFT, WORDS_TOP),
+		Size = UDim2.new(1, -WORDS_LEFT - WORDS_RIGHT, 0, WORDS_HEIGHT),
+		BackgroundTransparency = 1,
+		Font = Theme.Hand,
+		Text = words,
+		TextColor3 = Theme.PenBlue,
+		TextScaled = true,
+		TextWrapped = true,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		-- It counts in pixels, which the page's scale doesn't change.
+		create("UITextSizeConstraint")({
+			MaxTextSize = function()
+				return math.round(WORDS_SIZE * scale())
+			end,
+			MinTextSize = LEAST_WORDS_SIZE,
+		}),
+	} :: any)
+end
+
 --[[
-	A component. It hangs from the top of its parent, in the middle.
+	A component. It hangs from the top of its parent, in the middle. room is how wide
+	that is, in pixels.
 ]]
-function Module.goalNote(goal: () -> string?, reading: () -> Reading?): Instance
+function Module.goalNote(goal: Goal, room: () -> number): Instance
+	const reading = goal.Reading
 	local function canRead(): boolean
 		const note = reading()
 		return note ~= nil and note.CanRead()
 	end
 	const isPressed = source(false)
-	const room = source(SIZE.X)
 	const newScale = Instance.new("UIScale")
 
 	-- The goal is read many times, and only another one is new.
 	const words = Vide.derive(function()
-		return goal() or ""
+		return goal.Words() or ""
 	end)
 	-- The same goal comes back after Work mode, and is not new then.
 	local lastGrown = ""
@@ -171,6 +220,13 @@ function Module.goalNote(goal: () -> string?, reading: () -> Reading?): Instance
 	local function pageScale(): number
 		return Module.scaleIn(room(), Screen.isPhone(), Screen.scale())
 	end
+	-- The second line, where there is one and room for it
+	local function moreNow(): string?
+		return if Module.hasRoomForMore(pageScale()) then goal.More() else nil
+	end
+	const hasMore = Vide.derive(function()
+		return moreNow() ~= nil
+	end)
 
 	return create("Frame")({
 		Name = "Goal",
@@ -179,9 +235,6 @@ function Module.goalNote(goal: () -> string?, reading: () -> Reading?): Instance
 		Visible = function()
 			return words() ~= ""
 		end,
-		Vide.changed("AbsoluteSize", function(size: Vector2)
-			room(size.X)
-		end),
 		create("Frame")({
 			Name = "Place",
 			AnchorPoint = Vector2.new(0.5, 0),
@@ -205,29 +258,26 @@ function Module.goalNote(goal: () -> string?, reading: () -> Reading?): Instance
 				create("Frame")({
 					Name = "Box",
 					AnchorPoint = Vector2.new(0.5, 0.5),
-					Position = UDim2.fromOffset(BOX_AT.X, BOX_AT.Y),
+					Position = function()
+						return UDim2.fromOffset(
+							BOX_AT.X,
+							if hasMore() then BOX_WITH_MORE else BOX_AT.Y
+						)
+					end,
 					Size = UDim2.fromOffset(BOX, BOX),
 					BackgroundTransparency = 1,
 					create("UIStroke")({ Thickness = 2, Color = Theme.PenBlue }),
 				}),
-				create("TextLabel")({
-					Name = "Words",
-					Position = UDim2.fromOffset(WORDS_LEFT, WORDS_TOP),
-					Size = UDim2.new(1, -WORDS_LEFT - 6, 0, WORDS_HEIGHT),
-					BackgroundTransparency = 1,
-					Font = Theme.Hand,
-					Text = function()
-						return Module.wordsAt(words(), pageScale())
-					end,
-					TextColor3 = Theme.PenBlue,
-					TextScaled = true,
-					TextWrapped = true,
-					TextXAlignment = Enum.TextXAlignment.Left,
-					create("UITextSizeConstraint")({
-						MaxTextSize = WORDS_SIZE,
-						MinTextSize = LEAST_WORDS_SIZE,
-					}),
-				} :: any),
+				Vide.show(hasMore, function()
+					return {
+						row("Words", FIRST_TOP, FIRST_SIZE, words),
+						row("More", MORE_TOP, MORE_SIZE, function()
+							return moreNow() or ""
+						end),
+					}
+				end, function()
+					return { wholePage(words, pageScale) }
+				end) :: any,
 				Vide.show(reading, function(note)
 					return scrap(Vide.untrack(note))
 				end) :: any,

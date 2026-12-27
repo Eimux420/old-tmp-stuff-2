@@ -1,5 +1,6 @@
 --!strict
 
+const GoalRules = require("./GoalRules")
 const NoteCatalog = require("./NoteCatalog")
 const NoteRules = require("./NoteRules")
 const Signal = require("@game/ServerScriptService/Modules/Utilities/Signal")
@@ -51,7 +52,7 @@ function Module:GetStory(farmId: string): Story?
 end
 
 --[[
-	The line on the screen of a farm's players, or nil when nothing is left to do.
+	The goal of a farm in one line, or nil when nothing is left to do.
 ]]
 function Module:GetLine(farmId: string): string?
 	local story = Module:GetStory(farmId)
@@ -59,12 +60,12 @@ function Module:GetLine(farmId: string): string?
 end
 
 --[[
-	The line for a player who fits the farm's first wheel, or nil when this is no time
-	for the lesson.
+	What stands on the goal card of one of a farm's players, or nil when nothing is left
+	to do. look is what that player does right now.
 ]]
-function Module:GetLesson(farmId: string, isHoldingWheel: boolean, isWheelOnCar: boolean): string?
+function Module:GetGoal(farmId: string, look: GoalRules.Look): GoalRules.Goal?
 	local story = Module:GetStory(farmId)
-	return if story then NoteRules.lesson(story, built, isHoldingWheel, isWheelOnCar) else nil
+	return if story then GoalRules.goal(story, built, look) else nil
 end
 
 --[[

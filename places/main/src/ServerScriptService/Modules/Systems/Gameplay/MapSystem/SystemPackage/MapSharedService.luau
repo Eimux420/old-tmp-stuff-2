@@ -67,15 +67,24 @@ function Module:GetPlots(): { MapCatalog.Plot }
 	return MapCatalog.Plots
 end
 
+local function isWithin(position: Vector3, middle: Vector2, size: Vector2): boolean
+	local offset = Vector2.new(position.X, position.Z) - middle
+	return math.abs(offset.X) <= size.X / 2 and math.abs(offset.Y) <= size.Y / 2
+end
+
 -- The plot at a position, or nil outside all of them.
 function Module:FindPlot(position: Vector3): MapCatalog.Plot?
 	for _, plot in MapCatalog.Plots do
-		local offset = Vector2.new(position.X, position.Z) - plot.Middle
-		if math.abs(offset.X) <= plot.Size.X / 2 and math.abs(offset.Y) <= plot.Size.Y / 2 then
+		if isWithin(position, plot.Middle, plot.Size) then
 			return plot
 		end
 	end
 	return nil
+end
+
+-- Whether a position is in the village.
+function Module:IsInVillage(position: Vector3): boolean
+	return isWithin(position, MapCatalog.Village.Middle, MapCatalog.Village.Size)
 end
 
 return Module

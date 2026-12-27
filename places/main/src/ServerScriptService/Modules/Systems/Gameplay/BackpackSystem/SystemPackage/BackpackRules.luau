@@ -35,6 +35,32 @@ function Module.count(contents: Contents, id: string): number
 end
 
 --[[
+	Whether there is something against hunger in there. A coffee is no food.
+]]
+function Module.hasFood(contents: Contents): boolean
+	for _, place in contents do
+		local food = FoodCatalog.getById(place.id)
+		if food and not food.IsDrink then
+			return true
+		end
+	end
+	return false
+end
+
+--[[
+	Whether somebody ate from a food in there and left the rest.
+]]
+function Module.isBegun(contents: Contents): boolean
+	for _, place in contents do
+		local food = FoodCatalog.getById(place.id)
+		if food and place.left < food.Portions then
+			return true
+		end
+	end
+	return false
+end
+
+--[[
 	Puts one whole food in, behind all the others.
 ]]
 function Module.add(contents: Contents, id: string): Answer

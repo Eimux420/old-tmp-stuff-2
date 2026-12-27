@@ -11,13 +11,27 @@ const GoalNote = require(
 	"@game/ServerScriptService/Modules/Systems/Core/HudSystem/SystemPackage/HudClientService/_GoalNote"
 )
 
+local function lightTheStove(): string
+	return "Light the stove"
+end
+
+local function nothing(): nil
+	return nil
+end
+
+-- As much as a large phone has
+local function room(): number
+	return 300
+end
+
 describe("goalNote", function()
 	it("should show that there is a note only while it can be read", function()
 		const canRead, note = Vide.source(true), Vide.source(nil :: GoalNote.Reading?)
 		const destroy, page = Vide.root(function()
-			return GoalNote.goalNote(function()
-				return "Light the stove"
-			end, note)
+			return GoalNote.goalNote(
+				{ Words = lightTheStove, More = nothing, Reading = note },
+				room
+			)
 		end)
 		const button = page:FindFirstChild("Tap") :: TextButton
 		expect(button.Interactable).toBe(false)
@@ -39,6 +53,57 @@ describe("goalNote", function()
 		expect(button.Interactable).toBe(false)
 		expect(scrap.Visible).toBe(false)
 		destroy()
+	end)
+
+	it("should have a second line for as long as there is one", function()
+		const more = Vide.source(nil :: string?)
+		const destroy, page = Vide.root(function()
+			return GoalNote.goalNote(
+				{ Words = lightTheStove, More = more, Reading = nothing },
+				room
+			)
+		end)
+		local function textOf(name: string): string?
+			const label = page:FindFirstChild(name, true)
+			return if label then (label :: TextLabel).Text else nil
+		end
+		expect(textOf("Words")).toBe("Light the stove")
+		expect(textOf("More")).toBeNil()
+
+		more("Drive to the house")
+		more("It is in the house")
+		expect(textOf("Words")).toBe("Light the stove")
+		expect(textOf("More")).toBe("It is in the house")
+
+		more(nil)
+		expect(textOf("Words")).toBe("Light the stove")
+		expect(textOf("More")).toBeNil()
+		destroy()
+	end)
+
+	it("should have no second line on a page where nobody can read it", function()
+		const destroy, page = Vide.root(function()
+			return GoalNote.goalNote({
+				Words = lightTheStove,
+				More = function()
+					return "It is in the house"
+				end,
+				Reading = nothing,
+			}, function()
+				return 73
+			end)
+		end)
+		expect(page:FindFirstChild("More", true)).toBeNil()
+		destroy()
+	end)
+end)
+
+describe("hasRoomForMore", function()
+	it("should be on every phone but the smallest", function()
+		expect(GoalNote.hasRoomForMore(1)).toBe(true)
+		-- An iPhone 7, 667 x 375
+		expect(GoalNote.hasRoomForMore(0.83)).toBe(true)
+		expect(GoalNote.hasRoomForMore(0.5)).toBe(false)
 	end)
 end)
 
@@ -68,31 +133,5 @@ describe("scaleIn", function()
 	it("should be larger on a PC, and grow with its screen", function()
 		expect(GoalNote.scaleIn(1200, false, 1)).toBeGreaterThan(1)
 		expect(GoalNote.scaleIn(2400, false, 2)).toBe(2 * GoalNote.scaleIn(1200, false, 1))
-	end)
-end)
-
-describe("wordsAt", function()
-	const SMALLEST_PHONE = 0.5
-
-	it("should be the whole goal where two rows fit", function()
-		const goal = "Eat something. Light the stove"
-		expect(GoalNote.wordsAt(goal, 1)).toBe(goal)
-		-- An iPhone 7, 667 x 375
-		expect(GoalNote.wordsAt(goal, 0.83)).toBe(goal)
-	end)
-
-	it("should be the first sentence where one row fits", function()
-		expect(GoalNote.wordsAt("Eat something. Light the stove", SMALLEST_PHONE)).toBe(
-			"Eat something."
-		)
-		expect(GoalNote.wordsAt("Lower the car. Wheels 4 of 4", SMALLEST_PHONE)).toBe(
-			"Lower the car."
-		)
-	end)
-
-	it("should leave a goal of one sentence alone", function()
-		for _, goal in { "", "Wheels 2 of 4", "Eat something", "Step 1 of 3: Take a wheel" } do
-			expect(GoalNote.wordsAt(goal, SMALLEST_PHONE)).toBe(goal)
-		end
 	end)
 end)
