@@ -60,13 +60,13 @@ would have seen it jump. The paint has the new face now:
 
 ## 4. The upload
 
-Five files go up: `body_van.png`, `pack_body_van.glb`, `van_inside.png`, `tools.png` and `pack_tools.glb`, 1.26 MB together.
-The developer said yes to them on 27 December 2026, and the tester chat uploads them. The list with sizes, and what it changes
-in the finished models, is in `assets/models/done/van-models-2.md`. After the upload `van_body`, `van_inside` and `wrench` are
-saved from Studio and copied into the game. No code of the game changes for it.
+Five files went up on 27 December 2026 with the developer's yes: `tools.png`, `pack_tools.glb`, `body_van.png`,
+`pack_body_van.glb` and `van_inside.png`, 1.26 MB together. Then `wrench`, `van_body` and `van_inside` were put together in an empty
+Baseplate and saved in `assets/models/rbxm`. The numbers, and what changed, are in `assets/models/done/van-models-2.md`. The game
+gets the models when these three files are copied into `ReplicatedStorage/Models`. No code of the game changes for it.
 
-The two scripts for that step know the lists of points by name. So `tools_points` has to go into `LISTS` in `studio.py` and in
-`check_rbxm.luau` first. Both scripts are shared, so this branch leaves them as they are.
+`check_rbxm.luau` and `studio.py` know the lists of points by name, and `tools_points` has to go into `LISTS` in both. Both scripts
+are shared, so this branch leaves them as they are.
 
 ## Chosen while the developer slept
 
@@ -90,4 +90,6 @@ The two scripts for that step know the lists of points by name. So `tools_points
 - `try_studio.luau` played the way from the packed files to the finished models through on this PC, without Roblox. As the shared
   scripts are now, it stops at the wrench. With `tools_points` in both lists (tried in a copy) it saves all 193 models, and all
   11,516 checks say yes.
-- Not tried: Studio, the game and a phone. That needs the upload.
+- In Studio all 26 meshes of the three models are at most 0.0001 studs off. `check_rbxm.luau` says yes to all 11,534 lines with
+  `tools_points` in its list, and one NO without it (`wrench.rbxm is in points.json`).
+- Not tried: the game and a phone. That needs the three files in the game's branch.
