@@ -118,8 +118,8 @@ end)
 describe("UseRules.choose, among the seats of a car", function()
 	-- The Valko van, which points north. The driver sits on the left, in the
 	-- west, and the ground is at 0.
-	local DRIVER, MIDDLE = Vector3.new(-1.85, 2.3, -2), Vector3.new(0.1, 2.3, -2)
-	local PASSENGER = Vector3.new(1.9, 2.3, -2)
+	local DRIVER, MIDDLE = Vector3.new(-1.85, 2.3, -1), Vector3.new(0.1, 2.3, -1)
+	local PASSENGER = Vector3.new(1.9, 2.3, -1)
 	-- Beside the front wheel on the driver's side, and at the other door.
 	local AT_DRIVER, AT_PASSENGER = Vector3.new(-5, 3, -5), Vector3.new(5, 3, -2)
 
