@@ -116,7 +116,7 @@ local function pedals(props: Props): Frame
 		Name = "Pedals",
 		AnchorPoint = Vector2.new(1, 1),
 		Position = UDim2.new(1, -EDGE.X, 1, -EDGE.Y),
-		Size = PedalPad.getSize,
+		Size = PAD_SIZE,
 		OnThumbs = function(thumbs: { Vector2 })
 			local onThrottle, onBrake = 0, 0
 			for _, thumb in thumbs do
@@ -190,7 +190,7 @@ local function steering(props: { Controls: DrivingControls.DrivingControls }): F
 		Name = "Steering",
 		AnchorPoint = Vector2.new(0, 1),
 		Position = UDim2.new(0, EDGE.X, 1, -EDGE.Y),
-		Size = PedalPad.getSize,
+		Size = PAD_SIZE,
 		OnThumbs = function(thumbs: { Vector2 })
 			local sides = 0
 			for _, thumb in thumbs do

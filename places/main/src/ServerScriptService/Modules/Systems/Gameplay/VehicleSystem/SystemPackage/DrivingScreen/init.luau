@@ -63,8 +63,6 @@ export type Starter = {
 	HasSpeedDial: () -> boolean,
 	-- More buttons for the row at the top
 	Buttons: { StarterButton },
-	-- Whether its controls leave room only for the way out in that row
-	IsRowShort: () -> boolean,
 	-- Everything else, on the whole screen
 	Build: (gas: Gas) -> any,
 }
@@ -162,9 +160,6 @@ local function topButtons(
 		Text = "View",
 		Keys = VIEW_KEYS,
 		LayoutOrder = 2,
-		Visible = function()
-			return not (props.Starter and props.Starter.IsRowShort())
-		end,
 	})
 	cleanup(props.Controls:BindButton("SwitchView", view))
 	-- Third, because the open panel covers the first button on a small phone.

@@ -10,7 +10,7 @@ const create = Vide.create
 export type Props = {
 	Name: string,
 	-- In parts of the screen's height, both ways
-	Size: () -> Vector2,
+	Size: Vector2,
 	Position: UDim2,
 	AnchorPoint: Vector2,
 	-- Called with where every thumb on the pad is, each time one moves: from 0
@@ -52,10 +52,7 @@ local function touchPad(props: Props): Frame
 		Active = true,
 		AnchorPoint = props.AnchorPoint,
 		Position = props.Position,
-		Size = function()
-			local size = props.Size()
-			return UDim2.fromScale(size.X, size.Y)
-		end,
+		Size = UDim2.fromScale(props.Size.X, props.Size.Y),
 		SizeConstraint = Enum.SizeConstraint.RelativeYY,
 		BackgroundTransparency = 1,
 

@@ -304,10 +304,6 @@ local function isDriving(): boolean
 	return isSeated() and not isStarting()
 end
 
-local function isRowShort(): boolean
-	return isStarting() and Controls.isRowShort()
-end
-
 local function buttons(): { VehicleClientService.StarterButton }
 	local list: { VehicleClientService.StarterButton } = {
 		{
@@ -339,9 +335,7 @@ local function buttons(): { VehicleClientService.StarterButton }
 			Keys = { Key = Enum.KeyCode.L, PadKey = Enum.KeyCode.DPadLeft },
 			IsOn = hasLights,
 			LayoutOrder = -1,
-			IsShown = function()
-				return isSeated() and not isRowShort()
-			end,
+			IsShown = isSeated,
 			Press = function(input: InputObject)
 				Drag.hold(input, function() end, switchLights)
 			end,
@@ -410,7 +404,6 @@ function Module:Init()
 		-- Each of these cars has the dials of _EngineViewSetup.
 		HasSpeedDial = isSeated,
 		Buttons = buttons(),
-		IsRowShort = isRowShort,
 		Build = build,
 	})
 	-- Only the driver has the screen, and their camera can be anywhere.

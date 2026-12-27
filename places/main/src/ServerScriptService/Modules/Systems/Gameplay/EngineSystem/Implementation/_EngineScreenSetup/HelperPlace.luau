@@ -21,18 +21,10 @@ const LEAST_HEIGHT = 640
 -- With less width the strips with two words each would lie over the buttons at the
 -- right, which are wider when they show keys.
 const LEAST_WIDTH, LEAST_WIDTH_WITH_KEYS = 702, 770
--- With less width than this, such as on a small phone with a notch, even the strips
--- with one word would lie over Lights and View.
-const LEAST_WIDTH_FOR_ROW = 568
 
 -- Whether it stands at the top. The height is the one below Roblox's own bar.
 function Module.isAtTop(isPhone: boolean, height: number): boolean
 	return isPhone or height < LEAST_HEIGHT
-end
-
--- Whether the row of buttons has room only for the way out while the strips are there.
-function Module.isRowShort(isPhone: boolean, width: number): boolean
-	return isPhone and width < LEAST_WIDTH_FOR_ROW
 end
 
 -- Whether the strips have only their sign and one word.
