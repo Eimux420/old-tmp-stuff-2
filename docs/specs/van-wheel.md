@@ -43,4 +43,11 @@ That is part of the model, so another angle needs a new file and your yes to an 
 
 ## What was tried
 
-Not played yet.
+Played in Studio on 27 December, by one player, with the van parked and on a drive with a bend each way.
+
+- D brings the wheel 150 degrees round to the right in half a second, and A as far to the left. It is back about a third
+  of a second after you let go.
+- On the drive it follows the front wheels and stays in its place on the dashboard.
+- It looks right from the driver's seat and from outside through the glass.
+
+Not tried: a friend's van with a second player, a phone, and a controller.
