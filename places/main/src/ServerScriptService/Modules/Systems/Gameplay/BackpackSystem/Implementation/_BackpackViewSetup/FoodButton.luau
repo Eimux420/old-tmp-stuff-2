@@ -131,6 +131,10 @@ function Module.foodButton(spec: Spec): Instance
 		-- The gamepad has a button of its own for it.
 		Selectable = false,
 		Activated = spec.Press,
+		-- It ends with this button. A new one is built each time the food shows again.
+		Vide.changed("GuiState", function(state: Enum.GuiState)
+			isPressed(state == Enum.GuiState.Press)
+		end),
 		comes :: Instance,
 		create("Frame")({
 			Name = "Strip",
@@ -194,9 +198,6 @@ function Module.foodButton(spec: Spec): Instance
 			} :: any),
 		} :: any),
 	} :: any) :: TextButton
-	button:GetPropertyChangedSignal("GuiState"):Connect(function()
-		isPressed(button.GuiState == Enum.GuiState.Press)
-	end)
 	Motion.pressOn(button, comes, TURN)
 	return button
 end
