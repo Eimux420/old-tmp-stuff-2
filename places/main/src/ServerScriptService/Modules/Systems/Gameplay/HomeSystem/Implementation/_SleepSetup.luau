@@ -27,7 +27,6 @@ const SurvivalServerService = require(
 const UseServerService = require(
 	"@game/ServerScriptService/Modules/Systems/Core/UseSystem/SystemPackage/UseServerService"
 )
-const WakeLook = require("./WakeLook")
 const bringPlayerAsync = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/MapSystem/SystemPackage/bringPlayerAsync"
 )
@@ -73,7 +72,6 @@ end
 
 local function forget(player: Player)
 	sleepers[player] = nil
-	player:SetAttribute(SleepSigns.InBed, nil)
 	if player.Parent then
 		HudServerService:EndWarning(player, WARNING)
 	end
@@ -81,8 +79,6 @@ end
 
 local function lieDown(player: Player, sleeper: Sleeper, humanoid: Humanoid)
 	sleepers[player] = sleeper
-	player:SetAttribute(WakeLook.Attribute, -sleeper.Seat.CFrame.UpVector)
-	player:SetAttribute(SleepSigns.InBed, true)
 	sleeper.Seat:Sit(humanoid)
 	for _, other in Players:GetPlayers() do
 		if sleepers[other] == nil then
@@ -170,7 +166,6 @@ local function getUpAsync(player: Player, sleeper: Sleeper)
 	local farm = FarmServerService:GetFarm(sleeper.FarmId)
 	local place = if farm then BedPlaces.standing(farm, sleeper.Bed, 0) else nil
 	if place then
-		player:SetAttribute(WakeLook.Attribute, place.LookVector)
 		-- It fails for a player who leaves meanwhile.
 		pcall(bringPlayerAsync, player, place)
 	end

@@ -3,13 +3,15 @@
 const Players = game:GetService("Players")
 
 const SleepSigns = require("./SleepSigns")
+const turnCameraAsync = require("./turnCameraAsync")
 const watchSeat = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/VehicleSystem/SystemPackage/watchSeat"
 )
 
 --[[
 	The body of somebody in a bed, on their own device. It lies flat on its back, its eyes
-	look into the room, and it stands at the foot of the bed as soon as it gets up.
+	look into the room, and it stands at the foot of the bed as soon as it gets up, with
+	the doorway before it.
 ]]
 local Module = {}
 
@@ -44,17 +46,20 @@ local function standUp(character: Model, humanoid: Humanoid, place: CFrame)
 		character:PivotTo(place)
 		root.AssemblyLinearVelocity = Vector3.zero
 		root.AssemblyAngularVelocity = Vector3.zero
+		task.spawn(turnCameraAsync, place.LookVector)
 	end
 end
 
 -- The view from behind would have the wall in the way.
-local function beginLying(character: Model, humanoid: Humanoid, getUpAt: CFrame)
+local function beginLying(character: Model, humanoid: Humanoid, seat: BasePart, getUpAt: CFrame)
 	local player = Players.LocalPlayer
 	local track = lieFlat(character, humanoid)
 	local mode, nearest = player.CameraMode, player.CameraMinZoomDistance
 	player.CameraMinZoomDistance = IN_THE_HEAD
 	player.CameraMode = Enum.CameraMode.LockFirstPerson
 	humanoid.CameraOffset = EYES
+	-- The seat lies on its back too, so its top points to the pillow.
+	task.spawn(turnCameraAsync, -seat.CFrame.UpVector)
 	endLying = function()
 		humanoid.CameraOffset = Vector3.zero
 		player.CameraMode = mode
@@ -83,8 +88,8 @@ local function watchAsync(character: Model)
 	watchSeat(humanoid, function(seat: BasePart?)
 		stopLying()
 		local getUpAt = if seat then seat:GetAttribute(SleepSigns.GetUpAt) else nil
-		if typeof(getUpAt) == "CFrame" then
-			beginLying(character, humanoid, getUpAt)
+		if seat and typeof(getUpAt) == "CFrame" then
+			beginLying(character, humanoid, seat, getUpAt)
 		end
 	end)
 end
