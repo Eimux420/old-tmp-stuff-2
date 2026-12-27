@@ -90,7 +90,7 @@ const LOOKS: { [string]: { Box } } = {
 		box(v(0.45, 0.6, 0.45), v(-1.2, 0.57, -0.4), CREAM, Material.SmoothPlastic),
 		box(v(0.45, 0.6, 0.45), v(-0.6, 0.57, -0.4), RED, Material.SmoothPlastic),
 		box(v(0.45, 0.6, 0.45), v(0.1, 0.57, -0.4), SAGE, Material.SmoothPlastic),
-		box(v(0.8, 0.8, 0.14), v(-0.9, -0.65, -0.15), IRON, Material.Metal),
+		box(v(0.8, 0.8, 0.14), v(-0.9, -0.6, -0.15), IRON, Material.Metal),
 		box(v(0.7, 0.7, 0.14), v(0.5, -0.65, -0.15), IRON, Material.Metal),
 	},
 	boots = {
@@ -123,7 +123,7 @@ const LOOKS: { [string]: { Box } } = {
 		box(v(2.35, 0.4, 1.9), v(1.2, 1.3, -0.4), PALE_CORD, Material.Fabric),
 		box(v(1, 0.9, 0.4), v(-1.85, 1.95, 0.4), YELLOW, Material.Fabric),
 		-- A blanket over one arm
-		box(v(0.9, 0.08, 1.7), v(2.8, 2.14, -0.4), RED, Material.Fabric),
+		box(v(0.86, 0.08, 1.7), v(2.76, 2.14, -0.4), RED, Material.Fabric),
 	},
 	photo_crew = {
 		box(v(3, 2.2, 0.08), v(0, 0, -0.04), DARK_OAK),

@@ -69,6 +69,8 @@ The floor is at 0.2 and the ceiling at 10.
 - A piece without a model has a stand-in out of a few coloured boxes (`FurnitureStandIns`). As soon as the model lies in
   `ReplicatedStorage/Models`, it takes the place by itself. When all are there, that file can go.
 - The kitchen table borrows two tables of Mirja's café until its own model is there: together they have four chairs too.
+- The finished pieces add about 2,100 triangles to a house: two lamps 552, the coats 532, two café tables 600, the
+  thermos 256, the cup 172, the mat 12. The whole farm had about 8,200 before, and Roblox's limit in view is 500,000.
 - `buildPapers` hangs two papers of Halvor. They hang there for good and belong to no goal, so they are not in the story's
   list of notes, and no save knows about them.
 
