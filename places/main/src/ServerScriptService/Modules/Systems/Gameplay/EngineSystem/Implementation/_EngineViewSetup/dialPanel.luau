@@ -262,7 +262,8 @@ local function dial(spec: DialSpec): Frame
 				return angleAt(spec.Share())
 			end,
 			create("Frame")({
-				Size = UDim2.fromScale(1, 0.58),
+				Name = "Hand",
+				Size = UDim2.fromScale(1, 0.54),
 				BackgroundColor3 = NEEDLE,
 				BorderSizePixel = 0,
 			}),

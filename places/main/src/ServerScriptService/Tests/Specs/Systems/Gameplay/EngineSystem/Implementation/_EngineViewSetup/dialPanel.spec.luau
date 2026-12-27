@@ -204,6 +204,16 @@ describe("dialPanel", function()
 		end
 	end)
 
+	it("hides the short end of every needle under its cap", function()
+		for _, dial in ALL_DIALS do
+			local needle = panel[dial].Needle
+			local past = needle.Size.Y.Scale * (needle.Hand.Size.Y.Scale - 0.5)
+			local corner = Vector2.new(needle.Size.X.Scale / 2, past).Magnitude
+			expect(past).toBeGreaterThan(0)
+			expect(corner).toBeLessThan(panel[dial].Cap.Size.X.Scale / 2 - 0.02)
+		end
+	end)
+
 	it("shows the gear that it is given, and no empty plate", function()
 		expect(panel.Speed.Gear.Visible).toBe(false)
 
