@@ -4,6 +4,7 @@ const Players = game:GetService("Players")
 const RunService = game:GetService("RunService")
 const UserInputService = game:GetService("UserInputService")
 
+const HandWay = require("./HandWay")
 const ItemSharedService = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/ItemSystem/SystemPackage/ItemSharedService"
 )
@@ -284,7 +285,7 @@ function Module.Shake(self: DrivingCamera, tilt: number)
 end
 
 -- Takes the driver's right hand off the steering wheel to this thing, until the next call.
-function Module.Reach(self: DrivingCamera, thing: SteeringHands.Thing?)
+function Module.Reach(self: DrivingCamera, thing: HandWay.Thing?)
 	if self._Hands then
 		self._Hands:Reach(thing)
 	end
