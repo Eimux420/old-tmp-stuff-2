@@ -13,14 +13,20 @@ local function touches(place: Rect, other: Rect): boolean
 		and place.Max.Y > other.Min.Y
 end
 
-local function isInside(place: Rect, room: Rect): boolean
+--[[
+	Whether all of a place is in this room.
+]]
+function Module.isInside(place: Rect, room: Rect): boolean
 	return place.Min.X >= room.Min.X
 		and place.Max.X <= room.Max.X
 		and place.Min.Y >= room.Min.Y
 		and place.Max.Y <= room.Max.Y
 end
 
-local function isFree(place: Rect, taken: { Rect }): boolean
+--[[
+	Whether a place touches none of these.
+]]
+function Module.isFree(place: Rect, taken: { Rect }): boolean
 	for _, other in taken do
 		if touches(place, other) then
 			return false
@@ -35,7 +41,7 @@ end
 ]]
 function Module.find(at: Vector2, size: Vector2, taken: { Rect }, room: Rect): Vector2
 	local half = size / 2
-	if isFree(Rect.new(at - half, at + half), taken) then
+	if Module.isFree(Rect.new(at - half, at + half), taken) then
 		return at
 	end
 	-- Beside one of them, or in the corner between two
@@ -56,7 +62,7 @@ function Module.find(at: Vector2, size: Vector2, taken: { Rect }, room: Rect): V
 				continue
 			end
 			local place = Rect.new(try - half, try + half)
-			if isInside(place, room) and isFree(place, taken) then
+			if Module.isInside(place, room) and Module.isFree(place, taken) then
 				best, least = try, distance
 			end
 		end

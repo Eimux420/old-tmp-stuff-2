@@ -78,4 +78,24 @@ function Module.eat(contents: Contents, id: string): Answer
 	return { Contents = new }
 end
 
+--[[
+	The id of the food with which somebody can learn to eat: the first one against hunger
+	in the open backpack. It is nil without one, and also when a bite is gone from
+	something, because then they know how.
+]]
+function Module.firstMeal(contents: Contents): string?
+	for _, place in contents do
+		local food = FoodCatalog.getById(place.id)
+		if food and place.left < food.Portions then
+			return nil
+		end
+	end
+	for _, food in FoodCatalog.List do
+		if food.Gains.Hunger and Module.count(contents, food.Id) > 0 then
+			return food.Id
+		end
+	end
+	return nil
+end
+
 return Module

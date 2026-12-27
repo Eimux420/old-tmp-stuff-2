@@ -635,6 +635,11 @@ The yellow strip with a word over the place where a new player goes next, such a
 of the letters have the same mark with an envelope, and they are for everybody.
 _Avoid_: waypoint, marker, hint
 
+**Pointer**:
+The strip of cream tape with a red pen arrow that tells a new player what one thing on the screen is for,
+such as the button Bag. There is only one at a time.
+_Avoid_: tutorial, hint, tooltip
+
 **Thank-you card**:
 The card that thanks the owner of a farm, once in the farm's life, when they get out of the Kettu and its
 dashboard glows. It is from the people who make the game.
