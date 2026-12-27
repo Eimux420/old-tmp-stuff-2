@@ -755,6 +755,10 @@ _Avoid_: balance, wallet
 The pump in the village, just past Mirja's shop, that fills the tank of the vehicle beside it.
 _Avoid_: fuel pump (a part of the engine), gas pump, petrol station
 
+**Jerrycan**:
+The red can with up to 10 litres of petrol that Mirja sells. It is a thing, so players carry it and load it into the van.
+_Avoid_: jerry can, canister, fuel can
+
 **Counter**:
 Where a shop's samples stand with their prices, and where what you bought is put out for you.
 _Avoid_: desk, till, shop menu

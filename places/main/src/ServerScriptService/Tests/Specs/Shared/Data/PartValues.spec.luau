@@ -92,6 +92,16 @@ describe("PartValues", function()
 		expect(PartValues.isValid("axle_rear", "gox", 1.2)).toBe(false)
 	end)
 
+	it("has room for 10 litres in a jerrycan, and a new one is full", function()
+		local values = PartValues.ByType.jerrycan
+		local fuel = if values then values.fuel else nil
+
+		expect(fuel and fuel.Default).toBe(10)
+		expect(PartValues.isValid("jerrycan", "fuel", 0)).toBe(true)
+		expect(PartValues.isValid("jerrycan", "fuel", 6.5)).toBe(true)
+		expect(PartValues.isValid("jerrycan", "fuel", 10.1)).toBe(false)
+	end)
+
 	it("takes whole numbers only for switches and counts", function()
 		expect(PartValues.isValid("block_1300", "crk", 0.5)).toBe(false)
 		expect(PartValues.isValid("block_1300", "crk", 2)).toBe(false)
