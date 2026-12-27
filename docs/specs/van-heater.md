@@ -34,6 +34,15 @@ keeps the lesson: warm the engine first.
   heater of the finished van. The plain van has none. No model changed, and nothing was uploaded.
 - When the model of the dashboard changes, `HEATER` in `buildStandInValko` has to follow, or the painted sliders show.
 
+## Tried in Studio
+
+On 27 December, alone, with the finished van:
+
+- The key H and a tap on the button both switch it. The ring, the red slider and the louder fan came each time.
+- With a warm engine and the heater up, the warmth rose by 28% a minute. At 20 °C the rule gives 15%.
+- On a phone of 568 x 320 the five buttons fit in one row, so the button stays there.
+- Not tried: two players, a real phone, and a real gamepad.
+
 ## Chosen while the developer slept
 
 | Question | Chosen | Why |

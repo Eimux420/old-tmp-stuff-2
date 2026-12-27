@@ -67,7 +67,8 @@ function Module.new(panel: BasePart): HeaterSliders
 			SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud,
 			PixelsPerStud = PIXELS_PER_STUD,
 			MaxDistance = FARTHEST,
-			LightInfluence = 1,
+			-- With all of the light around it the sliders would be black at night.
+			LightInfluence = 0.4,
 			ResetOnSpawn = false,
 			create("Frame")({
 				Name = "Plate",
