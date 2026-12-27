@@ -28,3 +28,15 @@ it and at the hinges too. The doors of village houses 3 and 4 are built by the s
 - The code stretches the doors, and the models aren't made anew. Nobody sees 3 %, and it needs no upload.
 - The door still hangs in the middle of the thick wall. So from the side you see the light board of the frame beside the
   hinges. That is no gap. A board to shut against would stop the door, because it opens to both sides.
+
+## How it was tried
+
+In Studio, alone, on a PC. A small script measured where the wood ends, and watched it in every picture the game drew.
+
+- The shut door of the shop shows no slit, from the street and from inside. The wood ends where this page says.
+- **E** from the street opens it inwards, and **E** from inside opens it to the street. It shuts by itself after 10 seconds.
+  You can walk through while it is open.
+- The wood and the glass stay together all the way.
+- The shut doors of houses 3 and 4 fill their frames too, and both open from the street.
+
+Not tried: a second player, a phone, and houses 3 and 4 from inside.
