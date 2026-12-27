@@ -22,6 +22,8 @@ export type SteeringRim = typeof(setmetatable(
 	{} :: {
 		-- What the wheel hangs on. Every place on the rim is from here.
 		Block: BasePart,
+		-- The middle of the wheel
+		Middle: Vector3,
 		_Motor: Motor6D,
 		-- The middle of the wheel, with the top of the rim at +Y and the driver at +Z
 		_Face: CFrame,
@@ -53,6 +55,7 @@ function Module.find(model: Model): SteeringRim?
 	local across = (motor.C0 * motor.C1:Inverse()):VectorToObjectSpace(right)
 	return setmetatable({
 		Block = block,
+		Middle = motor.C0.Position,
 		_Motor = motor,
 		_Face = CFrame.fromMatrix(motor.C0.Position, right, out:Cross(right), out),
 		_Radius = (across:Abs():Dot(wheel.Size) - THICK) / 2,

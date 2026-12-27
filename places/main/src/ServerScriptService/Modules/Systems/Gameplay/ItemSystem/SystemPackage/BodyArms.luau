@@ -74,13 +74,15 @@ end
 
 --[[
 	Bends an arm until its hand is at this place, and turns the hand like the place too if
-	the kind is Transform. The arm hangs down again once the IKControl is destroyed.
+	the kind is Transform. elbow is what the elbow points at, and without one Roblox finds
+	a way itself. The arm hangs down again once the IKControl is destroyed.
 ]]
 function Module.bend(
 	humanoid: Humanoid,
 	arm: Arm,
 	to: Attachment,
-	kind: Enum.IKControlType
+	kind: Enum.IKControlType,
+	elbow: Attachment?
 ): IKControl
 	local control = Instance.new("IKControl")
 	control.Name = `{arm.Side}ArmHolds`
@@ -88,6 +90,9 @@ function Module.bend(
 	control.ChainRoot = arm.Upper
 	control.EndEffector = arm.Hand
 	control.Target = to
+	if elbow then
+		control.Pole = elbow
+	end
 	-- Or the hands trail behind the thing of somebody who runs
 	control.SmoothTime = 0
 	control.Weight = 0

@@ -112,6 +112,20 @@ describe("a driver's arms", function()
 		end
 	end)
 
+	it("point each elbow across the wheel, and not out through the door", function()
+		drive()
+
+		for number, out in { -1, 1 } do
+			local elbow = controls()[number].Pole :: Attachment
+			local way = HERE:PointToObjectSpace(elbow.WorldPosition) - places()[number]
+			expect(way.X * out).toBeLessThan(-3)
+			-- Roblox keeps to one way to bend the arm for this much, and not further down.
+			local up = math.deg(math.atan2(way.Y, math.abs(way.X)))
+			expect(up).toBeGreaterThan(0)
+			expect(up).toBeLessThan(40)
+		end
+	end)
+
 	it("bring the body forwards until both hands reach", function()
 		local root = rootOf(drive())
 
@@ -164,7 +178,8 @@ describe("a driver's arms", function()
 		local block = van.PrimaryPart :: BasePart
 		local pieces = #block:GetChildren()
 		local arms = drive()
-		expect(#block:GetChildren()).toBe(pieces + 2)
+		-- For each arm where the hand goes, and where the elbow points
+		expect(#block:GetChildren()).toBe(pieces + 4)
 
 		arms:Destroy()
 

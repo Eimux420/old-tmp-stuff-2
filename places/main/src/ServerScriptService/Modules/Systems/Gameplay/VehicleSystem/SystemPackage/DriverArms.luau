@@ -30,6 +30,10 @@ const LEAN = math.rad(12)
 const MOST = 1
 -- Studs to the middle of the car, or a wide body has a whole arm in the door
 const INWARDS = 0.35
+-- What the elbow of the left arm points at, from the middle of the wheel. The right one
+-- points to the other side. Left alone, the elbow at the door goes out through it. One
+-- that points down jumps between two ways to bend while the wheel turns.
+const ELBOW = Vector3.new(4, 2.3, 0.6)
 
 type Holding = { Side: HandPlaces.Side, Point: Attachment }
 
@@ -54,6 +58,14 @@ local function findWeld(model: Model): (Weld?, BasePart?)
 		return nil, nil
 	end
 	return weld, seat
+end
+
+local function newPoint(name: string, at: Vector3, block: BasePart): Attachment
+	local point = Instance.new("Attachment")
+	point.Name = name
+	point.Position = at
+	point.Parent = block
+	return point
 end
 
 --[[
@@ -95,15 +107,16 @@ function Module.new(model: Model): DriverArms?
 			}
 			way = math.max(way, HandPlaces.comeCloser(reach, MOST).Z)
 		end
-		local point = Instance.new("Attachment")
-		point.Name = `{arm.Side}HandOnWheel`
-		point.Position = place
-		point.Parent = rim.Block
+		local point = newPoint(`{arm.Side}HandOnWheel`, place, rim.Block)
+		local across = ELBOW * Vector3.new(if arm.Side == "Left" then 1 else -1, 1, 1)
+		local elbow = newPoint(`{arm.Side}ElbowPointsAt`, rim.Middle + across, rim.Block)
 		table.insert(holding, { Side = arm.Side, Point = point })
 		table.insert(made, point)
+		table.insert(made, elbow)
 		-- The hand stays as straight as the arm. Turned like the rim, the wrist of a body
 		-- made of blocks looks broken.
-		table.insert(made, BodyArms.bend(humanoid, arm, point, Enum.IKControlType.Position))
+		local kind = Enum.IKControlType.Position
+		table.insert(made, BodyArms.bend(humanoid, arm, point, kind, elbow))
 	end
 
 	local self: DriverArms = setmetatable({
