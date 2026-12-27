@@ -62,6 +62,18 @@ describe("PointerPlace.find", function()
 		expect(corner.To).toEqual(Vector2.new(780, 30))
 	end)
 
+	it("slides to the end of the thing where that side is free", function()
+		-- Something high, with a button beside its upper half and another one under it
+		local thing = Rect.new(500, 100, 580, 220)
+		local taken = { Rect.new(260, 90, 450, 155), Rect.new(400, 240, 700, 390) }
+		expect(find(thing, taken)).toEqual({
+			Side = "Left",
+			Middle = Vector2.new(500 - 40 - 100, 220 - 30),
+			From = Vector2.new(460, 172),
+			To = Vector2.new(500, 160),
+		})
+	end)
+
 	it("stays at the side where it is", function()
 		local thing = Rect.new(400, 180, 480, 220)
 		local at = find(thing, {}, "Right")

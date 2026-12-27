@@ -9,6 +9,7 @@ const BackpackClientService = require(
 const HudClientService = require(
 	"@game/ServerScriptService/Modules/Systems/Core/HudSystem/SystemPackage/HudClientService"
 )
+const MarkPlace = require("@game/ServerScriptService/Modules/Shared/Look/MarkPlace")
 const Pointer = require("@game/ServerScriptService/Modules/Shared/Look/Pointer")
 const Screen = require("@game/ServerScriptService/Modules/Utilities/Screen")
 const ScreenThings = require("@game/ServerScriptService/Modules/Shared/Look/ScreenThings")
@@ -38,7 +39,11 @@ const THINGS: { [FirstSteps.Step]: ScreenThings.Name } = {
 	Bag = "Bag",
 	Food = "Food",
 }
-const KEPT_OFF: { ScreenThings.Name } = { "Needs", "Card", "Goal", "UseButton", "PlaceMark", "Bag" }
+-- How far outside it the red ring goes. The one of the food leaves the number of its
+-- slices free, and a yellow mark is a sign itself.
+const RINGS: { [FirstSteps.Step]: number? } = { Bag = 0, Food = 12 }
+const KEPT_OFF: { ScreenThings.Name } =
+	{ "Needs", "Card", "Goal", "UseButton", "PlaceMark", "Bag", "View", "Run", "Jump", "Stick" }
 
 const step = source(nil :: FirstSteps.Step?)
 -- On foot, with nothing in their hands
@@ -46,6 +51,8 @@ const isWalking = source(false)
 const thing = source(nil :: Rect?)
 const taken = source({} :: { Rect })
 const isBagOpen = source(false)
+-- Whether the yellow mark waits at an edge, because its place is out of view
+const isAside = source(false)
 
 const screen = create("ScreenGui")({
 	Name = "FirstSteps",
@@ -66,7 +73,9 @@ end
 local function words(): Pointer.Words
 	local now = step()
 	if now == "House" then
-		return { Head = "The stove is inside", More = "This is your house" }
+		return if isAside()
+			then { Head = "Turn this way", More = "Your house is there" }
+			else { Head = "The stove is inside", More = "This is your house" }
 	elseif now == "Bag" then
 		return { Head = "Open your bag", More = "There is food in it" }
 	elseif now == "Food" then
@@ -79,6 +88,12 @@ local function words(): Pointer.Words
 	return { Head = "", More = "" }
 end
 
+local function isOutOfView(at: unknown): boolean
+	local camera = workspace.CurrentCamera
+	return typeof(at) == "Vector3"
+		and MarkPlace.isUnseen(camera:WorldToViewportPoint(at), camera.ViewportSize)
+end
+
 -- Finds the thing of the step again, which may move and hide at any time.
 local function follow()
 	local now = step()
@@ -87,6 +102,7 @@ local function follow()
 		return
 	end
 	isBagOpen(#ScreenThings.find({ "Food" }, screen) > 0)
+	isAside(isOutOfView(localPlayer:GetAttribute(GoalPlaces.PositionAttribute)))
 	thing(ScreenThings.find({ THINGS[now] }, screen)[1])
 	taken(ScreenThings.find(KEPT_OFF, screen))
 end
@@ -108,9 +124,9 @@ local function build(): Instance
 		Words = words,
 		Thing = thing,
 		Taken = taken,
-		-- The yellow mark is a sign itself.
-		HasRing = function()
-			return step() ~= "House"
+		Ring = function()
+			local now = step()
+			return if now then RINGS[now] else nil
 		end,
 	})
 end

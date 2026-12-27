@@ -8,27 +8,39 @@ const it = JestGlobals.it
 const Pointer = require("@game/ServerScriptService/Modules/Shared/Look/Pointer")
 const Vide = require("@game/ReplicatedStorage/Packages/vide")
 
+-- One around a thing. Its screen is nowhere, so the words have no room there.
+local function newPointer(thing: () -> Rect?): (Instance, () -> ())
+	const destroy, made = Vide.root(function()
+		return Pointer.pointer({
+			Words = function()
+				return { Head = "Open your bag", More = "There is food in it" }
+			end,
+			Thing = thing,
+			Taken = function()
+				return {}
+			end,
+			Ring = function(): number?
+				return 12
+			end,
+		})
+	end)
+	const screen = Instance.new("ScreenGui")
+	made.Parent = screen
+	return made, function()
+		destroy()
+		screen:Destroy()
+	end
+end
+
+local function isVisible(made: Instance, name: string): boolean
+	return (made:FindFirstChild(name) :: Frame).Visible
+end
+
 describe("Pointer.pointer", function()
 	it("takes no taps, and hides together with its thing", function()
-		const thing = Vide.source(nil :: Rect?)
-		const destroy, made = Vide.root(function()
-			return Pointer.pointer({
-				Words = function()
-					return { Head = "Open your bag", More = "There is food in it" }
-				end,
-				Thing = thing,
-				Taken = function()
-					return {}
-				end,
-				HasRing = function()
-					return true
-				end,
-			})
-		end)
-		const screen = Instance.new("ScreenGui")
-		made.Parent = screen
-		const drawn = made:FindFirstChild("Drawn") :: Frame
-		expect(drawn.Visible).toBe(false)
+		const made, destroy = newPointer(Vide.source(nil :: Rect?))
+		expect(isVisible(made, "Drawn")).toBe(false)
+		expect(isVisible(made, "Around")).toBe(false)
 		for _, piece in made:GetDescendants() do
 			if piece:IsA("GuiObject") then
 				expect({ piece.Name, piece.Active } :: { any }).toEqual(
@@ -37,6 +49,14 @@ describe("Pointer.pointer", function()
 			end
 		end
 		destroy()
-		screen:Destroy()
+	end)
+
+	it("keeps the ring where the words have no room", function()
+		const thing = Vide.source(nil :: Rect?)
+		const made, destroy = newPointer(thing)
+		thing(Rect.new(100, 40, 160, 100))
+		expect(isVisible(made, "Drawn")).toBe(false)
+		expect(isVisible(made, "Around")).toBe(true)
+		destroy()
 	end)
 end)

@@ -43,6 +43,9 @@ const WAYS: { [Side]: Vector2 } = {
 	Below = Vector2.new(0, 1),
 	Above = Vector2.new(0, -1),
 }
+-- How the tape lies along that side of the thing: in its middle, or even with one of its
+-- ends when something else is in the way there
+const LAYS = { 0, 1, -1 }
 -- The arrow never starts at a corner of the tape, but this part of its size away.
 const FROM_CORNER = 0.2
 
@@ -50,7 +53,7 @@ local function clampTo(point: Vector2, least: Vector2, most: Vector2): Vector2
 	return point:Min(most):Max(least)
 end
 
-local function placeAt(side: Side, look: Look): Place
+local function placeAt(side: Side, lay: number, look: Look): Place
 	local way = WAYS[side]
 	-- 1 for the axis along that side of the thing, and 0 for the other one
 	local along = Vector2.new(math.abs(way.Y), math.abs(way.X))
@@ -58,6 +61,7 @@ local function placeAt(side: Side, look: Look): Place
 	local middle = (thing.Min + thing.Max) / 2
 	local edge = middle + way * (thing.Max - thing.Min) / 2
 	local tape = edge + way * (Vector2.one * look.Arrow + half)
+	tape += (half - (thing.Max - thing.Min) / 2) * lay * along
 	-- It gives way along the thing, and never comes nearer or goes farther.
 	local inRoom = clampTo(tape, look.Room.Min + half, look.Room.Max - half)
 	tape += (inRoom - tape) * along
@@ -77,23 +81,24 @@ local function isFree(place: Place, look: Look): boolean
 	return KeepClear.isInside(tape, look.Room) and KeepClear.isFree(tape, look.Taken)
 end
 
+local function firstFree(sides: { Side }, look: Look): Place?
+	for _, lay in LAYS do
+		for _, side: Side in sides do
+			local place = placeAt(side, lay, look)
+			if isFree(place, look) then
+				return place
+			end
+		end
+	end
+	return nil
+end
+
 --[[
 	The best free place, or nil when there is none.
 ]]
 function Module.find(look: Look): Place?
-	if look.Side then
-		local same = placeAt(look.Side, look)
-		if isFree(same, look) then
-			return same
-		end
-	end
-	for _, side: Side in SIDES do
-		local place = placeAt(side, look)
-		if isFree(place, look) then
-			return place
-		end
-	end
-	return nil
+	local same = if look.Side then firstFree({ look.Side }, look) else nil
+	return same or firstFree(SIDES, look)
 end
 
 return Module

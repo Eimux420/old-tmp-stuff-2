@@ -16,8 +16,8 @@ const create, source = Vide.create, Vide.source
 
 --[[
 	A strip of cream tape that tells a new player what something on the screen is for,
-	with a red arrow to it and a red ring around it. It takes no taps, and it hides when
-	it has no room.
+	with a red arrow to it and a red ring around it. It takes no taps. Without room for
+	the words the ring alone still says which thing it is.
 ]]
 local Module = {}
 
@@ -30,8 +30,8 @@ export type Spec = {
 	Thing: () -> Rect?,
 	-- What the tape must not lie on
 	Taken: () -> { Rect },
-	-- Not every thing gets the ring. A mark is a sign itself.
-	HasRing: () -> boolean,
+	-- How far outside the thing its ring is, in units, or nil for a thing without one
+	Ring: () -> number?,
 }
 
 -- In units
@@ -110,9 +110,15 @@ function Module.pointer(spec: Spec): Instance
 	const width = Vide.derive(function()
 		return widthOf(spec.Words())
 	end)
+	-- The thing with the room for its ring
+	const around = Vide.derive(function(): Rect?
+		local thing = spec.Thing()
+		local more = Vector2.one * (spec.Ring() or 0) * Screen.scale()
+		return if thing then Rect.new(thing.Min - more, thing.Max + more) else nil
+	end)
 	local side: PointerPlace.Side? = nil
 	const place = Vide.derive(function(): PointerPlace.Place?
-		local thing, scale = spec.Thing(), Screen.scale()
+		local thing, scale = around(), Screen.scale()
 		local found: PointerPlace.Place? = nil
 		if thing then
 			local edge = Vector2.one * Theme.Edge * scale
@@ -142,24 +148,29 @@ function Module.pointer(spec: Spec): Instance
 			return if isTip then now.To - way * OFF_RING else now.From + way * OFF_TAPE
 		end
 	end
+	const ring = create("Frame")({
+		Name = "Around",
+		Position = function()
+			local spot = around()
+			return if spot then UDim2.fromOffset(spot.Min.X, spot.Min.Y) else UDim2.new()
+		end,
+		Size = function()
+			local spot = around()
+			return if spot then UDim2.fromOffset(spot.Width, spot.Height) else UDim2.new()
+		end,
+		BackgroundTransparency = 1,
+		Visible = function()
+			return around() ~= nil
+		end,
+		PenRing.penRing(function()
+			return spec.Ring() ~= nil
+		end),
+	} :: any)
 	const drawn = create("Frame")({
 		Name = "Drawn",
 		Size = UDim2.fromScale(1, 1),
 		BackgroundTransparency = 1,
 		Visible = isShown,
-		create("Frame")({
-			Name = "Around",
-			Position = function()
-				local thing = spec.Thing()
-				return if thing then UDim2.fromOffset(thing.Min.X, thing.Min.Y) else UDim2.new()
-			end,
-			Size = function()
-				local thing = spec.Thing()
-				return if thing then UDim2.fromOffset(thing.Width, thing.Height) else UDim2.new()
-			end,
-			BackgroundTransparency = 1,
-			PenRing.penRing(spec.HasRing),
-		} :: any),
 		create("Frame")({
 			Name = "Beside",
 			AnchorPoint = Vector2.new(0.5, 0.5),
@@ -180,6 +191,7 @@ function Module.pointer(spec: Spec): Instance
 		Vide.changed("AbsoluteSize", function(size: Vector2)
 			room(size)
 		end),
+		ring,
 		drawn,
 	} :: any)
 end
