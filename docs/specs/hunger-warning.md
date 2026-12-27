@@ -18,7 +18,8 @@ nothing telling me to eat."
 | 7% and less, about 2 minutes left | Everybody | You are about to faint. Eat something now! | Until they eat or faint |
 
 - They are on red tape with the bowl, like the old one, and each makes the sound of a warning.
-- Each text comes once. After the player has eaten enough to be above its line, it can come again.
+- Each text comes once. The first can come again after hunger was over 60 %, and the second after it was over 40 %
+  (`hungry-once.md`).
 - A text that something else covers, such as "You are freezing", starts again once that is gone.
 - **New** is who has played for less than 45 minutes in all. It is the same time in which the cold takes less from them.
 - On foot with a phone, every warning now ends just above Run and the jump button. The new texts are long, and on a small

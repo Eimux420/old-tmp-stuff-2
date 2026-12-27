@@ -76,14 +76,50 @@ describe("HungerWarnings", function()
 		expect(live(hear, 46, 1)).toBeNil()
 	end)
 
-	it("should warn again once they had eaten enough to leave a step", function()
+	it("should not say it again to somebody who eats a slice each time", function()
+		const hear = HungerWarnings.new()
+		live(hear, 39, 13)
+		for _ = 1, 3 do
+			-- What a slice of rye bread makes of it, until it is used up
+			expect(live(hear, 52, 216)).toBeNil()
+			expect(live(hear, 39, 13)).toBeNil()
+		end
+		live(hear, 19, 13)
+		expect(live(hear, 32, 216)).toBeNil()
+		expect(live(hear, 19, 13)).toBeNil()
+	end)
+
+	it("should warn again once they had eaten well", function()
 		const hear = HungerWarnings.new()
 		live(hear, 39, 13)
 		live(hear, 19, 13)
-		expect(live(hear, 31, 1)).toBeNil()
+		expect(live(hear, 41, 1)).toBeNil()
 		expect(live(hear, 19, 1)).toBe(SLOW)
 		expect(live(hear, 60, 1)).toBeNil()
+		expect(live(hear, 39, 1)).toBeNil()
+		expect(live(hear, 61, 1)).toBeNil()
 		expect(live(hear, 39, 1)).toBe(HUNGRY)
+	end)
+
+	it("should take somebody who eats for somebody who read it", function()
+		const hear = HungerWarnings.new()
+		expect(live(hear, 39, 2)).toBe(HUNGRY)
+		expect(live(hear, 52, 1)).toBeNil()
+		expect(live(hear, 39, 1)).toBeNil()
+	end)
+
+	it("should not tell somebody that they are hungry who was hungrier before", function()
+		const hear = HungerWarnings.new()
+		expect(live(hear, 19, 2)).toBe(SLOW)
+		expect(live(hear, 31, 13)).toBeNil()
+	end)
+
+	it("should say each time that they are about to faint", function()
+		const hear = HungerWarnings.new()
+		for _ = 1, 3 do
+			expect(live(hear, 7, 1)).toBe(LAST)
+			expect(live(hear, 8, 1)).toBeNil()
+		end
 	end)
 
 	it("should say words again that something else covered", function()
