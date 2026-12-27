@@ -259,4 +259,17 @@ describe("Parts", function()
 		end
 		expect(problems).toEqual({})
 	end)
+
+	it("knows the things that fit on no car, and keeps them out of the parts", function()
+		local ids = {}
+		for _, thing in Parts.ThingList do
+			table.insert(ids, thing.Id)
+			expect(Parts.Types[thing.Id]).toBe(thing)
+			expect(table.find(Parts.TypeList, thing)).toBeNil()
+			expect(thing.Slots).toEqual({})
+			expect(thing.Bolts).toEqual({})
+		end
+
+		expect(ids).toEqual({ "jerrycan" })
+	end)
 end)

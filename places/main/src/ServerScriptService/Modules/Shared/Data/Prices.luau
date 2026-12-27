@@ -3,7 +3,8 @@
 --[[
 	What things cost, in dalers (D), copied from files 01 to 03: the things you
 	buy, Oskari's services, fuel and fees, police fines, races and Bengt's used
-	prices. Car parts are not repeated here: their new price is in Parts.
+	prices. Car parts and the jerrycan are not repeated here: their new price is
+	in Parts.
 
 	Item ids are stored in saved farms, so they stay as they are once a farm
 	has saved them. A new item gets a new id.
@@ -80,7 +81,6 @@ const LIST: { Item } = {
 	item("Tool", "shovel", "Shovel", 30, { "Mirja" }),
 	item("Tool", "scraper", "Ice scraper", 5, { "Mirja" }),
 	item("Tool", "tow_rope", "Tow rope", 40, { "Mirja" }),
-	item("Tool", "jerry_can", "Jerry can, 20 L, empty", 40, { "Mirja" }),
 
 	item("Fluid", "oil_winter", "Winter oil 5W-30, 4 L", 45, { "Mirja", "Oskari" }),
 	item("Fluid", "oil_summer", "Summer oil 20W-50, 4 L", 30, { "Mirja", "Oskari" }),
