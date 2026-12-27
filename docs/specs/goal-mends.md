@@ -55,7 +55,7 @@ As before, only a new player has the second line and the mark. The grey tape on 
 
 ## Try it
 
-1. Press Play and get out of the van with **E**. Press **T**, and then **Next note** until the card says **Pump and gasket 0 of
+1. Press Play and get out of the van with **X**. Press **T**, and then **Next note** until the card says **Pump and gasket 0 of
    2**. If the card has no small second line, press **New player on, off** once.
 2. In the same list, under **Money**, press **Take it all** and then **+ 100 D**. The card says **Earn 85 D at the board**, and
    the yellow mark says **Van**.
