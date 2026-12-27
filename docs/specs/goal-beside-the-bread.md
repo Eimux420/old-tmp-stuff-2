@@ -24,10 +24,11 @@ Work mode. So the room of both is empty most of the time, and the card takes it.
 |---|---|
 | In a seat | Whole, 200 pixels wide, between the bread and the Test button |
 | In a seat, for the six seconds of the money | Half as large. It starts beside the bread, and the envelope lies on its right end |
-| On foot | Whole |
+| On foot | Whole, beside Roblox's own buttons at the left. The scrap with the note's sign hangs clear of the bag and the food |
 | On foot, at a counter | 173 pixels wide, beside the envelope, with both lines |
 
-Phones of 695 pixels and more have room for everything, and there the card doesn't change. Nor does it on a PC.
+Phones of 695 pixels and more have room for everything. There only the scrap hangs a little further in. On a PC nothing
+changes.
 
 ## How it is built
 
@@ -35,7 +36,7 @@ Phones of 695 pixels and more have room for everything, and there the card doesn
 |---|---|
 | `HudClientService/_Top` | `roomFor` gives the card its room. `IsTaken` knows whether something stands in the two places |
 | `HudClientService:Fill(place, build, isShown)` | `isShown` is new, for what comes and goes: the bars and the money say when they are there |
-| `HudClientService/_GoalNote` | `middleIn` keeps a card that is too wide off the bars. On a phone a new goal grows to the right, away from the bread |
+| `HudClientService/_GoalNote` | `middleIn` keeps a card that is too wide off the bars. On a phone a new goal grows to the right, away from the bread, and the scrap hangs a little inside the card's corner |
 | `HudClientService/_WarningView` | `hasRoomForBoth` says whether the tape has its second line |
 
 ## Chosen while the developer slept
@@ -52,8 +53,10 @@ it the money could stand at the right end, and the card would have 78 pixels mor
 
 ## Try it
 
+Studio's list has no phone as small as 568 x 320. The iPhone 7 is the smallest one there, and it shows the same thing.
+
 1. In Studio, look right above the 3D view and click the small phone at the left. Click the phone's name beside it, and pick
-   one of 568 x 320.
+   **iPhone 7**.
 2. Press Play. You sit in the van. The card stands beside the slice of bread and touches nothing.
 3. Tap **Test**, then **+ 100 D** under **Money**. The envelope comes, and the card makes room for it.
-4. Tap **Test**, then **Hunger 15%**. The red tape says "You are very hungry". It touches neither the choke nor Start.
+4. Tap **Test**, then **Hunger 15%**. The red tape touches neither the choke nor Start. It has two lines on this phone.
