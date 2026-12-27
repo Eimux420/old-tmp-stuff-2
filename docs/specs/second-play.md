@@ -80,12 +80,12 @@ stops the engine there and puts four wheels on, which takes 5 to 10 minutes. Aft
 ice. The engine needs two and a half minutes to get warm, so the ice stays for most of the way to the village. The
 moose crosses just there: on the phone the van ran into it by day, from 52 to 7 km/h.
 
-**Mended** in the branch `frost-mends`: the glass freezes only on a van that has been warm once.
+**Mended** in `frost-mends` (pull request 207): the glass freezes only on a van that has been warm once.
 
 ### 5. The ice hint on a small phone
 
 A warning in a car keeps only its first sentence on a small phone. So the driver read "Windows frozen?" and not that
-the warm engine and the heater help. **Mended** in `frost-mends`: the first words say what to do.
+the warm engine and the heater help. **Mended** in `frost-mends`, too: the first words say what to do.
 
 ### 6. "You are hungry" comes back every 4 minutes
 
@@ -115,8 +115,8 @@ only for the wheels).
 ### 9. Squares before the lamps
 
 The glow and the cone of light before each lamp are strips without a picture. From the driver's seat they look right.
-From beside the van each one is a stair of see-through white squares, most of all at night. **Mended** in the branch
-`soft-lamp-glow`.
+From beside the van each one is a stair of see-through white squares, most of all at night. **Mended** in
+`soft-lamp-glow` (pull request 208).
 
 ### 10. Sleep without a fire
 
@@ -152,7 +152,7 @@ keeps its last spot.
 ### 15. The pump
 
 "Fill up 2.5 D a litre" lies on the line of the pump's numbers that shows the money. With 50 of 50 litres the button
-is still there.
+is still there. `jerrycan-pour` (pull request 204) works on the same button.
 
 ### 16. Small phone, small things
 
