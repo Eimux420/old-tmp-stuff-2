@@ -13,6 +13,9 @@ const FoodSamples = require("./FoodSamples")
 const ItemModels = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/ItemSystem/Implementation/ItemModels"
 )
+const ItemSharedService = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/ItemSystem/SystemPackage/ItemSharedService"
+)
 const MirjasShop = require("./MirjasShop")
 const MoneyRules = require("../SystemPackage/MoneyRules")
 const Shapes =
@@ -78,6 +81,9 @@ local function addSample(parent: Instance, id: string, place: CFrame): BasePart
 	local _, size = model:GetBoundingBox()
 	if size.Y < FLAT then
 		place = addTray(parent, place, Vector2.new(size.X, size.Z))
+	elseif size.Z > size.X then
+		-- From the side a jerrycan looks like a thin box.
+		place *= CFrame.Angles(0, math.pi / 2, 0)
 	end
 	model:PivotTo(place * CFrame.new(0, size.Y / 2, 0))
 	model.Parent = parent
@@ -167,7 +173,7 @@ local function open(block: Instance, counter: Attachment)
 		local words = MoneyRules.words(one.Price)
 		Shapes.board(
 			folder,
-			`{one.Name}  {words}`,
+			`{ItemSharedService:NameOf(one.Id)}  {words}`,
 			top * CFrame.new(across, SHELF.Y / 2, CARD_BACK),
 			CARD
 		)
