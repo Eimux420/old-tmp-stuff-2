@@ -25,6 +25,19 @@ and View there, and the thumbs' buttons lay over the dials.
 - `HelperPlace.stripsFor` and `captionWidth`: what fits on a light, and how wide the line under them can get.
 - `ScreenFacts.getFreeSize`: what a phone leaves free between its notches.
 
+## Tried in Studio
+
+On 27 December, alone, on pretend phones, started and driven by touch:
+
+- 568 x 320 with a notch: the lights, the buttons, the big words and the longest line stand apart, and all four dials are
+  free while the van drives.
+- 568 x 320 without a notch: each light keeps its word. 844 x 390 with a notch: its name too, and Start covers no dial.
+- With `goal-beside-the-bread` and `screen-mends` in the same build, nothing lay on anything else but what the next line
+  says.
+- Still so on the phone with the notch: a hint of two lines, such as "Petrol is low", covers the sign of the handbrake for
+  6 seconds.
+- Not tried: a real phone.
+
 ## Chosen while the developer slept
 
 | Question | Chosen | Why |
