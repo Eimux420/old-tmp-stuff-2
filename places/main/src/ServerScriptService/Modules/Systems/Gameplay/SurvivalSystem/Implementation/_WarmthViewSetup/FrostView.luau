@@ -19,11 +19,12 @@ const NEEDLES = 26
 const SEED = 7
 -- How far the longest ones reach, as a part of the screen's short side
 const LONGEST = 0.3
--- How far the haze reaches, as a part of the screen
-const HAZE = 0.32
+-- How far the haze of the frost and the warm glow reach, as a part of the screen. The
+-- glow is only a rim: amber over blue snow and grey walls looks dirty.
+const HAZE_REACH, GLOW_REACH = 0.32, 0.14
 -- The frost above which the whole screen turns blue
 const BLUE_FROM = 0.75
-const GLOW = 0.35
+const GLOW = 0.2
 const LOOKS_A_SECOND = 4
 -- Seconds that a change takes to show, and the steps between none and all
 const SOFTNESS = 1.5
@@ -88,14 +89,15 @@ local function soft(goal: () -> number): () -> number
 	end)
 end
 
--- A colour that comes in from all four edges. strength is from 0 to 1.
-local function haze(name: string, color: Color3, strength: () -> number): Instance
+-- A colour that comes in from all four edges. reach is a part of the screen, and strength
+-- is from 0 to 1.
+local function haze(name: string, color: Color3, reach: number, strength: () -> number): Instance
 	local edges = {}
 	for index, side in SIDES do
 		edges[index] = create("Frame")({
 			AnchorPoint = side.Anchor,
 			Position = side.At(0.5),
-			Size = side.Size(HAZE),
+			Size = side.Size(reach),
 			BackgroundColor3 = color,
 			BackgroundTransparency = function()
 				return 1 - strength()
@@ -189,10 +191,10 @@ return function(): Instance
 				return 1 - 0.25 * math.clamp((frost() - BLUE_FROM) / (1 - BLUE_FROM), 0, 1)
 			end,
 		}),
-		haze("Haze", ICE, function()
+		haze("Haze", ICE, HAZE_REACH, function()
 			return math.clamp(frost(), 0, 1) * 0.85
 		end),
 		needles(frost),
-		haze("Glow", Theme.Amber, glow),
+		haze("Glow", Theme.Amber, GLOW_REACH, glow),
 	} :: any)
 end
