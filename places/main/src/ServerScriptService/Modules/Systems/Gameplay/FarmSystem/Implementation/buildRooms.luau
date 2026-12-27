@@ -87,6 +87,8 @@ end
 -- The white boards around a doorway
 local function buildFrame(model: Model, foot: CFrame, doorway: Vector2)
 	local depth = WALL + 2 * RELIEF
+	-- The trims of the finished house are painted smooth.
+	local material = if Models:Has("house") then Material.SmoothPlastic else Material.Wood
 	for _, side in { -1, 1 } do
 		Shapes.box(
 			model,
@@ -94,7 +96,7 @@ local function buildFrame(model: Model, foot: CFrame, doorway: Vector2)
 			Vector3.new(FRAME, doorway.Y, depth),
 			foot * CFrame.new(side * (doorway.X + FRAME) / 2, doorway.Y / 2, 0),
 			WHITE,
-			Material.Wood
+			material
 		)
 	end
 	Shapes.box(
@@ -103,7 +105,7 @@ local function buildFrame(model: Model, foot: CFrame, doorway: Vector2)
 		Vector3.new(doorway.X + 2 * FRAME, FRAME, depth),
 		foot * CFrame.new(0, doorway.Y + FRAME / 2, 0),
 		WHITE,
-		Material.Wood
+		material
 	)
 end
 

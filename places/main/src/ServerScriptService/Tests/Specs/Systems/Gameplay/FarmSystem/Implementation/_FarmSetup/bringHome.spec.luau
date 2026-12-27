@@ -5,6 +5,9 @@ const describe = JestGlobals.describe
 const expect = JestGlobals.expect
 const it = JestGlobals.it
 
+const FarmLayout = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/FarmSystem/Implementation/FarmLayout"
+)
 const Types = require("@game/ServerScriptService/Modules/Shared/Types")
 const bringHome = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/FarmSystem/Implementation/_FarmSetup/bringHome"
@@ -75,6 +78,18 @@ describe("bringHome", function()
 				expect(Vector2.new(a[1] - b[1], a[3] - b[3]).Magnitude).toBeGreaterThan(3)
 			end
 		end
+	end)
+
+	it("takes out what is inside a bed, and leaves what lies on it", function()
+		local bed = FarmLayout.House * FarmLayout.Beds[1]
+		local inside, above = bed * Vector3.new(0.3, 1.2, 1), bed * Vector3.new(0.3, 2.4, 1)
+		local wheel = thing("a.1", "world", { inside.X, inside.Y, inside.Z })
+		local battery = thing("a.2", "world", { above.X, above.Y, above.Z })
+
+		bringHome({ wheel, battery }, YARD)
+
+		expectAt(wheel, FIRST)
+		expectAt(battery, above)
 	end)
 
 	it("keeps off a thing that lies there already", function()
