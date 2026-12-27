@@ -4,6 +4,7 @@ const CollectionService = game:GetService("CollectionService")
 const Players = game:GetService("Players")
 const RunService = game:GetService("RunService")
 
+const KeepClear = require("@game/ServerScriptService/Modules/Shared/Look/KeepClear")
 const MarkPlace = require("@game/ServerScriptService/Modules/Shared/Look/MarkPlace")
 const PlaceMark = require("@game/ServerScriptService/Modules/Shared/Look/PlaceMark")
 const ScreenThings = require("@game/ServerScriptService/Modules/Shared/Look/ScreenThings")
@@ -12,6 +13,7 @@ const UseClientService = require(
 )
 const Vide = require("@game/ReplicatedStorage/Packages/vide")
 
+const JobClientService = require("../SystemPackage/JobClientService")
 const JobSharedService = require("../SystemPackage/JobSharedService")
 const LogsClientService = require("../SystemPackage/LogsClientService")
 const LogsRules = require("../SystemPackage/LogsRules")
@@ -21,6 +23,7 @@ const create, source = Vide.create, Vide.source
 --[[
 	The logs for somebody with that job: a yellow mark over the woodpile while they have
 	logs to fetch, and one over the rack at Mirja's back door while a log is on its way.
+	Far away from both, as on a farm, there is none, and the marks of Halvor's notes lead.
 	It also leaves the buttons away that are of no use to them now.
 ]]
 local Module = {}
@@ -33,8 +36,10 @@ type Mark = {
 	-- Where its point is on the screen, and the side to turn to for a place out of sight
 	Point: Vide.Source<Vector2>,
 	Side: Vide.Source<PlaceMark.Side?>,
-	-- Whether the other one waits at the same edge, and is nearer
-	IsBehind: Vide.Source<boolean>,
+	-- How many studs its place is away
+	Studs: number,
+	-- Whether that is too far, or another mark is more useful in this spot of the screen
+	IsLeftOut: Vide.Source<boolean>,
 	-- What the server put over the place, or nil until the map stands
 	Over: Attachment?,
 	Strip: Frame?,
@@ -42,6 +47,8 @@ type Mark = {
 
 -- Behind the gauges and the buttons, as the marks of the letters are
 const ORDER = -1
+-- Studs from a place to where its mark comes. The whole village is nearer.
+const FAR = 900
 
 -- Whether they look at the world, and not at a page or at bolts
 const isLooking = source(false)
@@ -61,7 +68,8 @@ local function newMark(name: Name, word: () -> string): Mark
 		Word = word,
 		Point = source(Vector2.zero),
 		Side = source(nil :: PlaceMark.Side?),
-		IsBehind = source(false),
+		Studs = 0,
+		IsLeftOut = source(false),
 	}
 end
 
@@ -88,27 +96,44 @@ local function draw(mark: Mark): Frame
 		At = mark.Point,
 		Side = mark.Side,
 		IsShown = function()
-			return isWanted(mark) and not mark.IsBehind()
+			return isWanted(mark) and not mark.IsLeftOut()
 		end,
 	})
 	mark.Strip = strip
 	return strip
 end
 
--- Moves a mark to where its place is on the screen, and gives how many studs away that is
--- if the player has to turn to see it.
-local function move(mark: Mark, over: Attachment, look: MarkPlace.Look): number?
+-- Moves a mark to where its place is on the screen, or to the side where they have to
+-- turn, and gives the room that it takes there.
+local function move(mark: Mark, at: Vector3, look: MarkPlace.Look): Rect
 	local camera = workspace.CurrentCamera
-	local at = over.WorldPosition
 	local seen = camera:WorldToViewportPoint(at)
 	local isRight = camera.CFrame:PointToObjectSpace(at).X > 0
-	mark.Point(MarkPlace.find(seen, isRight, look))
-	if not MarkPlace.isUnseen(seen, look.View) then
-		mark.Side(nil)
-		return nil
+	local side: PlaceMark.Side? = nil
+	if MarkPlace.isUnseen(seen, look.View) then
+		side = if isRight then "Right" else "Left"
 	end
-	mark.Side(if isRight then "Right" else "Left")
-	return (at - camera.CFrame.Position).Magnitude
+	local point = MarkPlace.find(seen, isRight, look)
+	mark.Point(point)
+	mark.Side(side)
+	local half, height = Vector2.new(look.Size.X / 2, 0), Vector2.new(0, look.Size.Y)
+	return Rect.new(point - half - height, point + half)
+end
+
+-- The marks that are there now, with the nearest place first
+local function getWanted(): { Mark }
+	local wanted: { Mark } = {}
+	local from = workspace.CurrentCamera.CFrame.Position
+	for _, mark in marks do
+		if mark.Over and mark.Strip and isWanted(mark) then
+			mark.Studs = (mark.Over.WorldPosition - from).Magnitude
+			table.insert(wanted, mark)
+		end
+	end
+	table.sort(wanted, function(mark: Mark, other: Mark): boolean
+		return mark.Studs < other.Studs
+	end)
+	return wanted
 end
 
 -- Moves the marks with the camera.
@@ -117,29 +142,28 @@ local function follow()
 		return
 	end
 	local taken = ScreenThings.find(MarkPlace.KeptOff, screen)
-	-- At one edge of the screen they would lie on each other, so the nearest place counts.
-	local nearest: { [string]: { Mark: Mark, Studs: number }? } = {}
-	for _, mark in marks do
-		local over, strip = mark.Over, mark.Strip
-		if over == nil or strip == nil or not isWanted(mark) then
+	local letters = JobClientService.Left()
+	local hasLetters = letters ~= nil and #letters > 0
+	local shown: { Rect } = {}
+	for _, mark in getWanted() do
+		local over, strip = mark.Over :: Attachment, mark.Strip :: Frame
+		if mark.Studs > FAR then
+			mark.IsLeftOut(true)
 			continue
 		end
-		local studs = move(mark, over, {
+		local room = move(mark, over.WorldPosition, {
 			View = workspace.CurrentCamera.ViewportSize,
 			IsInSeat = UseClientService:GetState() == "Sitting",
 			Size = strip.AbsoluteSize,
 			Taken = taken,
 		})
-		local side = mark.Side()
-		local other = if side then nearest[side] else nil
-		if side and studs and (other == nil or studs < other.Studs) then
-			nearest[side] = { Mark = mark, Studs = studs }
+		-- The marks of the letters wait at the same edges of the screen.
+		local isBehindLetters = hasLetters and mark.Side() ~= nil
+		local isLeftOut = isBehindLetters or not KeepClear.isFree(room, shown)
+		mark.IsLeftOut(isLeftOut)
+		if not isLeftOut then
+			table.insert(shown, room)
 		end
-	end
-	for _, mark in marks do
-		local side = mark.Side()
-		local first = if side then nearest[side] else nil
-		mark.IsBehind(first ~= nil and first.Mark ~= mark)
 	end
 end
 
