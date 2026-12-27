@@ -8,6 +8,9 @@ const BackpackRules = require(
 const BackpackServerService = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/BackpackSystem/SystemPackage/BackpackServerService"
 )
+const EconomyServerService = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/EconomySystem/SystemPackage/EconomyServerService"
+)
 const FarmServerService = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/FarmSystem/SystemPackage/FarmServerService"
 )
@@ -16,8 +19,12 @@ const FoodCatalog = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/BackpackSystem/SystemPackage/FoodCatalog"
 )
 const GoalPlaces = require("../SystemPackage/GoalPlaces")
+const GoalRules = require("../SystemPackage/GoalRules")
 const ItemServerService = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/ItemSystem/SystemPackage/ItemServerService"
+)
+const ItemSharedService = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/ItemSystem/SystemPackage/ItemSharedService"
 )
 const JobServerService = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/JobSystem/SystemPackage/JobServerService"
@@ -31,6 +38,7 @@ const Needs = require("@game/ServerScriptService/Modules/Shared/Sim/Needs")
 const PartServerService = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/PartSystem/SystemPackage/PartServerService"
 )
+const Parts = require("@game/ServerScriptService/Modules/Shared/Data/Parts")
 const Places = require("@game/ServerScriptService/Modules/Shared/Places")
 const PlayerBody = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/ItemSystem/SystemPackage/PlayerBody"
@@ -204,15 +212,22 @@ local function bestWheel(kettuId: string): "None" | "Loose" | "Tight"
 	return if isOn then "Loose" else "None"
 end
 
-local function holds(player: Player): "Nothing" | "Wheel" | "OtherPart"
+local function holds(player: Player): GoalPlaces.Holds
 	local item = ItemServerService:GetCarried(player)
 	if item == nil then
 		return "Nothing"
+	elseif item.Record.t == WHEEL_TYPE then
+		return "Wheel"
 	end
-	return if item.Record.t == WHEEL_TYPE then "Wheel" else "OtherPart"
+	local partType = Parts.Types[item.Record.t]
+	local slot = if partType then Parts.Slots[partType.Slots[1]] else nil
+	if slot == nil or ItemSharedService:StateOf(item.Record.c) == "broken" then
+		return "OtherThing"
+	end
+	return if slot.IsOnEngine then "EnginePart" else "KettuPart"
 end
 
-local function lettersOf(player: Player): "OnBoard" | "WithThem" | "Gone"
+local function lettersOf(player: Player): GoalPlaces.Letters
 	if JobServerService:GetLetters(player) then
 		return "WithThem"
 	end
@@ -233,7 +248,7 @@ local function hasFood(player: Player): boolean
 	return false
 end
 
-local function starves(player: Player): "No" | "WithFood" | "WithoutFood"
+local function starves(player: Player): GoalPlaces.Hunger
 	local bars = SurvivalServerService:GetBars(player)
 	if bars == nil or Needs.hungerStage(bars) ~= "Starving" then
 		return "No"
@@ -267,6 +282,9 @@ local function lookOf(player: Player, farm: Farm): GoalPlaces.Look?
 	if body == nil or story == nil then
 		return nil
 	end
+	-- While nobody knows it, nobody is sent to work.
+	local cash = EconomyServerService:GetCash(player) or math.huge
+	local hunger: GoalPlaces.Hunger = starves(player)
 	return {
 		Note = story.note,
 		Spot = spotOf(farm, body.Position),
@@ -276,7 +294,8 @@ local function lookOf(player: Player, farm: Farm): GoalPlaces.Look?
 		IsReadyToLower = FarmServerService:IsReadyToLower(farm.Id),
 		IsVanHere = isVanHere(farm, body.Position),
 		Letters = lettersOf(player),
-		Starves = starves(player),
+		CanPay = GoalRules.canPay(story, cash, hunger == "WithoutFood"),
+		Starves = hunger,
 		HasToEat = hasToEat(player, story.note),
 	}
 end

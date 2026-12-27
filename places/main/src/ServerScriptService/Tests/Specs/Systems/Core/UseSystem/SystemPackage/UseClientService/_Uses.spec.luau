@@ -92,6 +92,32 @@ describe("Uses.ofServer", function()
 	end)
 end)
 
+describe("Uses.change", function()
+	-- What the buttons of a player beside these things say
+	local function read(): { string }
+		local texts: { string } = {}
+		for _, use in Uses.ofServer(away(1)) do
+			table.insert(texts, use.Text)
+		end
+		table.sort(texts)
+		return texts
+	end
+
+	it("shows a use of that kind as the system says, or not at all", function()
+		addThing({ UseId = "well:1", UseText = "Drink" })
+		addThing({ UseId = "wellington", UseText = "Put on" })
+		local isDry = false
+		Uses.change("well", function(use: Uses.Use): Uses.Use?
+			use.Text = `{use.Text} from the well`
+			return if isDry then nil else use
+		end)
+
+		expect(read()).toEqual({ "Drink from the well", "Put on" })
+		isDry = true
+		expect(read()).toEqual({ "Put on" })
+	end)
+end)
+
 describe("Uses.carOf", function()
 	it("knows the car of a seat, and that a door is no seat", function()
 		local van = Instance.new("Model")

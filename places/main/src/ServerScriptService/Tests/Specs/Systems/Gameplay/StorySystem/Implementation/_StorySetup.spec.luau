@@ -25,6 +25,7 @@ const STAND = `{FARM}.engine`
 local story: NoteRules.Story
 -- Each spec has services of its own, which start empty.
 local BackpackServerService: any
+local EconomyServerService: any
 local FarmServerService: any
 local ItemServerService: any
 local JobServerService: any
@@ -75,6 +76,9 @@ describe("The story's setup", function()
 		BackpackServerService = require(
 			"@game/ServerScriptService/Modules/Systems/Gameplay/BackpackSystem/SystemPackage/BackpackServerService"
 		)
+		EconomyServerService = require(
+			"@game/ServerScriptService/Modules/Systems/Gameplay/EconomySystem/SystemPackage/EconomyServerService"
+		)
 		FarmServerService = require(
 			"@game/ServerScriptService/Modules/Systems/Gameplay/FarmSystem/SystemPackage/FarmServerService"
 		)
@@ -119,6 +123,12 @@ describe("The story's setup", function()
 		end
 		JobServerService.HasDone = function()
 			return false
+		end
+		EconomyServerService.GetCash = function()
+			return 300
+		end
+		JobServerService.GetNextWork = function()
+			return nil
 		end
 		battery, isTight = nil, false
 		PartServerService.IsTight = function(_, _carUid: string, slot: string): boolean
@@ -317,6 +327,64 @@ describe("The story's setup", function()
 		expect({ look() }).toEqual({ "Battery and seat 0 of 2" })
 	end)
 
+	it("sends a new player to work who lacks the money, and says when there is none", function()
+		local owner = newReader(OWNER.UserId)
+		owner:SetAttribute("IsRookie", true)
+		story.note = "parts"
+		local cash: number?, nextWork: string? = 178, nil
+		EconomyServerService.GetCash = function()
+			return cash
+		end
+		JobServerService.GetNextWork = function()
+			return nextWork
+		end
+		local function more(): string?
+			SurvivalServerService.HungerStageChanged:Fire(owner, "Fed")
+			return owner:GetAttribute("StoryMore")
+		end
+
+		expect(more()).toBe("Earn 7 D at the board")
+		nextWork = "07:00"
+		expect(more()).toBe("Buy one of them today")
+		cash = 40
+		expect(more()).toBe("New jobs come at 07:00")
+		cash = 185
+		expect(more()).toBe("At Mirja's shop, 185 D")
+		-- Their save isn't open yet.
+		cash = nil
+		expect(more()).toBe("At Mirja's shop, 185 D")
+	end)
+
+	it("asks for the new battery in their hands first, and not for the broken one", function()
+		local owner = newReader(OWNER.UserId)
+		owner:SetAttribute("IsRookie", true)
+		story.note = "parts"
+		local bodies: any = require(
+			"@game/ServerScriptService/Modules/Systems/Gameplay/ItemSystem/SystemPackage/PlayerBody"
+		)
+		local map: any = require(
+			"@game/ServerScriptService/Modules/Systems/Gameplay/MapSystem/SystemPackage/MapSharedService"
+		)
+		bodies.living = function(): any
+			return { Position = Vector3.zero }
+		end
+		map.IsInVillage = function(): boolean
+			return true
+		end
+		local condition = 100
+		ItemServerService.GetCarried = function(): any
+			return { Record = { t = "battery_std", c = condition } }
+		end
+		local function more(): string?
+			SurvivalServerService.HungerStageChanged:Fire(owner, "Fed")
+			return owner:GetAttribute("StoryMore")
+		end
+
+		expect(more()).toBe("Load the battery first")
+		condition = 0
+		expect(more()).toBe("At Mirja's shop, 185 D")
+	end)
+
 	it("asks a new player to eat their first bread, until they do", function()
 		local owner = newReader(OWNER.UserId)
 		owner:SetAttribute("IsRookie", true)
@@ -347,7 +415,7 @@ describe("The story's setup", function()
 		food = { { id = "rye_bread", left = 4 } }
 		expect(lineOf(owner)).toBe("Eat some bread")
 		ItemServerService.GetCarried = function(): any
-			return { Record = { t = "wheel_steel" } }
+			return { Record = { t = "wheel_steel", c = 80 } }
 		end
 		expect(lineOf(owner)).toBe("2 of 3: Put it on")
 		ItemServerService.GetCarried = function()
