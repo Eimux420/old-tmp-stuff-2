@@ -24,9 +24,10 @@ const IRON = rgb(44, 44, 48)
 const LINEN = rgb(228, 224, 214)
 const BARK = rgb(112, 82, 58)
 const BULB = rgb(255, 214, 150)
--- What the walls throw back of it. Roblox would light the snow outside with every
--- colour of this that is brighter than the winter night's own (72, 88, 128).
-const LAMPLIGHT = rgb(84, 76, 62)
+-- What the walls throw back of it. Roblox also lights the snow outside with every
+-- colour of this that is brighter than the winter night's own (72, 88, 128), so with
+-- more red the snow behind the window would turn violet.
+const LAMPLIGHT = rgb(88, 78, 50)
 
 -- Foot is the lower end of its hinge, seen from the building.
 export type Leaf = {

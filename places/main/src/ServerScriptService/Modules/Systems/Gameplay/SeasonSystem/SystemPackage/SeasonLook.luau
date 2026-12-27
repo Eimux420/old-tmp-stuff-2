@@ -29,6 +29,9 @@ export type Look = {
 
 -- From here on nothing shines through.
 const THICK_CLOUDS = 0.8
+-- How much of a room's light the land outside takes on, for somebody who looks out.
+-- Near its walls some of the light from outside comes in, and it was too blue.
+const ROOM_LIGHT_OUTSIDE = 0.3
 const rgb = Color3.fromRGB
 
 const HOURS = 24
@@ -232,6 +235,17 @@ local function wet(look: Look, season: Season): Look
 	}
 end
 
+-- How it looks in a room with a light of its own, from 0 by day to 1 at night. Its
+-- walls keep the light of the sky out, so by day it gets as much without them.
+local function indoors(look: Look, roomLight: Color3, night: number): Look
+	local inside = table.clone(look)
+	inside.Ambient = look.Outdoors:Lerp(roomLight, night)
+	inside.Outdoors = look.Outdoors:Lerp(roomLight, night * ROOM_LIGHT_OUTSIDE)
+	-- Eyes get used to lamplight, and the blue goes out of it.
+	inside.Tint = look.Tint:Lerp(Color3.new(1, 1, 1), night)
+	return inside
+end
+
 --[[
 	How an hour looks. roomLight is the light of the room that the camera is in, if
 	it has one (SeasonSharedService.RoomLightAttribute).
@@ -239,9 +253,9 @@ end
 function Module.getLook(season: Season, hour: number, weather: Weather, roomLight: Color3?): Look
 	local daylight = Module.getDaylight(season, hour)
 	local look = Module.blend(LOOKS[season .. "Night"], LOOKS[season .. "Day"], daylight)
-	-- A white night is light enough by itself.
-	if roomLight and season == "Winter" then
-		look.Ambient = roomLight:Lerp(look.Ambient, daylight)
+	if roomLight then
+		-- A white night is light enough by itself.
+		look = indoors(look, roomLight, if season == "Winter" then 1 - daylight else 0)
 	end
 	return if weather == "Wet" then wet(look, season) else look
 end

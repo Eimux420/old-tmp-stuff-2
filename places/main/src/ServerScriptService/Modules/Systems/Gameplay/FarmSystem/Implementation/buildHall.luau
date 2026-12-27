@@ -26,6 +26,9 @@ const ROOF_THICKNESS = 0.6
 const SNOW_THICKNESS = 1.1
 const OVERHANG = 1.4
 const FRAME = 0.4
+-- How far inside a wall its light shell stays, so that nobody sees it
+const SHELL_SLACK = 0.1
+const SHELL_COLOUR = rgb(40, 36, 34)
 
 export type Side = "Front" | "Back" | "Left" | "Right"
 export type Kind = "Door" | "Window"
@@ -189,6 +192,30 @@ local function fillRoom(model: Model, hall: Hall, place: CFrame)
 	room:AddTag(SeasonSharedService.RoomTag)
 end
 
+-- A finished building is one thin skin, and Roblox lights its rooms as if they stood
+-- under the open sky. Only blocks that it draws keep that light out. So these lie
+-- inside the walls and over the ceiling.
+local function buildLightShell(model: Model, hall: Hall, place: CFrame)
+	local function add(size: Vector3, at: CFrame)
+		local block = Shapes.box(model, "LightShell", size, at, SHELL_COLOUR)
+		block.CanCollide = false
+		block.CanTouch = false
+		block.CanQuery = false
+	end
+	local slack = 2 * SHELL_SLACK * Vector3.one
+	for _, wall in model:GetChildren() do
+		if wall:IsA("BasePart") and wall.Name == "Wall" then
+			add(wall.Size - slack, wall.CFrame)
+		end
+	end
+	local size, thickness = hall.Size, WALL - 2 * SHELL_SLACK
+	add(
+		-- Less deep than the room, because the roof comes down to the ceiling at the eaves.
+		Vector3.new(size.X - 1, thickness, size.Z - 2),
+		place * CFrame.new(0, size.Y + SHELL_SLACK + thickness / 2, 0)
+	)
+end
+
 --[[
 	Builds a building with one big room into model, with its front (-Z) and its
 	zero point on the ground at place. The gables are whole, so their lower side
@@ -235,12 +262,15 @@ local function buildHall(model: Model, hall: Hall, place: CFrame)
 	snow.Name = `SnowOn{model.Name}`
 	coverRoof(snow, "Snow", hall, place, ROOF_THICKNESS, SNOW_THICKNESS, SNOW, Material.Snow)
 	if hall.Finished then
-		Finished.put({
+		local finished = Finished.put({
 			Name = hall.Finished,
 			At = place,
 			Parent = model,
 			Blocks = { model } :: { Instance },
 		})
+		if finished and hall.Light then
+			buildLightShell(model, hall, place)
+		end
 		Finished.put({
 			Name = `{hall.Finished}_snow`,
 			At = place,

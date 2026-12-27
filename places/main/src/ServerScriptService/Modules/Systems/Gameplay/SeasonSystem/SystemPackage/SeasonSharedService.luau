@@ -59,7 +59,9 @@ Module.Tags = {
 Module.RoomTag = "Room"
 -- What such a part can say about its room: the colour of the light that its lamps
 -- throw back from the walls. In winter nights that light lies on everything they
--- don't shine at. Without it, all that is as blue as the night outside.
+-- don't shine at. Without it, all that is as blue as the night outside. The room
+-- needs walls and a ceiling out of plain blocks that are drawn: Roblox sees no roof
+-- in a thin mesh, and lights what is under it with the colour of the sky.
 Module.RoomLightAttribute = "RoomLight"
 
 function Module:GetSeason(): Season

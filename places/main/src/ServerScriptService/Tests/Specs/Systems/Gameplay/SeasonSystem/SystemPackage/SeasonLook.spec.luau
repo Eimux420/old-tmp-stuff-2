@@ -89,18 +89,25 @@ describe("SeasonLook", function()
 		for _, weather in { "Clear", "Wet" } :: { any } do
 			local night = SeasonLook.getLook("Winter", 0, weather, LAMPLIGHT)
 			expectSame(night.Ambient, LAMPLIGHT)
-			-- What is under the open sky stays as blue as it was.
-			expectSame(night.Outdoors, SeasonLook.getLook("Winter", 0, weather).Outdoors)
+			-- The snow behind the window stays a blue night.
+			expect(night.Outdoors.B).toBeGreaterThan(night.Outdoors.R * 1.2)
 
+			-- The walls keep the light of the sky out, and by day the room has it all the same.
 			local noon = SeasonLook.getLook("Winter", 12, weather, LAMPLIGHT)
-			expectSame(noon.Ambient, SeasonLook.getLook("Winter", 12, weather).Ambient)
+			local outside = SeasonLook.getLook("Winter", 12, weather)
+			expectSame(noon.Ambient, outside.Outdoors)
+			expectSame(noon.Outdoors, outside.Outdoors)
+			expectSame(noon.Tint, outside.Tint)
 		end
 	end)
 
 	it("needs no lamps in a white night", function()
 		for hour = 0, 23 do
 			local look = SeasonLook.getLook("Summer", hour, "Clear", LAMPLIGHT)
-			expectSame(look.Ambient, SeasonLook.getLook("Summer", hour, "Clear").Ambient)
+			local outside = SeasonLook.getLook("Summer", hour, "Clear")
+			expectSame(look.Ambient, outside.Outdoors)
+			expectSame(look.Outdoors, outside.Outdoors)
+			expectSame(look.Tint, outside.Tint)
 		end
 	end)
 
