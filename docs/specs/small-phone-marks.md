@@ -7,14 +7,14 @@ Branch `small-phone-marks`, on top of `day-base-38`. It mends finds 12 and 16 of
 
 | Where | Before | Now |
 |---|---|---|
-| On foot with a part, while its page is open | In every fifth direction, a yellow mark stood behind the page, the bread or a button | It stands under the page or beside it, and you can read all of it |
+| On foot with a part, while its page is open | At one spot in five, a yellow mark stood behind the page, the bread or a button | It stands under the page or beside it, and you can read all of it |
 | At the Kettu or the van | "Kettu" stood behind the bread, and "Van" behind the page and the button View | The mark is gone as soon as the big button is on that car. The marks of the letters do the same at a mailbox |
 | At the Kettu with a wheel | The page "Wheel" lay over the place where the wheel goes | On a phone the page goes away as soon as the button says "Fit wheel". Three steps back, and it is there again |
 | At the stove with the bag open | The bag covered the left half of "Add a log" | The button stands under the bag, between the thumbs |
 | Halvor's note, in the test builds | The button Test lay over the X | The X lies over Test, and all of the X closes the note |
 
-On a PC and on larger phones the marks had room, so they stay where they were. The page of a part gives way on all phones
-and stays on a PC, where it is in a corner.
+Where a mark had room before, it stands in the same place as before. So on a PC and on larger phones the marks don't
+change. The page of a part gives way on all phones. On a PC it is in a corner and stays.
 
 **In the van** the marks still need pull request 197 (`van-screen-mends-2`). It tells them where HANDBRAKE and the buttons
 at the top are. The two branches join without a clash, and together no mark is left behind anything there.
