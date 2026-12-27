@@ -726,6 +726,10 @@ _Avoid_: dollars, coins, credits
 The dalers a player has on hand. It never goes below zero.
 _Avoid_: balance, wallet
 
+**Petrol pump**:
+The pump in the village, just past Mirja's shop, that fills the tank of the vehicle beside it.
+_Avoid_: fuel pump (a part of the engine), gas pump, petrol station
+
 **Counter**:
 Where a shop's samples stand with their prices, and where what you bought is put out for you.
 _Avoid_: desk, till, shop menu

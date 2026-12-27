@@ -1,11 +1,22 @@
 --!strict
 
+const CollectionService = game:GetService("CollectionService")
+
 const ColdStart = require("@game/ServerScriptService/Modules/Shared/Sim/ColdStart")
 const ColdStartTest = require("../ColdStartTest")
 const DevToolsServerService = require(
 	"@game/ServerScriptService/Modules/Systems/Tooling/DevToolsSystem/SystemPackage/DevToolsServerService"
 )
 const EngineServerService = require("../../SystemPackage/EngineServerService")
+const MapSharedService = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/MapSystem/SystemPackage/MapSharedService"
+)
+const VehicleServerService = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/VehicleSystem/SystemPackage/VehicleServerService"
+)
+const bringPlayerAsync = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/MapSystem/SystemPackage/bringPlayerAsync"
+)
 const readAir = require("./readAir")
 
 type Engine = EngineServerService.Engine
@@ -15,6 +26,11 @@ type Engine = EngineServerService.Engine
 	the engine of the car that the developer sits in, or else the nearest one.
 ]]
 local Module = {}
+
+-- From the foot of a petrol pump, which looks at the street: where the van stands at
+-- the edge of it, and where the developer stands beside the pump
+const VAN_AT_PUMP = CFrame.new(0, 1, -8.5) * CFrame.Angles(0, math.pi / 2, 0)
+const MAN_AT_PUMP = CFrame.new(3.5, 4, -2.5)
 
 -- The engines that the panel has changed. An engine that is gone goes from here
 -- by itself.
@@ -64,7 +80,23 @@ function Module.undo(engine: Engine)
 	end
 end
 
+local function bringToPumpAsync(player: Player)
+	local engine = findEngine(player)
+	local pump = CollectionService:GetTagged(MapSharedService.PetrolPumpTag)[1]
+	if engine and pump and pump:IsA("Model") then
+		local foot = pump:GetPivot()
+		-- They have to be out of the van before it can move.
+		if bringPlayerAsync(player, foot * MAN_AT_PUMP) then
+			local uid = EngineServerService:GetUid(engine.Model)
+			VehicleServerService:Move(uid, foot * VAN_AT_PUMP)
+		end
+	end
+end
+
 function Module.register()
+	DevToolsServerService:On(ColdStartTest.PumpCommand, function(player: Player)
+		task.spawn(bringToPumpAsync, player)
+	end)
 	DevToolsServerService:On(ColdStartTest.Command, function(player: Player, change: string?)
 		local engine = findEngine(player)
 		if engine == nil or change == nil then

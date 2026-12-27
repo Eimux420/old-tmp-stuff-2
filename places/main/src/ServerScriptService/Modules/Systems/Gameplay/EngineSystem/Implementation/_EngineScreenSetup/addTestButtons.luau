@@ -52,6 +52,7 @@ local function addTestButtons()
 	end
 	addButtons(ColdStartTest.Command, ColdStartTest.Changes)
 	addButtons(ColdStartTest.TankCommand, ColdStartTest.TankChanges)
+	addButtons(ColdStartTest.PumpCommand, { ColdStartTest.ToPump })
 	DevToolsClientService:AddButton({
 		Group = GROUP,
 		Text = "Helper lights",

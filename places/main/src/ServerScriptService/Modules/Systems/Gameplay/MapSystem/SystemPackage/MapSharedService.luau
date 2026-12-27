@@ -32,6 +32,8 @@ local Module = {}
 -- The clock lights everything with this tag from dusk till dawn: the lamp's
 -- head, which holds its light.
 Module.StreetLampTag = "StreetLamp"
+-- A petrol pump. The system that sells there finds it by this.
+Module.PetrolPumpTag = "PetrolPump"
 -- The pane of a window that is lit from dusk on, and what it looks like by day
 Module.WindowTag = "LitWindow"
 Module.DarkGlass = Color3.fromRGB(92, 108, 124)
