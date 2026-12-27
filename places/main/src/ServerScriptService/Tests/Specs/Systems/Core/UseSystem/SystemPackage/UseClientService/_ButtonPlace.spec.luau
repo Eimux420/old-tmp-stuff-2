@@ -17,6 +17,7 @@ const PHONE: ButtonPlace.Free = {
 	Bottom = 102,
 	Corner = Vector2.new(108, 136),
 	Thumbs = Vector2.new(177, 90),
+	Cards = {},
 }
 const LAPTOP: ButtonPlace.Free = {
 	View = Vector2.new(1366, 700),
@@ -25,8 +26,11 @@ const LAPTOP: ButtonPlace.Free = {
 	Bottom = 96,
 	Corner = Vector2.new(108, 114),
 	Thumbs = Vector2.zero,
+	Cards = {},
 }
 const SIZE = Vector2.new(200, 70)
+-- The thermometer with the bread, and the card about a part right beside it
+const NEEDS, CARD = Rect.new(10, 64, 122, 252), Rect.new(120, 68, 290, 177)
 
 local function find(x: number, y: number, free: ButtonPlace.Free?): Vector2
 	return ButtonPlace.find(Vector2.new(x, y), SIZE, free or PHONE)
@@ -75,15 +79,37 @@ describe("ButtonPlace.find", function()
 
 	it("goes to the right of a card that it would lie on", function()
 		local free = table.clone(PHONE)
-		free.Card = Rect.new(120, 68, 290, 177)
+		free.Cards = { CARD }
 		local small = Vector2.new(170, 70)
 		local at = ButtonPlace.find(Vector2.new(312, 180), small, free)
 		expect(at.X - small.X / 2).toBeGreaterThan(290)
 		-- Beside it already, and under it, it stays on its thing.
 		expect(ButtonPlace.find(Vector2.new(400, 180), small, free)).toEqual(Vector2.new(400, 180))
 		local under = table.clone(LAPTOP)
-		under.Card = free.Card
+		under.Cards = free.Cards
 		expect(ButtonPlace.find(Vector2.new(312, 400), small, under)).toEqual(Vector2.new(312, 400))
+	end)
+
+	it("goes to the right of the thermometer for a door at the left edge", function()
+		local free = table.clone(LAPTOP)
+		free.Cards = { NEEDS }
+		local close = Vector2.new(116, 48)
+		local at = ButtonPlace.find(Vector2.new(-300, 40), close, free)
+		expect(at).toEqual(Vector2.new(122 + 10 + 58, 58 + 10 + 24))
+		-- A thing under it has its button on it.
+		at = ButtonPlace.find(Vector2.new(80, 400), close, free)
+		expect(at).toEqual(Vector2.new(80, 400))
+	end)
+
+	it("goes on to the right of the card beside the thermometer", function()
+		local free = table.clone(LAPTOP)
+		free.Cards = { NEEDS, CARD }
+		local close = Vector2.new(116, 48)
+		local at = ButtonPlace.find(Vector2.new(-300, 40), close, free)
+		expect(at).toEqual(Vector2.new(290 + 10 + 58, 58 + 10 + 24))
+		-- Under the card it has room.
+		at = ButtonPlace.find(Vector2.new(210, 215), close, free)
+		expect(at).toEqual(Vector2.new(210, 215))
 	end)
 
 	it("squeezes in between the bag and Run on the smallest phone", function()
@@ -95,7 +121,7 @@ describe("ButtonPlace.find", function()
 			Bottom = 102,
 			Corner = Vector2.new(206, 86),
 			Thumbs = Vector2.new(177, 90),
-			Card = Rect.new(73, 68, 242, 177),
+			Cards = { Rect.new(73, 68, 242, 177) },
 		}
 		local fitWheel = Vector2.new(149, 70)
 		local at = ButtonPlace.find(Vector2.new(192, 103), fitWheel, free)
@@ -110,7 +136,7 @@ describe("ButtonPlace.find", function()
 
 	it("stays on its thing when there is no room beside the card", function()
 		local free = table.clone(PHONE)
-		free.Card = Rect.new(120, 68, 600, 177)
+		free.Cards = { Rect.new(120, 68, 600, 177) }
 		expect(find(312, 150, free)).toEqual(find(312, 150))
 	end)
 

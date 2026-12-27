@@ -20,8 +20,8 @@ export type Free = {
 	-- From the bottom right corner, for the buttons under a thumb. None without
 	-- touch.
 	Thumbs: Vector2,
-	-- Something to read that lies somewhere at the left
-	Card: Rect?,
+	-- What there is to read at the left, from the edge on
+	Cards: { Rect },
 }
 
 -- On a screen without room for it the button goes in the middle.
@@ -72,21 +72,25 @@ local function squeeze(at: Vector2, size: Vector2, free: Free, card: Rect): Vect
 	return Vector2.new(math.clamp(at.X, left, right), (top + bottom) / 2)
 end
 
+-- The place right of the card, or nil without room there
+local function besideCard(at: Vector2, size: Vector2, free: Free, card: Rect): Vector2?
+	local place = put(at, size, free, card.Max.X)
+	-- It could end up between the card and the thumbs.
+	return if place.X - size.X / 2 >= card.Max.X then place else squeeze(at, size, free, card)
+end
+
 --[[
 	The middle of a button of this size for a thing that is at this point. It goes
 	to the right of a card that it would lie on, if there is room.
 ]]
 function Module.find(at: Vector2, size: Vector2, free: Free): Vector2
-	local place, card = put(at, size, free, 0), free.Card
-	if card == nil or not touches(place, size, card) then
-		return place
+	local place = put(at, size, free, 0)
+	for _, card in free.Cards do
+		if touches(place, size, card) then
+			place = besideCard(at, size, free, card) or place
+		end
 	end
-	local beside = put(at, size, free, card.Max.X)
-	-- Without room there it would end up between the card and the thumbs.
-	if beside.X - size.X / 2 >= card.Max.X then
-		return beside
-	end
-	return squeeze(at, size, free, card) or place
+	return place
 end
 
 --[[
