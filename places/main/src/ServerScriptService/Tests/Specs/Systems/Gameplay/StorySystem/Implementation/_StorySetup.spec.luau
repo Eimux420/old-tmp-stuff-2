@@ -298,7 +298,7 @@ describe("The story's setup", function()
 		expect(linesAt(19)).toEqual({ "Eat something", "Light the stove" })
 		story.note = "wheels"
 		expect(linesAt(19)).toEqual({ "Eat something", "Wheels 0 of 4" })
-		expect(linesAt(60)).toEqual({ "Step 1 of 3: Take a wheel from the barn wall" })
+		expect(linesAt(60)).toEqual({ "1 of 3: Take a wheel in the barn" })
 	end)
 
 	it("gives a new player a second line, and one line again once they aren't new", function()

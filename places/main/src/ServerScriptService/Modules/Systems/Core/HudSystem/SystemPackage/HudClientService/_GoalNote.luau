@@ -44,8 +44,9 @@ const SIZE = Page.SmallSize
 const TURN = -1
 -- On a screen that is not in somebody's hands it is larger.
 const SCALE = 1.25
--- A phone's bar can have less room than the page is wide.
-const LEAST_SCALE = 0.5
+-- A phone's bar can have less room than the page is wide. In pixels, a narrow page stays
+-- so high that a goal has two rows of the least words on it.
+const LEAST_SCALE, LEAST_HEIGHT = 0.5, 46
 -- How large a new one is. A phone has the bars and the money right beside it.
 const NEW_SCALE, NEW_ON_PHONE, NEW_SECONDS = 1.4, 1.1, 3
 const GROW = TweenInfo.new(0.2, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
@@ -57,6 +58,8 @@ const WORDS_LEFT, WORDS_RIGHT, WORDS_TOP, WORDS_HEIGHT = 40, 6, 14, 38
 const WORDS_SIZE = 23
 -- In pixels, for a phone. Smaller words can't be read there.
 const LEAST_WORDS_SIZE = 14
+-- A space where no row ends
+const NO_BREAK = "\u{A0}"
 -- With a second line the words are in one row, and that line stands on the printed one.
 const FIRST_TOP, FIRST_SIZE = 12, 22
 const MORE_TOP, MORE_SIZE = 33, 17
@@ -84,6 +87,13 @@ function Module.scaleIn(room: number, isPhone: boolean, scale: number): number
 end
 
 --[[
+	How high a page at this scale is, in units. A narrow one is higher than we drew it.
+]]
+function Module.heightIn(scale: number): number
+	return math.max(SIZE.Y, LEAST_HEIGHT / scale)
+end
+
+--[[
 	Where the middle of a page at this scale is in its room, in pixels from the left.
 	One that is wider than its room reaches past the right end, because the bars are at
 	the left.
@@ -97,8 +107,18 @@ end
 	page and its scrap, and a thumb always finds it. finger is the least side.
 ]]
 function Module.tapSize(scale: number, finger: number): Vector2
-	const all = scale * (SIZE + Vector2.new(2 * SCRAP_RIGHT, SCRAP_HEIGHT - SCRAP_OVER))
+	const page = Vector2.new(SIZE.X, Module.heightIn(scale))
+	const all = scale * (page + Vector2.new(2 * SCRAP_RIGHT, SCRAP_HEIGHT - SCRAP_OVER))
 	return all:Max(Vector2.new(finger, finger))
+end
+
+--[[
+	The words of a goal for a page with two rows. A count such as "0 of 2" stays in one of
+	them.
+]]
+function Module.inRows(words: string): string
+	const counted = string.gsub(words, "(%d+) of (%d+)", `%1{NO_BREAK}of{NO_BREAK}%2`)
+	return counted
 end
 
 --[[
@@ -175,16 +195,18 @@ local function row(name: string, top: number, size: number, text: () -> string):
 	} :: any)
 end
 
--- A goal without a second line has the whole page. A long one stands in two rows, and
--- in smaller words.
+-- A goal without a second line has the whole page, also a higher one. A long one stands in
+-- two rows, and in smaller words.
 local function wholePage(words: () -> string, scale: () -> number): Instance
 	return create("TextLabel")({
 		Name = "Words",
-		Position = UDim2.fromOffset(WORDS_LEFT, WORDS_TOP),
-		Size = UDim2.new(1, -WORDS_LEFT - WORDS_RIGHT, 0, WORDS_HEIGHT),
+		Position = UDim2.new(0, WORDS_LEFT, WORDS_TOP / SIZE.Y, 0),
+		Size = UDim2.new(1, -WORDS_LEFT - WORDS_RIGHT, WORDS_HEIGHT / SIZE.Y, 0),
 		BackgroundTransparency = 1,
 		Font = Theme.Hand,
-		Text = words,
+		Text = function()
+			return Module.inRows(words())
+		end,
 		TextColor3 = Theme.PenBlue,
 		TextScaled = true,
 		TextWrapped = true,
@@ -192,7 +214,7 @@ local function wholePage(words: () -> string, scale: () -> number): Instance
 		-- It counts in pixels, which the page's scale doesn't change.
 		create("UITextSizeConstraint")({
 			MaxTextSize = function()
-				return math.round(WORDS_SIZE * scale())
+				return math.max(math.round(WORDS_SIZE * scale()), LEAST_WORDS_SIZE)
 			end,
 			MinTextSize = LEAST_WORDS_SIZE,
 		}),
@@ -271,7 +293,9 @@ function Module.goalNote(goal: Goal, room: () -> number): Instance
 			Name = "Place",
 			AnchorPoint = Vector2.new(0.5, 0),
 			Position = place,
-			Size = UDim2.fromOffset(SIZE.X, SIZE.Y),
+			Size = function()
+				return UDim2.fromOffset(SIZE.X, Module.heightIn(pageScale()))
+			end,
 			BackgroundTransparency = 1,
 			create("UIScale")({
 				Scale = function()
@@ -295,10 +319,8 @@ function Module.goalNote(goal: Goal, room: () -> number): Instance
 					Name = "Box",
 					AnchorPoint = Vector2.new(0.5, 0.5),
 					Position = function()
-						return UDim2.fromOffset(
-							BOX_AT.X,
-							if hasMore() then BOX_WITH_MORE else BOX_AT.Y
-						)
+						const down = if hasMore() then BOX_WITH_MORE else BOX_AT.Y
+						return UDim2.new(0, BOX_AT.X, down / SIZE.Y, 0)
 					end,
 					Size = UDim2.fromOffset(BOX, BOX),
 					BackgroundTransparency = 1,

@@ -93,13 +93,13 @@ describe("the goal card of somebody who isn't new", function()
 			More = "Wheels 0 of 4",
 		})
 		expect(goalOf(wheels, oldPlayer())).toEqual({
-			Words = "Step 1 of 3: Take a wheel from the barn wall",
+			Words = "1 of 3: Take a wheel in the barn",
 		})
 		expect(goalOf(wheels, oldPlayer({ Holds = "wheel_steel" }))).toEqual({
-			Words = "Step 2 of 3: Put the wheel on the Kettu",
+			Words = "2 of 3: Put it on the Kettu",
 		})
 		expect(goalOf(wheels, oldPlayer({ IsWheelOnCar = true }))).toEqual({
-			Words = "Step 3 of 3: Work on the wheel, four bolts",
+			Words = "3 of 3: Work on its four bolts",
 		})
 	end)
 
