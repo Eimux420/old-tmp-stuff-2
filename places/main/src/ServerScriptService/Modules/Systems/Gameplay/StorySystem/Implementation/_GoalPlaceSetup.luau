@@ -65,11 +65,14 @@ const WHEEL_TYPE = "wheel_steel"
 -- Studs from the floor to the point of a mark that stands over a door. The one of the
 -- shop is over its sign.
 const OVER_HOUSE_DOOR, OVER_BARN_DOOR, OVER_SHOP_SIGN = 9, 13.4, 16
--- Over the foot of the stove, the middle of a wheel, the roof of a car, the middle of the
--- cork on the job board, and the ground in the farm gate
-const OVER_STOVE, OVER_WHEEL, OVER_CAR, OVER_CORK, OVER_GATE = 5, 2, 0.8, 5.6, 8
--- From the middle of the Kettu to the button that lowers it, as a part of its length
-const TO_NOSE = 0.4
+-- Over the foot of the stove, the middle of a wheel, the middle of the cork on the job
+-- board, and the ground in the farm gate
+const OVER_STOVE, OVER_WHEEL, OVER_CORK, OVER_GATE = 5, 2, 5.6, 8
+-- A car's mark is so many studs over the height of its roof, and this part of its length
+-- ahead of its middle. The button that lowers the Kettu is on its nose.
+type OverCar = { Up: number, Ahead: number }
+const OVER_ROOF: OverCar = { Up = 0.8, Ahead = 0 }
+const OVER_NOSE: OverCar = { Up = -1.1, Ahead = 0.4 }
 
 -- The map builds it a moment after the start.
 local village: Instance? = nil
@@ -110,20 +113,23 @@ local function overDoor(building: Model?, up: number): Vector3?
 	return floor and (floor.CFrame * CFrame.new(0, up, -floor.Size.Z / 2)).Position
 end
 
--- ahead is a part of its length, from the middle to its front.
-local function overCar(uid: string, ahead: number): Vector3?
-	local car = VehicleServerService:Find(uid)
+local function overCar(car: Model?, over: OverCar): Vector3?
 	if car == nil then
 		return nil
 	end
 	local middle, size = car:GetBoundingBox()
-	return (middle * CFrame.new(0, size.Y / 2 + OVER_CAR, -ahead * size.Z)).Position
+	return (middle * CFrame.new(0, size.Y / 2 + over.Up, -over.Ahead * size.Z)).Position
+end
+
+-- In the barn it is a thing of the farm. VehicleServerService knows only cars that drive.
+local function kettuOf(farm: Farm): Model?
+	return FarmServerService:Find(farm.Id, "Kettu")
 end
 
 -- The nearest one to the Kettu that lies or leans somewhere, so that the mark stays
 -- where it is while they walk
 local function overLooseWheel(farm: Farm): Vector3?
-	local kettu = VehicleServerService:Find(farm.KettuId)
+	local kettu = kettuOf(farm)
 	local from = if kettu then kettu:GetPivot().Position else farm.Frame.Position
 	local nearest: Vector3? = nil
 	local least = math.huge
@@ -164,10 +170,10 @@ const FINDERS: { [GoalPlaces.Name]: (farm: Farm) -> Vector3? } = {
 	Wheels = overLooseWheel,
 	Kettu = function(farm: Farm): Vector3?
 		local isAtNose = FarmServerService:IsReadyToLower(farm.Id)
-		return overCar(farm.KettuId, if isAtNose then TO_NOSE else 0)
+		return overCar(kettuOf(farm), if isAtNose then OVER_NOSE else OVER_ROOF)
 	end,
 	Van = function(farm: Farm): Vector3?
-		return overCar(farm.VanId, 0)
+		return overCar(VehicleServerService:Find(farm.VanId), OVER_ROOF)
 	end,
 	Gate = inGate,
 	Shop = function(): Vector3?
