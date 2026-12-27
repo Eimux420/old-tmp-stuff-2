@@ -8,6 +8,7 @@ const Vide = require("@game/ReplicatedStorage/Packages/vide")
 const source = Vide.source
 
 const ChassisRunner = require("./ChassisRunner")
+const DrivenTime = require("./DrivenTime")
 const DrivingAssists = require("./DrivingAssists")
 const DrivingCamera = require("./DrivingCamera")
 const DrivingControls = require("./DrivingControls")
@@ -72,6 +73,11 @@ const ASK_PAUSE = 60.5
 const KMH_PER_STUD = Units.MetresPerStud * 3.6
 -- The server needs a moment to take the car over from its driver.
 const HAND_OVER_SECONDS = 1
+-- The SurvivalSystem writes it on each player: whether they are new to the game
+const ROOKIE_ATTRIBUTE = "IsRookie"
+-- Seconds of driving after which a new driver knows the keys, each time they sit
+-- down
+const LEARNING_SECONDS = 30
 
 type TowedCar = {
 	Model: Model,
@@ -90,6 +96,8 @@ type Drive = {
 	UprightAt: number,
 	-- How far the driver has the gas pedal down
 	Throttle: number,
+	-- Seconds that the car has moved since this player sat down
+	DrivenFor: number,
 }
 
 type Sitting = {
@@ -121,6 +129,7 @@ const isRiding = source(false)
 -- Whether this player looks out of their seat, and not at the car from behind
 const isInSeatView = source(true)
 const readings = source(NO_READINGS)
+const isLearning = source(false)
 const isTipped = source(false)
 const hasTestTools = source(false)
 local askedAt = -math.huge
@@ -240,6 +249,7 @@ local function startDriving(model: Model, vehicle: VehicleTypes.Vehicle)
 		-- must not lift the car.
 		UprightAt = os.clock(),
 		Throttle = 0,
+		DrivenFor = 0,
 	}
 	-- A jump throws a seated player out of the seat, and the open chat lies over
 	-- the driving screen and takes its clicks.
@@ -365,7 +375,14 @@ local function step(dt: number)
 	current.Rig:Update(runner.Contacts, runner.State, dt)
 	local speed = current.Block.AssemblyLinearVelocity.Magnitude * KMH_PER_STUD
 	current.StopMeter = StopMeter.step(current.StopMeter, speed, pressed.Brake > 0, dt)
+	current.DrivenFor = DrivenTime.step(current.DrivenFor, speed, dt)
 	debug.profileend()
+end
+
+-- While nobody has said yet whether this player is new, they count as new.
+local function hasToLearn(current: Drive): boolean
+	local isNew = Players.LocalPlayer:GetAttribute(ROOKIE_ATTRIBUTE) ~= false
+	return isNew and current.DrivenFor < LEARNING_SECONDS
 end
 
 -- What the button that helps a stuck car says, and whether it works now. A car
@@ -436,6 +453,7 @@ function Module:Start()
 		IsRiding = isRiding,
 		IsInSeatView = isInSeatView,
 		Controls = controls,
+		IsLearning = isLearning,
 		IsTipped = isTipped,
 		Help = help,
 		Readings = readings,
@@ -458,6 +476,7 @@ function Module:Start()
 		if drive then
 			readings(drive.Runner:GetReadings())
 			isTipped(Upright.isNeeded(drive.Model))
+			isLearning(hasToLearn(drive))
 			local new = readHelp(drive.Model)
 			local old = help()
 			if new.Text ~= old.Text or new.IsReady ~= old.IsReady then

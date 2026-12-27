@@ -302,6 +302,7 @@ local function buttons(): { VehicleClientService.StarterButton }
 			Text = function()
 				return if Controls.CanStop() then "Stop" else "Start"
 			end,
+			Keys = { Key = Enum.KeyCode.F, PadKey = Enum.KeyCode.ButtonA },
 			LayoutOrder = -1,
 			IsShown = isDriving,
 			Press = function(input: InputObject)
@@ -355,15 +356,6 @@ local function build(gas: VehicleClientService.Gas): any
 	} :: any)
 end
 
-local function keyHint(): string?
-	if not isSeated() then
-		return nil
-	elseif Screen.isPlayStation() then
-		return "Cross engine    D-pad left lights"
-	end
-	return if Screen.isGamepad() then "A engine    D-pad left lights" else "F engine    L lights"
-end
-
 function Module:Init()
 	Vide.strict = RunService:IsStudio()
 	addTestButtons()
@@ -384,7 +376,6 @@ function Module:Init()
 		-- Each of these cars has the dials of _EngineViewSetup.
 		HasSpeedDial = isSeated,
 		Buttons = buttons(),
-		KeyHint = keyHint,
 		Build = build,
 	})
 	-- Only the driver has the screen, and their camera can be anywhere.
