@@ -49,8 +49,9 @@ The finished bodies go over the plain blocks as soon as their files are there. U
 
 - **The van:** `van_body` and `van_inside` take the place of the model `Body`, and `van_wheel` hangs on the four motors.
   The hidden blocks that collide, the seats, the cargo places and the lamps' lights stay. The fan, the choke knob, the
-  key and the pedal move on the motors of today, at the finished places. The game's own dials lie on a flat glass over
-  the painted gauges. Both back doors get see-through when you reach the cargo.
+  key and the pedal move on the motors of today, at the finished places. The steering wheel turns on a motor of its own
+  since `van-wheel`. The game's own dials lie on a flat glass over the painted gauges. Both back doors get see-through
+  when you reach the cargo.
 - **The Kettu in the barn:** `kettu_shell` and the parts that are built in go over the blocks, which still collide. The
   left door hangs on its real hinge and opens 65 degrees, as the model maker says. The windscreen keeps its cracks. The
   four warning lamps sit on the lower edge of the gauges. Under the car stand four stacks of finished wood.
