@@ -112,6 +112,14 @@ describe("ButtonPlace.find", function()
 		expect(at).toEqual(Vector2.new(210, 215))
 	end)
 
+	it("goes under the page with the goal, and only where it would lie on it", function()
+		local free = table.clone(PHONE)
+		free.Goal = Rect.new(250, 0, 480, 81)
+		expect(find(300, 0, free)).toEqual(Vector2.new(300, 81 + 35))
+		expect(find(300, 160, free)).toEqual(Vector2.new(300, 160))
+		expect(find(110, 0, free)).toEqual(Vector2.new(110, 58 + 10 + 35))
+	end)
+
 	it("squeezes in between the bag and Run on the smallest phone", function()
 		-- Measured in the game at 568 x 320 with a notch
 		local free: ButtonPlace.Free = {

@@ -22,6 +22,8 @@ export type Free = {
 	Thumbs: Vector2,
 	-- What there is to read at the left, from the edge on
 	Cards: { Rect },
+	-- The page with the goal, at the top
+	Goal: Rect?,
 }
 
 -- On a screen without room for it the button goes in the middle.
@@ -81,7 +83,7 @@ end
 
 --[[
 	The middle of a button of this size for a thing that is at this point. It goes
-	to the right of a card that it would lie on, if there is room.
+	to the right of a card that it would lie on, if there is room, and under the goal.
 ]]
 function Module.find(at: Vector2, size: Vector2, free: Free): Vector2
 	local place = put(at, size, free, 0)
@@ -90,7 +92,10 @@ function Module.find(at: Vector2, size: Vector2, free: Free): Vector2
 			place = besideCard(at, size, free, card) or place
 		end
 	end
-	return place
+	local goal = free.Goal
+	return if goal and touches(place, size, goal)
+		then Vector2.new(place.X, goal.Max.Y + size.Y / 2)
+		else place
 end
 
 --[[

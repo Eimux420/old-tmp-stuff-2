@@ -4,6 +4,7 @@ const CollectionService = game:GetService("CollectionService")
 const Players = game:GetService("Players")
 const RunService = game:GetService("RunService")
 
+const MarkPlace = require("@game/ServerScriptService/Modules/Shared/Look/MarkPlace")
 const SchedulerSharedService = require(
 	"@game/ServerScriptService/Modules/Systems/Core/SchedulerSystem/SystemPackage/SchedulerSharedService"
 )
@@ -48,8 +49,6 @@ const GET_OUT_DOWN = 106
 const ORDER = 5
 -- In a seat the notes stay behind the gauges and pedals, and the marks do always.
 const ORDER_IN_SEAT = -1
-const KEPT_OFF: { ScreenThings.Name } =
-	{ "Needs", "Card", "UseButton", "Bag", "View", "Run", "Jump", "Stick" }
 
 type Shows = "Button" | "Mark" | "GetOut"
 
@@ -264,11 +263,11 @@ local function follow()
 		return
 	end
 	local camera = workspace.CurrentCamera
-	local markLook: MarkRules.Look = {
+	local markLook: MarkPlace.Look = {
 		View = camera.ViewportSize,
-		State = UseClientService:GetState(),
+		IsInSeat = isInSeat(),
 		Size = Vector2.new(MARK, MARK + POINT) * Screen.scale(),
-		Taken = ScreenThings.find(KEPT_OFF, marks),
+		Taken = ScreenThings.find(MarkPlace.KeptOff, marks),
 	}
 	local left: { Mailbox }, right: { Mailbox } = {}, {}
 	for house, mailbox in mailboxes do
@@ -276,8 +275,8 @@ local function follow()
 			local top = mailbox.At.WorldPosition + Vector3.yAxis * ABOVE
 			local isRight = camera.CFrame:PointToObjectSpace(top).X > 0
 			local point = camera:WorldToViewportPoint(top)
-			mailbox.Place(MarkRules.place(point, isRight, markLook))
-			if MarkRules.isUnseen(point, markLook.View) then
+			mailbox.Place(MarkPlace.find(point, isRight, markLook))
+			if MarkPlace.isUnseen(point, markLook.View) then
 				table.insert(if isRight then right else left, mailbox)
 			else
 				mailbox.IsBehind(false)
