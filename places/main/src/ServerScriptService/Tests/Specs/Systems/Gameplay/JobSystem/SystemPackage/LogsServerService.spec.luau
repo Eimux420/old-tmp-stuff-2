@@ -49,7 +49,8 @@ type Screen = { Told: { [string]: { any } }, Count: number, Words: { string } }
 const NOW = 1000000
 -- High up, away from everything that stands in a place
 const PILE = CFrame.new(0, 2000, 0)
-const VAN = "a.van"
+-- The vans of Anna's farm and of Ben's
+const ANNAS_VAN, BENS_VAN = "a.van", "b.van"
 
 local clock: Clock
 local economy: Economy
@@ -124,20 +125,36 @@ local function bringSome(player: Player, count: number)
 	end
 end
 
--- A van beside the pile with one place for things
-local function addVan()
+-- A van beside the pile
+local function addVan(id: string)
 	local van = Instance.new("Model")
 	local root = Instance.new("Part")
 	root.Anchored = true
 	root.CFrame = PILE * CFrame.new(0, 0, 5)
 	root.Parent = van
 	van.PrimaryPart = root
-	local point = Instance.new("Attachment")
-	point.Name = "cargo_1"
-	point.Parent = root
+	for number = 1, 4 do
+		local point = Instance.new("Attachment")
+		point.Name = `cargo_{number}`
+		point.Parent = root
+	end
 	van.Parent = workspace
 	table.insert(made, van)
-	items:AddCargo(VAN, van)
+	items:AddCargo(id, van)
+end
+
+-- Puts somebody so many studs from the pile and the vans.
+local function move(player: Player, studs: number)
+	local body = player.Character :: Model
+	body:PivotTo(PILE * CFrame.new(studs, 0, 0))
+end
+
+-- Has somebody pick up what another one just put down.
+local function handOver(from: Player, to: Player)
+	local uid = assert(idInHands(from), `{from.Name} has nothing`)
+	items:Drop(from)
+	items:PickUp(to, uid)
+	assert(idInHands(to) == uid, `{to.Name} didn't get it`)
 end
 
 beforeEach(function()
@@ -283,28 +300,40 @@ describe("a log on the rack", function()
 
 		expect(economy:GetCash(anna)).toBe(cash + 80)
 		expect(jobs:HasDone(anna, "logs")).toBe(true)
-		expect(lastWords(anna)).toBe("All 8 logs. New work comes at 07:00.")
+		expect(lastWords(anna)).toBe("All 8 logs. New ones come at 07:00.")
 	end)
 
 	it("counts for whoever puts it there, and only with the job", function()
 		start(anna)
 		local uid = fetch(anna)
-		items:Drop(anna)
-		items:PickUp(ben, uid)
+		handOver(anna, ben)
 		local cash = economy:GetCash(ben) :: number
 
 		logs:Bring(ben, NOW)
+		expect(lastWords(ben)).toBe("Post Mirja's letters first")
+		jobs:FinishLetters(ben, NOW)
+		logs:Bring(ben, NOW)
 		expect(lastWords(ben)).toBe("Take this job at Mirja's board first")
-		expect(economy:GetCash(ben)).toBe(cash)
+		expect(economy:GetCash(ben)).toBe(cash + 80)
 		expect(idInHands(ben)).toBe(uid)
 
-		start(ben)
+		logs:TakeJob(ben, NOW)
 		expect(screens[ben].Told.logs).toEqual({ 0, 1, true } :: { any })
 		logs:Bring(ben, NOW)
-		-- 80 of it for the letters
 		expect(economy:GetCash(ben)).toBe(cash + 90)
 		expect(logs:GetBrought(ben)).toBe(1)
 		expect(logs:GetBrought(anna)).toBe(0)
+	end)
+
+	it("isn't taken from who has brought all of today", function()
+		start(anna)
+		start(ben)
+		bringSome(anna, 8)
+		local uid = fetch(ben)
+		handOver(ben, anna)
+		logs:Bring(anna, NOW)
+		expect(lastWords(anna)).toBe("No more logs today. New ones come at 07:00")
+		expect(idInHands(anna)).toBe(uid)
 	end)
 
 	it("needs a log in the hands", function()
@@ -342,8 +371,12 @@ describe("a day with the logs", function()
 		clock:MoveTo(7.1)
 		expect(logs:GetBrought(anna)).toBe(3)
 		bringSome(anna, 5)
-		-- They were the logs of the new day.
 		expect(logs:GetBrought(anna)).toBeNil()
+		expect(lastWords(anna)).toBe("All 8 logs. The board has new ones.")
+		-- Those are the logs of the new day.
+		expect(logs:AreOnBoard(anna, NOW)).toBe(true)
+		logs:TakeJob(anna, NOW)
+		bringSome(anna, 8)
 		expect(logs:AreOnBoard(anna, NOW)).toBe(false)
 		clock:MoveTo(7.1)
 		expect(logs:AreOnBoard(anna, NOW)).toBe(true)
@@ -385,18 +418,76 @@ describe("the woodpile", function()
 	end)
 
 	it("gives no more once the rest is on the van", function()
-		addVan()
+		addVan(ANNAS_VAN)
 		start(anna)
 		bringSome(anna, 7)
 		local uid = fetch(anna)
-		items:Store(anna, uid, `cargo:{VAN}:1`)
+		items:Store(anna, uid, `cargo:{ANNAS_VAN}:1`)
 		expect(screens[anna].Told.logs).toEqual({ 7, 1, false } :: { any })
 
+		-- It is her van, wherever it stands.
+		move(anna, 1000)
 		logs:Fetch(anna, PILE, NOW)
 
 		expect(lastWords(anna)).toBe("You have all the logs you need")
 		expect(items:GetCarried(anna)).toBeNil()
 		expect(items:Find(uid)).never.toBeNil()
+	end)
+
+	it("counts a friend's van too, until it is gone", function()
+		addVan(BENS_VAN)
+		start(anna)
+		bringSome(anna, 7)
+		local uid = fetch(anna)
+		items:Store(anna, uid, `cargo:{BENS_VAN}:1`)
+		expect(screens[anna].Told.logs).toEqual({ 7, 1, false } :: { any })
+		logs:Fetch(anna, PILE, NOW)
+		expect(lastWords(anna)).toBe("You have all the logs you need")
+
+		move(anna, 1000)
+		logs:Update(NOW)
+		expect(screens[anna].Told.logs).toEqual({ 7, 0, false } :: { any })
+		bringSome(anna, 1)
+		expect(logs:GetBrought(anna)).toBeNil()
+		-- The one on Ben's van stays there for him.
+		expect(items:Find(uid)).never.toBeNil()
+	end)
+
+	it("gives another one for a log in somebody else's hands", function()
+		start(anna)
+		bringSome(anna, 7)
+		local uid = fetch(anna)
+		handOver(anna, ben)
+		expect(screens[anna].Told.logs).toEqual({ 7, 0, false } :: { any })
+		bringSome(anna, 1)
+		expect(logs:GetBrought(anna)).toBeNil()
+		expect(idInHands(ben)).toBe(uid)
+	end)
+
+	it("doesn't let others collect more than 8 of one player's logs", function()
+		local vans = { "b.1", "b.2" }
+		for _, id in vans do
+			addVan(id)
+		end
+		start(anna)
+		move(anna, 1000)
+		local uids: { string } = {}
+		for number = 0, 7 do
+			local uid = fetch(anna)
+			items:PutInHands(ben, assert(items:TakeFromHands(anna)))
+			items:Store(ben, uid, `cargo:{vans[number // 4 + 1]}:{number % 4 + 1}`)
+			table.insert(uids, uid)
+		end
+		local function countLeft(): number
+			local count = 0
+			for _, uid in uids do
+				count += if items:Find(uid) then 1 else 0
+			end
+			return count
+		end
+		expect(countLeft()).toBe(8)
+		fetch(anna)
+		expect(countLeft()).toBe(7)
 	end)
 end)
 
@@ -412,20 +503,39 @@ describe("the logs in the world", function()
 		expect(idInHands(ben)).toBe(bens)
 	end)
 
-	it("go with the last one that is brought", function()
+	it("go to a friend for one of theirs that somebody brought", function()
+		start(anna)
+		start(ben)
+		bringSome(anna, 7)
+		local annas = fetch(anna)
+		items:Drop(anna)
+		fetch(ben)
+		handOver(ben, anna)
+
+		-- It is her last one, and Ben needs one for it.
+		logs:Bring(anna, NOW)
+
+		expect(logs:GetBrought(anna)).toBeNil()
+		expect(items:Find(annas)).never.toBeNil()
+		logs:RemovePlayer(ben)
+		expect(items:Find(annas)).toBeNil()
+	end)
+
+	it("go with the last one that is brought, but not out of a friend's hands", function()
 		start(anna)
 		start(ben)
 		local spare = fetch(ben)
-		items:Drop(ben)
-		items:PickUp(anna, spare)
-		logs:Bring(anna, NOW)
-		bringSome(anna, 6)
-		-- The eighth is one of Ben's again, while her own lies there.
+		handOver(ben, anna)
+		bringSome(ben, 8)
+		expect(logs:GetBrought(ben)).toBeNil()
+		expect(idInHands(anna)).toBe(spare)
+
+		-- Ben needs none any more for the one that she brings.
+		items:Drop(anna)
+		bringSome(anna, 7)
 		local own = fetch(anna)
 		items:Drop(anna)
-		local bens = fetch(ben)
-		items:Drop(ben)
-		items:PickUp(anna, bens)
+		items:PickUp(anna, spare)
 		logs:Bring(anna, NOW)
 		expect(logs:GetBrought(anna)).toBeNil()
 		expect(items:Find(own)).toBeNil()

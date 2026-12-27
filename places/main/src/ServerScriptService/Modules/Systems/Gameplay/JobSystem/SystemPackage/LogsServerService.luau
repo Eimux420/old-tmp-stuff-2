@@ -18,6 +18,7 @@ const ItemSharedService = require(
 const NetServerService = require(
 	"@game/ServerScriptService/Modules/Systems/Core/NetSystem/SystemPackage/NetServerService"
 )
+const Places = require("@game/ServerScriptService/Modules/Shared/Places")
 const PlayerBody = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/ItemSystem/SystemPackage/PlayerBody"
 )
@@ -34,7 +35,7 @@ const LogsRules = require("./LogsRules")
 
 --[[
 	The logs for Mirja's shop (docs/specs/firewood-job.md): who has the job, which logs
-	they fetched, and the pay for each one.
+	are for them, and the pay for each one.
 
 	A log is a thing that ItemServerService carries and loads as any other. It is in no
 	farm's list, so no save ever has one, and it has to go when its player or its farm
@@ -46,6 +47,10 @@ local Module = {}
 -- The type of a log among the things
 const LOG = "log"
 const NEWS, NEWS_SECONDS = "Logs", 6
+-- Studs to the van of a friend that somebody loads or rides in
+const BESIDE = 150
+-- How many logs of one player others can have, so that nobody fills the map with them
+const MOST_WITH_OTHERS = LogsRules.Count
 
 type Person = {
 	Round: LogsRules.Round?,
@@ -55,8 +60,16 @@ type Person = {
 	Told: { [string]: string? },
 }
 
--- A log on its way from the woodpile to the rack
-type Log = { Uid: string, Fetcher: Player }
+-- A log between the woodpile and the rack
+type Log = {
+	Uid: string,
+	-- Who fetched it for their job, or got it for one of theirs that a friend brought
+	Owner: Player,
+}
+
+-- Where a log is for its owner: in their hands or on a van with them, on the ground, or
+-- in the hands or on the van of somebody else
+type Where = "WithOwner" | "OnGround" | "WithOthers"
 
 const people: { [Player]: Person? } = {}
 const logs: { Log } = {}
@@ -82,8 +95,18 @@ local function memoryOf(player: Player): LettersRules.Memory?
 	return if memories then memories[JobSharedService.Logs] else nil
 end
 
+local function morningOf(player: Player): number?
+	local person = people[player]
+	return if person then person.Morning else nil
+end
+
 local function areBack(player: Player, now: number): boolean
-	return JobDays.areBack(memoryOf(player), personOf(player).Morning, now)
+	return JobDays.areBack(memoryOf(player), morningOf(player), now)
+end
+
+-- What the clock shows when the board has new logs for a player
+local function hourWhenBack(player: Player, now: number): string
+	return JobDays.hourWhenBack(memoryOf(player), morningOf(player), now)
 end
 
 local function tellNews(player: Player, words: string)
@@ -114,23 +137,72 @@ local function idInHands(player: Player): string?
 	return if item and item.Record.t == LOG then item.Record.u else nil
 end
 
--- Whether it is in somebody's hands or on a van
-local function isLoaded(uid: string): boolean
-	local record = ItemServerService:Read(uid)
-	return record ~= nil and record.at ~= ItemSharedService.InWorld
+local function logOf(uid: string?): Log?
+	for _, log in logs do
+		if log.Uid == uid then
+			return log
+		end
+	end
+	return nil
 end
 
--- How many logs are on their way to the rack for a player: those they fetched, and one
--- of a friend's in their hands
-local function countLoaded(player: Player): number
-	local inHands = idInHands(player)
+-- Whether a log on a van is with a player: on the van of the farm they play on, wherever
+-- that is, or on another one beside them.
+local function isOnVanWith(player: Player, vanId: string, uid: string): boolean
+	if ThingId.farmOf(vanId) == FarmServerService:GetKeeperOf(player) then
+		return true
+	end
+	local body, at = PlayerBody.living(player), ItemServerService:Find(uid)
+	return body ~= nil and at ~= nil and (at.Position - body.Position).Magnitude <= BESIDE
+end
+
+local function whereIs(log: Log): Where
+	local record = ItemServerService:Read(log.Uid)
+	local place = if record then Places.read(record.at) else nil
+	if place == nil or place.Holder == nil then
+		return "OnGround"
+	end
+	local isWithOwner = if place.Kind == "cargo"
+		then isOnVanWith(log.Owner, place.Holder, log.Uid)
+		else idInHands(log.Owner) == log.Uid
+	return if isWithOwner then "WithOwner" else "WithOthers"
+end
+
+local function countOwn(player: Player, where: Where): number
 	local count = 0
 	for _, log in logs do
-		if log.Uid == inHands or (log.Fetcher == player and isLoaded(log.Uid)) then
+		if log.Owner == player and whereIs(log) == where then
 			count += 1
 		end
 	end
 	return count
+end
+
+-- The one of a player's own logs in such a place that is farthest from them, or nil
+-- without any there
+local function farthestOwn(player: Player, where: Where): Log?
+	local body = PlayerBody.living(player)
+	local from = if body then body.Position else Vector3.zero
+	local farthest: Log? = nil
+	local most = -1
+	for _, log in logs do
+		local at = if log.Owner == player and whereIs(log) == where
+			then ItemServerService:Find(log.Uid)
+			else nil
+		local distance = if at then (at.Position - from).Magnitude else -1
+		if distance > most then
+			farthest, most = log, distance
+		end
+	end
+	return farthest
+end
+
+-- How many logs are on their way to the rack with a player: their own, and one of a
+-- friend's in their hands
+local function countLoaded(player: Player): number
+	local inHands = logOf(idInHands(player))
+	local own = countOwn(player, "WithOwner")
+	return if inHands and inHands.Owner ~= player then own + 1 else own
 end
 
 -- Tells a device something, unless it knows that already.
@@ -160,31 +232,23 @@ local function tell(player: Player, now: number)
 	)
 end
 
--- The one of a player's own logs that lies around farthest from them, or nil when all
--- are in hands or on vans
-local function farthestLoose(player: Player, from: Vector3): string?
-	local farthest: string? = nil
-	local most = -1
-	for _, log in logs do
-		local at = if log.Fetcher == player and not isLoaded(log.Uid)
-			then ItemServerService:Find(log.Uid)
-			else nil
-		local distance = if at then (at.Position - from).Magnitude else -1
-		if distance > most then
-			farthest, most = log.Uid, distance
-		end
+-- Why the board has no logs for a player
+local function whyNone(player: Player, now: number): string
+	if JobServerService:GetMemories(player) == nil then
+		return "One moment, please."
+	elseif not JobServerService:HasDone(player, JobSharedService.Letters) then
+		return "Post Mirja's letters first"
 	end
-	return farthest
+	return `No more logs today. New ones come at {hourWhenBack(player, now)}`
 end
 
-local function countFetched(player: Player): number
-	local count = 0
-	for _, log in logs do
-		if log.Fetcher == player then
-			count += 1
-		end
+-- Whoever brought a friend's log gives them one of their own for it. So both still have
+-- as many as they need, whatever log they take off the van.
+local function giveBack(player: Player, friend: Player)
+	local own = farthestOwn(player, "WithOwner") or farthestOwn(player, "OnGround")
+	if own and roundOf(friend) then
+		own.Owner = friend
 	end
-	return count
 end
 
 --[[
@@ -217,10 +281,6 @@ end
 	of it goes on where they were.
 ]]
 function Module:TakeJob(player: Player, now: number)
-	if JobServerService:GetMemories(player) == nil then
-		HudServerService:Refuse(player, "One moment, please.")
-		return
-	end
 	local round = roundOf(player)
 	if round then
 		local count = LogsRules.Count - round.Brought
@@ -230,11 +290,8 @@ function Module:TakeJob(player: Player, now: number)
 				then "You still have a log to bring"
 				else `You still have {count} logs to bring`
 		)
-	elseif not JobServerService:HasDone(player, JobSharedService.Letters) then
-		HudServerService:Refuse(player, "Post Mirja's letters first")
 	elseif not Module:AreOnBoard(player, now) then
-		local hour = JobDays.hourWhenBack(memoryOf(player), personOf(player).Morning, now)
-		HudServerService:Refuse(player, `No more logs today. New ones come at {hour}`)
+		HudServerService:Refuse(player, whyNone(player, now))
 	else
 		local brought = LogsRules.brought(memoryOf(player), areBack(player, now))
 		local count = LogsRules.Count - brought
@@ -251,20 +308,31 @@ end
 
 --[[
 	Gives a player a log from the woodpile, which is at this place. They never have more of
-	them than they still have to bring: the one that lies farthest away goes then.
+	them than they still have to bring: the one that lies farthest away goes then. A log
+	that somebody else has doesn't count, so nobody can keep a player from their job.
 ]]
 function Module:Fetch(player: Player, at: CFrame, now: number)
-	local round, body = roundOf(player), PlayerBody.standing(player)
-	if round == nil or body == nil or ItemServerService:GetCarried(player) then
+	local round = roundOf(player)
+	if
+		round == nil
+		or PlayerBody.standing(player) == nil
+		or ItemServerService:GetCarried(player)
+	then
 		return
 	end
-	if countFetched(player) >= LogsRules.Count - round.Brought then
-		local lost = farthestLoose(player, body.Position)
-		if lost == nil then
-			HudServerService:Refuse(player, "You have all the logs you need")
-			return
-		end
-		takeAway(lost)
+	local needed, loaded = LogsRules.Count - round.Brought, countOwn(player, "WithOwner")
+	if loaded >= needed then
+		HudServerService:Refuse(player, "You have all the logs you need")
+		return
+	end
+	local lost: Log? = nil
+	if loaded + countOwn(player, "OnGround") >= needed then
+		lost = farthestOwn(player, "OnGround")
+	elseif countOwn(player, "WithOthers") >= MOST_WITH_OTHERS then
+		lost = farthestOwn(player, "WithOthers")
+	end
+	if lost then
+		takeAway(lost.Uid)
 	end
 	assert(buildLog, "[Jobs] LogsServerService:SetModel comes first")
 	local model = buildLog()
@@ -275,7 +343,7 @@ function Module:Fetch(player: Player, at: CFrame, now: number)
 		{ u = uid, t = LOG, at = ItemSharedService.InWorld, c = 100 },
 		model
 	)
-	table.insert(logs, { Uid = uid, Fetcher = player })
+	table.insert(logs, { Uid = uid, Owner = player })
 	ItemServerService:PutInHands(player, item)
 	tell(player, now)
 end
@@ -290,14 +358,20 @@ function Module:Bring(player: Player, now: number)
 	end
 	local round, memories = roundOf(player), JobServerService:GetMemories(player)
 	if round == nil or memories == nil then
-		HudServerService:Refuse(player, "Take this job at Mirja's board first")
+		HudServerService:Refuse(
+			player,
+			if Module:AreOnBoard(player, now)
+				then "Take this job at Mirja's board first"
+				else whyNone(player, now)
+		)
 		return
 	end
-	local id, person = JobSharedService.Logs, personOf(player)
+	local id, person, log = JobSharedService.Logs, personOf(player), logOf(uid)
 	local memory = memories[id]
 	local back = if memory then memory.back else 0
-	if areBack(player, now) then
-		-- The first log of the day says when the board has new ones.
+	if round.Brought == 0 then
+		-- The first log says when the board has new ones. Who is still busy with the
+		-- others by then finds the new ones there afterwards.
 		local morning, untilMorning = JobDays.nextMorning()
 		person.Morning = morning
 		back = math.ceil(now + untilMorning)
@@ -305,13 +379,18 @@ function Module:Bring(player: Player, now: number)
 	takeAway(uid)
 	memories[id] = LogsRules.bring(memory, round, back)
 	EconomyServerService:Earn(player, LogsRules.Pay)
+	if log and log.Owner ~= player then
+		giveBack(player, log.Owner)
+	end
 	if LogsRules.isDone(round) then
 		person.Round = nil
-		takeAllAway(function(log: Log): boolean
-			return log.Fetcher == player
+		takeAllAway(function(other: Log): boolean
+			return other.Owner == player and whereIs(other) ~= "WithOthers"
 		end)
-		local hour = JobDays.hourWhenBack(memories[id], person.Morning, now)
-		tellNews(player, `All {LogsRules.Count} logs. New work comes at {hour}.`)
+		local when = if areBack(player, now)
+			then "The board has new ones."
+			else `New ones come at {hourWhenBack(player, now)}.`
+		tellNews(player, `All {LogsRules.Count} logs. {when}`)
 	end
 	tell(player, now)
 	JobServerService.Paid:Fire(player, id, LogsRules.Pay)
@@ -331,14 +410,13 @@ end
 	Tells it at once when a log was picked up, put down or loaded. player did it, or nobody.
 ]]
 function Module:SeeMoved(uid: string, player: Player?, now: number)
-	for _, log in logs do
-		if log.Uid == uid then
-			tell(log.Fetcher, now)
-			if player and player ~= log.Fetcher then
-				tell(player, now)
-			end
-			return
-		end
+	local log = logOf(uid)
+	if log == nil then
+		return
+	end
+	tell(log.Owner, now)
+	if player and player ~= log.Owner and people[player] then
+		tell(player, now)
 	end
 end
 
@@ -366,7 +444,7 @@ end
 function Module:RemovePlayer(player: Player)
 	people[player] = nil
 	takeAllAway(function(log: Log): boolean
-		return log.Fetcher == player
+		return log.Owner == player
 	end)
 end
 
