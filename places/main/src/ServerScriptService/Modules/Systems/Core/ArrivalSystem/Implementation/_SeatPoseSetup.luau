@@ -21,8 +21,12 @@ local function watchAsync(body: Model)
 	if animate == nil or humanoid == nil or not humanoid:IsA("Humanoid") then
 		return
 	end
-	animate:WaitForChild("sit", LONGEST_WAIT)
 	humanoid:WaitForChild("Animator", LONGEST_WAIT)
+	-- A body reaches a slow device piece by piece. bendLegs needs the animation itself.
+	local poses = animate:WaitForChild("sit", LONGEST_WAIT)
+	if poses then
+		poses:WaitForChild("SitAnim", LONGEST_WAIT)
+	end
 	local sitting: AnimationTrack? = nil
 	watchSeat(humanoid, function(seat: BasePart?)
 		if sitting then
