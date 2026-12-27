@@ -33,7 +33,8 @@ person Roblox hides your whole body, so you see a part that floats, and most of 
   two lamps, or for two drums on a thin rod, has nothing to feel between them. Those say it themselves in the attribute
   `HandsAt`, and `ItemModels` has the list. There are five.
 - The server holds a part up to 2.2 studs before the body, and a Roblox arm reaches 1.6. So each device brings the part just
-  so much nearer that both hands reach it, and no nearer than the belly.
+  so much nearer that both hands reach it. A hose or a pipe on its back may go a little into the belly for that, where nobody
+  sees it.
 - That the part comes nearer and goes up and down with your view is only on the screens. For the server it stays where it was,
   so reaching, fitting and putting down work by the same places as before.
 
