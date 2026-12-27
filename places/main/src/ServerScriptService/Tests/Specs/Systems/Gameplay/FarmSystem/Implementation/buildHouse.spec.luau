@@ -130,13 +130,15 @@ describe("The house", function()
 	it("leaves the front door its way into the house", function()
 		build()
 		local foot, size = buildHouse.Leaf.Foot, buildHouse.Leaf.Size
-		-- A bit smaller than the leaf, which touches its own frame
-		local leaf = Vector3.new(size.X - 0.2, size.Y - 0.2, size.Z)
+		-- The leaf without its edges, which touch its own frame, and without the first bit
+		-- beside the hinge, which turns inside that frame
+		local hinge, edge = 0.7, 0.1
+		local leaf = Vector3.new(size.X - hinge - edge, size.Y - 2 * edge, size.Z)
 		for degrees = 0, 90, 10 do
 			local middle = PLACE
 				* CFrame.new(foot)
 				* CFrame.Angles(0, -math.rad(degrees), 0)
-				* CFrame.new(size / 2 * Vector3.new(1, 1, 0))
+				* CFrame.new(hinge + leaf.X / 2, size.Y / 2, 0)
 			expect(workspace:GetPartBoundsInBox(middle, leaf, overlapParams())).toEqual({})
 		end
 	end)
