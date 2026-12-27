@@ -68,3 +68,19 @@ The ids of the notes stay, and nothing in a save changes.
 3. Light the stove. The card says "Eat some bread". Press **B** and click on the bread: the first wheel comes.
 4. Press **T**. **Next note** goes through all the goals, and **New player on, off** gives you the card with one line.
 5. With that card, press **T** and **Hunger 15%**. It says "Eat something", and the goal stands below it in smaller words.
+
+## How it was tried
+
+In Studio, alone, on 27 December, in one build with day-base-29 and my other pieces.
+
+- **Next note** went through all the goals of a new player. Each fits in its two lines.
+- In windows of 1280 x 600, 1920 x 1080 and 2554 x 1462 the first line is larger than the second.
+- In the seat it said "Drive to the house", and after getting out "It is in the house". "Eat some bread" came on foot. In the
+  seat the wheel came first.
+- As a player who isn't new: one line for every goal. At 15 % and at 1 % "Eat something" came, with their own goal below it,
+  and at 30 % nothing changed.
+- Hungry with bread it said "It is in your bag". With an empty bag on the farm it said "Buy it in the village", and the yellow
+  mark went to the van.
+
+Not tried: a car on its jack with four wheels. I only set the words "Lower the car" and "Food and battery 0 of 2" to see how
+they look, and both are easy to read. A whole letter round and a second player on the farm neither.
