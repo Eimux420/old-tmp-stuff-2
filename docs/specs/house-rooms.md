@@ -163,13 +163,14 @@ measures the real files: a model that sticks out of its place fails. `FarmLayout
 
 Played in Studio on 27 December 2026, both steps together:
 
-- In through the front door, through both doorways, to all four beds, along the kitchen and to the stove. In first person,
-  by day and at 23:00. Nowhere stuck.
+- In through the front door, through both doorways, to all four beds, along the kitchen and to the stove, in first person
+  with the W key. Nowhere stuck.
+- At 23:00 each room is bright, and the snow around the house stays dark.
 - With the camera behind the player in each room. It stops at every wall, and in the small rooms it is never nearer than 3
   studs.
 - Waking up at the owner's bed with "Leave and come back", and beside the stove after fainting.
-- As a phone of 568 x 320: the door opens with a tap, both papers can be read, and no button covers a doorway. A script did
-  the walking there.
+- As a phone of 568 x 320: the door opens with a tap, "View" switches the camera, and the paper over the sofa can be read.
+  A script did the walking there, because the testing tool can't push the touch stick.
 - A battery inside bed 3 and a wheel inside the coats were beside the barn door after "Leave and come back". A wheel on top
   of bed 2 was still there.
 
