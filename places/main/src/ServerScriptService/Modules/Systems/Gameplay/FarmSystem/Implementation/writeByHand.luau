@@ -7,7 +7,7 @@ const PIXELS_PER_STUD = 60
 	Writes words in Halvor's hand on the front of a part. They look like the ones on his
 	notes, which the story hangs up (StorySystem, NotePapers).
 ]]
-local function writeByHand(part: BasePart, words: string, ink: Color3?)
+local function writeByHand(part: BasePart, words: string)
 	local surface = Instance.new("SurfaceGui")
 	surface.Face = Enum.NormalId.Front
 	surface.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
@@ -20,7 +20,7 @@ local function writeByHand(part: BasePart, words: string, ink: Color3?)
 	label.Size = UDim2.fromScale(0.86, 0.86)
 	label.BackgroundTransparency = 1
 	label.Font = Enum.Font.IndieFlower
-	label.TextColor3 = ink or INK
+	label.TextColor3 = INK
 	label.TextScaled = true
 	label.TextWrapped = true
 	label.Text = words

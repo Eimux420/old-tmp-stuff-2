@@ -296,27 +296,12 @@ describe("The house", function()
 		end
 	end)
 
-	it("shows a stand-in for furniture without a model, no bigger than its place", function()
-		build()
-		local looks = named("Look")
-		expect(#looks).toBeGreaterThan(50)
-		for _, look in looks do
-			local block, part = look.Parent :: BasePart, look :: BasePart
-			local at = block.CFrame:PointToObjectSpace(part.Position)
-			local over = at:Abs() + part.Size / 2 - block.Size / 2
-			expect(math.max(over.X, over.Z)).toBeLessThan(0.02)
-			expect(part.CanCollide).toBe(false)
-			expect(block.Transparency).toBe(1)
-		end
-	end)
-
-	it("puts finished furniture where its stand-in was", function()
+	it("puts every finished piece of furniture in its place", function()
 		local made = FarmModels.build({})
 		FarmModels.addFurniture(made)
 		made.Parent = ReplicatedStorage
 		models = made
 		build()
-		expect(#named("Look")).toBe(0)
 		for _, piece in FarmLayout.Furniture do
 			local size = piece.Size
 			local middle = if piece.IsHanging
@@ -335,7 +320,7 @@ describe("The house", function()
 		end
 	end)
 
-	it("has places as big as the real furniture that is finished", function()
+	it("has a real model for every piece of furniture, no bigger than its place", function()
 		-- tools/ci/run-specs-task.luau puts the real files aside (RealModels.spec).
 		local real = ServerStorage:FindFirstChild("Models")
 			or ReplicatedStorage:FindFirstChild("Models")
@@ -344,6 +329,7 @@ describe("The house", function()
 			local model = if real then real:FindFirstChild(piece.Model) else nil
 			local mount = if model then model:FindFirstChild("Mount", true) else nil
 			if model == nil or mount == nil or not mount:IsA("Attachment") then
+				table.insert(wrong, `{piece.Model} has no model with a Mount`)
 				continue
 			end
 			local zero = (mount.Parent :: BasePart).CFrame * mount.CFrame
