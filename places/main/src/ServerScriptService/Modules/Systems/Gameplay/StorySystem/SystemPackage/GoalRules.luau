@@ -63,9 +63,9 @@ const EAT, LOWER = "Eat something", "Lower the car"
 const IN_BAG, AT_SHOP = "It is in your bag", "At Mirja's shop"
 -- The steps of the lesson for the first wheel, for everybody and for a new player
 const LESSON = {
-	"Take a wheel from the barn wall",
-	"Put the wheel on the Kettu",
-	"Work on the wheel, four bolts",
+	"Take a wheel in the barn",
+	"Put it on the Kettu",
+	"Work on its four bolts",
 }
 const FIRST_LESSON: { Goal } = {
 	{ Words = "Take a wheel", More = "From the left barn wall" },

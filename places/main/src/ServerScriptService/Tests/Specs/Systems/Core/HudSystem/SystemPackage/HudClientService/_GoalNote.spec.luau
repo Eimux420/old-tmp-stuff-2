@@ -106,8 +106,9 @@ describe("a narrow page", function()
 		const goals = {
 			"Food and battery 0 of 2",
 			"Battery and seat 0 of 2",
-			"1 of 3: Take a wheel from the barn wall",
-			"3 of 3: Work on the wheel, four bolts",
+			"1 of 3: Take a wheel in the barn",
+			"2 of 3: Put it on the Kettu",
+			"3 of 3: Work on its four bolts",
 		}
 		for _, width in { 73, 112, 150, 164, 300 } do
 			for _, goal in goals do
