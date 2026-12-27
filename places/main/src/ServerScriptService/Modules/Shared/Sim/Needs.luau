@@ -87,7 +87,7 @@ const HARD_WORK_HUNGER = 1.5
 const SPRINT_HUNGER = 1.25
 const SHIVERING_HUNGER = 1.5
 
-const NEW_PLAYER_WARMTH = 55
+const NEW_PLAYER_WARMTH, NEW_PLAYER_HUNGER = 55, 75
 const RESTED_HUNGER = 60
 const AFTER_FAINTING = 50
 
@@ -97,10 +97,12 @@ end
 
 --[[
 	The bars of somebody who has never played. Warmth starts just above the
-	first frost on the screen, so the cold is felt in the first minutes.
+	first frost on the screen, so the cold is felt in the first minutes. Hunger
+	starts just above the first bite in the slice on the screen, so they see what
+	their first bread does.
 ]]
 function Module.forNewPlayer(): Bars
-	return makeBars(NEW_PLAYER_WARMTH, FULL)
+	return makeBars(NEW_PLAYER_WARMTH, NEW_PLAYER_HUNGER)
 end
 
 --[[

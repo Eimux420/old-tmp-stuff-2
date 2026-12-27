@@ -23,6 +23,12 @@ type Saves = typeof(require(
 	"@game/ServerScriptService/Modules/Systems/Core/SaveSystem/SystemPackage/SaveServerService"
 ))
 
+-- Anna starts without the first bread, so that only what a spec gives her is in there.
+const drawer = table.clone(BackpackDrawer)
+drawer.Blank = function()
+	return { places = {} }
+end
+
 local backpacks: Backpacks
 local saves: Saves
 local anna: Player
@@ -79,7 +85,7 @@ beforeEach(function()
 		"@game/ServerScriptService/Modules/Systems/Gameplay/BackpackSystem/SystemPackage/BackpackServerService"
 	)
 	saves:Use(FakeCloud.new():AddServer().Store, SaveSchema)
-	backpacks:Use(BackpackDrawer)
+	backpacks:Use(drawer)
 	anna = newPlayer(10)
 	saves:OpenAsync(anna)
 end)

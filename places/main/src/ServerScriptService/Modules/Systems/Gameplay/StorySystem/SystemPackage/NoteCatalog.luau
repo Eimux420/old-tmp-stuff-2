@@ -40,7 +40,10 @@ Module.Notes = {
 	{
 		Id = "stove",
 		Place = "HouseDoor",
-		Lines = { "Light the stove. The Kettu is in the barn." },
+		Lines = {
+			"Light the stove and eat. There is bread in your bag.",
+			"The Kettu is the orange car in the barn.",
+		},
 		Goal = "Light the stove",
 		Facts = { Module.Stove },
 	},

@@ -10,8 +10,14 @@ const BackpackDrawer = require(
 )
 
 describe("BackpackDrawer", function()
-	it("is empty for a new player", function()
-		expect(BackpackDrawer.Blank()).toEqual({ places = {} })
+	it("has one whole bread in it for a new player", function()
+		const first = BackpackDrawer.Blank()
+		expect(first).toEqual({ places = { { id = "rye_bread", left = 4 } } })
+		expect(BackpackDrawer.Problem(first)).toBeNil()
+		expect(BackpackDrawer.Blank()).never.toBe(first)
+	end)
+
+	it("can be empty", function()
 		expect(BackpackDrawer.Problem({ places = {} })).toBeNil()
 	end)
 

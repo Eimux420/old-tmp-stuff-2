@@ -14,7 +14,8 @@ type Situation = Needs.Situation
 const STARTER, FIRST_UPGRADE, FULL_GEAR = 8, 17, 25
 
 local function barsAt(warmth: number, hunger: number?): Bars
-	return Needs.add(Needs.afterBreak(Needs.forNewPlayer()), {
+	const full = Needs.add(Needs.forNewPlayer(), { Warmth = 100, Hunger = 100 })
+	return Needs.add(full, {
 		Warmth = warmth - 100,
 		Hunger = (hunger or 100) - 100,
 	})
@@ -203,6 +204,16 @@ describe("Needs at the start and after fainting", function()
 		const bars = Needs.forNewPlayer()
 		expect(Needs.warmthStage(bars)).toBe("Warm")
 		expect(Needs.warmthStage(stepFor(bars, outdoors, 60))).toBe("Chilly")
+	end)
+
+	it("lets a new player get hungry in the first ten minutes, and later after a slice", function()
+		const indoors = standingIn(20)
+		const bars = Needs.forNewPlayer()
+		expect(Needs.hungerStage(stepFor(bars, indoors, 10 * 60))).toBe("Fed")
+		expect(Needs.hungerStage(stepFor(bars, indoors, 11 * 60))).toBe("Hungry")
+
+		const fed = Needs.add(bars, { Hunger = 12 })
+		expect(Needs.hungerStage(stepFor(fed, indoors, 14 * 60))).toBe("Fed")
 	end)
 
 	it("gives a player who comes back a full warmth bar and some food", function()
