@@ -19,6 +19,7 @@ the wrench turned a bolt by itself.
 - Each tool says where its handle is (`HANDLES` in `_HandTool`). The fist goes around that place. The way to the elbow says
   how the fist is turned, so it never flips while the handle goes once round.
 - The hand is only on the screens of those who are in Work mode there. The server knows nothing of it.
+- The finished tools are loaded when the game starts. Without that the hand on your very first bolt was empty for a moment.
 
 ## Chosen while the developer slept
 

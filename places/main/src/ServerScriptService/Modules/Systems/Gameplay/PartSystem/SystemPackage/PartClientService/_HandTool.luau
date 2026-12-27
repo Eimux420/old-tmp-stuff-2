@@ -1,5 +1,7 @@
 --!strict
 
+const ContentProvider = game:GetService("ContentProvider")
+
 const Bolting = require("@game/ServerScriptService/Modules/Shared/Sim/Bolting")
 const GlovedHand = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/ItemSystem/SystemPackage/GlovedHand"
@@ -182,6 +184,12 @@ local function buildPlain(toolId: string): Model
 	return model
 end
 
+local function modelOf(toolId: string): Model
+	return Models:Get(toolId, function()
+		return buildPlain(toolId)
+	end)
+end
+
 -- Where a tool touches the bolt's head, from its model's pivot. Roblox turns a finished
 -- mesh half around, so only its attachment Mount can say it.
 local function zeroOf(model: Model): CFrame
@@ -193,12 +201,22 @@ local function zeroOf(model: Model): CFrame
 end
 
 --[[
+	Loads what the finished tools look like, and waits until it is there. Without that the
+	hand on the first bolt turns with nothing in it for a moment.
+]]
+function Module.load()
+	local models: { Instance } = {}
+	for toolId in PIECES do
+		table.insert(models, modelOf(toolId))
+	end
+	ContentProvider:PreloadAsync(models)
+end
+
+--[[
 	Makes a tool, with a hand on it whose sleeve has this colour.
 ]]
 function Module.new(toolId: string, colour: Color3): HandTool
-	local model = Models:Get(toolId, function()
-		return buildPlain(toolId)
-	end)
+	local model = modelOf(toolId)
 	model.Name = "Tool in hand"
 	for _, part in model:GetDescendants() do
 		if part:IsA("BasePart") then
