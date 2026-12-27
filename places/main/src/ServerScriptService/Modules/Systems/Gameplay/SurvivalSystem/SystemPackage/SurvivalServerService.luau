@@ -67,9 +67,11 @@ type Person = {
 }
 
 const STARTER_CLOTHES = 8
--- How fast a sleeper gets hungry, and the bar below which nothing falls in their sleep
+-- How fast a sleeper gets hungry
 const ASLEEP_HUNGER = 0.5
-const LEAST_ASLEEP = 20
+-- What no bar falls below in their sleep. The blanket keeps them just warm enough to get
+-- up without frost on the screen.
+const LEAST_ASLEEP = { Warmth = 50, Hunger = 20 }
 -- The reason of the slow-down
 const NEEDS = "Needs"
 -- Who says that a player is down
@@ -259,8 +261,8 @@ end
 
 --[[
 	Moves a player's bars at once through a time that they slept. airs is how warm it was
-	around them, in °C, second by second. Nobody faints in their sleep: a bar stops at 20,
-	and one that was lower before stays as it was.
+	around them, in °C, second by second. Nobody faints in their sleep: warmth stops at 50
+	and hunger at 20, and a bar that was lower before stays as it was.
 ]]
 function Module:Sleep(player: Player, airs: { number })
 	local person, contents = people[player], contentsOf(player)
@@ -268,8 +270,8 @@ function Module:Sleep(player: Player, airs: { number })
 		return
 	end
 	local bars = person.Bars
-	local leastWarmth = math.min(bars.Warmth, LEAST_ASLEEP)
-	local leastHunger = math.min(bars.Hunger, LEAST_ASLEEP)
+	local leastWarmth = math.min(bars.Warmth, LEAST_ASLEEP.Warmth)
+	local leastHunger = math.min(bars.Hunger, LEAST_ASLEEP.Hunger)
 	for _, air in airs do
 		local situation = situationIn(air, person, contents, 1)
 		situation.HungerPercent = (situation.HungerPercent or 100) * ASLEEP_HUNGER
