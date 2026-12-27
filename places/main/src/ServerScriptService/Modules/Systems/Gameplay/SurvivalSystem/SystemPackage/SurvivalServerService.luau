@@ -64,7 +64,6 @@ type Person = {
 }
 
 const STARTER_CLOTHES = 8
-const ROOKIE_SECONDS = 45 * 60
 -- The reason of the slow-down
 const NEEDS = "Needs"
 -- Who says that a player is down
@@ -77,6 +76,10 @@ local people: { [Player]: Person? } = {}
 local function contentsOf(player: Player): Contents?
 	assert(drawer, "[Survival] SurvivalServerService:Use comes first")
 	return SaveServerService:PlayerDrawer(player, drawer)
+end
+
+local function isRookie(contents: Contents): boolean
+	return contents.played < SurvivalSharedService.RookieSeconds
 end
 
 local function send(player: Player, person: Person, name: string, value: number)
@@ -108,6 +111,7 @@ end
 local function setBars(player: Player, person: Person, contents: Contents, bars: Needs.Bars)
 	person.Bars = bars
 	contents.warmth, contents.hunger = bars.Warmth, bars.Hunger
+	player:SetAttribute(SurvivalSharedService.RookieAttribute, isRookie(contents))
 	-- An empty bar is 0 and nothing else, so 0.4% still shows as 1.
 	send(player, person, SurvivalSharedService.WarmthMessage, math.ceil(bars.Warmth))
 	send(player, person, SurvivalSharedService.HungerMessage, math.ceil(bars.Hunger))
@@ -147,7 +151,7 @@ local function step(player: Player, person: Person, contents: Contents, seconds:
 	local situation: Needs.Situation = {
 		Exposure = exposureOf(player, body.Position),
 		ClothingWarmth = STARTER_CLOTHES,
-		IsRookie = contents.played < ROOKIE_SECONDS,
+		IsRookie = isRookie(contents),
 		Buffs = useBuffs(person, seconds),
 		ColdPercent = LiveConfigServerService:GetNumber("ColdPercent"),
 		HungerPercent = LiveConfigServerService:GetNumber("HungerPercent"),
@@ -229,6 +233,18 @@ function Module:WakeUp(player: Player)
 		UseServerService:SetState(player, WHO, nil)
 		setBars(player, person, contents, Needs.afterFainting(person.Bars))
 		send(player, person, SurvivalSharedService.FaintMessage, SurvivalSharedService.Awake)
+	end
+end
+
+--[[
+	Sets how many seconds a player has played in all, for the test panel. It makes
+	them new again, or no longer new.
+]]
+function Module:SetPlayed(player: Player, seconds: number)
+	local person, contents = people[player], contentsOf(player)
+	if person and contents then
+		contents.played = seconds
+		setBars(player, person, contents, person.Bars)
 	end
 end
 

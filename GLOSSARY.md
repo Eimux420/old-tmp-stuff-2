@@ -224,6 +224,11 @@ _Avoid_: temperature, heat (for the player)
 The need for food. Its bar shows how full a player is, so eating makes it go up.
 _Avoid_: food bar, satiety
 
+**New player**:
+Somebody in their first 45 minutes of all play. The cold takes less from them, and some words come only
+for them. Code says rookie.
+_Avoid_: beginner, newbie
+
 **Portion**:
 What a player eats in one go. A rye bread has four, and a pie is one.
 _Avoid_: bite, charge
@@ -579,6 +584,11 @@ _Avoid_: quest, objective, task
 The one message in big words that tells a player to act, or why something they tried doesn't work. Only
 the most important one shows.
 _Avoid_: toast, notification, popup
+
+**Hunger warning**:
+One of the three warnings on the way to an empty hunger bar. The first is only for new players, and the
+last stays until they eat or faint.
+_Avoid_: hint, tutorial
 
 **Thank-you card**:
 The card that thanks the owner of a farm, once in the farm's life, when they get out of the Kettu and its
