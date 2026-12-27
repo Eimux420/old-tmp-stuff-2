@@ -33,6 +33,7 @@ local function write(choke: number, keys: BigPrompt.Keys, change: Change?): stri
 		State = state,
 		Setup = SETUP,
 		Readings = ColdStart.read(state, SETUP.Oil, SETUP.Weather),
+		Fuel = 25,
 	}, keys)
 end
 

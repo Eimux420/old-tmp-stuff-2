@@ -2,6 +2,8 @@
 
 const Vide = require("@game/ReplicatedStorage/Packages/vide")
 
+const FuelRules = require("../../SystemPackage/FuelRules")
+
 const create = Vide.create
 
 const FACE = Color3.fromRGB(17, 18, 20)
@@ -15,9 +17,9 @@ const AMBER = Color3.fromRGB(255, 184, 44)
 const RED = Color3.fromRGB(255, 62, 44)
 const FONT = Font.fromEnum(Enum.Font.BuilderSansBold)
 
--- How high the big dials and the small one are. These and the next ones are
+-- How high the big dials and the small ones are. These and the next ones are
 -- parts of the panel's height, so words and lines are as big on every dial.
-const BIG, SMALL = 0.94, 0.62
+const BIG, SMALL = 0.94, 0.55
 const NUMBER_HEIGHT, LABEL_HEIGHT, GEAR_HEIGHT = 0.145, 0.107, 0.18
 const THICK_LINE, THIN_LINE, NEEDLE_LINE = 0.0205, 0.0115, 0.028
 
@@ -31,7 +33,8 @@ const MOST_SPEED = 140
 const HOTTEST, TOO_HOT = 120, 110
 
 export type Props = {
-	-- Whether the ignition is on. Without it every needle rests.
+	-- Whether the ignition is on. Without it every needle rests but the tank's,
+	-- which would say that the tank is empty.
 	IsOn: () -> boolean,
 	Rpm: () -> number,
 	-- km/h
@@ -40,6 +43,8 @@ export type Props = {
 	Gear: () -> string,
 	-- °C
 	Temperature: () -> number,
+	-- Litres of petrol in the tank
+	Fuel: () -> number,
 	IsCharging: () -> boolean,
 	IsChokeOut: () -> boolean,
 }
@@ -58,6 +63,8 @@ type DialSpec = {
 	-- Where the needle points, from 0 to 1
 	Share: () -> number,
 	Gear: (() -> string)?,
+	-- Whether the lamp behind the label is lit, for a dial that has one
+	IsLit: (() -> boolean)?,
 }
 
 type LampSpec = {
@@ -76,6 +83,15 @@ const TEMPERATURE_MARKS: { Mark } = {
 	{ Share = 90 / HOTTEST },
 	{ Share = TOO_HOT / HOTTEST, Colour = RED_INK },
 	{ Share = 1, Text = "H", Colour = RED_INK },
+}
+
+const TANK_MARKS: { Mark } = {
+	{ Share = 0, Text = "E", Colour = RED_INK },
+	{ Share = FuelRules.Low / FuelRules.Tank, Colour = RED_INK },
+	{ Share = 0.25 },
+	{ Share = 0.5 },
+	{ Share = 0.75 },
+	{ Share = 1, Text = "F" },
 }
 
 local function rpmMarks(): { Mark }
@@ -157,7 +173,7 @@ local function mark(spec: Mark, size: number): { Instance }
 end
 
 local function dial(spec: DialSpec): Frame
-	local size = spec.Size
+	local size, isLit = spec.Size, spec.IsLit
 	local marks = {}
 	for i, one in spec.Marks do
 		marks[i] = mark(one, size)
@@ -172,12 +188,25 @@ local function dial(spec: DialSpec): Frame
 		create("UICorner")({ CornerRadius = UDim.new(0.5, 0) }),
 		create("UIStroke")({ Color = QUIET_INK, Thickness = if size == BIG then 3 else 2 }),
 		marks,
+		if isLit
+			then create("Frame")({
+				Name = "Lamp",
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.fromScale(0.5, spec.LabelY),
+				Size = UDim2.fromScale(0.46, 0.17),
+				BackgroundColor3 = AMBER,
+				Visible = isLit,
+				create("UICorner")({ CornerRadius = UDim.new(0.25, 0) }),
+			} :: any)
+			else {},
 		words({
 			Name = "Label",
 			Middle = Vector2.new(0.5, spec.LabelY),
 			Size = Vector2.new(0.6, LABEL_HEIGHT / size),
 			Text = spec.Label,
-			Colour = QUIET_INK,
+			Colour = function()
+				return if isLit and isLit() then FACE else QUIET_INK
+			end,
 		}),
 		if spec.Gear
 			then words({
@@ -249,7 +278,8 @@ end
 
 --[[
 	What stands on the van's dashboard: the revs on the left and the speed on the
-	right, with the engine's temperature and three warning lamps between them.
+	right, with the tank, the engine's temperature and three warning lamps between
+	them.
 ]]
 local function dialPanel(props: Props): Frame
 	-- A needle that rests while the ignition is off
@@ -290,11 +320,25 @@ local function dialPanel(props: Props): Frame
 			end,
 		}),
 		dial({
+			Name = "Tank",
+			Position = UDim2.fromScale(0.409, 0.36),
+			Size = SMALL,
+			Label = "TANK",
+			LabelY = 0.83,
+			Marks = TANK_MARKS,
+			Share = function()
+				return props.Fuel() / FuelRules.Tank
+			end,
+			IsLit = function()
+				return props.IsOn() and props.Fuel() <= FuelRules.Low
+			end,
+		}),
+		dial({
 			Name = "Temperature",
-			Position = UDim2.fromScale(0.5, 0.35),
+			Position = UDim2.fromScale(0.591, 0.36),
 			Size = SMALL,
 			Label = "ENGINE",
-			LabelY = 0.81,
+			LabelY = 0.83,
 			Marks = TEMPERATURE_MARKS,
 			Share = whileOn(function()
 				return props.Temperature() / HOTTEST

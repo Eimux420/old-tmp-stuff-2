@@ -10,8 +10,12 @@ export type Subject = {
 	State: ColdStart.State,
 	Setup: ColdStart.Setup,
 	Readings: ColdStart.Readings,
+	-- Litres of petrol in the tank
+	Fuel: number,
 }
 
+const OUT_OF_PETROL = "Out of petrol. The VAN post at your gate can help"
+const TOO_WEAK = "Click. The battery is too weak to turn the engine"
 const FLOODED = "Flooded! Push the choke in, give full gas and hold Start"
 const FLOODED_ON_TOUCH = "Flooded! Choke in, hold Start and slide up onto the gas"
 const TOO_SLOW = "It turns too slowly to fire in this cold"
@@ -29,6 +33,22 @@ end
 
 local function flooded(isTouch: boolean): string
 	return if isTouch then FLOODED_ON_TOUCH else FLOODED
+end
+
+-- The same as Module.of, for an engine without petrol
+local function whileEmpty(
+	moment: EngineClientService.Moment,
+	last: EngineClientService.Moment?
+): string?
+	if moment == "Click" then
+		return TOO_WEAK
+	elseif moment == "Crank" then
+		return "The engine turns over, but the tank is empty"
+	elseif moment == "LetGo" and last == "Click" then
+		return nil
+	else
+		return OUT_OF_PETROL
+	end
 end
 
 local function running(engine: Subject): string
@@ -71,7 +91,9 @@ end
 ]]
 function Module.onSitting(engine: Subject, isTouch: boolean): string
 	local arrow = engine.Readings.ChokeArrow
-	if engine.State.Phase == "Running" then
+	if engine.Fuel <= 0 then
+		return OUT_OF_PETROL
+	elseif engine.State.Phase == "Running" then
 		return running(engine)
 	elseif engine.State.IsFlooded then
 		return flooded(isTouch)
@@ -85,10 +107,11 @@ function Module.onSitting(engine: Subject, isTouch: boolean): string
 end
 
 --[[
-	The line for a driver who has moved the choke since the last line, or nil while
-	the engine turns or runs and tells its own story.
+	The line for a driver who has moved the choke since the last line, or whose empty
+	tank somebody has filled. It is nil while the engine turns or runs and tells its
+	own story.
 ]]
-function Module.onChoke(engine: Subject, isTouch: boolean): string?
+function Module.onChange(engine: Subject, isTouch: boolean): string?
 	local phase = engine.State.Phase
 	if phase == "Off" or phase == "Stalled" then
 		return Module.onSitting(engine, isTouch)
@@ -106,8 +129,10 @@ function Module.of(
 	engine: Subject,
 	isTouch: boolean
 ): string?
-	if moment == "Click" then
-		return "Click. The battery is too weak to turn the engine"
+	if engine.Fuel <= 0 then
+		return whileEmpty(moment, last)
+	elseif moment == "Click" then
+		return TOO_WEAK
 	elseif moment == "Crank" then
 		if engine.State.IsFlooded then
 			return flooded(isTouch)
@@ -118,7 +143,7 @@ function Module.of(
 	elseif moment == "Flood" then
 		return flooded(isTouch)
 	elseif moment == "Clear" then
-		return "The petrol is gone. Set the choke and hold Start"
+		return "The spark plugs are dry. Set the choke and hold Start"
 	elseif moment == "LetGo" then
 		return if last == "Click" then nil else afterLettingGo(engine, isTouch)
 	elseif moment == "Catch" then

@@ -53,6 +53,16 @@ Module.Changes = {
 	Module.ChokeHelper,
 }
 
+-- Litres in the tank for each of its buttons. The last drops run out in less than a
+-- minute.
+Module.TankCommand = "Tank"
+Module.TankChanges = { "Full tank", "Low tank", "Last drops" }
+Module.Tanks = {
+	["Full tank"] = 50,
+	["Low tank"] = 6,
+	["Last drops"] = 0.1,
+} :: { [string]: number? }
+
 -- On an engine's model while a developer tries the first start with it, which
 -- they had long ago
 Module.FirstStartAttribute = "TriesFirstStart"

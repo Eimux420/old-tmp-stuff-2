@@ -38,6 +38,12 @@ describe("ColdStartTest", function()
 		expect(state.Phase).toBe("Running")
 	end)
 
+	it("has a number of litres for every button of the tank", function()
+		for _, change in ColdStartTest.TankChanges do
+			expect(ColdStartTest.Tanks[change]).toBeGreaterThan(0)
+		end
+	end)
+
 	it("changes nothing for a word that is no button", function()
 		expect((ColdStartTest.change("Explode", ColdStart.new(-10, 60), ColdStartTest.StartSetup))).toBeNil()
 	end)

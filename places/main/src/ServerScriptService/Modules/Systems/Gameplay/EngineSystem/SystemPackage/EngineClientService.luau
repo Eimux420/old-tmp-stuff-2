@@ -47,6 +47,8 @@ export type Engine = {
 	Readings: ColdStart.Readings,
 	Throttle: number,
 	Rpm: number,
+	-- Litres of petrol in the tank
+	Fuel: number,
 	-- When the cough that is due comes.
 	CoughAt: number?,
 	-- Which of the engines the server has put in this model it is.
@@ -158,6 +160,7 @@ local function stepDriving(drive: Driving, server: ColdStart.State, dt: number)
 	drive.Twin = EngineTwin.step(
 		drive.Twin,
 		server,
+		engine.Fuel,
 		{ IsStartHeld = drive.IsStartHeld, Throttle = drive.Throttle, Rpm = engine.Rpm },
 		engine.Setup,
 		dt,
@@ -275,6 +278,7 @@ local function stepEngine(engine: Engine, dt: number)
 	local isFresh = version ~= engine.Version
 	engine.Version = version
 	engine.Setup = Module:ReadSetup(model)
+	engine.Fuel = Module:ReadFuel(model)
 	engine.IsDriven = isDriver(engine.Seat)
 
 	local drive = driving
@@ -364,6 +368,7 @@ local function addAsync(model: Model)
 		Readings = ColdStart.read(state, setup.Oil, setup.Weather),
 		Throttle = 0,
 		Rpm = Module:ReadRpm(model),
+		Fuel = Module:ReadFuel(model),
 		CoughAt = nil,
 		Version = Module:ReadVersion(model),
 	}
