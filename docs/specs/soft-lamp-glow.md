@@ -44,4 +44,12 @@ All of it is in `EngineSystem/Implementation/_EngineViewSetup/FarBeam`.
 
 ## What was tried
 
-Not played yet. The five checks pass on the PC, and the specs run at GitHub.
+Played in Studio on a PC's screen, at 23:00 and at noon:
+
+- From beside the van the glow is a round soft spot with a soft beam, and from before it one sees two soft lamps. No
+  squares hang in the air.
+- Nothing flashes up when the lights go on.
+- From behind one sees only the bright patch on the road and the red rear lamps.
+- By day there is no glow.
+
+Not tried: a phone, and a low picture quality.
