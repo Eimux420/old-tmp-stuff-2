@@ -1,10 +1,14 @@
 --!strict
 
+const BackpackRules = require("../SystemPackage/BackpackRules")
 const BackpackServerService = require("../SystemPackage/BackpackServerService")
 const SaveTypes =
 	require("@game/ServerScriptService/Modules/Systems/Core/SaveSystem/SystemPackage/SaveTypes")
 
 type Backpack = BackpackServerService.Backpack
+
+-- Nothing on the farm can be eaten, and without food nobody learns how to eat.
+const FIRST_FOOD = "rye_bread"
 
 local function isPortions(value: unknown): boolean
 	return typeof(value) == "number" and value >= 1 and value < math.huge and value % 1 == 0
@@ -19,8 +23,9 @@ local Module: SaveTypes.Drawer<Backpack> = {
 	Record = "Player",
 	Name = "backpack",
 	IsAlwaysThere = true,
+	-- Only a new player gets it. Every other save has its backpack already.
 	Blank = function(): Backpack
-		return { places = {} }
+		return { places = BackpackRules.add({}, FIRST_FOOD).Contents or {} }
 	end,
 	Problem = function(backpack: Backpack): string?
 		if typeof(backpack.places) ~= "table" then
