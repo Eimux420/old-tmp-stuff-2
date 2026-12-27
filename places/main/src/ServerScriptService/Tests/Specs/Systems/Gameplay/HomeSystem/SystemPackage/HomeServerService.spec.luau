@@ -140,4 +140,28 @@ describe("HomeServerService", function()
 		expect(homes:GetHouse(FARM)).toBeNil()
 		expect(homes:AddLog(ANNA, FARM)).toBeDefined()
 	end)
+
+	it("lets a night go by at once, for every farm", function()
+		open("farm-b")
+		homes:AddLog(ANNA, FARM)
+		homes:AddLog(ANNA, FARM)
+		changes = 0
+		-- From 22:00 to 06:00, which are 300 seconds. The logs burn for 240.
+		local airs = homes:PassTime(22, 30)
+		expect(#airs[FARM]).toBe(300)
+		expect(airs[FARM][240]).toBeGreaterThan(20)
+		expect(airs[FARM][300]).toBeLessThan(airs[FARM][240])
+		expect(airs["farm-b"][300]).toBeLessThan(8)
+		expect(house(FARM)).toEqual({ Air = airs[FARM][300], Fire = 0, Logs = 8 })
+		expect(changes).toBe(1)
+	end)
+
+	it("brings the new logs after a night that went by at once", function()
+		homes:AddLog(ANNA, FARM)
+		homes:PassTime(moment, moment + 10)
+		expect(house(FARM).Logs).toBe(9)
+		moment += 10
+		live(1)
+		expect(house(FARM).Logs).toBe(10)
+	end)
 end)
