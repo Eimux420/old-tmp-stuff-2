@@ -1,6 +1,6 @@
 # Sleep in a bed
 
-Branch `sleep-in-a-bed`, on top of `day-base-23`. The developer saw four beds and could not use one: "why 4 beds, there is no
+Branch `sleep-in-a-bed`, on top of `day-base-27`. The developer saw four beds and could not use one: "why 4 beds, there is no
 story that I have something".
 
 ## What the player does
@@ -9,7 +9,8 @@ story that I have something".
 2. They lie down on it and look into the room through their own eyes, also when they walk with the view from behind. Alone on
    the server, the screen gets dark after two seconds.
 3. The dark screen shows the time and the day, and the clock on it runs on to "06:00, Tuesday".
-4. They stand at the foot of their bed and look into the room, as when they come back to their farm. The woodbox is full.
+4. They stand at the foot of their bed and look to the doorway of the room, as when they come back to their farm. The woodbox
+   is full.
 
 With other players on the server the night waits for all of them. The one in bed reads "1 of 2 in bed. The night goes by
 when everybody sleeps. Jump to get up." A jump gets them up, with the jump button on a phone too. The others read "Anna is in
@@ -45,10 +46,11 @@ The night takes as many seconds as it would have taken awake: 300 from 22:00, 60
 | `HomeSystem/SystemPackage/SleepRules.luau`, new | When one may sleep and until when, and the words. No Roblox in it |
 | `HomeSystem/SystemPackage/HomeServerService.luau` | `PassTime`: moves every house through the night and gives the air of each |
 | `HomeSystem/Implementation/_SleepSetup.luau`, new | The button at each bed, who lies where, and the night when all are in bed |
-| `HomeSystem/Implementation/SleepSigns.luau`, new | The names of the two attributes on a player that their device reads |
-| `HomeSystem/Implementation/_SleepViewSetup.luau`, new | The lying body and the dark screen |
-| `HomeSystem/Implementation/BedPlaces.luau`, new | Where one lies in a bed, and where one stands who gets up from it |
-| `HomeSystem/Implementation/WakeLook.luau` and `_WakeLookSetup.luau` | The camera also turns when somebody lies down, and when they get up |
+| `HomeSystem/Implementation/_SleepBodySetup.luau`, new | The sleeper's own device: the lying body, its eyes, and getting up |
+| `HomeSystem/Implementation/_SleepViewSetup.luau`, new | The dark screen with the clock on it |
+| `HomeSystem/Implementation/SleepSigns.luau`, new | The names of the two attributes that a device reads |
+| `HomeSystem/Implementation/BedPlaces.luau`, new | Where one lies in a bed, and where one stands who gets up from it, with the doorway in view |
+| `HomeSystem/Implementation/turnCameraAsync.luau`, new | Turns a player's camera. It was a part of `_WakeLookSetup.luau`, which still turns it to the stove after fainting |
 | `SurvivalSystem/SystemPackage/SurvivalServerService.luau` | `Sleep`: moves the bars of one player through the night. Only this service changes them |
 | `ArrivalSystem/Implementation/_ArrivalSetup.luau` | It takes the place at the foot of a bed from `BedPlaces`, so coming home and waking up end at the same one |
 
@@ -56,8 +58,11 @@ The night takes as many seconds as it would have taken awake: 300 from 22:00, 60
   device, and everybody sees who lies there. It can't be touched, so nobody lies down by jumping on a bed.
 - The seat bends the knees. The sleeper's own device plays Roblox's standing pose over that, so they lie flat, and everybody
   sees it.
-- The server writes two attributes on the player, and the device follows them. The lines go through `HudServerService`. So
-  there is no new remote.
+- The sleeper's own device also puts them on their feet at the foot of the bed, at once when they leave the seat. A body that
+  leaves a seat while it lies swings up so fast that it can fall over. On a device that hung for 0.9 seconds just then it
+  fell in 3 of 6 tries, and in none of 7 since.
+- The server writes two attributes: on a player that the night goes by, and on the seat where one stands who gets up. The
+  device follows them. The lines go through `HudServerService`. So there is no new remote.
 - Nothing is saved.
 
 ## Chosen while the developer slept
@@ -65,14 +70,25 @@ The night takes as many seconds as it would have taken awake: 300 from 22:00, 60
 | Question | Chosen | Why |
 |---|---|---|
 | File 02 (2.1) says "Sleep never skips time, because 8 players share the clock" | The night goes by only when everybody on the server is in bed | It keeps the reason of that rule: nobody loses their evening because of somebody else |
-| Question 45 keeps sleep out of Phase 1 | A small sleep, without the energy bar and without naps | The developer missed a use for the beds and asked for ideas that polish the game. When they don't want it, this pull request stays closed and nothing else needs it |
+| Question 45 keeps sleep out of Phase 1 | A small sleep, without the energy bar and without naps | The developer asked for "sleeping in a bed" in their own words on 27 December, after that question was settled. Nothing else needs it, so it can also go again |
 | Whose bed? | Any free bed of the farm | A crew sorts that out by itself, and Halvor's paper says which room is the owner's |
-| "You wake up looking at the stove" (the board) | At the foot of the bed, looking into the room | Since the house has rooms, a wall stands between the beds and the stove |
+| "You wake up looking at the stove" (the board) | At the foot of the bed, looking to the doorway | Since the house has rooms, a wall stands between the beds and the stove. From the pillow of the blue bed one sees it through the doorway |
 | From when? | 18:00 | It is dark from 17:00, and the last errands of a day still fit before |
 
 ## How it is tested
 
-Specs: `SleepRules.spec` (hours, the next morning, the words), `HomeServerService.spec` (the night of two farms, with a fire
-that goes out in it) and `SurvivalServerService.spec` (hunger, warmth, and that nobody faints in their sleep).
+Specs: `SleepRules.spec` (hours, the next morning, the words), `BedPlaces.spec` (the doorway that somebody at a bed looks to),
+`HomeServerService.spec` (the night of two farms, with a fire that goes out in it) and `SurvivalServerService.spec` (hunger,
+warmth, and that nobody faints in their sleep).
+
+Played in Studio on 27 December 2026:
+
+- Whole nights from 22:00 and 23:00. With three logs the stove still burned in the morning and the room had 22 °C. With one it
+  was out, and the room had 9 °C. Both times warmth went from 55 to 100 and hunger from 100 to 91, and the woodbox was full.
+- "Too early to sleep", "Too cold to sleep", a jump out of bed, and the morning that comes by itself.
+- With the view from behind, which comes back after getting up. On a small phone screen (568 x 320) with its buttons.
+- Coming home beside the bed with "Leave and come back", and waking up at the stove after fainting.
+
+**Not tried:** two real players and a real phone. The lines for a crew were seen on a server that was told of a second player.
 
 Not in this piece: energy, naps on the sofa or in the car, a storm that wakes somebody, and an engine that cools overnight.
