@@ -10,6 +10,9 @@ barn.
 In the first 45 minutes of all play the card has a second, smaller line. Everybody else keeps the card with one line, also
 on the same farm at the same time.
 
+They get a second line only while something comes before the goal: "Eat something" or "Lower the car", and below it "Wheels 0
+of 4". Before, both stood in one line, "Eat something. Wheels 0 of 4", and the tester found that odd to read.
+
 | The card of a new player | The second line |
 |---|---|
 | Light the stove | In a seat: *Drive to the house*. On foot: *It is in the house* |
@@ -26,7 +29,7 @@ on the same farm at the same time.
 | Eat something | *It is in your bag*, or where to buy it |
 
 - "Eat some bread" is the only new goal. It comes when the stove burns, and it goes when they eat or take a wheel.
-- Two goals never stand on this card together. "Lower the car. Food and battery 0 of 2" was one such line.
+- A new player never sees two goals at once.
 - Where the second line would be under 14 pixels high, it isn't there. `goal-beside-the-bread.md` says when that is.
 
 ## How it is built
@@ -64,3 +67,4 @@ The ids of the notes stay, and nothing in a save changes.
 2. Press **E** to get out. Now it says "It is in the house".
 3. Light the stove. The card says "Eat some bread". Press **B** and click on the bread: the first wheel comes.
 4. Press **T**. **Next note** goes through all the goals, and **New player on, off** gives you the card with one line.
+5. With that card, press **T** and **Hunger 15%**. It says "Eat something", and the goal stands below it in smaller words.

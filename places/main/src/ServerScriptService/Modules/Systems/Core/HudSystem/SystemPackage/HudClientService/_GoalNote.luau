@@ -98,18 +98,6 @@ function Module.tapSize(scale: number, finger: number): Vector2
 end
 
 --[[
-	What of a goal is on a page at this scale. The smallest phone has room for one
-	row of words. Of two sentences only the first shows there, and not half of the
-	other one, too.
-]]
-function Module.wordsAt(goal: string, scale: number): string
-	if WORDS_HEIGHT * scale >= 2 * LEAST_WORDS_SIZE then
-		return goal
-	end
-	return string.match(goal, "^(.-%.) ") or goal
-end
-
---[[
 	Whether a second line can be read on a page at this scale.
 ]]
 function Module.hasRoomForMore(scale: number): boolean
@@ -186,9 +174,7 @@ local function wholePage(words: () -> string, scale: () -> number): Instance
 		Size = UDim2.new(1, -WORDS_LEFT - WORDS_RIGHT, 0, WORDS_HEIGHT),
 		BackgroundTransparency = 1,
 		Font = Theme.Hand,
-		Text = function()
-			return Module.wordsAt(words(), scale())
-		end,
+		Text = words,
 		TextColor3 = Theme.PenBlue,
 		TextScaled = true,
 		TextWrapped = true,

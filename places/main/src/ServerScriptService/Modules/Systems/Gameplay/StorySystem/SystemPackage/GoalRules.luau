@@ -10,8 +10,9 @@ const Parts = require("@game/ServerScriptService/Modules/Shared/Data/Parts")
 type Story = NoteRules.Story
 
 --[[
-	What stands on a player's goal card. Everybody has one line. A new player has a
-	second one, which says where or how, and one goal at a time in the first.
+	What stands on a player's goal card: one goal in the first line. The second line
+	tells a new player where or how. Everybody else has one only while something comes
+	before the goal of the note, which stands there then.
 ]]
 local Module = {}
 
@@ -24,7 +25,7 @@ export type Goal = {
 -- On the farm where the player is at home, in the village, or anywhere else
 export type Place = "Home" | "Village" | "Away"
 
--- What only the second line asks for
+-- What only the second line of a new player asks for
 export type Situation = {
 	IsSitting: boolean,
 	Place: Place,
@@ -118,24 +119,23 @@ const MORE: { [string]: More? } = {
 	end,
 }
 
--- First food, and then the wheel. All of it together is too long for the page.
-local function inOneLine(story: Story, built: NoteRules.Built, look: Look): string?
+local function forOthers(story: Story, built: NoteRules.Built, look: Look): Goal?
 	local line = NoteRules.line(story, built)
 	if look.IsStarving then
-		return if line then `{EAT}. {line}` else EAT
+		return { Words = EAT, More = line }
 	end
 	local step = NoteRules.lessonStep(story, built, look.Holds == Module.Wheel, look.IsWheelOnCar)
 	if step then
-		return `Step {step} of {#LESSON}: {LESSON[step]}`
+		return { Words = `Step {step} of {#LESSON}: {LESSON[step]}` }
 	end
 	-- No note asks for it, and nothing else on the screen says it.
 	if look.IsReadyToLower then
-		return if line then `{LOWER}. {line}` else LOWER
+		return { Words = LOWER, More = line }
 	end
-	return line
+	return if line then { Words = line } else nil
 end
 
-local function inTwoLines(
+local function forNewPlayer(
 	story: Story,
 	built: NoteRules.Built,
 	look: Look,
@@ -173,11 +173,9 @@ end
 ]]
 function Module.goal(story: Story, built: NoteRules.Built, look: Look): Goal?
 	local situation = look.Situation
-	if situation then
-		return inTwoLines(story, built, look, situation)
-	end
-	local words = inOneLine(story, built, look)
-	return if words then { Words = words } else nil
+	return if situation
+		then forNewPlayer(story, built, look, situation)
+		else forOthers(story, built, look)
 end
 
 return Module
