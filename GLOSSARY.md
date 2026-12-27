@@ -680,7 +680,8 @@ _Avoid_: toast, notification, popup
 
 **Hunger warning**:
 One of the three warnings on the way to an empty hunger bar. The first is only for new players, and the
-last stays until they eat or faint.
+last stays until they eat or faint. Whoever has read one of the first two reads it again only after
+eating well.
 _Avoid_: hint, tutorial
 
 **Place mark**:
