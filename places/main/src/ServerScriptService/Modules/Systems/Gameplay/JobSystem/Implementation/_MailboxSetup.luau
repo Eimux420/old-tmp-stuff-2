@@ -67,7 +67,7 @@ type Mailbox = {
 local mailboxes: { [number]: Mailbox } = {}
 -- Where all the marks are
 const marks = create("ScreenGui")({
-	Name = "LetterMarks",
+	Name = JobSharedService.LetterMarks,
 	DisplayOrder = ORDER_IN_SEAT,
 	ResetOnSpawn = false,
 	-- The space WorldToViewportPoint answers in

@@ -120,6 +120,20 @@ local function move(mark: Mark, at: Vector3, look: MarkPlace.Look): Rect
 	return Rect.new(point - half - height, point + half)
 end
 
+-- What the marks keep off: the gauges and buttons, and the envelopes over the mailboxes
+local function findTaken(): { Rect }
+	local taken = ScreenThings.find(MarkPlace.KeptOff, screen)
+	local letters = screen.Parent and screen.Parent:FindFirstChild(JobSharedService.LetterMarks)
+	local envelopes: { Instance } = if letters then letters:GetChildren() else {}
+	for _, envelope in envelopes do
+		if envelope:IsA("GuiObject") and envelope.Visible then
+			local corner = envelope.AbsolutePosition - screen.AbsolutePosition
+			table.insert(taken, Rect.new(corner, corner + envelope.AbsoluteSize))
+		end
+	end
+	return taken
+end
+
 -- The marks that are there now, with the nearest place first
 local function getWanted(): { Mark }
 	local wanted: { Mark } = {}
@@ -141,7 +155,7 @@ local function follow()
 	if LogsClientService.Brought() == nil then
 		return
 	end
-	local taken = ScreenThings.find(MarkPlace.KeptOff, screen)
+	local taken = findTaken()
 	local letters = JobClientService.Left()
 	local hasLetters = letters ~= nil and #letters > 0
 	local shown: { Rect } = {}
@@ -157,7 +171,7 @@ local function follow()
 			Size = strip.AbsoluteSize,
 			Taken = taken,
 		})
-		-- The marks of the letters wait at the same edges of the screen.
+		-- Envelopes wait at the same edges of the screen.
 		local isBehindLetters = hasLetters and mark.Side() ~= nil
 		local isLeftOut = isBehindLetters or not KeepClear.isFree(room, shown)
 		mark.IsLeftOut(isLeftOut)

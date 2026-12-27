@@ -21,8 +21,8 @@ section 6.3) are another, larger job and come later.
 The mark over the pile is there while the player still has logs to fetch and has nothing in their hands. Both marks can be
 there at once: four logs in the van, and four on the pile. Where they would lie on each other, only the one of the nearer
 place stays. More than 900 studs away there is no mark. So on the farm the marks of Halvor's notes lead a new player on,
-also when some logs are still to bring. Who also has letters sees the marks of the mailboxes at the edges of the screen,
-and the ones of the logs only over their places.
+also when some logs are still to bring. Who also has letters sees the envelopes of the mailboxes at the edges of the screen.
+The marks of the logs are only over their places then, and step aside for an envelope.
 
 The logs have a paper of their own on the board, and their button is on it. Who looks at the middle of the board gets the
 letters, as before.

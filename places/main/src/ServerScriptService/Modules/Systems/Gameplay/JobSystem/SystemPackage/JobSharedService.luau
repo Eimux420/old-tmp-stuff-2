@@ -32,6 +32,8 @@ Module.BoardMessage = "board"
 -- in the Terrain, so every device has it, however far away the mailbox is.
 Module.MailboxTag = "JobMailbox"
 Module.HouseAttribute = "House"
+-- On a device, the ScreenGui with an envelope over each of those that still waits
+Module.LetterMarks = "LetterMarks"
 -- The same over the woodpile and the rack, with "Pile" or "Rack" in the attribute
 Module.LogsPlaceTag = "JobLogsPlace"
 Module.PlaceAttribute = "Place"
