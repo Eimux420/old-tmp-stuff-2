@@ -29,6 +29,11 @@ local function setHour(hour: number)
 	workspace:SetAttribute(ClockSharedService.ZeroAttribute, midnight)
 end
 
+local function getShare(): number
+	local share = getLampLight(PLACE)
+	return share
+end
+
 describe("getLampLight", function()
 	local cars: { Model } = {}
 
@@ -55,24 +60,27 @@ describe("getLampLight", function()
 	end)
 
 	it("is there at night while a car has its headlights on", function()
-		expect(getLampLight(PLACE)).toBe(0)
+		expect(getShare()).toBe(0)
 		local car = addCar(100)
-		expect(getLampLight(PLACE)).toBeCloseTo(1, 3)
+		expect(getShare()).toBeCloseTo(1, 3)
 		car:SetAttribute("Lights", false)
-		expect(getLampLight(PLACE)).toBe(0)
+		expect(getShare()).toBe(0)
 	end)
 
 	it("comes from the car that shows the place best", function()
 		addCar(250)
-		local alone = getLampLight(PLACE)
-		addCar(200)
-		expect(getLampLight(PLACE)).toBeGreaterThan(alone)
-		expect(getLampLight(PLACE)).toBeLessThan(1)
+		local alone = getShare()
+		local near = addCar(200)
+		addCar(300)
+		local share, from = getLampLight(PLACE)
+		expect(share).toBeGreaterThan(alone)
+		expect(share).toBeLessThan(1)
+		expect((from - near:GetPivot().Position).Magnitude).toBeLessThan(0.01)
 	end)
 
 	it("is nothing by day", function()
 		setHour(NOON)
 		addCar(100)
-		expect(getLampLight(PLACE)).toBe(0)
+		expect(getShare()).toBe(0)
 	end)
 end)

@@ -12,8 +12,13 @@ const getLampLight = require("./getLampLight")
 const setShine = require("../SystemPackage/setShine")
 
 const LOOKS_A_SECOND = 15
-const COLOUR = Color3.fromRGB(255, 226, 110)
-const STRENGTH = 0.6
+const LOOK: setShine.Look = {
+	Colour = Color3.fromRGB(255, 226, 110),
+	Brightness = 2,
+	Range = 16,
+	Before = 7,
+	Up = 7,
+}
 
 --[[
 	Makes the signs that warn of a moose shine back the headlights of a car, on
@@ -27,7 +32,8 @@ function Module:Start()
 	SchedulerSharedService:Every("MooseSigns", LOOKS_A_SECOND, function()
 		for _, sign in CollectionService:GetTagged(MapSharedService.MooseSignTag) do
 			if sign:IsA("Model") then
-				setShine(sign, getLampLight(sign:GetPivot().Position), COLOUR, STRENGTH)
+				local light, from = getLampLight(sign:GetPivot().Position)
+				setShine(sign, light, from, LOOK)
 			end
 		end
 	end)

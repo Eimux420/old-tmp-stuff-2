@@ -14,20 +14,24 @@ const VehicleSharedService = require(
 const LIGHTS = "Lights"
 
 --[[
-	How well the headlights of all cars show a thing at a place now, from 0 to 1.
-	In daylight nobody sees them.
+	How well the headlights of all cars show a thing at a place now, from 0 to 1,
+	and where the car is that shows it best. In daylight nobody sees them.
 ]]
-local function getLampLight(place: Vector3): number
+local function getLampLight(place: Vector3): (number, Vector3)
+	local best, from = 0, place
 	if not ClockSharedService:AreLampsOn() then
-		return 0
+		return best, from
 	end
-	local best = 0
 	for _, car in CollectionService:GetTagged(VehicleSharedService.Tag) do
 		if car:IsA("Model") and car:GetAttribute(LIGHTS) == true then
-			best = math.max(best, LampRules.shareAt(car:GetPivot(), place))
+			local pivot = car:GetPivot()
+			local share = LampRules.shareAt(pivot, place)
+			if share > best then
+				best, from = share, pivot.Position
+			end
 		end
 	end
-	return best
+	return best, from
 end
 
 return getLampLight

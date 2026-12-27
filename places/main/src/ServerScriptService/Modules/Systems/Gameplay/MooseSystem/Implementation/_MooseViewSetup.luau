@@ -91,7 +91,8 @@ local function show(state: MooseSharedService.State, dt: number)
 		local inForest = math.abs(own.Off) - (MooseCatalog.Start - FADE)
 		local fade = math.clamp(inForest / FADE, 0, 1)
 		own.Moose:SetFade(fade)
-		own.Moose:SetLight((1 - fade) * getLampLight(ground.Position))
+		local light, from = getLampLight(ground.Position)
+		own.Moose:SetLight((1 - fade) * light, from)
 	end
 end
 
