@@ -765,6 +765,10 @@ _Avoid_: fuel pump (a part of the engine), gas pump, petrol station
 The red can with up to 10 litres of petrol that Mirja sells. It is a thing, so players carry it and load it into the van.
 _Avoid_: jerry can, canister, fuel can
 
+**Petrol cap**:
+Where the petrol goes into the van: on its right side, behind the back wheel.
+_Avoid_: filler cap, fuel cap, tank lid
+
 **Counter**:
 Where a shop's samples stand with their prices. What you buy there comes into your hands, and food into your
 backpack.

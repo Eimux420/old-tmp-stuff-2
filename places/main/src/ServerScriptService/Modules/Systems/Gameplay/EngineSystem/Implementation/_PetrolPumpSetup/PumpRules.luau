@@ -12,7 +12,7 @@ const MoneyRules = require(
 local Module = {}
 
 export type Answer = {
-	-- What goes into the tank, and what that costs
+	-- What the pump gives, and what that costs
 	Litres: number,
 	Cost: number,
 	-- Why the pump sells nothing
@@ -21,36 +21,34 @@ export type Answer = {
 	Ask: string?,
 }
 
--- Litres. A tank that takes less than this is full.
-const LEAST = 0.5
-
 local function refuse(why: string): Answer
 	return { Litres = 0, Cost = 0, No = why }
 end
 
 --[[
-	Answers somebody who wants a full tank. room is how many litres it still takes, and
-	price is for one of them. cash is nil while their save isn't open.
+	Answers somebody who wants to fill something, such as the "tank" or the "jerrycan".
+	room is how many litres it still takes, and price is for one of them. cash is nil
+	while their save isn't open.
 ]]
-function Module.sell(room: number, price: number, cash: number?): Answer
+function Module.sell(what: string, room: number, price: number, cash: number?): Answer
 	if cash == nil then
 		return refuse("One moment, please.")
-	elseif room < LEAST then
-		return refuse("The tank is full.")
+	elseif room < FuelRules.Least then
+		return refuse(`The {what} is full.`)
 	elseif cash <= 0 then
 		return refuse(`Not enough money. Petrol costs {price} D a litre.`)
 	end
-	local cost = math.max(math.round(price * room), 1)
+	local cost = FuelRules.cost(room, price)
 	if cost <= cash then
 		return { Litres = room, Cost = cost }
 	end
 	local litres = cash / price
-	local costs, has = MoneyRules.words(cost), MoneyRules.words(cash)
-	local part = FuelRules.words(litres)
+	local has, part = MoneyRules.words(cash), FuelRules.words(litres)
 	return {
 		Litres = litres,
 		Cost = cash,
-		Ask = `A full tank costs {costs}, and you have {has}. Press again for {part}.`,
+		-- A longer question lies on the buttons of a small phone.
+		Ask = `You have only {has}. Press again for {part}.`,
 	}
 end
 

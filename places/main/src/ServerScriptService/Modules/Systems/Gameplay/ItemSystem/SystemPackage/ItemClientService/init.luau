@@ -44,7 +44,8 @@ const ASK_GAP = 0.3
 
 const localPlayer = Players.LocalPlayer
 
-local carriedUid: string? = nil
+-- What the player carries, as the last look saw it
+local carried: ItemWorld.Thing? = nil
 local lastAsk = 0
 -- The place of the box whose list is on the screen, such as box:abc.motor
 local openBox: string? = nil
@@ -148,8 +149,8 @@ local function lookFrom(from: Vector3)
 	local things = ItemWorld.things(from)
 	local vehicles = ItemWorld.vehicles(from)
 	local held = findCarried(things)
-	local isNew = held ~= nil and held.Uid ~= carriedUid
-	carriedUid = if held then held.Uid else nil
+	local isNew = held ~= nil and (carried == nil or carried.Uid ~= held.Uid)
+	carried = held
 	UseClientService:SetState(WHO, if held then "Carrying" else nil)
 	if held then
 		closeBox()
@@ -176,7 +177,7 @@ local function look()
 		lookFrom(body.Position)
 	else
 		-- The server puts down what a dead player carries.
-		carriedUid = nil
+		carried = nil
 		closeBox()
 		UseClientService:Offer(WHO, {})
 		BackDoor.lookInto(nil)
@@ -185,11 +186,18 @@ local function look()
 end
 
 --[[
+	What the player carries, or nil.
+]]
+function Module:GetCarried(): ItemWorld.Thing?
+	return carried
+end
+
+--[[
 	Asks the server to put down what the player carries. The button on the screen
 	calls it too.
 ]]
 function Module:Drop()
-	if carriedUid and ask("Drop", false) then
+	if carried and ask("Drop", false) then
 		Module.PutAway:Fire()
 	end
 end

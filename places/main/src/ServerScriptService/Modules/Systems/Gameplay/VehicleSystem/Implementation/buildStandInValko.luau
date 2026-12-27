@@ -55,6 +55,8 @@ const CARGO_PLACES = {
 }
 -- Between the wheel arches there is no room for more.
 const CARGO_SIZE = 2.1
+-- Where the petrol goes in, behind the right back wheel, as on the finished van
+const PETROL_CAP = Vector3.new(3.14, 2.6, 6.75)
 -- The lamps at the back that shine, over the red and the white of the painted ones
 const REAR_LAMPS: { [string]: { Y: number, Height: number } } = {
 	RearRed = { Y = 2.64, Height = 0.56 },
@@ -267,6 +269,8 @@ local function buildCargoBay(van: CarBuilder.CarBuilder)
 			TAIL_LAMP
 		)
 	end
+	van:AddRound("PetrolCap", Vector3.new(0.06, 0.34, 0.34), CFrame.new(PETROL_CAP), DARK)
+	van:AddPoint("petrol_cap", PETROL_CAP)
 
 	van:Add(
 		"Box",
@@ -407,8 +411,8 @@ end
 	sliders, the lamps at the back and what a cold start moves are beside it.
 	docs/specs/van-body.md and docs/specs/van-cold-start.md say what its parts have
 	to be like. The points for whatever sits on the van stay on the
-	MassBlock: cargo_1 to cargo_4, headlight_l and headlight_r, engine, exhaust, and
-	the Motor6Ds of the wheels and of what a cold start moves.
+	MassBlock: cargo_1 to cargo_4, headlight_l and headlight_r, engine, exhaust,
+	petrol_cap, and the Motor6Ds of the wheels and of what a cold start moves.
 ]]
 local function buildStandInValko(): Model
 	local van = CarBuilder.new({
