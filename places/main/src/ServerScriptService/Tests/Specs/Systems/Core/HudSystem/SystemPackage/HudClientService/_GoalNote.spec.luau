@@ -98,10 +98,23 @@ describe("goalNote", function()
 	end)
 end)
 
+describe("middleIn", function()
+	it("should be in the middle of a room that is wide enough", function()
+		expect(GoalNote.middleIn(300, 1)).toBe(150)
+	end)
+
+	it("should keep a page that is too wide off the bars at the left", function()
+		const narrow = 73
+		const scale = GoalNote.scaleIn(narrow, true, 1)
+		const width = scale * GoalNote.width(true, 1)
+		expect(width).toBeGreaterThan(narrow)
+		expect(GoalNote.middleIn(narrow, scale) - width / 2).toBe(0)
+	end)
+end)
+
 describe("hasRoomForMore", function()
-	it("should be on every phone but the smallest", function()
+	it("should be on every page that is large enough to read it", function()
 		expect(GoalNote.hasRoomForMore(1)).toBe(true)
-		-- An iPhone 7, 667 x 375
 		expect(GoalNote.hasRoomForMore(0.83)).toBe(true)
 		expect(GoalNote.hasRoomForMore(0.5)).toBe(false)
 	end)
