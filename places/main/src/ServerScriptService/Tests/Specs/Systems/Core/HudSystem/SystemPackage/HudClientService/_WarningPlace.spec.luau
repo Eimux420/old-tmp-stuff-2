@@ -73,6 +73,15 @@ describe("_WarningPlace.find", function()
 		expect(at.Y).toBe(94 - GAP - 62 / 2)
 	end)
 
+	it("should rather lie on the gauges than on Drop", function()
+		-- Right after a jerrycan was bought. Both hands are full, so Jump and Run are gone.
+		const words = Vector2.new(266, 64)
+		const buy, drop = Rect.new(89, 86, 387, 156), Rect.new(131, 181, 341, 251)
+		const at = onFoot(normal, words, { buy, drop, STICK, BAG, VIEW, NEEDS })
+		expect(at.Y).toBe(86 - GAP - 64 / 2)
+		expect(at.X + 266 / 2).toBeLessThanOrEqual(BAG.Min.X - GAP)
+	end)
+
 	it("should end before the handbrake in a car", function()
 		const size = Vector2.new(207, 54)
 		const at = inCar(Vector2.new(237, 113), size, { HANDBRAKE })

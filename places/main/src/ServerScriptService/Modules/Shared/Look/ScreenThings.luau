@@ -18,6 +18,7 @@ export type Name =
 	| "Bag" -- the button that opens the bag, in the top right corner
 	| "Food" -- in the open bag, the first one that is against hunger
 	| "View" -- the one beside it, for the view from outside
+	| "Drop" -- the strip that puts down what they carry, at the bottom
 	| "Run" -- on a touch screen, what is under the two thumbs
 	| "Jump"
 	| "Stick"
