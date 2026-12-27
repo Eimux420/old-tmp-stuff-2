@@ -1,5 +1,7 @@
 --!strict
 
+const LogsRules =
+	require("@game/ServerScriptService/Modules/Systems/Gameplay/JobSystem/SystemPackage/LogsRules")
 const MoneyRules = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/EconomySystem/SystemPackage/MoneyRules"
 )
@@ -41,6 +43,8 @@ export type Situation = {
 	IsPayDue: boolean,
 	-- Whether they were ever paid for letters, here or on another farm
 	HasDoneLetters: boolean,
+	-- How many logs they have brought to Mirja, or nil without that job
+	Logs: number?,
 }
 
 export type Look = {
@@ -116,7 +120,11 @@ const MORE: { [string]: More? } = {
 		-- Who did it before knows the board, and may have to wait for new letters.
 		return if situation.HasDoneLetters then nil else "Take them at the board"
 	end,
-	parts = function(_situation: Situation, _look: Look, story: Story): string
+	parts = function(situation: Situation, _look: Look, story: Story): string
+		-- Who earns the money for them knows what they cost.
+		if situation.Logs then
+			return `{situation.Logs} of {LogsRules.Count} logs brought`
+		end
 		return `{AT_SHOP}, {MoneyRules.words(priceLeft(story))}`
 	end,
 	battery = function(situation: Situation): string

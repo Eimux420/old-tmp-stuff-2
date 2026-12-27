@@ -30,6 +30,9 @@ const JobServerService = require(
 const JobSharedService = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/JobSystem/SystemPackage/JobSharedService"
 )
+const LogsServerService = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/JobSystem/SystemPackage/LogsServerService"
+)
 const MapCatalog =
 	require("@game/ServerScriptService/Modules/Systems/Gameplay/MapSystem/SystemPackage/MapCatalog")
 const MapSharedService = require(
@@ -183,6 +186,7 @@ local function situationOf(player: Player, farmId: string): GoalRules.Situation
 		Letters = if letters then #letters else nil,
 		IsPayDue = JobServerService:IsPayDue(player),
 		HasDoneLetters = JobServerService:HasDone(player, JobSharedService.Letters),
+		Logs = LogsServerService:GetBrought(player),
 	}
 end
 

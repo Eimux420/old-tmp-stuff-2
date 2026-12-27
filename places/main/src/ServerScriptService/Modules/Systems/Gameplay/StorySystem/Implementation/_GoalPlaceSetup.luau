@@ -22,6 +22,9 @@ const ItemServerService = require(
 const JobServerService = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/JobSystem/SystemPackage/JobServerService"
 )
+const LogsServerService = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/JobSystem/SystemPackage/LogsServerService"
+)
 const MapCatalog =
 	require("@game/ServerScriptService/Modules/Systems/Gameplay/MapSystem/SystemPackage/MapCatalog")
 const MapSharedService = require(
@@ -212,8 +215,9 @@ local function holds(player: Player): "Nothing" | "Wheel" | "OtherPart"
 	return if item.Record.t == WHEEL_TYPE then "Wheel" else "OtherPart"
 end
 
+-- The logs for the shop have marks of their own too, so they count as letters here.
 local function lettersOf(player: Player): "OnBoard" | "WithThem" | "Gone"
-	if JobServerService:GetLetters(player) then
+	if JobServerService:GetLetters(player) or LogsServerService:GetBrought(player) then
 		return "WithThem"
 	end
 	return if JobServerService:AreOnBoard(player, os.time()) then "OnBoard" else "Gone"
