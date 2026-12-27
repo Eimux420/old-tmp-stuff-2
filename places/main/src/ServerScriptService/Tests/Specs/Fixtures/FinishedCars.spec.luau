@@ -180,7 +180,10 @@ describe("the finished van", function()
 
 		expect(leaf.Name).toBe(front.Door)
 		expect(placeNow():FuzzyEq(leaf.CFrame, 1e-3)).toBe(true)
-		expect(find(van, front.Glass):GetConnectedParts(false)).toEqual({ leaf })
+		-- The list has the glass itself too.
+		local together = find(van, front.Glass):GetConnectedParts(false)
+		expect(#together).toBe(2)
+		expect(together).toContain(leaf)
 		expect(door:HasTag(CarDoors.Tag)).toBe(true)
 
 		door:SetAttribute(CarDoors.OpenAttribute, true)
