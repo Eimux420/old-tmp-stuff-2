@@ -3,6 +3,8 @@
 const CollectionService = game:GetService("CollectionService")
 const Players = game:GetService("Players")
 
+const CanRules = require("./CanRules")
+const Cans = require("./Cans")
 const Display = require("@self/Display")
 const EconomyServerService = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/EconomySystem/SystemPackage/EconomyServerService"
@@ -29,8 +31,8 @@ const UseServerService = require(
 type Engine = EngineServerService.Engine
 
 --[[
-	The petrol pumps. Each fills the tank of the vehicle that stands beside it, for the
-	money of whoever presses its button. The map puts them up.
+	The petrol pumps. Each fills the tank of the vehicle that stands beside it, or the
+	jerrycan of whoever presses its button, for their money. The map puts them up.
 ]]
 local Module = {}
 
@@ -50,7 +52,8 @@ const ASKS_FOR = 20
 const PAUSE = 1
 
 const displays: { Display.Display } = {}
-const askedAt: { [Player]: number? } = {}
+-- What the pump last asked a player about, and when
+const asked: { [Player]: { What: string, At: number }? } = {}
 
 -- Studs from a place to the nearest side of a vehicle
 local function getDistance(model: Model, place: Vector3): number
@@ -72,19 +75,35 @@ local function findEngine(player: Player, place: Vector3): Engine?
 	return nearest
 end
 
--- Whether a player said yes to spending all they have.
-local function hasSaidYes(player: Player, question: string): boolean
-	local now = os.clock()
-	local since = now - (askedAt[player] or -math.huge)
+-- Whether a player said yes to spending all they have on this.
+local function hasSaidYes(player: Player, what: string, question: string): boolean
+	local now, last = os.clock(), asked[player]
+	local since = if last and last.What == what then now - last.At else math.huge
 	if since > ASKS_FOR then
-		askedAt[player] = now
+		asked[player] = { What = what, At = now }
 		HudServerService:Warn(player, WARNING, "Refusal", question, QUESTION_SECONDS)
 		return false
 	elseif since < PAUSE then
 		return false
 	end
-	askedAt[player] = nil
+	asked[player] = nil
 	return true
+end
+
+-- Sells a player what still goes into this, and gives how many litres that is.
+local function sell(player: Player, what: string, room: number, display: Display.Display): number
+	local answer = PumpRules.sell(what, room, PRICE, EconomyServerService:GetCash(player))
+	if answer.No then
+		HudServerService:Refuse(player, answer.No)
+	elseif answer.Ask and not hasSaidYes(player, what, answer.Ask) then
+		return 0
+	elseif EconomyServerService:TryPay(player, answer.Cost) then
+		Display.run(display, answer.Litres, answer.Cost)
+		local words = PumpRules.describe(answer)
+		HudServerService:Warn(player, WARNING, "News", words, NEWS_SECONDS)
+		return answer.Litres
+	end
+	return 0
 end
 
 local function fillUp(player: Player, body: BasePart, display: Display.Display)
@@ -93,17 +112,19 @@ local function fillUp(player: Player, body: BasePart, display: Display.Display)
 		HudServerService:Refuse(player, "Stop the van beside the pump first.")
 		return
 	end
-	local room = FuelRules.Tank - engine.Fuel
-	local answer = PumpRules.sell(room, PRICE, EconomyServerService:GetCash(player))
-	if answer.No then
-		HudServerService:Refuse(player, answer.No)
-	elseif answer.Ask and not hasSaidYes(player, answer.Ask) then
-		return
-	elseif EconomyServerService:TryPay(player, answer.Cost) then
-		EngineServerService:SetFuel(engine, engine.Fuel + answer.Litres)
-		Display.run(display, answer.Litres, answer.Cost)
-		local words = PumpRules.describe(answer)
-		HudServerService:Warn(player, WARNING, "News", words, NEWS_SECONDS)
+	local litres = sell(player, "tank", FuelRules.Tank - engine.Fuel, display)
+	if litres > 0 then
+		EngineServerService:SetFuel(engine, engine.Fuel + litres)
+	end
+end
+
+local function fillCan(player: Player, display: Display.Display)
+	local inside = Cans.read(player)
+	if inside then
+		local litres = sell(player, "jerrycan", CanRules.Size - inside, display)
+		if litres > 0 then
+			Cans.write(player, inside + litres)
+		end
 	end
 end
 
@@ -122,6 +143,18 @@ local function open(pump: Instance)
 			fillUp(player, body, display)
 		end,
 	})
+	local place = Instance.new("Attachment")
+	place.Name = "JerrycanPlace"
+	place.Parent = body
+	UseServerService:Add({
+		Id = `{CanRules.FillUse}:{#displays}`,
+		At = place,
+		Text = CanRules.atPump(0, PRICE).Text,
+		WithFullHands = true,
+		OnUse = function(player: Player)
+			fillCan(player, display)
+		end,
+	})
 end
 
 function Module:Init()
@@ -130,7 +163,7 @@ function Module:Init()
 		open(pump)
 	end
 	Players.PlayerRemoving:Connect(function(player: Player)
-		askedAt[player] = nil
+		asked[player] = nil
 	end)
 end
 

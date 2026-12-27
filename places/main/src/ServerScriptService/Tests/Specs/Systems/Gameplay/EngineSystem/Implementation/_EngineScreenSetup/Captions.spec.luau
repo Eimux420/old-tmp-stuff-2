@@ -20,7 +20,7 @@ const SETUP: ColdStart.Setup = {
 	SoonestCatch = 0,
 }
 const HOLD: ColdStart.Input = { IsStartHeld = true, Throttle = 0, Rpm = 0 }
-const OUT_OF_PETROL = "Out of petrol. The VAN post at your gate can help"
+const OUT_OF_PETROL = "Out of petrol. A jerrycan or your VAN post can help"
 
 -- At -20 °C the engine needs the choke 80 % out.
 local function engineAt(choke: number): State

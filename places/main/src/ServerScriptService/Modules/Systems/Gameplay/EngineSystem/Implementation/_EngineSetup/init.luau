@@ -21,6 +21,7 @@ const EngineDrawer = require("./EngineDrawer")
 const EngineServerService = require("../SystemPackage/EngineServerService")
 const Headlights = require("./Headlights")
 const Heater = require("./Heater")
+const PetrolCap = require("@self/PetrolCap")
 const RearLamps = require("./RearLamps")
 const SteerControl = require("./SteerControl")
 const Tank = require("@self/Tank")
@@ -148,6 +149,7 @@ local function onCarAdded(model: Model)
 	engine.LeastCharge = ColdStartTest.LeastCharge
 	EngineServerService:SetFuel(engine, Tank.read(EngineServerService:GetUid(model)))
 	engines[model] = engine
+	PetrolCap.open(engine)
 	model.Destroying:Once(function()
 		-- One that fell off the world comes back, with the same petrol.
 		saveTank(engine)

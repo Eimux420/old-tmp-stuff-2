@@ -16,14 +16,14 @@ It comes in three small pull requests, one on top of the other:
 | When | What |
 |---|---|
 | At Mirja's counter | A red can on the shelf, at its right end, with the card "Jerrycan with petrol 30 D". You buy it like a battery, and it comes into your hands |
-| Just after that | "10 L of petrol. Pour it in at the van's petrol cap, behind the driver's door" |
+| Just after that | "Pour it in at the van's petrol cap, on the right side at the back" |
 | With the can in your hands | A full one is heavy: you walk slower, and can't run or jump. With less than 4 litres in it you can run |
 | On the ground and in the van | "Pick up jerrycan", "Load jerrycan", "Take out jerrycan", and in small how much is in it: "10 L", "6.5 L" or "empty". It takes one of the four places in the van |
-| At the van, with the can in your hands | The button says **Pour in petrol**, and in small "10 L". Hold it for 4 seconds, and the petrol is in the tank. A line says "10 L of petrol for the van. The jerrycan is empty" |
-| The tank has no room for all of it | The tank is full, and the rest stays in the can: "4 L of petrol for the van. 6 L are left in the jerrycan" |
+| At the van's petrol cap, with the can in your hands | The button says **Pour in petrol**, and in small "10 L". Hold it for 4 seconds, and the petrol is in the tank. A line says "The van got 10 L of petrol. The jerrycan is empty" |
+| The tank has no room for all of it | The tank is full, and the rest stays in the can: "The van got 4 L of petrol. 6 L are left in the jerrycan" |
 | The can is empty, or the tank is full | The button says that, in red |
-| At the petrol pump, with the can in your hands | The button says **Fill the jerrycan**, and in small "2.5 D a litre". It is full at once, and the numbers on the pump run |
-| On the van | A round petrol cap on its left side, just behind the driver's door |
+| At the petrol pump, with the can in your hands | The button says **Fill the jerrycan**, and in small what that costs, such as "10 L for 25 D". It is full at once, and the numbers on the pump run |
+| On the van | A small round petrol cap on its right side, behind the back wheel. The finished van has had one from the start |
 | In a van without petrol | "Out of petrol. A jerrycan or your VAN post can help" |
 
 ## The rules
@@ -32,7 +32,9 @@ It comes in three small pull requests, one on top of the other:
 - It weighs 2 kg, and 0.75 kg more for each litre.
 - It belongs to the farm of the player who bought it. The save remembers where it is and how much is in it, and it is
   never lost, like every other thing.
-- You can pour from anywhere at the van but in front of its nose: 10 studs from the cap.
+- You can pour from 7 studs around the petrol cap, so from behind the van too. The button is there only for a player with
+  a jerrycan in their hands.
+- With too little money for a full can the pump asks first, as it does for a full tank.
 - Anybody may pour petrol into anybody's van. It costs only the one who gives it, and it helps a stranger on the road.
 - The server does all of it. It looks what is in the player's hands, how far away the van is, and how much room its
   tank has. The 4 seconds are there against slips.
@@ -47,11 +49,12 @@ It comes in three small pull requests, one on top of the other:
 | `ItemSystem/SystemPackage/ItemSharedService` | `Note`: a few words about a thing, which stand in small on its button |
 | `ItemSystem/Implementation/PlainParts` | The plain red can. A finished model with the name `jerrycan` takes its place |
 | `EconomySystem/Implementation/MirjasShop` | The can is the fourth thing on Mirja's shelf |
-| `EngineSystem/Implementation/_JerrycanSetup` | On the server: how much is in each can, its weight, and pouring. `CanRules` beside it works out the litres and the words |
+| `EngineSystem/Implementation/_JerrycanSetup` | On the server: how much is in each can, and how heavy it is. `CanRules` beside it works out the litres and the words, and `Cans` changes the can in somebody's hands |
+| `EngineSystem/Implementation/_EngineSetup/PetrolCap` | On the server: pouring |
 | `EngineSystem/Implementation/_JerrycanViewSetup` | On the player's device: what the buttons at the van and at the pump say to this player |
 | `EngineSystem/Implementation/_PetrolPumpSetup` | Fills the can that somebody holds |
-| `UseSystem/SystemPackage/UseClientService` | `Change`: a system can change what a button of the server says on one device |
-| `VehicleSystem/Implementation/buildStandInValko` | The petrol cap and its point, `petrol_cap` |
+| `UseSystem/SystemPackage/UseClientService` | `Change`: a system can change what a button of the server says on one device, or leave it away |
+| `VehicleSystem/Implementation/buildStandInValko` | The point `petrol_cap`, and a cap for the plain van |
 
 ## The test panel
 
@@ -64,14 +67,15 @@ In the group **Engine**: **Full jerrycan** and **Empty jerrycan** put one into y
 | How much is a can with petrol? | 30 D | Ten litres are 25 D at the pump. If a new can cost the same, nobody would fill an old one, and the farm would be full of empty cans |
 | File 03 has an empty can of 20 litres for 40 D | 10 litres, and full | Whoever buys one stands far from home without petrol. Two walks to the pump would be no rescue. Nobody ever saw the old one, so it is gone from the price list |
 | How long does it take to pour? | Hold for 4 seconds, and all of it is in the tank | File 01 has a litre a second, in Work mode, over the filler of the Kettu. That can come with the Kettu's own tank |
-| Where is the petrol cap? | On the left, behind the driver's door | The driver gets out there |
+| Where is the petrol cap? | On the right side, behind the back wheel | The model maker put it there on the finished van. From the back doors, where the cans are, it is one step around the corner |
 | Is a can a part? | It is in the list of parts, in a group of its own | The save, the hands, the van's four places and the shop all ask that list. A second list would need a second way through all of them |
 
 ## Try it
 
 1. Press Play. Press **T**. Tap **+ 100 D** in the group **Money**, and **Low tank** in the group **Engine**.
 2. Walk into Mirja's shop. Go to the red can on the shelf and press **E**. It is in your hands.
-3. Walk to the van. The button says **Pour in petrol**. Hold **E** until the ring is full.
+3. Walk to the back of the van, and to its right side. The button says **Pour in petrol**. Hold **E** until the ring is
+   full.
 4. Sit down in the van. The dial **TANK** went up by 10 litres.
 5. Get out, pick up the can, and walk to the petrol pump. The button says **Fill the jerrycan**. Press **E**.
 6. Walk to the back of the van and press **E** to load it. Leave the game and come back: the can is still in the van,
