@@ -37,6 +37,20 @@ describe("CabinRules", function()
 		expect(late).toBeLessThanOrEqual(VAN)
 	end)
 
+	it("gets warm sooner, and warmer in the end, with the heater turned up", function()
+		local normal = { IsRunning = true, Temperature = 60 }
+		local high = { IsRunning = true, Temperature = 60, IsHeaterHigh = true }
+
+		expect(after(-17, high, -20, 5)).toBeGreaterThan(after(-17, normal, -20, 5) + 5)
+		expect(after(-17, high, -20, 60)).toBeCloseTo(VAN + 4, 1)
+	end)
+
+	it("can't get more out of a cold engine by turning the heater up", function()
+		local engine = { IsRunning = true, Temperature = 59, IsHeaterHigh = true }
+
+		expect(after(-20, engine, -20, 90)).toBeCloseTo(-17, 1)
+	end)
+
 	it("cools down slowly after the engine stops, however hot it still is", function()
 		local engine = { IsRunning = false, Temperature = 80 }
 		expect(after(VAN, engine, -20, 60)).toBeGreaterThan(0)

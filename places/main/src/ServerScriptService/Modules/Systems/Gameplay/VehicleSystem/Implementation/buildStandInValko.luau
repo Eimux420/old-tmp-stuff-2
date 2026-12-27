@@ -63,6 +63,9 @@ const REAR_LAMPS: { [string]: { Y: number, Height: number } } = {
 -- of the plain one
 const FINISHED_LAMPS_BACK = 7.925
 const PLAIN_LAMPS_BACK = 8.11
+-- The heater that is painted on the finished dashboard, which leans a bit forwards
+const HEATER = CFrame.new(-0.2, 3.23, -4.05) * CFrame.Angles(math.rad(20), 0, 0)
+const HEATER_SIZE = Vector3.new(0.84, 0.28, 0.02)
 
 -- What a cold start moves and shows. Each one hangs on a Motor6D or stays beside
 -- the Body, so it is still there with the finished van.
@@ -343,12 +346,22 @@ local function addRearLamps(van: CarBuilder.CarBuilder)
 end
 
 --[[
+	A glass over the painted heater of the finished van, on which the game draws the
+	sliders, so that the red one can move. The plain van has no heater to see.
+]]
+local function addHeaterPanel(van: CarBuilder.CarBuilder)
+	if van.Model:FindFirstChild("Dash", true) then
+		FinishedBody.hide({ van:Add("HeaterPanel", HEATER_SIZE, HEATER, RUBBER) })
+	end
+end
+
+--[[
 	Builds the Valko out of plain grey blocks, with its zero point on the
 	ground under its middle and its nose towards -z.
 
 	What a player sees of the van is in the model Body. The finished van takes its
-	place as soon as its files are there. Only the wheels, the dials, the lamps at
-	the back and what a cold start moves are beside it.
+	place as soon as its files are there. Only the wheels, the dials, the heater's
+	sliders, the lamps at the back and what a cold start moves are beside it.
 	docs/specs/van-body.md and docs/specs/van-cold-start.md say what its parts have
 	to be like. The points for whatever sits on the van stay on the
 	MassBlock: cargo_1 to cargo_4, headlight_l and headlight_r, engine, exhaust, and
@@ -402,6 +415,7 @@ local function buildStandInValko(): Model
 		dress(van)
 	end
 	addRearLamps(van)
+	addHeaterPanel(van)
 	return van.Model
 end
 

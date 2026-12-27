@@ -13,6 +13,7 @@ const Controls = require("@self/Controls")
 const Drag = require("@self/Drag")
 const EngineClientService = require("../SystemPackage/EngineClientService")
 const Headlights = require("./Headlights")
+const Heater = require("./Heater")
 const SteerControl = require("./SteerControl")
 const Inputs = require("@self/Inputs")
 const RearLamps = require("./RearLamps")
@@ -39,8 +40,9 @@ const KMH_PER_STUD = Units.MetresPerStud * 3.6
 const REAR_PAUSE = 1
 
 --[[
-	What a driver needs to start a cold engine: its choke, Start and lights, on the
-	driving screen and on keys. The driving asks here whether the engine runs.
+	What a driver needs to start a cold engine: its choke and Start, and the lights
+	and the heater of the van, on the driving screen and on keys. The driving asks
+	here whether the engine runs.
 ]]
 local Module = {}
 
@@ -49,6 +51,7 @@ local inputs: Inputs.Inputs
 const isSeated = Vide.source(false)
 const isStarting = Vide.source(false)
 const hasLights = Vide.source(false)
+const isHeaterHigh = Vide.source(false)
 local set = StartingSet.new(true)
 local isStartDown = false
 -- What the server heard last about the steering, and of which van
@@ -86,6 +89,14 @@ local function switchLights()
 	if engine then
 		local isOn = Headlights.isOn(engine.Model)
 		EngineClientService:SendControl(Headlights.Control, if isOn then 0 else 1)
+	end
+end
+
+local function switchHeater()
+	local engine = EngineClientService:GetDriven()
+	if engine then
+		local isHigh = Heater.isHigh(engine.Model)
+		EngineClientService:SendControl(Heater.Control, if isHigh then 0 else 1)
 	end
 end
 
@@ -147,6 +158,7 @@ local function connectInputs()
 		end
 	end)
 	inputs.Lights.Pressed:Connect(switchLights)
+	inputs.Heater.Pressed:Connect(switchHeater)
 
 	UserInputService.WindowFocusReleased:Connect(letGoInSeat)
 	UserInputService.GamepadDisconnected:Connect(letGoInSeat)
@@ -217,6 +229,7 @@ local function show(engine: Engine, dt: number)
 	}, dt)
 	isStarting(set.IsStarting)
 	hasLights(Headlights.isOn(engine.Model))
+	isHeaterHigh(Heater.isHigh(engine.Model))
 
 	Controls.Choke(state.Choke)
 	Controls.CanStop(EngineClientService:CanStop())
@@ -303,7 +316,7 @@ local function buttons(): { VehicleClientService.StarterButton }
 				return if Controls.CanStop() then "Stop" else "Start"
 			end,
 			Keys = { Key = Enum.KeyCode.F, PadKey = Enum.KeyCode.ButtonA },
-			LayoutOrder = -1,
+			LayoutOrder = -2,
 			IsShown = isDriving,
 			Press = function(input: InputObject)
 				Drag.hold(input, function()
@@ -321,10 +334,25 @@ local function buttons(): { VehicleClientService.StarterButton }
 			end,
 			Keys = { Key = Enum.KeyCode.L, PadKey = Enum.KeyCode.DPadLeft },
 			IsOn = hasLights,
-			LayoutOrder = 0,
+			LayoutOrder = -1,
 			IsShown = isSeated,
 			Press = function(input: InputObject)
 				Drag.hold(input, function() end, switchLights)
+			end,
+		},
+		{
+			-- The heater can do nothing before the engine runs.
+			Name = "Heater",
+			Icon = "Snow",
+			Text = function()
+				return "Heater"
+			end,
+			Keys = { Key = Enum.KeyCode.H },
+			IsOn = isHeaterHigh,
+			LayoutOrder = 0,
+			IsShown = isDriving,
+			Press = function(input: InputObject)
+				Drag.hold(input, function() end, switchHeater)
 			end,
 		},
 	}

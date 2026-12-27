@@ -3,6 +3,7 @@
 const EngineClientService = require("../../SystemPackage/EngineClientService")
 const EngineRevs = require("../../SystemPackage/EngineRevs")
 const EngineSounds = require("./EngineSounds")
+const Heater = require("../Heater")
 const wireTo = require("./wireTo")
 
 type Engine = EngineClientService.Engine
@@ -43,6 +44,9 @@ const CATCH_FADE = 0.75
 -- At its rev limit the engine is twice as loud as an engine that barely turns.
 const REV_LOUDNESS = 1
 const LOUDEST_RPM = 6000
+
+-- How much louder the heater's fan is while the heater is turned up
+const HIGH_FAN = 2
 
 -- Seconds between two misfires, give or take half: while the engine splutters
 -- before a stall, while it is cold with the choke wrong, and while it is cold.
@@ -194,7 +198,8 @@ function Module.new(engine: Engine, group: string): Follower
 			setLoop(running[i], loop, revLoudness * math.sqrt(share), dt)
 			running[i].PlaybackSpeed = math.max(EngineSounds.FiringSpeed * rpm / loop.Rpm, 0.2)
 		end
-		setLoop(heater, EngineSounds.Heater, loudness, dt)
+		local fan = if Heater.isHigh(engine.Model) then HIGH_FAN else 1
+		setLoop(heater, EngineSounds.Heater, fan * loudness, dt)
 
 		if isRunning then
 			local seconds = misfireSeconds()
