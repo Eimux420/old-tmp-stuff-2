@@ -72,7 +72,7 @@ everything on the screen. Counted in pixels from the left, on 568 x 320:
 |---|---|---|
 | In a seat | 274 to 474 | The bread ends at 264, the Test button begins at 485 |
 | In a seat, with the money | 274 to 374 | The envelope begins at 356 and lies on the card's right end |
-| On foot | 174 to 374, the note's sign 181 to 230 | Bag begins at 383, the food button at 349 |
+| On foot | 174 to 374, the note's sign 181 to 230 | Bag begins at 383. The food button is wider and stands 12 pixels below the card |
 | On foot and at Mirja's counter, with the money | 174 to 349 | The envelope begins at 355 |
 | On foot, with a notch | The note's sign 181 to 234 | Bag begins at 289 |
 
