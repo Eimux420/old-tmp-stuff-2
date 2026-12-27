@@ -44,9 +44,9 @@ were real keys and real taps.
 - From 8 studs there is no button. From 6.8 studs all seven goods have one, and each has the name of the thing in the
   middle of the screen. That was right from nine places on the PC, also at both ends of the counter, and from seven on the
   phones.
-- The first try found a fault at the ends: who looked at the coffee from the right end read "Buy cinnamon bun", because that
-  was nearer. Since then only the look counts between the goods of one counter.
-- One press on the battery from 7 studs: it is in the hands, and 120 D are gone. With full hands **E** sells nothing.
+- The first try found a fault at the ends: who looked at the coffee from the other end of the counter read "Buy cinnamon
+  bun", because that was nearer. Since then only the look counts between the goods of one counter.
+- One press on the battery from almost 7 studs: it is in the hands, and 120 D are gone. With full hands **E** sells nothing.
 - Put down and pressed again after a few seconds, the shop asks "You have the battery. Press again for another one." and
   takes no money. The next press sells one. After 30 seconds it sells without a question. The question fits on the small
   phone.
