@@ -133,7 +133,8 @@ end
 local function radioLine(): Instance
 	return TapeNote.tapeNote({
 		Name = "Radio",
-		Down = UDim.new(0.3, 0),
+		-- The 10 keep it under the start helper's big words on the smallest phone.
+		Down = UDim.new(0.3, 10),
 		Text = function()
 			return `Radio: "{radio() or ""}"`
 		end,
