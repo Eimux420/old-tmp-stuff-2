@@ -13,7 +13,7 @@ the one they looked at, and a battery that they had paid for stayed behind on th
 ## What the player gets
 
 - All goods of a counter come into reach at the same step: 7 studs from the counter, as for a door or a board. From there on
-  the button is always about what the player looks at.
+  the button is always about what the player looks at, also from the end of the counter.
 - What they buy is in their hands at once, wherever at the counter they stand.
 - Who puts a part down and presses again within 20 seconds is asked first: "You have the battery. Press again for another
   one." The shop did that for food already.
@@ -22,7 +22,7 @@ the one they looked at, and a battery that they had paid for stayed behind on th
 
 | File | What |
 |---|---|
-| `UseSharedService`, `UseServerService`, `_Uses` | `StandsOn`: the block that a use stands on together with others. Its reach counts from there, on the device and on the server |
+| `UseSharedService`, `UseServerService`, `_Uses` | `StandsOn`: the block that a use stands on together with others. Its reach counts from there, on the device and on the server. For the button all of them are as far away as the block, so only the look decides |
 | `ShopServerService` | The goods stand on their counter. The shop asks before it sells the same thing again, for parts too |
 | `ItemServerService:Give` | Puts a loose thing into somebody's hands, wherever it is |
 | `putOut` | Gives the part that was sold |
@@ -34,6 +34,24 @@ the one they looked at, and a battery that they had paid for stayed behind on th
 - **The whole counter counts, also from its end.** Who stands at the left end and looks at the coffee at the right end can buy
   it. They look at it, so that is what they mean.
 - **The shop asks once, for 20 seconds.** Later a second battery is sold without a word, because then somebody means it.
+
+## How it was tried
+
+In Studio, alone, on 27 December 2026: on a PC, on a phone of 568 x 320 with a notch and on one of 844 x 390. The file had
+this branch, 216, 217 and 218 on top of `order-1`. A test script placed the player and turned the view, and the presses
+were real keys and real taps.
+
+- From 8 studs there is no button. From 6.8 studs all seven goods have one, and each has the name of the thing in the
+  middle of the screen. That was right from nine places on the PC, also at both ends of the counter, and from seven on the
+  phones.
+- The first try found a fault at the ends: who looked at the coffee from the right end read "Buy cinnamon bun", because that
+  was nearer. Since then only the look counts between the goods of one counter.
+- One press on the battery from 7 studs: it is in the hands, and 120 D are gone. With full hands **E** sells nothing.
+- Put down and pressed again after a few seconds, the shop asks "You have the battery. Press again for another one." and
+  takes no money. The next press sells one. After 30 seconds it sells without a question. The question fits on the small
+  phone.
+
+Not tried: two customers at one counter.
 
 ## Try it
 
