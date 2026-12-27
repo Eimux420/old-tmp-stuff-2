@@ -17,18 +17,15 @@ const HudServerService = require(
 const MapSharedService = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/MapSystem/SystemPackage/MapSharedService"
 )
-const Permissions = require("@game/ServerScriptService/Modules/Utilities/Permissions")
 const Prices = require("@game/ServerScriptService/Modules/Shared/Data/Prices")
+const PumpButton = require("./PumpButton")
 const PumpRules = require("@self/PumpRules")
 const SchedulerSharedService = require(
 	"@game/ServerScriptService/Modules/Systems/Core/SchedulerSystem/SystemPackage/SchedulerSharedService"
 )
-const ThingId = require("@game/ServerScriptService/Modules/Shared/ThingId")
 const UseServerService = require(
 	"@game/ServerScriptService/Modules/Systems/Core/UseSystem/SystemPackage/UseServerService"
 )
-
-type Engine = EngineServerService.Engine
 
 --[[
 	The petrol pumps. Each fills the tank of the vehicle that stands beside it, or the
@@ -37,10 +34,11 @@ type Engine = EngineServerService.Engine
 local Module = {}
 
 const PRICE = Prices.Fees.Petrol
-const NOTE = `{PRICE} D a litre`
--- Studs from a pump to the nearest side of a vehicle: about 4 metres. It reaches one that
--- stands in the middle of the lane beside it.
-const HOSE = 14
+const PRICE_LINE = `{PRICE} D a litre`
+-- Studs from the middle of a pump down to the place of its buttons. They float a little
+-- over that, and without this they would lie on the numbers.
+const DOWN = 1.4
+const REACH = 8
 const NUMBERS_HZ = 10
 -- What the pump asks and what it sold share one warning, so an answered question goes.
 const WARNING = "petrol-pump"
@@ -54,26 +52,6 @@ const PAUSE = 1
 const displays: { Display.Display } = {}
 -- What the pump last asked a player about, and when
 const asked: { [Player]: { What: string, At: number }? } = {}
-
--- Studs from a place to the nearest side of a vehicle
-local function getDistance(model: Model, place: Vector3): number
-	local frame, size = model:GetBoundingBox()
-	local offset = frame:PointToObjectSpace(place)
-	return (offset - offset:Max(-size / 2):Min(size / 2)).Magnitude
-end
-
-local function findEngine(player: Player, place: Vector3): Engine?
-	local nearest: Engine? = nil
-	local shortest = HOSE
-	for _, engine in EngineServerService:GetEngines() do
-		local distance = getDistance(engine.Model, place)
-		local farmId = ThingId.farmOf(EngineServerService:GetUid(engine.Model))
-		if distance <= shortest and Permissions:May(player, "Use", farmId) then
-			nearest, shortest = engine, distance
-		end
-	end
-	return nearest
-end
 
 -- Whether a player said yes to spending all they have on this.
 local function hasSaidYes(player: Player, what: string, question: string): boolean
@@ -106,10 +84,11 @@ local function sell(player: Player, what: string, room: number, display: Display
 	return 0
 end
 
-local function fillUp(player: Player, body: BasePart, display: Display.Display)
-	local engine = findEngine(player, body.Position)
+local function fillUp(player: Player, place: Vector3, display: Display.Display)
+	local van = PumpButton.findVan(player, place)
+	local engine = if van then EngineServerService:Find(van) else nil
 	if engine == nil then
-		HudServerService:Refuse(player, "Stop the van beside the pump first.")
+		HudServerService:Refuse(player, PumpButton.TooFar)
 		return
 	end
 	local litres = sell(player, "tank", FuelRules.Tank - engine.Fuel, display)
@@ -128,28 +107,35 @@ local function fillCan(player: Player, display: Display.Display)
 	end
 end
 
+local function addPlace(body: BasePart, name: string): Attachment
+	local place = Instance.new("Attachment")
+	place.Name = name
+	place.Position = Vector3.new(0, -DOWN, 0)
+	place.Parent = body
+	return place
+end
+
 local function open(pump: Instance)
 	local body = if pump:IsA("Model") then pump.PrimaryPart else nil
 	local plate = pump:FindFirstChild("Display")
 	assert(body and plate and plate:IsA("BasePart"), "a petrol pump needs a body and a Display")
-	local display = Display.new(plate, NOTE)
+	local display = Display.new(plate, PRICE_LINE)
 	table.insert(displays, display)
+	local place = addPlace(body, "ButtonPlace")
 	UseServerService:Add({
-		Id = `petrol-pump-{#displays}`,
-		At = body,
-		Text = "Fill up",
-		Note = NOTE,
+		Id = `{PumpButton.Use}:{#displays}`,
+		At = place,
+		Text = PumpButton.Text,
+		Reach = REACH,
 		OnUse = function(player: Player)
-			fillUp(player, body, display)
+			fillUp(player, place.WorldPosition, display)
 		end,
 	})
-	local place = Instance.new("Attachment")
-	place.Name = "JerrycanPlace"
-	place.Parent = body
 	UseServerService:Add({
 		Id = `{CanRules.FillUse}:{#displays}`,
-		At = place,
+		At = addPlace(body, "JerrycanPlace"),
 		Text = CanRules.FillText,
+		Reach = REACH,
 		WithFullHands = true,
 		OnUse = function(player: Player)
 			fillCan(player, display)
