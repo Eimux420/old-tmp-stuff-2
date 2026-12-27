@@ -264,7 +264,9 @@ def points():
     """Every model of every set: its meshes and its named places."""
     found = {}
     for name in LISTS:
-        found.update(read("upload", name + ".json")["models"])
+        # A set that is still on a branch of its own has no list here yet.
+        if os.path.exists(os.path.join(MODELS, "upload", name + ".json")):
+            found.update(read("upload", name + ".json")["models"])
     return found
 
 
