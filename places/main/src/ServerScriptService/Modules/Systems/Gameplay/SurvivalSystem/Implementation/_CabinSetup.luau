@@ -29,6 +29,7 @@ local function engineOf(car: Model): CabinRules.Engine
 	return {
 		IsRunning = car:GetAttribute("Running") == true,
 		Temperature = if typeof(temperature) == "number" then temperature else -math.huge,
+		IsHeaterHigh = car:GetAttribute("Heater") == 1,
 	}
 end
 

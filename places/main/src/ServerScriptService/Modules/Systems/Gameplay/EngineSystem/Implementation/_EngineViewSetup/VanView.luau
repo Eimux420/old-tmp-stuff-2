@@ -9,6 +9,8 @@ const VehicleClientService = require(
 const Dials = require("./Dials")
 const EngineClientService = require("../../SystemPackage/EngineClientService")
 const EngineRevs = require("../../SystemPackage/EngineRevs")
+const Heater = require("../Heater")
+const HeaterSliders = require("./HeaterSliders")
 const newSmoke = require("./newSmoke")
 
 type Engine = EngineClientService.Engine
@@ -21,6 +23,8 @@ type Parts = {
 	Pedal: Motor6D,
 	Smoke: ParticleEmitter,
 	Dials: Dials.Dials,
+	-- Only the finished van has a painted heater to move the slider of.
+	Heater: HeaterSliders.HeaterSliders?,
 }
 
 -- How far the choke knob comes out, in studs.
@@ -67,6 +71,7 @@ local function findParts(model: Model): Parts?
 	then
 		return nil
 	end
+	local heater = model:FindFirstChild("HeaterPanel", true)
 	return {
 		Fan = fan,
 		Knob = knob,
@@ -74,6 +79,7 @@ local function findParts(model: Model): Parts?
 		Pedal = pedal,
 		Smoke = newSmoke(exhaust),
 		Dials = Dials.new(gauges),
+		Heater = if heater and heater:IsA("BasePart") then HeaterSliders.new(heater) else nil,
 	}
 end
 
@@ -86,7 +92,7 @@ function Module.new(engine: Engine): Follower
 	local parts: Parts? = nil
 	local turns, fanTurns = 0, 0
 	local kick = 0
-	local choke, throttle, keyTurn = 0, 0, 0
+	local choke, throttle, keyTurn, heat = 0, 0, 0, 0
 
 	local function moveHandParts(own: Parts, dt: number)
 		local state = engine.State
@@ -99,6 +105,10 @@ function Module.new(engine: Engine): Follower
 		own.Knob.Transform = CFrame.new(0, 0, CHOKE_TRAVEL * choke)
 		own.Key.Transform = CFrame.Angles(0, 0, -KEY_ANGLE * keyTurn)
 		own.Pedal.Transform = CFrame.Angles(-PEDAL_ANGLE * throttle, 0, 0)
+		if own.Heater then
+			heat += ((if Heater.isHigh(engine.Model) then 1 else 0) - heat) * share
+			own.Heater.Show(heat)
+		end
 	end
 
 	-- What those in the van feel of the engine, in degrees
@@ -169,6 +179,9 @@ function Module.new(engine: Engine): Follower
 		Destroy = function()
 			if parts then
 				parts.Dials.Destroy()
+				if parts.Heater then
+					parts.Heater.Destroy()
+				end
 				parts.Smoke:Destroy()
 			end
 		end,

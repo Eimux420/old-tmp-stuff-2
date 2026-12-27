@@ -530,6 +530,10 @@ _Avoid_: stop light
 The white light at the back of a car that backs up.
 _Avoid_: backup light
 
+**Heater**:
+What blows the warmth of a car's engine into its cabin. The driver of the van can turn it up. The Kettu's is a part.
+_Avoid_: heating, air conditioning
+
 **Choke helper**:
 The driving assist that pushes the choke in by itself as a running engine warms up.
 _Avoid_: automatic choke
