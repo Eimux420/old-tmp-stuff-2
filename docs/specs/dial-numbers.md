@@ -22,6 +22,16 @@ The numbers are a little bigger than before. Needles, colours and lamps work as 
 - The specs of `dialPanel` measure it: with every needle at rest nothing that is written lies under one, and no two
   writings on a dial come closer than about 2 pixels of the glass.
 
+## Tried in Studio
+
+On 27 December, alone, with the finished van:
+
+- From the driver's seat and from close by, by day and at night, 60 stands alone, and no needle at rest lies over a number
+  or a letter.
+- All of it can be read on a pretend phone of 568 x 320 too.
+- Mended: a thin orange line of every needle showed behind its cap.
+- Not tried: a real phone.
+
 ## Chosen while the developer slept
 
 | Question | Chosen | Why |
