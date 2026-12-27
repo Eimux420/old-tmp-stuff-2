@@ -7,6 +7,7 @@ const expect = JestGlobals.expect
 const it = JestGlobals.it
 const jest = JestGlobals.jest
 
+const Needs = require("@game/ServerScriptService/Modules/Shared/Sim/Needs")
 const NoteRules = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/StorySystem/SystemPackage/NoteRules"
 )
@@ -29,6 +30,7 @@ local JobServerService: any
 local PartServerService: any
 local ShopServerService: any
 local StoryServerService: any
+local SurvivalServerService: any
 -- What lies in the Kettu's battery place, and whether all in the car is tight
 local battery: any
 local isTight: boolean
@@ -84,6 +86,9 @@ describe("The story's setup", function()
 		)
 		StoryServerService = require(
 			"@game/ServerScriptService/Modules/Systems/Gameplay/StorySystem/SystemPackage/StoryServerService"
+		)
+		SurvivalServerService = require(
+			"@game/ServerScriptService/Modules/Systems/Gameplay/SurvivalSystem/SystemPackage/SurvivalServerService"
 		)
 		local setup: any = require(
 			"@game/ServerScriptService/Modules/Systems/Gameplay/StorySystem/Implementation/_StorySetup"
@@ -259,6 +264,25 @@ describe("The story's setup", function()
 		expect(story.facts.seat_d).toBe(true)
 		expect(story.facts.battery).toBe(true)
 		expect(story.facts.wheel_fl).toBe(true)
+	end)
+
+	it("asks a player who starves to eat first, before the lesson and the goal", function()
+		local owner = newReader(OWNER.UserId)
+		local bars = Needs.forNewPlayer()
+		SurvivalServerService.GetBars = function()
+			return bars
+		end
+		local function lineAt(hunger: number): string?
+			bars.Hunger = hunger
+			SurvivalServerService.HungerStageChanged:Fire(owner, Needs.hungerStage(bars))
+			return owner:GetAttribute("StoryLine")
+		end
+
+		expect(lineAt(20)).toBe("Light the stove")
+		expect(lineAt(19)).toBe("Eat something. Light the stove")
+		story.note = "wheels"
+		expect(lineAt(19)).toBe("Eat something. Wheels 0 of 4")
+		expect(lineAt(60)).toBe("Step 1 of 3: Take a wheel from the barn wall")
 	end)
 
 	it("keeps the notes in their order after food and the battery are bought", function()

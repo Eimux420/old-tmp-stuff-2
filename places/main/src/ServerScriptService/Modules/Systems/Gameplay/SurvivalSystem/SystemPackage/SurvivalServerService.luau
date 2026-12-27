@@ -49,9 +49,12 @@ local Module = {}
 
 -- A player's bar is empty. They stay out until WakeUp.
 Module.Fainted = Signal.new() :: Signal.Signal<Player, Needs.Need>
+-- A player got hungrier or ate, and it does something else to them now.
+Module.HungerStageChanged = Signal.new() :: Signal.Signal<Player, Needs.HungerStage>
 
 type Person = {
 	Bars: Needs.Bars,
+	HungerStage: Needs.HungerStage,
 	IsOut: boolean,
 	-- How slow the bars make them now
 	Speed: number,
@@ -116,6 +119,11 @@ local function setBars(player: Player, person: Person, contents: Contents, bars:
 	send(player, person, SurvivalSharedService.WarmthMessage, math.ceil(bars.Warmth))
 	send(player, person, SurvivalSharedService.HungerMessage, math.ceil(bars.Hunger))
 	showStage(player, person, bars)
+	const hungerStage: Needs.HungerStage = Needs.hungerStage(bars)
+	if hungerStage ~= person.HungerStage then
+		person.HungerStage = hungerStage
+		Module.HungerStageChanged:Fire(player, hungerStage)
+	end
 end
 
 local function exposureOf(player: Player, body: Vector3): number
@@ -276,6 +284,7 @@ function Module:Init()
 		end
 		local person: Person = {
 			Bars = bars,
+			HungerStage = Needs.hungerStage(bars),
 			IsOut = false,
 			Speed = 1,
 			CanSprint = true,

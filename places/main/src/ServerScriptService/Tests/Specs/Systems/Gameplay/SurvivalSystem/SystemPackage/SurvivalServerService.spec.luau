@@ -237,6 +237,19 @@ describe("SurvivalServerService", function()
 		expect(slowDown).toEqual({ Factor = 0.85, NoRun = false })
 	end)
 
+	it("tells other systems once that somebody starves, and once that they ate", function()
+		local stages: { string } = {}
+		survival.HungerStageChanged:Connect(function(player: Player, stage: string)
+			expect(player).toBe(anna)
+			table.insert(stages, stage)
+		end)
+		survival:Give(anna, { Hunger = -81 })
+		live(5)
+		survival:Give(anna, { Hunger = 45 })
+		live(5)
+		expect(stages).toEqual({ "Starving", "Fed" })
+	end)
+
 	it("lets a player faint from hunger, and says which bar it was", function()
 		survival:AddShelter(function()
 			return 12
