@@ -92,7 +92,7 @@ function Module.onFoot(
 		if (carPart.Root.Position - from).Magnitude > PartConfig.OfferReach then
 			continue
 		end
-		local name = string.lower(PartSharedService:PartName(carPart.Type))
+		local name = string.lower(PartSharedService:PartName(carPart.Type, carPart.IsBroken))
 		local slotId, car = carPart.SlotId, carOf(carPart, cars)
 		local isFree = slotId ~= nil
 			and car ~= nil
@@ -100,7 +100,7 @@ function Module.onFoot(
 			and not car.IsHeld(slotId)
 			and not car.IsCovered(slotId)
 		if slotId and isFree then
-			local slotName = string.lower(PartSharedService:SlotName(slotId))
+			local slotName = string.lower(PartSharedService:SlotName(slotId, carPart.IsBroken))
 			table.insert(
 				offers,
 				if carPart.Bolts == ""
@@ -113,18 +113,21 @@ function Module.onFoot(
 end
 
 local function slotText(
-	partType: string,
+	carPart: PartWorld.CarPart,
+	car: PartWorld.Car,
 	slotId: string,
 	answer: FitRules.Answer,
 	first: string?
 ): string
-	local name = PartSharedService:PartName(partType)
+	local name = PartSharedService:PartName(carPart.Type, carPart.IsBroken)
 	if answer == "Fits" then
 		return `Fit {string.lower(name)}`
 	elseif answer == "Blocked" then
 		return `First fit {string.lower(PartSharedService:SlotName(first or slotId))}`
 	elseif answer == "Taken" then
-		return "This spot is taken"
+		return if car.HasBroken(slotId) and not carPart.IsBroken
+			then "Take the old one out first"
+			else "This spot is taken"
 	elseif answer == "Wrong" then
 		return `{name} does not go here`
 	end
@@ -145,7 +148,7 @@ local function newSlotOffer(
 		CarPart = carPart,
 		SlotId = slotId,
 		Place = point,
-		Text = slotText(carPart.Type, slotId, answer, first),
+		Text = slotText(carPart, car, slotId, answer, first),
 		Look = LOOKS[answer],
 		Weight = if answer == "Fits" then FIT_WEIGHT else ANSWER_WEIGHTS[answer],
 	}

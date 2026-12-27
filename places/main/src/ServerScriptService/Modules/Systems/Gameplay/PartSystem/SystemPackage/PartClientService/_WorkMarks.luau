@@ -11,7 +11,7 @@ const WaitingWork = require("./_WaitingWork")
 
 --[[
 	The small wrench on a piece of tape over each place where work waits. The tape
-	is cream where bolts are loose, and grey where a part is missing. It takes no
+	is cream where bolts are to turn, and grey where a part is missing. It takes no
 	taps.
 ]]
 local Module = {}

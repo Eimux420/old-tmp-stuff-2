@@ -8,8 +8,8 @@ const SurvivalSharedService = require(
 --[[
 	The Kettu's own places for the part system: what is worked on together, the
 	words for slots that take the same part, from where to look at those whose
-	bolts face up, what Halvor says about each kind of part, and how much the
-	cold slows a player's hands.
+	bolts face up, what Halvor says about each kind of part and about a broken
+	one, and how much the cold slows a player's hands.
 ]]
 local Module = {}
 
@@ -64,6 +64,21 @@ const ADVICE: { [string]: PartSharedService.Advice? } = {
 	},
 }
 
+-- What Halvor wrote on the paper tag of a broken part (file 01, section 2), and what
+-- to do now. Phase 1 sells only the first two, and asks for none of the others. What
+-- never comes off the car, such as the windscreen, has no words here.
+const WHY_BROKEN: { [string]: string? } = {
+	battery_std = "Left flat in the cold. It froze and cracked. Buy a new one at Mirja's shop.",
+	headgasket = "Blew when the radiator split and the engine cooked. Buy a new one at Mirja's shop.",
+	radiator = "Filled with plain water. It froze and split. Use antifreeze. Not needed yet.",
+	clutch_stock = "Worn to the rivets. Not needed yet.",
+	starter = "Seized with rust. Not needed yet.",
+	plugs = "Worn out. Not needed yet.",
+	exhaust_stock = "Rusted through. Not needed yet.",
+	corner_front = "The strut leaks and the brake sticks. Put it back, it has to do for now.",
+}
+const WHY_OTHER_BROKEN = "It has to be replaced."
+
 -- File 01, section 5.3
 const COLD_HANDS: PartSharedService.Slowness = {
 	Attribute = SurvivalSharedService.StageAttribute,
@@ -73,6 +88,7 @@ const COLD_HANDS: PartSharedService.Slowness = {
 function Module:Init()
 	PartSharedService:SetSlowness(COLD_HANDS)
 	PartSharedService:SetAdvice(ADVICE)
+	PartSharedService:SetWhyBroken(WHY_BROKEN, WHY_OTHER_BROKEN)
 	PartSharedService:SetAreas(AREAS)
 	PartSharedService:SetSides(SIDES)
 	PartSharedService:SetViews(VIEWS)
