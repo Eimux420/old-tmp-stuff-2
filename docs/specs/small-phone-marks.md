@@ -17,7 +17,9 @@ Where a mark had room before, it stands in the same place as before. So on a PC 
 change. The page of a part gives way on all phones. On a PC it is in a corner and stays.
 
 **In the van** the marks still need pull request 197 (`van-screen-mends-2`). It tells them where HANDBRAKE and the buttons
-at the top are. The two branches join without a clash, and together no mark is left behind anything there.
+at the top are. The two branches join without a clash. One thing stays on this phone: with the engine on, a mark at the
+right edge has no free place, so its lower end lies on HANDBRAKE. Between HANDBRAKE and the buttons above it are only 32
+pixels, and the mark of a letter is 48 high. You can still see the envelope on it.
 
 ## How it works
 
@@ -38,9 +40,12 @@ found no free place and stayed behind something.
 
 | | Van | Kettu | Village | Mirja's shop | A letter |
 |---|---|---|---|---|---|
-| With a part, its page open, before | 17 % | 18 % | 20 % | 22 % | 18 % |
-| In the van, with 197 alone | 4 % | 5 % | 6 % | 7 % | 4 % |
-| Both, now | 0 % | 0 % | 0 % | 0 % | 0 % |
+| On foot with a part, its page open, before | 17 % | 18 % | 20 % | 22 % | 18 % |
+| The same, now | 0 % | 0 % | 0 % | 0 % | 0 % |
+| In the van with the engine on, with 197 alone | 14 % | 17 % | 20 % | 23 % | 14 % |
+| The same, with 197 and this branch | 14 % | 16 % | 20 % | 22 % | 13 % |
+
+In the van those spots are all at the right, near HANDBRAKE, and this branch changes little there.
 
 ## The files
 
@@ -66,7 +71,17 @@ found no free place and stayed behind something.
 
 ## What was tried
 
-The five checks pass. The play in Studio comes next.
+The five checks pass.
+
+**Played in the van** on 27 December, together with 197, on 568 x 320 with a notch. There were six letters to bring, and the
+van was turned through 24 directions, which gave 80 marks each time:
+
+- **Engine off:** no mark lay on a button, a light, the choke, Start or a dial. Some marks lay on each other.
+- **Engine on, by touch:** 26 marks touched HANDBRAKE with 11 to 16 of their 48 pixels. 5 touched "Get out" and 3 touched
+  View, by up to 5 pixels.
+
+**Not played yet:** Halvor's note, the button under the open bag, the marks beside the open page of a part, and the page of
+a wheel at the Kettu. These are steps 2 to 5 below.
 
 ## Try it
 
