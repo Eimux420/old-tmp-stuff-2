@@ -381,6 +381,8 @@ function Module:Init()
 	end)
 	VehicleClientService:SetStarter({
 		IsStarting = isStarting,
+		-- Each of these cars has the dials of _EngineViewSetup.
+		HasSpeedDial = isSeated,
 		Buttons = buttons(),
 		KeyHint = keyHint,
 		Build = build,

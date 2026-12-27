@@ -137,7 +137,7 @@ it cranks. A player who asked their device for less motion (`Screen.isCalm`) get
 | `steering_wheel` | Motor6D at the end of the steering column, only in the finished van. `WheelRig` turns it (`van-wheel`) |
 | `door_l`, `door_r` | Motor6Ds at the hinges of the front doors, only in the finished van. `CarDoors` opens them (`van-doors`) |
 | `exhaust` | Attachment at the back of the van, with the smoke |
-| `Gauges` | The part that shows the dials: revs, temperature and the three lamps |
+| `Gauges` | The part that shows the dials: revs, speed, the engine's temperature and the three lamps (`van-speed-dial.md`) |
 | `engine` | Attachment under the bonnet, where the sound comes from |
 | `headlight_l`, `headlight_r` | They are there. Each gets a SpotLight |
 | `RearRed`, `RearWhite` | Two thin plates each, over the painted lamps at the back (`van-lights.md`) |
