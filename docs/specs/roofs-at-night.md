@@ -43,4 +43,19 @@ for every other building that players can go into: the barn, Mirja's shop, and t
 
 Played alone in Studio on 27 December, before and after from the same places, with the colours of the pictures measured. The
 first form had blocks in the walls of all five buildings. I switched those off in the running game, looked again, and took
-them out of the code. The last form of the code waits for its turn at the Studio window.
+them out of the code.
+
+Then the final code was played in all five buildings.
+
+| Winter, 23:00 (red, green, blue) | Before | Now |
+|---|---|---|
+| Shop, dark end of the counter | 15, 29, 62 | 21, 30, 44 |
+| Shop, ceiling | 134, 132, 142 | 151, 135, 103 |
+| House 4, wall | 194, 194, 186 | 219, 208, 175 |
+| Barn, ceiling | 142, 115, 92 | 139, 103, 72 |
+
+- At noon the shade in the barn is about a tenth darker than before.
+- The shop and the barn look right as an iPhone 7 too.
+- Nothing of a block shows in the doorways or from outside.
+
+Not tried: a real phone, and two players.
