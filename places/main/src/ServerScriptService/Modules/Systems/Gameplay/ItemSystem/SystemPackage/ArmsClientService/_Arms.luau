@@ -3,6 +3,7 @@
 const TweenService = game:GetService("TweenService")
 
 const HandPlaces = require("../HandPlaces")
+const ItemSharedService = require("../ItemSharedService")
 
 --[[
 	The two arms of one player's body that hold one thing. Roblox bends each arm by an
@@ -30,6 +31,7 @@ export type Arms = typeof(setmetatable(
 		-- server holds the thing.
 		Weld: Weld,
 		Held: CFrame,
+		Mass: number, -- of the thing, in kg
 		-- How far the thing goes from there for both hands to reach it
 		Near: Vector3,
 		Made: { Instance },
@@ -155,12 +157,14 @@ function Module.new(character: Model, thing: Model): Arms?
 		table.insert(made, point)
 		table.insert(made, control)
 	end
+	local partType = thing:GetAttribute("PartType")
 	return setmetatable({
 		Character = character,
 		Pieces = pieces,
 		Thing = thing,
 		Weld = weld,
 		Held = weld.C0,
+		Mass = if typeof(partType) == "string" then ItemSharedService:MassOf(partType) else 0,
 		Near = near,
 		Made = made,
 	}, Module)
@@ -185,10 +189,11 @@ function Module.BodyFrom(self: Arms): CFrame
 end
 
 --[[
-	Moves the thing this way from where the server holds it. The hands go with it.
+	Moves the thing this way from where the server holds it, and turns it so many radians
+	to the left around the body. The hands go with it.
 ]]
-function Module.Move(self: Arms, way: Vector3)
-	self.Weld.C0 = CFrame.new(way) * self.Held
+function Module.Move(self: Arms, way: Vector3, turned: number?)
+	self.Weld.C0 = CFrame.Angles(0, turned or 0, 0) * CFrame.new(way) * self.Held
 end
 
 --[[

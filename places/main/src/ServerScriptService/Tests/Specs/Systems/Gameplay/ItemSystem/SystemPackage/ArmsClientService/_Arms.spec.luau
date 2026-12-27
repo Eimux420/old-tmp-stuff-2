@@ -142,6 +142,18 @@ describe("arms that hold a thing", function()
 		arms:Destroy()
 	end)
 
+	it("turn the thing around the body, and know how heavy it is", function()
+		thing:SetAttribute("PartType", "gearbox_4")
+		local arms = Arms.new(character, thing) :: Arms.Arms
+		expect(arms.Mass).toBe(28)
+
+		arms:Move(Vector3.zero, math.pi / 2)
+
+		-- A quarter to the left of straight ahead
+		expect(weld.C0.Position:FuzzyEq(Vector3.new(HELD.Z, HELD.Y, 0), 0.001)).toBe(true)
+		arms:Destroy()
+	end)
+
 	it("leave the thing where a body without joints holds it", function()
 		for _, piece in character:GetDescendants() do
 			if piece:IsA("Attachment") then
