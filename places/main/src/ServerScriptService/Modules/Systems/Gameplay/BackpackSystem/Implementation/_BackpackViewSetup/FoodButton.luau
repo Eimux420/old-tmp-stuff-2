@@ -60,7 +60,9 @@ function Module.size(isInSeat: boolean): Vector2
 	if not Screen.isPhone() then
 		return SIZE
 	end
-	return if isInSeat then IN_PHONE_SEAT else ON_PHONE
+	const size = if isInSeat then IN_PHONE_SEAT else ON_PHONE
+	-- A small window on a computer has the key on it as well.
+	return if Screen.isTouch() then size else size + Vector2.new(KEY + KEY_RIGHT - EDGE, 0)
 end
 
 local function pictureSize(): number
