@@ -206,6 +206,16 @@ describe("carrying", function()
 		expect(at(wheel)).toBe("hands:1")
 	end)
 
+	it("puts a part that somebody gets in their hands, however far away it is", function()
+		local wheel = addWheel("w1")
+		local alice = addPlayer(FAR_AWAY)
+
+		items:PickUp(alice, "w1")
+		expect(at(wheel)).toBe("world")
+		items:Give(alice, "w1")
+		expect(at(wheel)).toBe("hands:1")
+	end)
+
 	it("lets a player carry one part at a time", function()
 		local first, second = addWheel("w1"), addWheel("w2")
 		local alice = addPlayer(HERE)

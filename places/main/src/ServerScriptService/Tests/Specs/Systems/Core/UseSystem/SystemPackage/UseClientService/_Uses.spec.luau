@@ -6,6 +6,8 @@ const describe = JestGlobals.describe
 const expect = JestGlobals.expect
 const it = JestGlobals.it
 
+const UseRules =
+	require("@game/ServerScriptService/Modules/Systems/Core/UseSystem/SystemPackage/UseRules")
 const Uses = require(
 	"@game/ServerScriptService/Modules/Systems/Core/UseSystem/SystemPackage/UseClientService/_Uses"
 )
@@ -36,6 +38,26 @@ local function addThing(attributes: { [string]: string | number | boolean }): Pa
 	part.Parent = workspace
 	table.insert(made, part)
 	return part
+end
+
+-- A counter of 16 studs with goods near both its ends, "goods-6" and "goods6"
+local function addCounter()
+	local counter = Instance.new("Part")
+	counter.Name = "Counter"
+	counter.Anchored = true
+	counter.Size = Vector3.new(16, 3, 3)
+	counter.Position = PLACE
+	counter.Parent = workspace
+	table.insert(made, counter)
+	for _, side in { -6, 6 } do
+		local goods = addThing({
+			UseId = `goods{side}`,
+			UseText = "Buy",
+			UseStandsOn = "Counter",
+		})
+		goods.Position = PLACE + Vector3.new(side, 2, 1)
+		goods.Parent = counter
+	end
 end
 
 -- A player this many studs from the end of the thing.
@@ -84,6 +106,34 @@ describe("Uses.ofServer", function()
 
 		board:SetAttribute("UseReach", 16)
 		expect(#Uses.ofServer(away(15.9))).toBe(1)
+	end)
+
+	it("counts the reach of goods from the counter that they stand on", function()
+		addCounter()
+
+		-- At one end, 6.9 and 7.1 studs before the counter
+		expect(#Uses.ofServer(PLACE + Vector3.new(-7, 0, -8.4))).toBe(2)
+		expect(#Uses.ofServer(PLACE + Vector3.new(-7, 0, -8.6))).toBe(0)
+	end)
+
+	it("lets only the look decide between goods on one counter", function()
+		addCounter()
+		-- At one end, where the goods there are 12 studs nearer than the others
+		local from = PLACE + Vector3.new(-6, 0, -3)
+		local choices: { UseRules.Choice } = {}
+		for _, use in Uses.ofServer(from) do
+			local at = (use.Place :: BasePart).Position
+			table.insert(choices, { Key = use.Key, At = at, Weight = use.Weight, Group = nil })
+		end
+		expect(#choices).toBe(2)
+
+		local eyes = from + Vector3.new(0, 1.5, 0)
+		for _, side in { -6, 6 } do
+			local view = CFrame.lookAt(eyes, PLACE + Vector3.new(side, 2, 1))
+			-- The button is still on the other one.
+			local present = `use:goods{-side}`
+			expect(UseRules.choose(choices, from, view, present)).toBe(`use:goods{side}`)
+		end
 	end)
 
 	it("leaves out a thing whose words have not come yet", function()

@@ -761,7 +761,8 @@ The pump in the village, just past Mirja's shop, that fills the tank of the vehi
 _Avoid_: fuel pump (a part of the engine), gas pump, petrol station
 
 **Counter**:
-Where a shop's samples stand with their prices, and where what you bought is put out for you.
+Where a shop's samples stand with their prices. What you buy there comes into your hands, and food into your
+backpack.
 _Avoid_: desk, till, shop menu
 
 **Slate**:

@@ -21,6 +21,9 @@ const MirjasShop = require(
 )
 const SaveSchema =
 	require("@game/ServerScriptService/Modules/Systems/Core/SaveSystem/Implementation/SaveSchema")
+const Uses = require(
+	"@game/ServerScriptService/Modules/Systems/Core/UseSystem/SystemPackage/UseClientService/_Uses"
+)
 
 type Economy =
 	typeof(require(
@@ -62,14 +65,23 @@ local function newPlayer(userId: number): Player
 	} :: any
 end
 
-local function newPart(place: CFrame): Part
+local function newPart(place: CFrame, parent: Instance?): Part
 	local part = Instance.new("Part")
 	part.Size = Vector3.one
 	part.Anchored = true
 	part.CFrame = place
-	part.Parent = workspace
+	part.Parent = parent or workspace
 	table.insert(made, part)
 	return part
+end
+
+-- The block of a counter, and the point in its middle
+local function newCounter(): (Part, Attachment)
+	local block = newPart(COUNTER * CFrame.new(0, -2, 0))
+	block.Name = "CounterBlock"
+	local counter = Instance.new("Attachment")
+	counter.Parent = block
+	return block, counter
 end
 
 -- Stands a thing on a spot, as a player finds it there.
@@ -78,10 +90,8 @@ local function putOut(_buyer: Player, id: string, spot: CFrame)
 	newPart(spot * CFrame.new(0, 0.6, 0))
 end
 
-local function openShop(put: typeof(putOut))
-	local block = newPart(COUNTER * CFrame.new(0, -2, 0))
-	local counter = Instance.new("Attachment")
-	counter.Parent = block
+local function openShop(put: typeof(putOut)): Part
+	local block, counter = newCounter()
 	shops:AddShop({
 		Id = "test",
 		Counter = counter,
@@ -90,18 +100,19 @@ local function openShop(put: typeof(putOut))
 				Id = "big",
 				Name = "big thing",
 				Price = 140,
-				At = newPart(LEFT * CFrame.new(0, 0, 3)),
+				At = newPart(LEFT * CFrame.new(0, 0, 3), block),
 			},
 			{
 				Id = "small",
 				Name = "small thing",
 				Price = 45,
-				At = newPart(RIGHT * CFrame.new(0, 0, 3)),
+				At = newPart(RIGHT * CFrame.new(0, 0, 3), block),
 			},
 		},
 		Spots = { LEFT, RIGHT },
 		PutOut = put,
 	})
+	return block
 end
 
 beforeEach(function()
@@ -139,6 +150,21 @@ describe("ShopServerService", function()
 
 		expect(economy:GetCash(anna)).toBe(255)
 		expect(sold).toEqual({ { Id = "small", Spot = RIGHT } })
+	end)
+
+	it("has all its goods in reach from the same step on, or none", function()
+		openShop(putOut).Size = Vector3.new(16, 3, 3)
+		local seen: { number } = {}
+		-- From 12 studs to the counter, right before its left end
+		for step = 0, 24 do
+			table.insert(
+				seen,
+				#Uses.ofServer((COUNTER * CFrame.new(-8, 0, -12 + step / 2)).Position)
+			)
+		end
+		expect(seen[1]).toBe(0)
+		expect(seen[#seen]).toBe(2)
+		expect(table.find(seen, 1)).toBeNil()
 	end)
 
 	it("uses the next place while something still stands there", function()
@@ -184,10 +210,8 @@ describe("ShopServerService", function()
 	it("gives food straight to the buyer, and takes no money when it can't", function()
 		local got: { number } = {}
 		local no: string? = nil
-		local block = newPart(COUNTER * CFrame.new(0, -2, 0))
-		local counter = Instance.new("Attachment")
-		counter.Parent = block
-		local pie = newPart(LEFT)
+		local block, counter = newCounter()
+		local pie = newPart(LEFT, block)
 		shops:AddShop({
 			Id = "food",
 			Counter = counter,
@@ -227,19 +251,18 @@ describe("ShopServerService", function()
 
 	it("asks before it sells another one of what went straight to the buyer", function()
 		jest.useFakeTimers()
+		local block, counter = newCounter()
 		local function newGoods(id: string): any
 			return {
 				Id = id,
 				Name = id,
 				Price = 18,
-				At = newPart(LEFT),
+				At = newPart(LEFT, block),
 				Give = function(): string?
 					return nil
 				end,
 			}
 		end
-		local counter = Instance.new("Attachment")
-		counter.Parent = newPart(COUNTER * CFrame.new(0, -2, 0))
 		shops:AddShop({
 			Id = "food",
 			Counter = counter,
