@@ -23,7 +23,8 @@ local function pick(note: string, spot: GoalPlaces.Spot, changes: { [string]: an
 		Wheel = "None",
 		IsReadyToLower = false,
 		IsVanHere = true,
-		HasLetters = false,
+		Letters = "OnBoard",
+		Starves = "No",
 		HasToEat = false,
 	}
 	if changes then
@@ -51,6 +52,8 @@ describe("GoalPlaces.pick", function()
 	it("waits with the first wheel until they ate, or took one anyway", function()
 		expect(pick("wheels", "House", { HasToEat = true })).toBe("None")
 		expect(pick("wheels", "Barn", { HasToEat = true, Holds = "Wheel" })).toBe("Kettu")
+		-- In a seat there is no bag, and the card asks for the wheel.
+		expect(pick("wheels", "Yard", { HasToEat = true, IsInSeat = true })).toBe("Barn")
 		-- Nowhere else
 		expect(pick("stove", "Yard", { HasToEat = true })).toBe("House")
 		expect(pick("letters", "Village", { HasToEat = true })).toBe("Jobs")
@@ -87,8 +90,26 @@ describe("GoalPlaces.pick", function()
 	it("leads to the job board, and leaves the rest to the letters' own marks", function()
 		expect(pick("letters", "Village")).toBe("Jobs")
 		expect(pick("letters", "Shop")).toBe("Jobs")
-		expect(pick("letters", "Village", { HasLetters = true })).toBe("None")
-		expect(pick("letters", "Yard", { HasLetters = true })).toBe("None")
+		expect(pick("letters", "Village", { Letters = "WithThem" })).toBe("None")
+		expect(pick("letters", "Yard", { Letters = "WithThem" })).toBe("None")
+	end)
+
+	it("doesn't lead to an empty job board", function()
+		expect(pick("letters", "Village", { Letters = "Gone" })).toBe("None")
+		expect(pick("letters", "Yard", { Letters = "Gone" })).toBe("None")
+		-- The battery still goes into the van, and the shop is always there.
+		expect(pick("letters", "Village", { Letters = "Gone", Holds = "OtherPart" })).toBe("Van")
+		expect(pick("parts", "Village", { Letters = "Gone" })).toBe("Shop")
+	end)
+
+	it("leads somebody who starves to food first", function()
+		expect(pick("wheels", "Barn", { Starves = "WithoutFood" })).toBe("Van")
+		expect(pick("stove", "Yard", { Starves = "WithoutFood", IsInSeat = true })).toBe("Gate")
+		expect(pick("letters", "Village", { Starves = "WithoutFood" })).toBe("Shop")
+		expect(pick("letters", "Shop", { Starves = "WithoutFood" })).toBe("None")
+		-- Theirs is in the bag, and no way leads there.
+		expect(pick("wheels", "Barn", { Starves = "WithFood" })).toBe("None")
+		expect(pick("letters", "Village", { Starves = "WithFood" })).toBe("None")
 	end)
 
 	it("leads into the barn with the battery", function()

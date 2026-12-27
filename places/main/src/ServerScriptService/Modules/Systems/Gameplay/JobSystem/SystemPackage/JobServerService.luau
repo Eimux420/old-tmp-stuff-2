@@ -138,6 +138,22 @@ function Module:HasDone(player: Player, jobId: string): boolean
 end
 
 --[[
+	Whether the board has the letters for a player now. It has none while they carry
+	them or wait for the pay, and after that until the next morning.
+]]
+function Module:AreOnBoard(player: Player, now: number): boolean
+	local memories = memoriesOf(player)
+	if memories == nil then
+		return false
+	end
+	local person, memory = personOf(player), memories[JobSharedService.Letters]
+	if person.Round or (memory and memory.due) then
+		return false
+	end
+	return areBack(person, memory, now)
+end
+
+--[[
 	The numbers of the houses that still wait for a letter from this player, or
 	nil when they have no letters.
 ]]

@@ -20,14 +20,18 @@ arrow to the side where they have to turn.
 | Pump and gasket | The same way to Mirja's shop |
 | Battery and seat | At home: Barn |
 | Any goal, in the village with a part in the hands | Van, to load it first |
+| Eat something, when they starve and have no food | The same way to Mirja's shop, before everything else |
 
 - **Only for new players** (`IsRookie`, the first 45 minutes). A friend who is not new sees none, on the same farm at the
   same time.
 - **One at a time,** and never together with the marks of the letters.
+- **None that leads to nothing.** When all letters are posted and the pay is on its way, the board is empty, so it has no
+  mark. Whoever starves with food in the bag has no mark either: the food is with them.
 - **None on the road.** The road signs say Village, and a straight line would lead through the forest.
 - **None in Work mode, while they read, or when they have fainted.** It takes no taps, and it is behind gauges and buttons.
-- **The first wheel's mark waits while they should eat.** Then the pointer of `pen-pointer` shows them their bag. It comes when
-  they have eaten, or at once when they take a wheel.
+- **The first wheel's mark waits while they should eat.** Then the pointer of `pen-pointer` shows them their bag. In a seat
+  there is no bag, so the mark is there at once. On foot it comes when
+  they have eaten, or when they take a wheel.
 
 ## The files
 
@@ -38,6 +42,7 @@ arrow to the side where they have to turn.
 | `StorySystem/Implementation/_GoalPlaceViewSetup` | On the device: moves the mark with the camera |
 | `Shared/Look/PlaceMark` | The yellow strip |
 | `Shared/Look/MarkPlace` | Where a mark stands on the screen. It is the half of `JobSystem/MarkRules` that the letters and the places share, moved with its spec |
+| `JobSystem/SystemPackage/JobServerService` | One new question, `AreOnBoard`: whether the board has the letters for this player now |
 | `HudSystem/.../HudClientService/_GoalNote` | One line: the card says where it lies, so that no mark ends up behind it |
 
 All files in `StorySystem` are new. `_StorySetup`, `NoteRules` and `NoteCatalog` stay as they are, and the rule reads only the
