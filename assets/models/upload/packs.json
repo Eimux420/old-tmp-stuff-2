@@ -191,6 +191,7 @@
   "wipers": {"file": "pack_fittings", "meshes": {"Base": {"look": "plain", "sheet": "fittings"}, "WiperLeft": {"look": "plain", "sheet": "fittings"}, "WiperRight": {"look": "plain", "sheet": "fittings"}}},
   "woodbox": {"file": "pack_farm_things", "meshes": {"Woodbox": {"look": "plain", "sheet": "farm_things"}}},
   "work_lamp": {"file": "pack_farm_things", "meshes": {"GlowHead": {"look": "glow", "colour": "FFE9C4"}, "Head": {"look": "plain", "sheet": "farm_things"}, "Stand": {"look": "plain", "sheet": "farm_things"}}},
-  "workbench": {"file": "pack_farm_things", "meshes": {"Bench": {"look": "plain", "sheet": "farm_things"}, "Things": {"look": "plain", "sheet": "farm_things"}, "Tools": {"look": "plain", "sheet": "farm_things"}}}
+  "workbench": {"file": "pack_farm_things", "meshes": {"Bench": {"look": "plain", "sheet": "farm_things"}, "Things": {"look": "plain", "sheet": "farm_things"}, "Tools": {"look": "plain", "sheet": "farm_things"}}},
+  "wrench": {"file": "pack_tools", "meshes": {"Wrench": {"look": "plain", "sheet": "tools"}}}
  }
 }

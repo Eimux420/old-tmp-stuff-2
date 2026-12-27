@@ -15,7 +15,7 @@ import numpy as np
 import valko_shape as v
 from coats import car_paint, chrome, enamel, gleam, grained, leather, metal, oily, photo, rust_on, sky, soft_rubber
 from part_door import flaked
-from textures import Coat, clouds, grey, noise, rgb, smooth, text, text_width
+from textures import LETTERS, Coat, clouds, grey, noise, rgb, smooth, text, text_width
 
 HUB, ARCH = v.RADIUS + 0.13, 1.31
 # The petrol cap's height and its z.
@@ -236,6 +236,39 @@ def paint_blade(some):
     return coat.shade(0.5 + 0.5 * some.light)
 
 
+def rubber_mat(coat, some, where, ribs):
+    """The cab's black rubber mat with wet boots and dried salt on it: `where` it lies, and where it has `ribs`,
+    which run from front to back."""
+    spots, fine, wide = clouds(some.place, 0.35, 164), clouds(some.place, 0.10, 165), clouds(some.place, 0.9, 166)
+    rib = np.abs(np.abs(some.place[:, 0]) / 0.13 % 1 - 0.5) * 2
+    coat.add(rgb("#2A2725") * (0.8 + 0.5 * spots)[:, None], where)
+    coat.add(rgb("#0E0D0C"), 0.55 * where * ribs * smooth(0.45, 0.15, rib))
+    coat.add(rgb("#7A6A56"), 0.50 * where * smooth(0.42, 0.72, spots))
+    return coat.add(rgb("#C9C4BA"), 0.35 * where * smooth(0.62, 0.85, 0.5 * fine + 0.5 * wide))
+
+
+def paint_mat(some):
+    """The housings over the front wheels. The floor's mat goes on over them, so they are a part of the floor and not
+    a box that stands on it. Its ribs end at a moulded border before the round inner edge, which boots rubbed grey."""
+    x, y, z = some.place.T
+    x = np.abs(x)
+    spots, fine = clouds(some.place, 0.35, 164), clouds(some.place, 0.10, 165)
+    # How far a place is from the middle of the wheel's arch, and where the round edge begins on top and on the side.
+    far = np.hypot(z + v.AXLE, np.maximum(y - HUB, 0))
+    top, side = 1.49 + 0.20, ARCH + 0.06 - 0.20
+    coat = rubber_mat(Coat(some), some, 1.0, x > top + 0.06)
+    border = np.where(x > 1.50, x - top - 0.06, side - 0.06 - far)
+    coat.add(rgb("#0E0D0C"), 0.75 * smooth(0.034, 0.018, np.abs(border)))
+    coat.add(rgb("#6E6A63"), 0.30 * smooth(0.030, 0.014, np.abs(border + 0.050)))
+    coat.add(rgb("#8B867C"), 0.55 * smooth(0.10, 0.01, some.edge + 0.07 * fine))
+    # The place where a foot rests, and what the boots bring in, which lies thickest at the floor.
+    foot = np.exp(-(((x - 2.28) / 0.30) ** 2 + ((far * np.arctan2(y - HUB, z + v.AXLE) - 0.72) / 0.34) ** 2)) * (x > 1.6)
+    coat.add(rgb("#6A665F"), 0.45 * foot * smooth(0.25, 0.60, fine))
+    coat.add(rgb("#6B5D4C"), 0.40 * smooth(0.60, 0.0, y - v.FLOOR + 0.6 * (spots - 0.5)))
+    coat.add(rgb("#2A2018"), 0.35 * smooth(0.10, 0.0, some.corner))
+    return coat.shade((0.35 + 0.65 * some.light) * (1 - 0.35 * smooth(-4.05, -4.60, z)))
+
+
 def paint_inner_walls(some):
     """Everything inside that belongs to the body: the floors, the walls, the roof."""
     x, y, z = some.place.T
@@ -281,13 +314,8 @@ def paint_inner_walls(some):
         coat.add(rgb("#D8A62A"), 0.70 * smooth(0.034, 0.024, line) * smooth(0.80, 0.62, fine))
 
     # The cab's floor: a rubber mat with ribs, wet boots and dried salt.
-    mat = floor * ~bay * (y < 1.3)
-    rib = np.abs(x / 0.13 % 1 - 0.5) * 2
-    coat.add(rgb("#2A2725") * (0.8 + 0.5 * spots)[:, None], mat)
-    coat.add(rgb("#0E0D0C"), 0.55 * mat * smooth(0.45, 0.15, rib))
-    coat.add(rgb("#7A6A56"), 0.50 * mat * smooth(0.42, 0.72, spots))
-    coat.add(rgb("#C9C4BA"), 0.35 * mat * smooth(0.62, 0.85, 0.5 * fine + 0.5 * wide))
-    # Everything low in the cab was kicked and got wet. The boxes over the wheels wear dark paint.
+    rubber_mat(coat, some, floor * ~bay * (y < 1.3), 1.0)
+    # Everything low in the cab was kicked and got wet. The boxes over the rear wheels wear dark paint.
     low = ~floor * ~bay * (y < 3.45)
     coat.add(rgb("#5B5F60") * (0.85 + 0.3 * spots)[:, None], low)
     coat.add(rgb("#6B5D4C"), 0.60 * low * smooth(1.1, 0.0, y - v.FLOOR + 0.5 * (spots - 0.5)))
@@ -332,7 +360,7 @@ BODY = {
     "paint": paint_outside, "jamb": paint_jamb, "seal": paint_seal, "dark": paint_dark, "arch": paint_arch, "mask": paint_mask,
     "rubber": lambda some: soft_rubber(some, "#26282A", 172), "handle": lambda some: soft_rubber(some, "#2A2C2F", 173),
     "mirror": paint_mirror, "bumper": paint_bumper, "chrome": chrome, "lens": paint_lens, "tail": paint_tail, "amber": paint_amber,
-    "plate": paint_plate, "badge": paint_badge, "steel": paint_steel, "blade": paint_blade, "cabin": paint_inner_walls, "trim": paint_trim,
+    "plate": paint_plate, "badge": paint_badge, "steel": paint_steel, "blade": paint_blade, "cabin": paint_inner_walls, "mat": paint_mat, "trim": paint_trim,
 }
 
 
@@ -357,53 +385,53 @@ def paint_vinyl(some):
     return coat.shade(0.40 + 0.60 * some.light)
 
 
-# The gauges stand where the game draws its own over them (Dials.luau), so a player sees no jump. Each has its
-# middle as a share of the panel's width, its name, its numbers from left to right, and where its red begins.
-DIALS = ((0.20, "RPM", [str(n) for n in range(8)], 2, 6 / 7), (0.80, "TEMP", ["-40", "0", "40", "80", "120"], 4, 150 / 160))
-LIGHTS = (("IGNITION", "#6B4A14"), ("BATTERY", "#6B1D16"), ("CHOKE", "#6B4A14"))
+# The gauges stand where the game draws its own over them (dialPanel.luau), so a player sees no jump. So all sizes are
+# shares, as there. Of the panel: how far a dial's middle is from the left and from the top, and how high the dial is.
+# Of the dial: how far down its name stands. Then how high the numbers and the name are, in studs. A mark has its place on
+# the sweep, from 0 to 1, its number and its colour.
+INK, QUIET, HOT, COLD = "#EDE7D2", "#A9A492", "#E2483A", "#6FA8E0"
+DIALS = (
+    (0.17, 0.50, 0.94, "RPM x1000", 0.790, 0.050, 0.037, [(n / 14, "" if n % 2 else str(n // 2), HOT if n >= 12 else INK) for n in range(15)]),
+    (0.83, 0.50, 0.94, "KM/H", 0.745, 0.041, 0.037, [(n / 14, "" if n % 2 else str(n * 10), INK) for n in range(15)]),
+    (0.50, 0.35, 0.62, "ENGINE", 0.810, 0.045, 0.032, [(0, "C", COLD), (1 / 4, "", INK), (1 / 2, "", INK), (3 / 4, "", INK), (11 / 12, "", HOT), (1, "H", HOT)]),
+)
+LIGHTS = ("IGNITION", "BATTERY", "CHOKE")
 SWEEP = math.radians(125)
+# Two strokes that our alphabet in textures.py doesn't have.
+LETTERS.setdefault("/", (0.34, "0,-.04 .34,1.04"))
+LETTERS.setdefault("x", (0.42, "0,0 .42,.62|0,.62 .42,0"))
 
 
 def paint_gauges(some):
-    """Two round gauges and the three lights of the start between them, all at rest."""
+    """The engine's revs, the speed, and between them its heat over the three lights of the start. All needles rest."""
     (px, py, pz), (half, tall) = v.PANEL, v.PANEL_HALF
     c, s = math.cos(v.PANEL_LEAN), math.sin(v.PANEL_LEAN)
     x = some.place[:, 0] - px
     up = (some.place[:, 1] - py) * c - (some.place[:, 2] - pz) * s
-    ink, quiet, red, blue = rgb("#EDE7D2"), rgb("#A9A492"), rgb("#E2483A"), rgb("#6FA8E0")
     coat = Coat(some, rgb("#1C1B1A"))
-    for share, name, numbers, small, limit in DIALS:
-        a, r0 = x - (share - 0.5) * 2 * half, 0.47 * 2 * tall
-        r, turn = np.hypot(a, up) / r0, np.arctan2(a, up)
-        coat.add(rgb("#8E8A7E"), smooth(1.03, 1.00, r))
-        coat.add(rgb("#0F1012"), smooth(0.97, 0.94, r))
-        at = (turn + SWEEP) / (2 * SWEEP)
-        steps = (len(numbers) - 1) * small
-        near = np.abs(at * steps - np.round(at * steps)) / steps * 2 * SWEEP * r * r0
-        big = np.round(at * steps) % small == 0
-        # The temperature is blue below zero, so that nobody takes the gauge for a speedometer.
-        cold = 0.24 if name == "TEMP" else -1
-        colour = np.where((at > limit - 0.01)[:, None], red, np.where((at < cold)[:, None], blue, ink))
-        coat.add(colour, (at > -0.02) * (at < 1.02) * smooth(0.93, 0.91, r) * np.where(big, smooth(0.74, 0.76, r), smooth(0.81, 0.83, r))
-                 * smooth(np.where(big, 0.0068, 0.0045), np.where(big, 0.0040, 0.0020), near))
-        high = r0 * (0.25 if len(numbers) > 5 else 0.21)
-        for n, number in enumerate(numbers):
-            share_ = n / (len(numbers) - 1)
-            b = SWEEP * (2 * share_ - 1)
-            coat.add(red if share_ >= limit else blue if share_ < cold else ink, word(some, a - 0.58 * r0 * math.sin(b), up - 0.58 * r0 * math.cos(b), number, high, 0.18))
-        coat.add(quiet, word(some, a, up + 0.62 * r0, name, r0 * 0.15, 0.18))
-        # The needle at rest, on the first number.
-        way = (-math.sin(SWEEP), math.cos(SWEEP))
-        along, off = a * way[0] + up * way[1], np.abs(a * way[1] - up * way[0])
-        coat.add(rgb("#FF6830"), (along > -0.12 * r0) * smooth(0.44 * r0, 0.42 * r0, along) * smooth(0.011, 0.007, off))
-        coat.add(rgb("#2A2B2E"), smooth(0.15, 0.13, r))
-    for n, (name, code) in enumerate(LIGHTS):
-        middle = 0.190 - 0.165 * n
-        far = np.hypot(x, up - middle)
-        coat.add(rgb("#8E8A7E"), smooth(0.046, 0.041, far))
-        coat.add(rgb(code), smooth(0.037, 0.032, far))
-        coat.add(rgb("#E8C9A0"), 0.4 * smooth(0.016, 0.006, np.hypot(x + 0.010, up - middle - 0.012)))
-        coat.add(quiet, word(some, x, up - middle + 0.077, name, 0.036, 0.20))
+    for left, top, size, name, down, digits, letters, marks in DIALS:
+        high = 2 * tall * size
+        a, b = x - (2 * left - 1) * half, up - (1 - 2 * top) * tall
+        far = np.hypot(a, b) - high / 2
+        coat.add(rgb("#8E8A7E"), smooth(0.017, 0.011, far))
+        coat.add(rgb("#111214"), smooth(0.003, -0.003, far))
+        for share, number, code in marks:
+            turn = SWEEP * (2 * share - 1)
+            way = math.sin(turn), math.cos(turn)
+            along, off = a * way[0] + b * way[1], np.abs(a * way[1] - b * way[0])
+            wide = tall * (0.0205 if number else 0.0115)
+            coat.add(rgb(code), smooth(0.002, -0.002, np.abs(along - 0.44 * high) - 0.0375 * high) * smooth(0.002, -0.002, off - wide))
+            if number:
+                coat.add(rgb(code), word(some, a - 0.29 * high * way[0], b - 0.29 * high * way[1], number, digits))
+        coat.add(rgb(QUIET), word(some, a, b - (0.5 - down) * high, name, letters))
+        way = -math.sin(SWEEP), math.cos(SWEEP)
+        along, off = a * way[0] + b * way[1], np.abs(a * way[1] - b * way[0])
+        coat.add(rgb("#FF6830"), smooth(0.002, -0.002, np.maximum(np.abs(along - 0.168 * high) - 0.232 * high, off - 0.0073)))
+        coat.add(rgb("#222224"), smooth(0.003, -0.003, far + 0.43 * high))
+    for n, name in enumerate(LIGHTS):
+        a = x - (n - 1) * 0.222
+        coat.add(rgb("#302E2A"), smooth(0.003, -0.003, np.hypot(a, up + 0.147) - 0.035))
+        coat.add(rgb(QUIET), word(some, a, up + 0.224, name, 0.033))
     return coat
 
 
