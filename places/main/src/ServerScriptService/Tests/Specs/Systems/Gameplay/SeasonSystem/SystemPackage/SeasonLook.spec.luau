@@ -13,8 +13,17 @@ const SeasonLook = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/SeasonSystem/SystemPackage/SeasonLook"
 )
 
+-- The warm light that lamps throw back from the walls of a room
+const LAMPLIGHT = Color3.fromRGB(90, 80, 60)
+
 local clockBefore: number
 local latitudeBefore: number
+
+local function expectSame(colour: Color3, wanted: Color3)
+	for _, channel in { "R", "G", "B" } do
+		expect((colour :: any)[channel]).toBeCloseTo((wanted :: any)[channel], 3)
+	end
+end
 
 describe("SeasonLook", function()
 	beforeEach(function()
@@ -74,6 +83,32 @@ describe("SeasonLook", function()
 
 		expect(wet.CloudCover).toBeGreaterThan(clear.CloudCover)
 		expect(wet.Brightness).toBeLessThan(clear.Brightness)
+	end)
+
+	it("lights a room with its lamps on a winter night, and not at noon", function()
+		for _, weather in { "Clear", "Wet" } :: { any } do
+			local night = SeasonLook.getLook("Winter", 0, weather, LAMPLIGHT)
+			expectSame(night.Ambient, LAMPLIGHT)
+			-- The snow behind the window stays a blue night.
+			expect(night.Outdoors.B).toBeGreaterThan(night.Outdoors.R * 1.2)
+
+			-- The walls keep the light of the sky out, and by day the room has it all the same.
+			local noon = SeasonLook.getLook("Winter", 12, weather, LAMPLIGHT)
+			local outside = SeasonLook.getLook("Winter", 12, weather)
+			expectSame(noon.Ambient, outside.Outdoors)
+			expectSame(noon.Outdoors, outside.Outdoors)
+			expectSame(noon.Tint, outside.Tint)
+		end
+	end)
+
+	it("needs no lamps in a white night", function()
+		for hour = 0, 23 do
+			local look = SeasonLook.getLook("Summer", hour, "Clear", LAMPLIGHT)
+			local outside = SeasonLook.getLook("Summer", hour, "Clear")
+			expectSame(look.Ambient, outside.Outdoors)
+			expectSame(look.Outdoors, outside.Outdoors)
+			expectSame(look.Tint, outside.Tint)
+		end
 	end)
 
 	it("hides the sun and the moon behind the clouds of rain and snowfall", function()
