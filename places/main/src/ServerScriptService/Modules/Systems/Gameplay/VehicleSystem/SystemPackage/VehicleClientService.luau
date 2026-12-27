@@ -176,6 +176,17 @@ function Module:GetSteer(): number
 	return if drive then drive.Runner.State.Assists.Steer else 0
 end
 
+-- How far down the brake is in the car this player drives, from 0 to 1. A car that
+-- stands holds it by itself.
+function Module:GetBrake(): number
+	return if drive then drive.Runner.State.Assists.Brake else 0
+end
+
+-- The gear of the car this player drives, which is below 0 in reverse.
+function Module:GetGear(): number
+	return if drive then drive.Runner.State.Engine.Gear else 0
+end
+
 -- Presses the gas for a thumb that came down on another button.
 function Module:PressGas(throttle: number)
 	controls:PressPedals(throttle, 0)

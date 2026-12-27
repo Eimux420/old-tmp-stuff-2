@@ -27,7 +27,7 @@ before, because the server sets them.
 - **A friend doesn't see wheels spin on the spot or lock.** They always roll as far as the car goes.
 - **Cars without an engine to start, such as those on the test ground, don't steer for friends.** They have no
   CarControl. Their wheels do roll.
-- **No brake lights.** They are part of no piece yet.
+- **No brake lights.** They came later, with `van-lights.md`.
 
 ## What was tried
 

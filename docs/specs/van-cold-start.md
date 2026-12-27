@@ -138,6 +138,7 @@ it cranks. A player who asked their device for less motion (`Screen.isCalm`) get
 | `Gauges` | The part that shows the dials: revs, temperature and the three lamps |
 | `engine` | Attachment under the bonnet, where the sound comes from |
 | `headlight_l`, `headlight_r` | They are there. Each gets a SpotLight |
+| `RearRed`, `RearWhite` | Two thin plates each, over the painted lamps at the back (`van-lights.md`) |
 
 The Motor6D keeps where a part rests. So a van that streams out with its choke pulled comes back right,
 which was the first weak spot in `phase-1-shared-2.md`. The second is gone too: the client stops
