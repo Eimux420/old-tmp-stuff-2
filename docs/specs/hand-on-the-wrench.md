@@ -28,3 +28,14 @@ the wrench turned a bolt by itself.
 - The glove is made of plain parts, as the first wrench was. A finished one from the model maker can take its place later.
 - A short sleeve that fades out, and not a whole arm. A whole arm covered the wrench at some steps.
 - One hand. The other one would only hide more of the bolts.
+
+## How it was tried
+
+Played on 27 December in Studio, by one player.
+
+- The four bolts of a wheel, tight with the left mouse button, loose with the right one, and once more with **Tighten all**. In
+  5,700 pictures there was never more than one hand and one tool, never a hand without its tool, and both were gone when the bolt
+  was done.
+- The very first bolt of a fresh game: the wrench is in the hand at once.
+- A small phone in Studio's simulator: the hand holds the wrench beside the ring under your finger, and covers no button.
+- Not tried: two players on one part, the socket set and the ratchet in the hand, a real phone.
