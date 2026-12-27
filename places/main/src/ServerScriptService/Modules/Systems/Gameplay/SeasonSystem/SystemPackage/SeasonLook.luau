@@ -235,8 +235,8 @@ local function wet(look: Look, season: Season): Look
 	}
 end
 
--- How it looks in a room with a light of its own, from 0 by day to 1 at night. Its
--- walls keep the light of the sky out, so by day it gets as much without them.
+-- How it looks in a room with a light of its own. night goes from 0 by day to 1. The
+-- walls keep the light of the sky out, so by day the room's own light is as strong.
 local function indoors(look: Look, roomLight: Color3, night: number): Look
 	local inside = table.clone(look)
 	inside.Ambient = look.Outdoors:Lerp(roomLight, night)
