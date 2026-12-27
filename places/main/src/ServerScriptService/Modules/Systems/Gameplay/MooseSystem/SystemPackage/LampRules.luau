@@ -1,8 +1,8 @@
 --!strict
 
 -- Studs ahead of a car up to which its headlights show a thing fully, and from which
--- on they don't reach it
-const FULL, GONE = 140, 320
+-- on they don't reach it: the low beam and the high beam of file 01, section 12.6
+const FULL, GONE = 143, 321
 -- Half the width of the light at the car, and how much wider it gets with every stud.
 -- Its soft edge is half as wide again.
 const HALF, SPREAD = 10, 0.35

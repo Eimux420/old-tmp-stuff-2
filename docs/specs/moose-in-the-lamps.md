@@ -6,17 +6,17 @@ drove into it.
 
 ## What you see
 
-- **At night with the lights on**, the yellow moose sign lights up about 4 seconds before you pass it. After it the moose
-  itself catches the light, brighter the nearer you come.
+- **At night with the lights on**, the yellow moose sign lights up about 4 seconds before you pass it. After it the
+  moose itself catches the light, brighter the nearer you come.
 - **Without the lights** both stay as dark as they were. So the key **L** is worth something now.
 - **By day** nothing is different.
 - Everybody sees it, also a friend who stands beside the road.
 
 ## The rules
 
-- **How far.** The headlights of a car show the moose and the signs from 320 studs on, and fully from 140 studs. At 70 km/h
-  that is 4.5 and 2 seconds. The bright patch on the road still ends at 143 studs: something that stands up catches much
-  more light than flat snow.
+- **How far.** The headlights of a car show the moose and the signs from 321 studs on, and fully from 143 studs. These
+  are the high beam and the low beam of file 01, section 12.6. At 70 km/h that is 4.5 and 2 seconds. The bright patch
+  on the road still ends at 143 studs: something that stands up catches much more light than flat snow.
 - **How wide.** The light is 20 studs wide at the car and gets wider with the distance. So the sign beside the road stays
   lit until the van is almost there.
 - **When.** From dusk until the morning is light, in the hours of the street lamps.

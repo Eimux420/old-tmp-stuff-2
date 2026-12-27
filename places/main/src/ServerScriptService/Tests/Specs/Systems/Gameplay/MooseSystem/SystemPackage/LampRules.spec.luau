@@ -19,7 +19,7 @@ end
 
 describe("LampRules", function()
 	it("lights what stands on the road fully, as far as the bright patch goes", function()
-		for _, ahead in { 12, 60, 140 } do
+		for _, ahead in { 12, 60, 143 } do
 			expect(shareAt(ahead, 0)).toBeCloseTo(1, 3)
 		end
 	end)
@@ -32,7 +32,7 @@ describe("LampRules", function()
 			expect(share).toBeGreaterThan(0)
 			nearer = share
 		end
-		expect(shareAt(320, 0)).toBeCloseTo(0, 3)
+		expect(shareAt(321, 0)).toBeCloseTo(0, 3)
 		expect(shareAt(900, 0)).toBe(0)
 	end)
 
