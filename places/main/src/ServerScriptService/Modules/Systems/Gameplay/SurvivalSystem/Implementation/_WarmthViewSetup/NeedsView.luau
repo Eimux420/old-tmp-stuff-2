@@ -6,6 +6,7 @@ const Icon = require("@game/ServerScriptService/Modules/Shared/Look/Icon")
 const Needs = require("@game/ServerScriptService/Modules/Shared/Sim/Needs")
 const NeedLooks = require("../../SystemPackage/NeedLooks")
 const Screen = require("@game/ServerScriptService/Modules/Utilities/Screen")
+const ScreenThings = require("@game/ServerScriptService/Modules/Shared/Look/ScreenThings")
 const StateRules =
 	require("@game/ServerScriptService/Modules/Systems/Core/UseSystem/SystemPackage/StateRules")
 const SurvivalClientService = require("../../SystemPackage/SurvivalClientService")
@@ -26,7 +27,7 @@ local Module = {}
 const HEIGHT, BREAD = 150, 54
 const SMALL_HEIGHT, SMALL_BREAD = 54, 42
 -- The strip under it, with arrows for how fast the player gets warmer or colder
-const STRIP_HEIGHT, STRIP_TURN = 28, -2
+const STRIP_DOWN, STRIP_HEIGHT, STRIP_TURN = 4, 28, -2
 const ARROW = 14
 -- The small one stands on end between the two, with a flake for the word "cold".
 const SMALL_STRIP, SMALL_ARROW = 20, 12
@@ -88,7 +89,7 @@ local function strip(stage: () -> Needs.WarmthStage): Instance
 	end
 	return create("Frame")({
 		Name = "Change",
-		Position = UDim2.new(0, -2, 1, 4),
+		Position = UDim2.new(0, -2, 1, STRIP_DOWN),
 		Size = UDim2.fromOffset(0, STRIP_HEIGHT),
 		AutomaticSize = Enum.AutomaticSize.X,
 		BackgroundTransparency = 1,
@@ -182,6 +183,18 @@ local function smallStrip(stage: () -> Needs.WarmthStage): Instance
 	} :: any)
 end
 
+-- Unseen. It covers both and the strip, so that nothing else lies on them.
+local function place(): Instance
+	const covered = create("Frame")({
+		Name = "Place",
+		Position = UDim2.fromOffset(Theme.Edge, Theme.Gap),
+		Size = UDim2.fromOffset(Theme.NeedsWidth - Theme.Edge, HEIGHT + STRIP_DOWN + STRIP_HEIGHT),
+		BackgroundTransparency = 1,
+	}) :: Frame
+	ScreenThings.add("Needs", covered)
+	return covered
+end
+
 --[[
 	A component, the large ones, in a ScreenGui of their own.
 ]]
@@ -200,6 +213,7 @@ function Module.large(state: () -> StateRules.State, stage: () -> Needs.WarmthSt
 				return scale * NeedLooks.scale(Screen.view().Y / scale, Screen.isTouch())
 			end,
 		}),
+		place(),
 		create("Frame")({
 			Name = "Warmth",
 			Position = UDim2.fromOffset(Theme.Edge, Theme.Gap),

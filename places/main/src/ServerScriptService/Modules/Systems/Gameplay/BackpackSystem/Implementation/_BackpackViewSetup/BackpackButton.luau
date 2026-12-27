@@ -5,6 +5,7 @@ const FoodCatalog = require("../../SystemPackage/FoodCatalog")
 const Icon = require("@game/ServerScriptService/Modules/Shared/Look/Icon")
 const KeyHint =
 	require("@game/ServerScriptService/Modules/Systems/Core/UseSystem/SystemPackage/KeyHint")
+const ScreenThings = require("@game/ServerScriptService/Modules/Shared/Look/ScreenThings")
 const Tape = require("@game/ServerScriptService/Modules/Shared/Look/Tape")
 const Theme = require("@game/ServerScriptService/Modules/Shared/Theme")
 const Vide = require("@game/ReplicatedStorage/Packages/vide")
@@ -113,6 +114,7 @@ function Module.backpackButton(spec: Spec): Instance
 	button:GetPropertyChangedSignal("GuiState"):Connect(function()
 		isPressed(button.GuiState == Enum.GuiState.Press)
 	end)
+	ScreenThings.add("Bag", button)
 	return button
 end
 

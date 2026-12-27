@@ -3,6 +3,7 @@
 const RunService = game:GetService("RunService")
 
 const Screen = require("@game/ServerScriptService/Modules/Utilities/Screen")
+const ScreenThings = require("@game/ServerScriptService/Modules/Shared/Look/ScreenThings")
 const Theme = require("@game/ServerScriptService/Modules/Shared/Theme")
 const Vide = require("@game/ReplicatedStorage/Packages/vide")
 
@@ -48,11 +49,11 @@ const BOTTOM = 96
 -- backpack's beside it.
 const CORNER_WIDTH = 2 * 92 + Theme.Gap
 const BACKPACK_HEIGHT = 60
+-- What somebody reads at the left, from the edge on. The button never lies on it.
+const TO_READ: { ScreenThings.Name } = { "Needs", "Card" }
 
 -- What an open list takes of that corner, before the screen's scale
 local listSize = Vector2.zero
--- Something to read that the button should not lie on
-local card: GuiObject? = nil
 const shown: { [string]: Shown? } = {}
 local gui: ScreenGui? = nil
 
@@ -115,15 +116,6 @@ local function cornerSize(): Vector2
 	return buttons:Max(listSize)
 end
 
--- Where the card is, in the space of our own screen, or nil while it is hidden
-local function cardNow(): Rect?
-	if card == nil or gui == nil or not card.Visible then
-		return nil
-	end
-	local corner = card.AbsolutePosition - gui.AbsolutePosition
-	return Rect.new(corner, corner + card.AbsoluteSize)
-end
-
 local function roomBelow(): number
 	return if Screen.isTouch()
 		then JumpButton.find().Up + JumpButton.Gap
@@ -132,7 +124,7 @@ end
 
 -- The button stays on the screen, because its key works also while the player
 -- looks past the thing.
-local function placeButton(button: TextButton, point: Vector3)
+local function placeButton(button: TextButton, point: Vector3, screen: ScreenGui)
 	local scale = Screen.scale()
 	local at = ButtonPlace.find(Vector2.new(point.X, point.Y), button.AbsoluteSize, {
 		View = Screen.view(),
@@ -141,7 +133,7 @@ local function placeButton(button: TextButton, point: Vector3)
 		Bottom = roomBelow(),
 		Corner = cornerSize() * scale,
 		Thumbs = if Screen.isTouch() then JumpButton.corner() else Vector2.zero,
-		Card = cardNow(),
+		Cards = ScreenThings.find(TO_READ, screen),
 	})
 	button.Position = UDim2.fromOffset(at.X, at.Y)
 end
@@ -155,7 +147,10 @@ end
 
 -- Follows the things, once the camera has moved.
 local function place()
-	local camera = workspace.CurrentCamera
+	local camera, screen = workspace.CurrentCamera, gui
+	if screen == nil then
+		return
+	end
 	for _, current in shown do
 		if current == nil then
 			continue
@@ -172,7 +167,7 @@ local function place()
 			local over = camera:WorldToViewportPoint(at + LIFT)
 			-- The point over it can be behind the camera of a player who looks
 			-- straight down at it.
-			placeButton(button, if over.Z > 0 then over else middle)
+			placeButton(button, if over.Z > 0 then over else middle, screen)
 		else
 			button.Visible = isOnScreen and not isOnThumb(button, middle)
 			button.Position = UDim2.fromOffset(middle.X, middle.Y)
@@ -206,7 +201,7 @@ end
 	Keeps the button off this card at the left while the card is visible.
 ]]
 function Module:KeepOffCard(newCard: GuiObject)
-	card = newCard
+	ScreenThings.add("Card", newCard)
 end
 
 --[[
@@ -241,6 +236,9 @@ function Module:Show(marks: { Mark })
 			shown[key] = current
 		else
 			current.Mark(mark)
+		end
+		if mark.IsBest then
+			ScreenThings.add("UseButton", (current :: Shown).Button)
 		end
 		setCross(current :: Shown, mark)
 	end
