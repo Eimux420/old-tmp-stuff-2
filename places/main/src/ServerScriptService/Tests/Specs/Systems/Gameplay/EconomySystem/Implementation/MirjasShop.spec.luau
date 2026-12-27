@@ -10,11 +10,12 @@ const MirjasShop = require(
 )
 
 describe("MirjasShop", function()
-	it("sells the battery, the oil pump and the head gasket at the plan's prices", function()
+	it("sells three parts at the plan's prices, and a can of petrol", function()
 		expect(MirjasShop.Goods).toEqual({
 			{ Id = "battery_std", Name = "Battery", Price = 120 },
 			{ Id = "oilpump", Name = "Oil pump", Price = 140 },
 			{ Id = "headgasket", Name = "Head gasket", Price = 45 },
+			{ Id = "jerrycan", Name = "Jerrycan with petrol", Price = 30 },
 		})
 	end)
 end)

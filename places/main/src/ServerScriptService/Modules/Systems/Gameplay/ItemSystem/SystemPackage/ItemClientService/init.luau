@@ -123,6 +123,7 @@ local function show(offers: { ItemOffers.Offer }, isCarrying: boolean)
 			Key = offer.Key,
 			Place = offer.Place,
 			Text = offer.Text,
+			Note = offer.Note,
 			Look = offer.Look,
 			WithFullHands = isCarrying,
 			Press = function()

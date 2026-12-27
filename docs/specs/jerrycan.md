@@ -15,7 +15,7 @@ It comes in three small pull requests, one on top of the other:
 
 | When | What |
 |---|---|
-| At Mirja's counter | A red can on the shelf, right of the head gasket, with the card "Jerrycan with petrol 30 D". You buy it like a battery, and it comes into your hands |
+| At Mirja's counter | A red can on the shelf, at its right end, with the card "Jerrycan with petrol 30 D". You buy it like a battery, and it comes into your hands |
 | Just after that | "10 L of petrol. Pour it in at the van's petrol cap, behind the driver's door" |
 | With the can in your hands | A full one is heavy: you walk slower, and can't run or jump. With less than 4 litres in it you can run |
 | On the ground and in the van | "Pick up jerrycan", "Load jerrycan", "Take out jerrycan", and in small how much is in it: "10 L", "6.5 L" or "empty". It takes one of the four places in the van |

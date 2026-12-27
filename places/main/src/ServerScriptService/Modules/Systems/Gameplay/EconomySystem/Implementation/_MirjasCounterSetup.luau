@@ -13,6 +13,9 @@ const FoodSamples = require("./FoodSamples")
 const ItemModels = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/ItemSystem/Implementation/ItemModels"
 )
+const ItemSharedService = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/ItemSystem/SystemPackage/ItemSharedService"
+)
 const MirjasShop = require("./MirjasShop")
 const MoneyRules = require("../SystemPackage/MoneyRules")
 const Shapes =
@@ -34,14 +37,14 @@ const WOOD = Color3.fromRGB(150, 112, 74)
 -- customer. So back is towards Mirja.
 const SHELF = Vector3.new(15, 0.8, 1.2)
 const SHELF_BACK = 0.85
-const SAMPLE_GAP = 5
+-- Between two parts on the shelf, and between two foods on the board above them
+const GAP = 3.7
 -- The board with the food, and how high above the counter its upper side is
 const BOARD = Vector3.new(SHELF.X, 0.2, 1.2)
 const BOARD_UP = 2.4
-const FOOD_GAP = 3.7
 const FOOD_CARD = Vector2.new(3.4, 0.5)
 const POST = 0.3
-const CARD = Vector2.new(3.6, 0.76)
+const CARD = Vector2.new(3.4, 0.76)
 const CARD_BACK = 0.1
 -- Who stands at the counter looks up at the food. Flat things lean towards them on a
 -- tray, or their price card would hide them.
@@ -78,6 +81,9 @@ local function addSample(parent: Instance, id: string, place: CFrame): BasePart
 	local _, size = model:GetBoundingBox()
 	if size.Y < FLAT then
 		place = addTray(parent, place, Vector2.new(size.X, size.Z))
+	elseif size.Z > size.X then
+		-- From the side a jerrycan looks like a thin box.
+		place *= CFrame.Angles(0, math.pi / 2, 0)
 	end
 	model:PivotTo(place * CFrame.new(0, size.Y / 2, 0))
 	model.Parent = parent
@@ -90,8 +96,8 @@ type Goods = ShopServerService.Goods
 
 -- How far from the middle the thing at this place stands. The first is on the left
 -- of a customer, who looks the other way.
-local function acrossOf(index: number, count: number, gap: number): number
-	return ((count + 1) / 2 - index) * gap
+local function acrossOf(index: number, count: number): number
+	return ((count + 1) / 2 - index) * GAP
 end
 
 -- Builds the board above the shelf, and puts its food on sale.
@@ -105,7 +111,7 @@ local function addFood(parent: Instance, top: CFrame, goods: { Goods })
 		Shapes.box(parent, "BoardPost", size, place, WOOD, Enum.Material.Wood)
 	end
 	for index, food in FoodCatalog.List do
-		local across = acrossOf(index, #FoodCatalog.List, FOOD_GAP)
+		local across = acrossOf(index, #FoodCatalog.List)
 		Shapes.board(
 			parent,
 			`{FoodCatalog.titleOf(food)}  {MoneyRules.words(food.Price)}`,
@@ -163,11 +169,11 @@ local function open(block: Instance, counter: Attachment)
 	)
 	local goods: { Goods } = {}
 	for index, one in MirjasShop.Goods do
-		local across = acrossOf(index, #MirjasShop.Goods, SAMPLE_GAP)
+		local across = acrossOf(index, #MirjasShop.Goods)
 		local words = MoneyRules.words(one.Price)
 		Shapes.board(
 			folder,
-			`{one.Name}  {words}`,
+			`{ItemSharedService:NameOf(one.Id)}  {words}`,
 			top * CFrame.new(across, SHELF.Y / 2, CARD_BACK),
 			CARD
 		)

@@ -22,6 +22,8 @@ export type Thing = {
 	At: string,
 	-- Good for nothing any more
 	IsBroken: boolean,
+	-- How much is in it, for example
+	Note: string?,
 }
 
 export type Vehicle = {
@@ -60,6 +62,7 @@ function Module.things(from: Vector3): { Thing }
 		end
 		local uid, partType = model:GetAttribute("Uid"), model:GetAttribute("PartType")
 		local at = model:GetAttribute("At")
+		local note = model:GetAttribute(ItemSharedService.Note)
 		if typeof(uid) == "string" and typeof(partType) == "string" and typeof(at) == "string" then
 			table.insert(list, {
 				Uid = uid,
@@ -68,6 +71,7 @@ function Module.things(from: Vector3): { Thing }
 				Root = root,
 				At = at,
 				IsBroken = model:GetAttribute("Broken") == true,
+				Note = if typeof(note) == "string" then note else nil,
 			})
 		end
 	end

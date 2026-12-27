@@ -52,6 +52,7 @@ local function addTestButtons()
 	end
 	addButtons(ColdStartTest.Command, ColdStartTest.Changes)
 	addButtons(ColdStartTest.TankCommand, ColdStartTest.TankChanges)
+	addButtons(ColdStartTest.CanCommand, ColdStartTest.CanChanges)
 	addButtons(ColdStartTest.PumpCommand, { ColdStartTest.ToPump })
 	DevToolsClientService:AddButton({
 		Group = GROUP,
