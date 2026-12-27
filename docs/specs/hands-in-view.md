@@ -33,8 +33,10 @@ person Roblox hides your whole body, so you see a part that floats, and most of 
   two lamps, or for two drums on a thin rod, has nothing to feel between them. Those say it themselves in the attribute
   `HandsAt`, and `ItemModels` has the list. There are five.
 - The server holds a part up to 2.2 studs before the body, and a Roblox arm reaches 1.6. So each device brings the part just
-  so much nearer that both hands reach it. A hose or a pipe on its back may go a little into the belly for that, where nobody
-  sees it.
+  so much nearer that both hands reach it: first up to the belly, and then the short way to the shoulders. A hose or a pipe on
+  its back may go a little into the belly for that, where nobody sees it.
+- In first person a part begins 20 degrees under the middle of the picture. `HandPlaces` feels its top from above at seven
+  depths for that. So a seat counts with its tall back, and not with the air over its front.
 - That the part comes nearer and goes up and down with your view is only on the screens. For the server it stays where it was,
   so reaching, fitting and putting down work by the same places as before.
 
@@ -50,6 +52,21 @@ New files, all in `ItemSystem/SystemPackage`: `ArmsClientService` (who carries w
 - No animation yet. That would need an upload, and this looks right without one.
 - Two hands for everything, small things too. One hand for light ones can come later.
 - No hands while you carry nothing. They would only cover the picture.
+
+## How it was tried
+
+Played on 27 December in Studio, by one player.
+
+- 22 kinds of part in first person on the last build, and 24 from outside: from a thermostat to a rear axle, a windscreen and a
+  door. Both hands are on each of them, or one hand on a door and a bonnet.
+- A wheel from the floor to the car: picked up, carried, fitted, lifted off, loaded into the van and taken out again. The hands
+  come and go with it, and nothing of them stays behind.
+- Looking up, ahead and down, and the view from behind and back.
+- A small phone in Studio's simulator: the wheel and the hands cover no button.
+- The player dies with a gearbox in their hands. It lies in the world, the hands are gone, and the new body holds the next part.
+- Playing it found two mistakes, both corrected. A front seat lay below the picture, and from outside a radiator was held before
+  the chin.
+- Not tried: two players at once, a real phone, and the rest of the small parts in first person.
 
 ## The next two steps
 
