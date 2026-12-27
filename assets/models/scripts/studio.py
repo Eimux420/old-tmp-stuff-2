@@ -27,7 +27,10 @@ import sys
 
 MODELS = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 GLASS_COLOUR, GLASS_CLEAR = "9FB6C2", 0.65
-LISTS = ("points", "farm_points", "land_points", "road_points", "shop_points", "village_points")
+LISTS = (
+    "points", "farm_points", "land_points", "road_points", "shop_points", "village_points", "tools_points",
+    "home_points",
+)
 # These move in their joints, so nothing may hold their parts together like one block.
 JOINTED = ("mirja", "moose")
 
