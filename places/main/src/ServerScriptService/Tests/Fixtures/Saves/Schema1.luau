@@ -76,7 +76,7 @@ return [[
 			],
 			"vehicles": [
 				{"v":"4ldqpds.1","k":"kettu","x":{"blk":1,"frost":60,"odo":48211.37,"stk":11.25,"sunk":0,"te":-12.5,"tet":1797957600}},
-				{"v":"4ldqpds.2","k":"van","x":{"odo":61244.8}}
+				{"v":"4ldqpds.2","k":"van","x":{"fuel":18.4,"odo":61244.8}}
 			]
 		}
 	}

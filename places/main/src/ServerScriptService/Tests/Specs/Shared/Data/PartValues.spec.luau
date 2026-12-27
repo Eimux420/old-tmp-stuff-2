@@ -119,7 +119,7 @@ describe("PartValues", function()
 			end
 		end
 		table.sort(saved)
-		expect(saved).toEqual({ "blk", "frost", "odo", "stk", "sunk", "te", "tet" })
+		expect(saved).toEqual({ "blk", "frost", "fuel", "odo", "stk", "sunk", "te", "tet" })
 	end)
 
 	it("has room for the time when te was set", function()
