@@ -11,7 +11,11 @@ const Vide = require("@game/ReplicatedStorage/Packages/vide")
 const ColdWarnings = require("../SystemPackage/ColdWarnings")
 const FaintView = require("@self/FaintView")
 const FrostView = require("@self/FrostView")
+const HungerWarnings = require("../SystemPackage/HungerWarnings")
 const NeedsView = require("@self/NeedsView")
+const SchedulerSharedService = require(
+	"@game/ServerScriptService/Modules/Systems/Core/SchedulerSystem/SystemPackage/SchedulerSharedService"
+)
 const StateRules =
 	require("@game/ServerScriptService/Modules/Systems/Core/UseSystem/SystemPackage/StateRules")
 const SurvivalClientService = require("../SystemPackage/SurvivalClientService")
@@ -28,9 +32,10 @@ const UseClientService = require(
 local Module = {}
 
 const WARNING = "cold"
-const HUNGER_WARNING = "hunger"
-const HUNGRY_WORDS = "Hunger makes you slow. Mirja sells food"
 const WARNING_SECONDS = 8
+const HUNGER_WARNING = "hunger"
+-- How often it looks which words about hunger are due
+const LOOKS_A_SECOND = 2
 
 -- How cold the player is, as a source. The server writes it on the player.
 local function readStage(player: Player): () -> Needs.WarmthStage
@@ -63,19 +68,32 @@ local function warnWhenCold(player: Player)
 	look()
 end
 
--- It pulses long before this. The words come when the player gets slower.
-local function warnWhenStarving()
-	Vide.root(function()
-		local isStarving = Vide.derive(function()
-			return SurvivalClientService.HungerStage() == "Starving"
-		end)
-		Vide.effect(function()
-			if isStarving() then
-				HudClientService:Warn(HUNGER_WARNING, "Hunger", HUNGRY_WORDS, WARNING_SECONDS)
-			else
-				HudClientService:EndWarning(HUNGER_WARNING)
-			end
-		end)
+-- The bread pulses, too, but nobody new knows what that means. The words get no
+-- seconds, because those would run on while a warning about the cold covers them.
+local function warnWhenHungry(player: Player)
+	const hear = HungerWarnings.new()
+	local current: string? = nil
+	SchedulerSharedService:Every("HungerWarnings", LOOKS_A_SECOND, function(seconds: number)
+		const hunger = SurvivalClientService.Hunger()
+		local words: string? = nil
+		if hunger and not SurvivalClientService.IsOut() then
+			words = hear({
+				Stage = SurvivalClientService.HungerStage(),
+				Hunger = hunger,
+				IsRookie = player:GetAttribute(SurvivalSharedService.RookieAttribute) == true,
+				IsShown = HudClientService:IsShowing(HUNGER_WARNING),
+				Seconds = seconds,
+			})
+		end
+		if words == current then
+			return
+		end
+		current = words
+		if words then
+			HudClientService:Warn(HUNGER_WARNING, "Hunger", words)
+		else
+			HudClientService:EndWarning(HUNGER_WARNING)
+		end
 	end)
 end
 
@@ -95,7 +113,7 @@ function Module:Start()
 	Vide.mount(FrostView, playerGui)
 	Vide.mount(FaintView, playerGui)
 	warnWhenCold(Players.LocalPlayer)
-	warnWhenStarving()
+	warnWhenHungry(Players.LocalPlayer)
 end
 
 return Module

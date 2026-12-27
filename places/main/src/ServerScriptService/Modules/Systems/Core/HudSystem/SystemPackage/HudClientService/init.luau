@@ -121,6 +121,15 @@ function Module:HasWarning(): boolean
 end
 
 --[[
+	Whether this warning is the one on the screen now, and none that matters more
+	stands in its place. It is a Vide source as well.
+]]
+function Module:IsShowing(id: string): boolean
+	local now = shown()
+	return now ~= nil and now.Id == id
+end
+
+--[[
 	Takes a warning away again.
 ]]
 function Module:EndWarning(id: string)

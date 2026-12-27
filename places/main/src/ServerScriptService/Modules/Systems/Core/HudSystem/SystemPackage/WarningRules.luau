@@ -11,8 +11,8 @@ export type Kind =
 	| "CrewDown" -- a friend can't
 	| "Refusal" -- why what you just tried doesn't work
 	| "Weather"
-	| "Saving" -- your farm is not being saved
 	| "Hunger"
+	| "Saving" -- your farm is not being saved
 	| "PullOver"
 	| "Frozen" -- something you have froze
 	| "News" -- nothing is wrong, but something is different now
@@ -27,14 +27,15 @@ export type Warning = {
 }
 
 -- The higher, the more important. A refusal answers a press and is over in a
--- few seconds, so it covers what may stand there for minutes.
+-- few seconds, so it covers what may stand there for minutes. The one about saving
+-- can stand there all day, and nobody should faint behind it without a word.
 const RANKS: { [Kind]: number } = {
 	Down = 9,
 	CrewDown = 8,
 	Refusal = 7,
 	Weather = 6,
-	Saving = 5,
-	Hunger = 4,
+	Hunger = 5,
+	Saving = 4,
 	PullOver = 3,
 	Frozen = 2,
 	News = 1,

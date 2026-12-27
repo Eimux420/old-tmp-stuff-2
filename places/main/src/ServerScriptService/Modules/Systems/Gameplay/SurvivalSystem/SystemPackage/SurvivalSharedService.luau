@@ -17,5 +17,9 @@ Module.Awake = 0
 
 -- On every player, because their crew sees them shiver: a Needs.WarmthStage
 Module.StageAttribute = "WarmthStage"
+-- On every player: whether they are new, which is for so many seconds of all their
+-- play. What only a new player has to read looks at it.
+Module.RookieAttribute = "IsRookie"
+Module.RookieSeconds = 45 * 60
 
 return Module
