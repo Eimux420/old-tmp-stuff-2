@@ -16,16 +16,18 @@ section 6.3) are another, larger job and come later.
 5. As soon as a log is in the hands or in the van, the mark **Logs 0 of 8** hangs over the rack beside Mirja's back door.
    There the button says **Put log on the rack**, 10 D. The log lies on the rack, the envelope comes with 10 D more, and
    the mark counts along.
-6. After the eighth log the tape says "All 8 logs. New work comes at 07:00."
+6. After the eighth log the tape says "All 8 logs. New ones come at 07:00."
 
 The mark over the pile is there while the player still has logs to fetch and has nothing in their hands. Both marks can be
-there at once: four logs in the van, and four on the pile. When both places are out of sight on the same side, only the
-nearer one has its mark at the edge of the screen.
+there at once: four logs in the van, and four on the pile. Where they would lie on each other, only the one of the nearer
+place stays. More than 900 studs away there is no mark. So on the farm the marks of Halvor's notes lead a new player on,
+also when some logs are still to bring. Who also has letters sees the marks of the mailboxes at the edges of the screen,
+and the ones of the logs only over their places.
 
 The logs have a paper of their own on the board, and their button is on it. Who looks at the middle of the board gets the
 letters, as before.
 
-A new player's goal card stays at Halvor's note, "Pump and gasket", and its second line says "3 of 8 logs brought".
+A new player's goal card stays at Halvor's note, "Pump and gasket", and still says what the two cost.
 
 ## The rules
 
@@ -34,14 +36,19 @@ A new player's goal card stays at Halvor's note, "Pump and gasket", and its seco
 - Each log is paid when it lies on the rack. So nobody loses pay when they leave.
 - The save remembers how many logs of the day a player has brought. Who leaves after 5 and comes back can bring 3 more on
   that day.
-- 07:00 doesn't break off a job that somebody is in the middle of. They bring the rest, and those are their logs for the
-  new day.
-- A player has at most as many logs in the world as they still have to bring. A log that lies around doesn't count as
-  fetched: the pile gives another one, and if there would be too many, the one that lies farthest away is gone.
-- A log is a thing of the farm of the player who took it, so the crew can carry it too and strangers can't. Who puts a log
-  on the rack gets the 10 D, and it counts for their own 8. So they need the job themselves.
-- The logs are never in a farm's save. They go when their player leaves, when the farm closes, and when the eighth lies on
-  the rack.
+- 07:00 doesn't break off a job that somebody is in the middle of. They bring the rest, and the board has 8 new ones for
+  them at once.
+- A player has at most as many logs as they still have to bring, in their hands, on a van and on the ground. When they
+  take one more, the one that lies farthest away is gone. When all are in their hands and on the van, the pile gives none.
+- The van is the one of the farm they play on, wherever it stands, or another one within 150 studs, because friends load one
+  van together. A log in the hands or on the van of somebody else doesn't count. So nobody can keep a player from their
+  job, and the pile gives them another one. Others can have at most 8 logs of one player.
+- Everybody can carry any log, as with all things until there are crews. Who puts it on the rack gets the 10 D, and it counts
+  for their own 8. So they need the job themselves.
+- Who brings a log that a friend fetched gives the friend one of their own for it. So two friends with one van each have
+  as many logs as they need, whichever they take out first.
+- The logs are never in a farm's save. They go when their player leaves, when the farm closes, and when their player has
+  brought the eighth.
 - The rack shows the logs that all players of the server brought since 07:00, up to 24.
 - There is no shortest time, as the letters have. A cheat could get 80 D a day in the game at most, and the server checks
   that they stand at the pile and at the rack.
@@ -63,10 +70,10 @@ A new player's goal card stays at Halvor's note, "Pump and gasket", and its seco
 | `MapSystem/SystemPackage/Logs` | How a log looks, in all three places |
 | `MapSystem/Implementation/_MapSetup/_Woodpile` | The pile and the room beside it |
 | `.../_BackDoor` | The back door and the rack. `_Village` says where they are |
-| `StorySystem` | Halvor's line, and the count on the goal card |
+| `StorySystem` | Halvor's line. In the village the marks of the logs take the place of the goal's mark, but not for who starves |
 
 The logs and the back door use two finished models that are in the game already: `log`, made a bit bigger, and
-`home_door`. Two more can take the place of plain shapes later. Their names are `log_pile` and `log_rack`.
+`home_door`. Two more can take the place of plain shapes later. Their names are `woodpile` and `log_rack`.
 
 ## The test panel
 
