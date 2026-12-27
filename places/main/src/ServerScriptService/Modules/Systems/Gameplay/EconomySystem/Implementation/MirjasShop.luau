@@ -14,7 +14,7 @@ export type Goods = {
 	Price: number,
 }
 
-const PART_TYPES = { "battery_std", "oilpump", "headgasket" }
+const PART_TYPES = { "battery_std", "oilpump", "headgasket", "jerrycan" }
 
 Module.Goods = {} :: { Goods }
 

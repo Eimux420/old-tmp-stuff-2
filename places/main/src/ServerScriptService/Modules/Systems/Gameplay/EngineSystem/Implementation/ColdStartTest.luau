@@ -63,6 +63,14 @@ Module.Tanks = {
 	["Last drops"] = 0.1,
 } :: { [string]: number? }
 
+-- Litres in the jerrycan that each of these puts into the developer's hands
+Module.CanCommand = "Jerrycan"
+Module.CanChanges = { "Full jerrycan", "Empty jerrycan" }
+Module.Cans = {
+	["Full jerrycan"] = 10,
+	["Empty jerrycan"] = 0,
+} :: { [string]: number? }
+
 -- Takes the nearest van and the developer to the petrol pump.
 Module.PumpCommand = "Pump"
 Module.ToPump = "Van to the pump"

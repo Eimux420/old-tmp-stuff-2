@@ -1,5 +1,6 @@
 --!strict
 
+const FuelRules = require("../../SystemPackage/FuelRules")
 const MoneyRules = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/EconomySystem/SystemPackage/MoneyRules"
 )
@@ -23,10 +24,6 @@ export type Answer = {
 -- Litres. A tank that takes less than this is full.
 const LEAST = 0.5
 
-local function wordsOf(litres: number): string
-	return string.format("%g L", math.round(10 * litres) / 10)
-end
-
 local function refuse(why: string): Answer
 	return { Litres = 0, Cost = 0, No = why }
 end
@@ -49,16 +46,17 @@ function Module.sell(room: number, price: number, cash: number?): Answer
 	end
 	local litres = cash / price
 	local costs, has = MoneyRules.words(cost), MoneyRules.words(cash)
+	local part = FuelRules.words(litres)
 	return {
 		Litres = litres,
 		Cost = cash,
-		Ask = `A full tank costs {costs}, and you have {has}. Press again for {wordsOf(litres)}.`,
+		Ask = `A full tank costs {costs}, and you have {has}. Press again for {part}.`,
 	}
 end
 
 -- What a buyer reads after a sale.
 function Module.describe(answer: Answer): string
-	return `{wordsOf(answer.Litres)} of petrol for {MoneyRules.words(answer.Cost)}`
+	return `{FuelRules.words(answer.Litres)} of petrol for {MoneyRules.words(answer.Cost)}`
 end
 
 return Module

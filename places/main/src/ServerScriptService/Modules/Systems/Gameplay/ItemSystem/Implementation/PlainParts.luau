@@ -20,6 +20,8 @@ const SPRING: Look = { Color = Color3.fromRGB(150, 40, 36), Material = Enum.Mate
 const LEATHER: Look = { Color = Color3.fromRGB(122, 78, 48), Material = Enum.Material.Leather }
 const BLUE: Look = { Color = Color3.fromRGB(38, 74, 132), Material = Enum.Material.SmoothPlastic }
 const COPPER: Look = { Color = Color3.fromRGB(198, 112, 60), Material = Enum.Material.Metal }
+const RED: Look = { Color = Color3.fromRGB(172, 40, 32), Material = Enum.Material.Metal }
+const DARK_RED: Look = { Color = Color3.fromRGB(122, 28, 24), Material = Enum.Material.Metal }
 
 -- Turns a disc so that its axis points up.
 const UPRIGHT = CFrame.Angles(0, 0, math.pi / 2)
@@ -248,6 +250,38 @@ function Module.battery(): Model
 	end
 	join(model, case)
 	model:SetAttribute("Hold", CFrame.new(0, -0.9, -1.4) * CFrame.Angles(0, math.pi, 0))
+	return model
+end
+
+--[[
+	A jerrycan for 10 litres. Its zero point is in the middle of its underside. It fits
+	on no car, so it has no bolts.
+]]
+function Module.jerrycan(): Model
+	local model = Instance.new("Model")
+	model.Name = "Jerrycan"
+	local can = make(model, "Can", Vector3.new(0.5, 1.02, 0.94), CFrame.new(0, 0.51, 0), RED)
+	make(model, "Seam", Vector3.new(0.04, 1.06, 0.98), CFrame.new(0, 0.53, 0), DARK_RED)
+	make(model, "Shoulder", Vector3.new(0.4, 0.1, 0.8), CFrame.new(0, 1.07, 0), RED)
+	for _, x in { -0.25, 0.25 } do
+		for _, z in { -0.32, 0.32 } do
+			bar(model, "Rib", Vector3.new(x, 0.18, -z), Vector3.new(x, 0.86, z), 0.05, DARK_RED)
+		end
+	end
+	-- Three handles side by side, so that two people can carry it
+	for _, x in { -0.14, 0, 0.14 } do
+		make(model, "Handle", Vector3.new(0.07, 0.07, 0.56), CFrame.new(x, 1.29, -0.1), DARK_RED)
+	end
+	for _, z in { -0.35, 0.15 } do
+		make(model, "HandlePost", Vector3.new(0.35, 0.18, 0.06), CFrame.new(0, 1.2, z), DARK_RED)
+	end
+	disc(model, "Lid", 0.14, 0.2, CFrame.new(0, 1.18, 0.31) * UPRIGHT, STEEL)
+	addPoint(can, "Mount", can.CFrame:Inverse())
+	for _, part in model:GetChildren() do
+		(part :: BasePart).CanCollide = part == can
+	end
+	join(model, can)
+	model:SetAttribute("Hold", heldLow(0.9))
 	return model
 end
 

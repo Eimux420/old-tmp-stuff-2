@@ -28,6 +28,7 @@ const SHAPED: { [string]: (() -> Model)? } = {
 	corner_front = PlainParts.corner,
 	seat_front = PlainParts.seat,
 	battery_std = PlainParts.battery,
+	jerrycan = PlainParts.jerrycan,
 	pistons_1300 = PlainEngine.pistons,
 	cam_stock = PlainEngine.camshaft,
 	oilpump = PlainEngine.oilPump,
