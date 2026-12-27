@@ -16,13 +16,16 @@ const HandTool = require(
 const RED = Color3.fromRGB(176, 42, 36)
 -- The red handle of the plain wrench, from the head of the bolt
 const HANDLE = Vector3.new(0, 0.86, -0.06)
+const SLEEVE = Color3.fromRGB(20, 90, 200)
+-- The way to the elbow
+const ARM = Vector3.new(0.7, -0.6, -0.9)
 
 local made: { Instance } = {}
 local tools: { HandTool.HandTool } = {}
 local bolt: Attachment
 
 local function hold(toolId: string): HandTool.HandTool
-	local tool = HandTool.new(toolId)
+	local tool = HandTool.new(toolId, SLEEVE)
 	table.insert(tools, tool)
 	return tool
 end
@@ -125,8 +128,8 @@ describe("HandTool", function()
 		local finished = hold("wrench")
 		local mount = finished.Model:FindFirstChild("Mount", true) :: Attachment
 		for level = 0, 8 do
-			plain:Place(bolt, level)
-			finished:Place(bolt, level)
+			plain:Place(bolt, level, ARM)
+			finished:Place(bolt, level, ARM)
 			expect((mount.WorldPosition - bolt.WorldPosition).Magnitude).toBeLessThan(0.001)
 			local apart = handleOf(finished).Position - handleOf(plain).Position
 			expect(apart.Magnitude).toBeLessThan(0.001)
@@ -139,7 +142,7 @@ describe("HandTool", function()
 		{ Tool = "ratchet", Degrees = 0 },
 	})("leans the $Tool $Degrees degrees out to the player", function(row)
 		local tool = hold(row.Tool)
-		tool:Place(bolt, 0)
+		tool:Place(bolt, 0, ARM)
 		local lean = tool.Model:GetPivot().UpVector:Dot(bolt.WorldCFrame.LookVector)
 		expect(math.deg(math.asin(lean))).toBeCloseTo(row.Degrees, 1)
 	end)
@@ -157,9 +160,22 @@ describe("HandTool", function()
 		end
 	end)
 
+	it("has a hand around the middle of the handle, with the thumb to the bolt", function()
+		local wrench = hold("wrench")
+		for level = 0, 8, 0.5 do
+			wrench:Place(bolt, level, ARM)
+			local fist, handle = wrench.Hand.Glove.CFrame, handleOf(wrench)
+			expect((fist.Position - handle.Position).Magnitude).toBeLessThan(0.001)
+			expect((-fist.UpVector):FuzzyEq(handle.CFrame.UpVector, 0.001)).toBe(true)
+		end
+		local sleeve = wrench.Hand.Sleeve:FindFirstChildWhichIsA("BasePart") :: BasePart
+		expect(sleeve.Color:ToHex()).toBe(SLEEVE:ToHex())
+	end)
+
 	it("goes away as a whole", function()
 		local wrench = hold("wrench")
 		wrench:Destroy()
 		expect(wrench.Model.Parent).toBeNil()
+		expect(wrench.Hand.Model.Parent).toBeNil()
 	end)
 end)
