@@ -936,7 +936,7 @@ Notes appear in the barn at 05:00 and in Halvor's notebook, in file 01's build o
 | # | Halvor's note | Goal |
 |---|---|---|
 | 1 | "Light the stove and eat. There is bread in your bag. The Kettu is the orange car in the barn." | Stove lit |
-| 2 | "Start with the wheels." | 4 wheels bolted on |
+| 2 | "Eat some bread first. Then start with the wheels." | 4 wheels bolted on |
 | 3 | "You need food and a battery. Mirja's shop, in the village." | Food and a battery bought |
 | 4 | "Mirja has work on her board. Take something small." | Starter job done |
 | 5 | "The battery goes in the Kettu. Red to red." | Battery fitted: the dash lights glow |
