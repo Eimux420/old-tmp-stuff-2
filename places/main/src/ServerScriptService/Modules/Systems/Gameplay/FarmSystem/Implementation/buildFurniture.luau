@@ -2,7 +2,6 @@
 
 const FarmLayout = require("./FarmLayout")
 const Finished = require("@game/ServerScriptService/Modules/Shared/Finished")
-const FurnitureStandIns = require("./FurnitureStandIns")
 const Models = require("@game/ServerScriptService/Modules/Shared/Models")
 const Shapes =
 	require("@game/ServerScriptService/Modules/Systems/Gameplay/MapSystem/SystemPackage/Shapes")
@@ -25,22 +24,16 @@ end
 	Furnishes a house. floor is the middle of its floor.
 
 	Players bump into the plain block of a solid piece, with its finished model and
-	without it. So nothing about walking changes when a model comes. Until then a
-	stand-in shows what it will be.
+	without it.
 ]]
 local function buildFurniture(house: Model, floor: CFrame)
 	for _, piece in FarmLayout.Furniture do
 		local at = floor * piece.At
-		local isFinished = Models:Has(piece.Model)
 		local blocks: { Instance } = {}
-		if piece.IsSolid or not isFinished then
+		if piece.IsSolid or not Models:Has(piece.Model) then
 			table.insert(blocks, buildBlock(house, at, piece))
 		end
-		if isFinished then
-			Finished.put({ Name = piece.Model, At = at, Parent = house, Blocks = blocks })
-		else
-			FurnitureStandIns.dress(blocks[1] :: Part, piece.Model, at)
-		end
+		Finished.put({ Name = piece.Model, At = at, Parent = house, Blocks = blocks })
 	end
 end
 
