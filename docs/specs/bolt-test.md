@@ -67,6 +67,9 @@ number is its row there:
 | Change the tool | Tap it | 1, 2, 3 | Press the left stick |
 | Leave Work mode | Back button | Q or Backspace | B |
 
+Since `shiver-bolts` you can't change the tool: everybody has the wrench in Phase 1. The three tool buttons, the keys 1,
+2 and 3 and the press of the left stick are gone, and so is step 7 under "Trying it in Studio".
+
 ## How it is built
 
 Everything is in `Modules/Systems/Gameplay/PartSystem`, and the bolt rules are in
@@ -182,8 +185,9 @@ chat is the same kind since the branch `place-settings`.
 5. Carry it to the front of the car. A green wheel shows where it goes. Press E.
 6. The camera moves close. Hold the left mouse button on a ring until all its pieces are green. Do
    all four.
-7. Press 3 for the ratchet. Hold the right mouse button on a ring to loosen that bolt, then tighten
-   it again. Do the same with 1 (wrench) and 2 (socket set), and feel the difference.
+7. (Gone since `shiver-bolts`: there is only the wrench now.) Press 3 for the ratchet. Hold the right
+   mouse button on a ring to loosen that bolt, then tighten it again. Do the same with 1 (wrench)
+   and 2 (socket set), and feel the difference.
 8. Press Q to step back. On the other side of the car the front corner goes on first, and then the
    second wheel. Bring the wheel first and its shape is orange.
 9. Take a wheel off again: loosen its four bolts and press E for Lift off. In the first 10 seconds
