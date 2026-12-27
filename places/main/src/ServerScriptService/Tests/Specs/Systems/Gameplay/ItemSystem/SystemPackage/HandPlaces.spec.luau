@@ -14,6 +14,8 @@ const HandPlaces = require(
 const BODY = CFrame.new(4000, 900, -4000) * CFrame.Angles(0, math.rad(35), 0)
 const HAND = Vector3.new(0.6, 0.3, 0.6)
 const HELD = CFrame.new(0, -0.5, -1.8)
+-- Where an arm hangs along its own Y, its fingers are at -Y.
+const AHEAD, UP = Vector3.new(0, 0, -1), Vector3.yAxis
 
 local made: { Instance } = {}
 
@@ -38,10 +40,13 @@ local function thing(size: Vector3, shape: Enum.PartType?): Model
 	return model
 end
 
--- Where the hands are, seen from the body
 local function find(model: Model): (CFrame, CFrame)
-	return BODY:ToObjectSpace(HandPlaces.find(model, BODY, HAND, "Left")),
-		BODY:ToObjectSpace(HandPlaces.find(model, BODY, HAND, "Right"))
+	return HandPlaces.find(model, BODY, HAND, "Left"), HandPlaces.find(model, BODY, HAND, "Right")
+end
+
+-- The way the palms look: that of the right hand is on its -X, and of the left on its X.
+local function palms(left: CFrame, right: CFrame): (Vector3, Vector3)
+	return left.RightVector, -right.RightVector
 end
 
 describe("the places of the hands", function()
@@ -52,14 +57,11 @@ describe("the places of the hands", function()
 		expect(right.X).toBeCloseTo(0.8 + HAND.X / 2)
 		expect(right.Y).toBeCloseTo(left.Y)
 		expect(right.Z).toBeCloseTo(left.Z)
-	end)
-
-	it("have the fingers forwards", function()
-		local left, right = find(thing(Vector3.new(1.6, 1, 0.8)))
-
-		-- An arm hangs along its own Y, so its fingers are at -Y.
-		expect((-left.UpVector):FuzzyEq(Vector3.new(0, 0, -1), 0.001)).toBe(true)
-		expect((-right.UpVector):FuzzyEq(Vector3.new(0, 0, -1), 0.001)).toBe(true)
+		expect((-left.UpVector):FuzzyEq(AHEAD, 0.001)).toBe(true)
+		expect((-right.UpVector):FuzzyEq(AHEAD, 0.001)).toBe(true)
+		local leftPalm, rightPalm = palms(left, right)
+		expect(leftPalm.X).toBeGreaterThan(0.8)
+		expect(rightPalm.X).toBeLessThan(-0.8)
 	end)
 
 	it("follow a round thing instead of the box around it", function()
@@ -76,13 +78,27 @@ describe("the places of the hands", function()
 	it("are below a thing that is too wide for the arms", function()
 		local left, right = find(thing(Vector3.new(3.6, 0.4, 1)))
 
-		local under = HELD.Y - 0.2
-		expect(right.Y).toBeCloseTo(under - HAND.X / 2)
+		expect(right.Y).toBeCloseTo(HELD.Y - 0.2 - HAND.X / 2)
 		expect(left.Y).toBeCloseTo(right.Y)
 		expect(right.X).toBeCloseTo(-left.X)
-		-- The palm of the right hand is on its -X, and that of the left on its X.
-		expect((-right.RightVector):FuzzyEq(Vector3.yAxis, 0.001)).toBe(true)
-		expect(left.RightVector:FuzzyEq(Vector3.yAxis, 0.001)).toBe(true)
+		for _, palm in { palms(left, right) } do
+			expect(palm:FuzzyEq(UP, 0.001)).toBe(true)
+		end
+	end)
+
+	it("are flat on a door, whose lower edge is out of reach", function()
+		local left, right = find(thing(Vector3.new(4.1, 3.7, 0.4)))
+
+		-- On the side that looks to the body
+		expect(right.Z).toBeCloseTo(HELD.Z + 0.2 + HAND.X / 2)
+		expect(left.Z).toBeCloseTo(right.Z)
+		expect(right.X).toBeCloseTo(-left.X)
+		for _, palm in { palms(left, right) } do
+			expect(palm:FuzzyEq(AHEAD, 0.001)).toBe(true)
+		end
+		for _, hand in { left, right } do
+			expect((-hand.UpVector).Y).toBeGreaterThan(0.9)
+		end
 	end)
 
 	it("don't care what else is beside the thing", function()
@@ -96,6 +112,49 @@ describe("the places of the hands", function()
 		table.insert(made, wall)
 
 		expect(select(2, find(model)):FuzzyEq(before, 0.001)).toBe(true)
+	end)
+end)
+
+describe("how near a thing comes", function()
+	-- The right hand on a wheel, and an arm as long as most bodies have
+	local REACH =
+		{ Place = Vector3.new(1.3, -0.4, -1.7), Shoulder = Vector3.new(1, 0.6, 0), Length = 1.6 }
+	local ROOM = 0.8
+
+	local function distance(way: Vector3): number
+		return (REACH.Place + way - REACH.Shoulder).Magnitude
+	end
+
+	it("is just so much that the arm reaches it", function()
+		local way = HandPlaces.comeCloser(REACH, 0, ROOM)
+
+		expect(way.Z).toBeGreaterThan(0)
+		expect(way.Z).toBeLessThan(ROOM)
+		expect(way.Y).toBe(0)
+		expect(distance(way)).toBeLessThan(REACH.Length)
+		expect(distance(way)).toBeGreaterThan(REACH.Length * 0.9)
+	end)
+
+	it("is not at all for a thing that is near enough", function()
+		local near = table.clone(REACH)
+		near.Place = Vector3.new(0.9, 0, -0.9)
+
+		expect(HandPlaces.comeCloser(near, 0, ROOM)).toBe(Vector3.zero)
+	end)
+
+	it("goes up as well when there is no room before the body", function()
+		local way = HandPlaces.comeCloser(REACH, 0, 0.1)
+
+		expect(way.Z).toBeCloseTo(0.1)
+		expect(way.Y).toBeGreaterThan(0)
+	end)
+
+	it("keeps the thing in reach, however far down the player looks", function()
+		for raised = -1, 1.5, 0.05 do
+			local way = HandPlaces.comeCloser(REACH, raised, ROOM)
+			expect(way.Y).toBeGreaterThanOrEqual(raised)
+			expect(distance(way)).toBeLessThan(REACH.Length)
+		end
 	end)
 end)
 
@@ -113,10 +172,6 @@ describe("how high a thing is in first person", function()
 		for _, pitch in { -10, 0, 10, 20 } do
 			expect(topUnder(pitch)).toBeCloseTo(20)
 		end
-	end)
-
-	it("never goes further down than the arms reach", function()
-		expect(HandPlaces.lift(MIDDLE, HALF, EYE, math.rad(-80))).toBe(-0.5)
 	end)
 
 	it("never jumps while the player looks from their feet to the sky", function()

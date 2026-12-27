@@ -6,25 +6,22 @@ const Arms = require("./_Arms")
 const HandPlaces = require("../HandPlaces")
 
 --[[
-	What a player sees of their own arms, and of the thing in them, through their own
-	eyes. Roblox hides the whole body in first person, so this shows the arms again
-	right after it. It also keeps the thing at the lower edge of the picture, however
-	far up or down they look. Both are only on this player's screen.
+	What a player sees of their own arms, and of the thing in them. Roblox hides the
+	whole body in first person, so this shows the arms again right after it. It also
+	keeps the thing at the lower edge of the picture, however far up or down they look.
+	Both are only on this player's screen.
 ]]
 local Module = {}
 
 const STEP = "OwnArms"
--- How much nearer to the body the thing comes for each stud that it goes down, so
--- that the arms still reach it
-const NEARER = 0.6
 -- How quickly the thing follows the eyes: the higher, the quicker
 const QUICKNESS = 14
 -- With the eyes nearer than this to what they turn around, it is first person.
 const IN_THE_HEAD = 1
 
 local arms: Arms.Arms? = nil
--- How much higher the thing is now than where the server holds it
-local lift = 0
+-- Where the thing is now, from where the server holds it
+local way = Vector3.zero
 local gone: RBXScriptConnection? = nil
 
 local function stop()
@@ -38,7 +35,6 @@ local function stop()
 		gone:Disconnect()
 		gone = nil
 	end
-	own.Weld.C0 = own.Held
 	-- Roblox hides the body only when the view changes. So the arms get what the rest
 	-- of the body has now.
 	local torso = own.Character:FindFirstChild("UpperTorso")
@@ -56,17 +52,20 @@ local function follow(dt: number)
 		return
 	end
 	local eyes = camera.CFrame
-	local goal = 0
+	local raised = 0
 	if (camera.Focus.Position - eyes.Position).Magnitude < IN_THE_HEAD then
 		for _, piece in own.Pieces do
 			piece.LocalTransparencyModifier = 0
 		end
+		-- As near as it is now, and as high as the server holds it
+		local middle = own.Middle + Vector3.new(0, 0, way.Z)
 		local height = body.CFrame:PointToObjectSpace(eyes.Position).Y
-		goal = HandPlaces.lift(own.Middle, own.Half, height, math.asin(eyes.LookVector.Y))
+		raised = HandPlaces.lift(middle, own.Half, height, math.asin(eyes.LookVector.Y))
 	end
-	if math.abs(goal - lift) > 0.001 then
-		lift += (goal - lift) * (1 - math.exp(-QUICKNESS * dt))
-		own.Weld.C0 = CFrame.new(0, lift, math.max(0, -lift) * NEARER) * own.Held
+	local goal = own:WayTo(raised)
+	if (goal - way).Magnitude > 0.001 then
+		way += (goal - way) * (1 - math.exp(-QUICKNESS * dt))
+		own:Move(way)
 	end
 end
 
@@ -81,7 +80,7 @@ function Module:Watch(own: Arms.Arms?)
 	stop()
 	if own then
 		arms = own
-		lift = 0
+		way = Vector3.zero
 		-- At once, before Work mode opens and notes how the body looks
 		gone = own.Weld.AncestryChanged:Connect(stop)
 		RunService:BindToRenderStep(STEP, Enum.RenderPriority.Camera.Value + 1, follow)

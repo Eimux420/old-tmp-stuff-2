@@ -10,7 +10,8 @@ person Roblox hides your whole body, so you see a part that floats, and most of 
 
 ## What you see now
 
-- You carry a part with both hands. Your arms reach out and hold it at its sides. Your friends see that on their screens too.
+- You carry a part with both hands. Your arms reach out and hold it at its sides. A wide part lies on your hands, and a door
+  leans on them. Your friends see that on their screens too.
 - In first person you see your own two arms on the part.
 - In first person the part stays at the lower edge of the picture, however far up or down you look. So you see its top and
   your hands while you walk, and it leaves the middle of the picture free.
@@ -24,11 +25,14 @@ person Roblox hides your whole body, so you see a part that floats, and most of 
 - Each device looks ten times a second who has a part in their hands (`At` is `hands:<user id>`). For each of them it puts two
   `IKControl`s into the body, one for each arm. Roblox then bends the shoulder, the elbow and the wrist by itself.
 - Where the hands go is not written down for each part. The device sends a ray at the part from the left and from the right,
-  and the hand goes where the ray hits. So a new part needs no numbers. A part that is too wide for that is held from below.
+  and the hand goes where the ray hits. So a new part needs no numbers. A part that is too wide for that is held from below,
+  and one that also hangs too low for that (a door) gets both hands flat on its near side.
+- The server holds a part up to 2.2 studs before the body, and a Roblox arm reaches 1.6. So each device brings the part just
+  so much nearer that both hands reach it, and no nearer than the belly.
 - Roblox hides the whole body in first person. `_OwnView` shows the two arms again right after it, only while you carry
   something. It stops in the same moment the part leaves the hands, because Work mode opens then and notes how the body looks.
-- That the part goes up and down with your view is only on your own screen. For the server and your friends it stays where it
-  was, so reaching, fitting and putting down work by the same places as before.
+- That the part comes nearer and goes up and down with your view is only on the screens. For the server it stays where it was,
+  so reaching, fitting and putting down work by the same places as before.
 
 New files, all in `ItemSystem/SystemPackage`: `ArmsClientService` (who carries what), `_Arms` (two arms on one part), `_OwnView`
 (first person) and `HandPlaces` (the sums). No old file changes.

@@ -50,13 +50,41 @@ local function join(to: BasePart): Weld
 	return new
 end
 
+local function addJoint(piece: Instance?, name: string, at: Vector3)
+	local joint = Instance.new("Attachment")
+	joint.Name = name
+	joint.Position = at
+	joint.Parent = piece
+end
+
+-- Arms with the joints of every Roblox body: 1.6 studs from the shoulder to the hand
+local function addArms()
+	local torso = newPart(character, "UpperTorso", HERE)
+	for _, name in PIECES do
+		newPart(character, name, HERE)
+	end
+	for _, side in { "Left", "Right" } do
+		local out = if side == "Right" then 1 else -1
+		addJoint(torso, `{side}ShoulderRigAttachment`, Vector3.new(out, 0.6, 0))
+		local upper = character:FindFirstChild(`{side}UpperArm`)
+		addJoint(upper, `{side}ShoulderRigAttachment`, Vector3.new(0, 0.4, 0))
+		addJoint(upper, `{side}ElbowRigAttachment`, Vector3.new(0, -0.35, 0))
+		local lower = character:FindFirstChild(`{side}LowerArm`)
+		addJoint(lower, `{side}ElbowRigAttachment`, Vector3.new(0, 0.25, 0))
+		addJoint(lower, `{side}WristRigAttachment`, Vector3.new(0, -0.5, 0))
+		addJoint(
+			character:FindFirstChild(`{side}Hand`),
+			`{side}WristRigAttachment`,
+			Vector3.new(0, 0.1, 0)
+		)
+	end
+end
+
 beforeEach(function()
 	character = Instance.new("Model")
 	body = newPart(character, "HumanoidRootPart", HERE)
 	character.PrimaryPart = body
-	for _, name in PIECES do
-		newPart(character, name, HERE)
-	end
+	addArms()
 	Instance.new("Humanoid").Parent = character
 	character.Parent = workspace
 
@@ -101,13 +129,43 @@ describe("arms that hold a thing", function()
 		arms:Destroy()
 	end)
 
+	it("bring a thing near that hangs too far away for them", function()
+		local arms = Arms.new(character, thing) :: Arms.Arms
+		expect(#arms.Reaches).toBe(2)
+
+		local way = arms:WayTo(0)
+		arms:Move(way)
+
+		expect(way.X).toBe(0)
+		expect(way.Z).toBeGreaterThan(0.2)
+		expect(weld.C0.Position:FuzzyEq(HELD.Position + way, 0.001)).toBe(true)
+		-- Not into the belly: the thing is one stud deep.
+		expect(HELD.Z + way.Z + 0.5).toBeLessThan(-0.6)
+		arms:Destroy()
+	end)
+
+	it("leave the thing where a body without joints holds it", function()
+		for _, piece in character:GetDescendants() do
+			if piece:IsA("Attachment") then
+				piece:Destroy()
+			end
+		end
+		local arms = Arms.new(character, thing) :: Arms.Arms
+
+		expect(#controls()).toBe(2)
+		expect(arms:WayTo(0)).toBe(Vector3.zero)
+		arms:Destroy()
+	end)
+
 	it("leave only the server's weld behind when they let go", function()
 		local arms = Arms.new(character, thing) :: Arms.Arms
+		arms:Move(Vector3.new(0, 0.3, 0.4))
 
 		arms:Destroy()
 
 		expect(#controls()).toBe(0)
 		expect(root:GetChildren()).toEqual({ weld })
+		expect(weld.C0:FuzzyEq(HELD, 0.001)).toBe(true)
 	end)
 
 	it("wait for a body that isn't all there yet", function()

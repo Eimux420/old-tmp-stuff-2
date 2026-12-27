@@ -59,6 +59,8 @@ local function hold(player: Player, thing: Model)
 		armsOf[player] = new
 		if player == Players.LocalPlayer then
 			OwnView:Watch(new)
+		else
+			new:BringNear()
 		end
 	end
 end
