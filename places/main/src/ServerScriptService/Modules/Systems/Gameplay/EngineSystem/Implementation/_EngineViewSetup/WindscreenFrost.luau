@@ -32,8 +32,10 @@ const SEAT_EYES, SEAT_WIDE = { 0.17, 0.84 }, 0.22
 const CHASE_EYES, CHASE_WIDE = { 0.5 }, 0.4
 -- How thick the frost is before a camera behind the van, where no glass is
 const CHASE_STRENGTH = 0.6
--- That frost is not in the world, so it gets the light of the sky by hand.
-const CHASE_LIGHT = 1.45
+-- Ice is as bright as the sky behind it. The light of the world would make it as dark
+-- as the inside of the van, so it gets the light of the sky by hand. The picture is
+-- grey, which only the frost on the glass can make up for.
+const SKY_LIGHT, GLASS_BRIGHTNESS = 1.45, 1.35
 const LIGHT_STEPS = 24
 -- Studs from the seat to the camera, from which on it isn't in the van
 const INSIDE = 8
@@ -78,7 +80,7 @@ local function ice(
 	wide: number,
 	thickness: number,
 	cover: () -> number,
-	colour: (() -> Color3) | Color3
+	colour: () -> Color3
 ): { Instance }
 	local images = {}
 	for index, patch in FrostPatches.place(eyes, wide, WindscreenRules.Most) do
@@ -106,18 +108,19 @@ local function ice(
 	return images
 end
 
-local function onGlass(pane: BasePart, cover: () -> number): Instance
+local function onGlass(pane: BasePart, cover: () -> number, light: () -> Color3): Instance
 	return create("SurfaceGui")({
 		Name = "WindscreenFrost",
 		Adornee = pane,
 		Face = Enum.NormalId.Back,
 		SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud,
 		PixelsPerStud = PIXELS_PER_STUD,
-		LightInfluence = 1,
+		LightInfluence = 0,
+		Brightness = GLASS_BRIGHTNESS,
 		-- A finger or a mouse that looks around starts on it.
 		Active = false,
 		ResetOnSpawn = false,
-		ice(SEAT_EYES, SEAT_WIDE, 1, soft(cover), Color3.new(1, 1, 1)),
+		ice(SEAT_EYES, SEAT_WIDE, 1, soft(cover), light),
 	} :: any)
 end
 
@@ -137,7 +140,7 @@ end
 local function readLight(): Color3
 	local sky = Lighting.OutdoorAmbient
 	local function step(part: number): number
-		return math.min(math.round(part * CHASE_LIGHT * LIGHT_STEPS) / LIGHT_STEPS, 1)
+		return math.min(math.round(part * SKY_LIGHT * LIGHT_STEPS) / LIGHT_STEPS, 1)
 	end
 	return Color3.new(step(sky.R), step(sky.G), step(sky.B))
 end
@@ -169,7 +172,7 @@ function Module.new(engine: Engine): Follower
 		shown = view
 		unmount = Vide.mount(function()
 			local gui = if view == "Seat"
-				then onGlass(pane :: BasePart, cover)
+				then onGlass(pane :: BasePart, cover, light)
 				else onScreen(cover, light)
 			-- Unmounting alone would leave it in the PlayerGui.
 			Vide.cleanup(gui)
