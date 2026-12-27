@@ -15,7 +15,8 @@ said that before.
   lay down, you stay as you were.
 - **The button at the bed says "Sleep" and, in small, "the stove is out"** while there is no fire. That is from 18:00 to 06:00,
   when a bed takes you. Light the stove and the small words go away.
-- In the morning the room is as cold as before. You have about 2 minutes to light the stove until the red warning comes.
+- In the morning the room is as cold as before, and the small red "cold" under the thermometer says so. You have about 2
+  minutes to light the stove until the big red warning comes.
 
 | To bed at | Room | Warmth then | In the morning before | Now |
 |---|---|---|---|---|
@@ -42,6 +43,20 @@ The numbers are for the stove out, the door shut and a player after their first 
 - **No small words in summer.** The house is warm then without a fire (file 06, section 5.3).
 - **"Too cold to sleep. Light the stove." stays** for a room below 0 °C, as the plan says.
 
+## Left open
+
+In a room below 0 °C the bed says "Light the stove", also when the woodbox is empty and new logs come only in the morning.
+Then nobody can sleep in that house until 06:00.
+
 ## How it was tried
 
-Not played yet.
+Played alone in Studio on 27 December, on a computer screen and as an iPhone 7. I set the hour, the air of the room and the
+warmth by hand.
+
+- To bed at 18:03, stove out, room 10 °C, warmth 55. Up at 06:00 with 50, in a room of -6 °C. "You are freezing" came 140
+  seconds later.
+- To bed at 20:26 with a tap on the phone, room 10 °C, warmth 63. Up with 50 as well.
+- The small words came at 18:00, went away within a second after a log was on the fire, and were not there by day.
+- Below 0 °C the bed refused as before.
+
+Not tried: two players, and a real phone.
