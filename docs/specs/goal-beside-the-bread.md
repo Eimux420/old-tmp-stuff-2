@@ -52,8 +52,10 @@ it the money could stand at the right end, and the card would have 78 pixels mor
 
 ## Try it
 
+Studio's list has no phone as small as 568 x 320. The iPhone 7 is the smallest one there, and it shows the same thing.
+
 1. In Studio, look right above the 3D view and click the small phone at the left. Click the phone's name beside it, and pick
-   one of 568 x 320.
+   **iPhone 7**.
 2. Press Play. You sit in the van. The card stands beside the slice of bread and touches nothing.
 3. Tap **Test**, then **+ 100 D** under **Money**. The envelope comes, and the card makes room for it.
-4. Tap **Test**, then **Hunger 15%**. The red tape says "You are very hungry". It touches neither the choke nor Start.
+4. Tap **Test**, then **Hunger 15%**. The red tape touches neither the choke nor Start. It has two lines on this phone.
