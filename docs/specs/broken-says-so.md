@@ -54,3 +54,18 @@ never come off the car in Phase 1, so nobody would read theirs.
 - "Broken" and not "dead", as in the glossary and on "Pick up broken battery".
 - The page comes for everybody and every time. It is the tag that hangs on the part, and no lesson.
 - No paper hangs on the model itself yet. That would be a thing of its own for each part.
+
+## How it was tried
+
+Played on 27 December in Studio by one player, on a PC and on a phone (Samsung Galaxy A16, on its side, and once at 568 x 320, the
+smallest).
+
+- **The battery from the barn.** The page with the red cross was there each time it was in the hands. "Fit broken battery", "Work on
+  broken battery", "Drop broken battery" and "Broken battery, all tight" stood where they should. It didn't count as fitted.
+- **A new battery in the hands.** Its page said where it goes. At the car the red tape said "Take the old one out first", and E did
+  nothing there. The old one out, the new one in, and that counted as the first fit.
+- **The broken front corner.** "Broken front corner, right" is the longest name, and it fits over the bolts on the phone.
+- **Two finds, both mended here.** The button for the bolts left the word "broken" out. And on a phone the page lay on the button for
+  the notes. That button is free now, on the smallest phone too.
+
+Not tried: two players at once.
