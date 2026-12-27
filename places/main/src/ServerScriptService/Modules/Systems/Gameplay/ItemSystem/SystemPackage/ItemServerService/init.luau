@@ -734,6 +734,17 @@ function Module:PickUp(player: Player, uid: string)
 	end
 end
 
+--[[
+	Puts a loose thing in the empty hands of a player, wherever it is. The caller knows that
+	it is for them, as a shop does that has just sold it.
+]]
+function Module:Give(player: Player, uid: string)
+	local item = items[uid]
+	if item and item.Record.at == ItemSharedService.InWorld then
+		self:PutInHands(player, item)
+	end
+end
+
 function Module:Drop(player: Player)
 	if PlayerBody.living(player) then
 		putDown(player)

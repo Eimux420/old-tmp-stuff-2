@@ -50,12 +50,12 @@ local anna: Player
 -- What a test made, to destroy after it.
 local made: { Instance } = {}
 
-local function newPart(place: CFrame): Part
+local function newPart(place: CFrame, parent: Instance?): Part
 	local part = Instance.new("Part")
 	part.Size = Vector3.one
 	part.Anchored = true
 	part.CFrame = place
-	part.Parent = workspace
+	part.Parent = parent or workspace
 	table.insert(made, part)
 	return part
 end
@@ -124,8 +124,9 @@ beforeEach(function()
 	saves:OpenAsync(anna)
 	items:AddPlayer(anna)
 
+	local block = newPart(COUNTER * CFrame.new(0, -2, 0))
 	local counter = Instance.new("Attachment")
-	counter.Parent = newPart(COUNTER * CFrame.new(0, -2, 0))
+	counter.Parent = block
 	shops:AddShop({
 		Id = "test",
 		Counter = counter,
@@ -134,7 +135,7 @@ beforeEach(function()
 				Id = "battery_std",
 				Name = "battery",
 				Price = 120,
-				At = newPart(COUNTER * CFrame.new(0, 0, 2)),
+				At = newPart(COUNTER * CFrame.new(0, 0, 2), block),
 			},
 		},
 		Spots = { COUNTER * CFrame.new(-1, 0, -1), COUNTER * CFrame.new(1, 0, -1) },
@@ -167,6 +168,16 @@ describe("putOut", function()
 		expect(economy:GetCash(anna)).toBe(180)
 	end)
 
+	it("does so from as far away as the shop sells it", function()
+		-- 9 studs before the counter, where no hand reaches what stands on it
+		(anna.Character :: any):PivotTo(COUNTER * CFrame.new(0, 0, -9.5))
+
+		uses:Interact(anna, BATTERY)
+
+		local item = items:GetCarried(anna)
+		expect(item and item.Record.t).toBe("battery_std")
+	end)
+
 	it("takes the money once for two presses in a row", function()
 		uses:Interact(anna, BATTERY)
 		waitForNextPress()
@@ -176,12 +187,16 @@ describe("putOut", function()
 		expect(batteries()).toBe(1)
 	end)
 
-	it("sells a second one to somebody who put the first one down", function()
+	it("asks somebody who put the first one down before it sells them a second", function()
 		uses:Interact(anna, BATTERY)
 		waitForNextPress()
 		items:Drop(anna)
 		uses:Interact(anna, BATTERY)
+		expect(economy:GetCash(anna)).toBe(180)
+		expect(batteries()).toBe(1)
 
+		waitForNextPress()
+		uses:Interact(anna, BATTERY)
 		expect(economy:GetCash(anna)).toBe(60)
 		expect(batteries()).toBe(2)
 	end)

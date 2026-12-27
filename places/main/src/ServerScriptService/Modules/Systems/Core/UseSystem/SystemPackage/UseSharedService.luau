@@ -19,6 +19,7 @@ Module.UseAttributes = {
 	Text = "UseText",
 	Note = "UseNote",
 	Reach = "UseReach",
+	StandsOn = "UseStandsOn",
 	WithFullHands = "UseWithFullHands",
 	Hold = "UseHold",
 	Weight = "UseWeight",
@@ -48,6 +49,10 @@ export type Use = {
 	-- A few more words in small, such as "140 D".
 	Note: string?,
 	Reach: number?,
+	-- The block that it stands on together with others, as goods do on a counter. At is
+	-- somewhere in this block. The reach counts from the block, so all of them come into
+	-- reach at the same step, and the button is about the one a player looks at.
+	StandsOn: BasePart?,
 	-- Whether it works with something in the hands too, as a door does.
 	WithFullHands: boolean?,
 	-- Seconds that the button has to stay down, or nil for a tap. It is there
@@ -116,6 +121,17 @@ function Module.isInReach(place: BasePart | Attachment, from: Vector3, reach: nu
 	end
 	-- False as well for a player at no real place, who is not even far away.
 	return (nearest - from).Magnitude <= reach
+end
+
+--[[
+	What the reach of a use counts from: the thing it is at, or the block that this thing
+	stands on with others. The block is known by its name, because an attribute holds no
+	instance.
+]]
+function Module.reachedAt(place: BasePart | Attachment): BasePart | Attachment
+	local name = place:GetAttribute(Module.UseAttributes.StandsOn)
+	local block = if typeof(name) == "string" then place:FindFirstAncestor(name) else nil
+	return if block and block:IsA("BasePart") then block else place
 end
 
 return Module

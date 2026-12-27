@@ -93,3 +93,26 @@ describe("UseSharedService.isInReach", function()
 		expect(isInReach(Vector3.one, Vector3.new(0 / 0, 0, 0))).toBe(false)
 	end)
 end)
+
+describe("UseSharedService.reachedAt", function()
+	-- A pie in a folder on a counter, as the shop builds it
+	local function newPie(): (Part, Part)
+		local counter, folder, pie =
+			Instance.new("Part"), Instance.new("Folder"), Instance.new("Part")
+		counter.Name = "Counter"
+		folder.Parent = counter
+		pie.Parent = folder
+		return pie, counter
+	end
+
+	it("is the thing itself, also when that lies in something else", function()
+		local pie = newPie()
+		expect(UseSharedService.reachedAt(pie)).toBe(pie)
+	end)
+
+	it("is the block that the thing stands on", function()
+		local pie, counter = newPie()
+		pie:SetAttribute("UseStandsOn", "Counter")
+		expect(UseSharedService.reachedAt(pie)).toBe(counter)
+	end)
+end)

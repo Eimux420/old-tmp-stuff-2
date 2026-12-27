@@ -77,7 +77,7 @@ function Module.ofServer(from: Vector3): { Use }
 			continue
 		end
 		local reach = numberOf(thing, USE.Reach) or UseSharedService.Reach
-		if not UseSharedService.isInReach(thing, from, reach) then
+		if not UseSharedService.isInReach(UseSharedService.reachedAt(thing), from, reach) then
 			continue
 		end
 		table.insert(uses, {

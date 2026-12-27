@@ -86,6 +86,29 @@ describe("Uses.ofServer", function()
 		expect(#Uses.ofServer(away(15.9))).toBe(1)
 	end)
 
+	it("counts the reach of goods from the counter that they stand on", function()
+		local counter = Instance.new("Part")
+		counter.Name = "Counter"
+		counter.Anchored = true
+		counter.Size = Vector3.new(16, 3, 3)
+		counter.Position = PLACE
+		counter.Parent = workspace
+		table.insert(made, counter)
+		for _, side in { -6, 6 } do
+			local goods = addThing({
+				UseId = `goods{side}`,
+				UseText = "Buy",
+				UseStandsOn = "Counter",
+			})
+			goods.Position = PLACE + Vector3.new(side, 2, 1)
+			goods.Parent = counter
+		end
+
+		-- At one end, 6.9 and 7.1 studs before the counter
+		expect(#Uses.ofServer(PLACE + Vector3.new(-7, 0, -8.4))).toBe(2)
+		expect(#Uses.ofServer(PLACE + Vector3.new(-7, 0, -8.6))).toBe(0)
+	end)
+
 	it("leaves out a thing whose words have not come yet", function()
 		addThing({ UseId = "half" })
 		expect(#Uses.ofServer(away(1))).toBe(0)

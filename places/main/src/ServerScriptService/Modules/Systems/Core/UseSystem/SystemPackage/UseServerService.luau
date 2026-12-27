@@ -115,6 +115,8 @@ function Module:Add(use: UseSharedService.Use)
 		error(`[Use] {id} has more than {LONGEST_ID} letters`, 2)
 	elseif CollectionService:HasTag(at, UseSharedService.Tag) then
 		error(`[Use] {at:GetFullName()} already has a use`, 2)
+	elseif use.StandsOn and not at:IsDescendantOf(use.StandsOn) then
+		error(`[Use] {id} is not in the block that it stands on`, 2)
 	end
 	forget(id)
 	uses[id] = use
@@ -122,6 +124,7 @@ function Module:Add(use: UseSharedService.Use)
 	at:SetAttribute(USE.Text, use.Text)
 	at:SetAttribute(USE.Note, use.Note)
 	at:SetAttribute(USE.Reach, use.Reach)
+	at:SetAttribute(USE.StandsOn, if use.StandsOn then use.StandsOn.Name else nil)
 	at:SetAttribute(USE.WithFullHands, use.WithFullHands)
 	at:SetAttribute(USE.Hold, use.Hold)
 	at:SetAttribute(USE.Weight, use.Weight)
@@ -215,7 +218,7 @@ function Module:Interact(player: Player, id: string)
 	end
 	local reach = (use.Reach or UseSharedService.Reach) + SLACK
 	if
-		UseSharedService.isInReach(use.At, body.Position, reach)
+		UseSharedService.isInReach(UseSharedService.reachedAt(use.At), body.Position, reach)
 		and Permissions:May(player, "Use", use.FarmId)
 	then
 		use.OnUse(player)
