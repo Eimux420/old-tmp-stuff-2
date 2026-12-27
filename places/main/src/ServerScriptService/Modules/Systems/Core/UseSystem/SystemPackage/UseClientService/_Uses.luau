@@ -53,8 +53,6 @@ end
 
 -- Says for the id of a use whether this player has no need of it now.
 local hidden: { [string]: () -> boolean } = {}
--- Says for the id of a use why this player can't do it now, or nil when they can.
-local blocked: { [string]: () -> string? } = {}
 
 --[[
 	Leaves a use of the server's away on this device for as long as isHidden says
@@ -64,25 +62,16 @@ function Module.hideWhen(id: string, isHidden: () -> boolean)
 	hidden[id] = isHidden
 end
 
---[[
-	Has a use of the server's only say why not on this device, for as long as whyNot
-	answers something. Then there is nothing to press.
-]]
-function Module.blockWhen(id: string, whyNot: () -> string?)
-	blocked[id] = whyNot
-end
+-- What a system makes of the uses of a kind on this device.
+local changes: { [string]: ((use: Use) -> Use?)? } = {}
 
--- What a use of the server's turns into then. Full hands don't matter for it.
-local function blockedUse(id: string, place: BasePart | Attachment, words: string): Use
-	return {
-		Key = `use:{id}`,
-		Place = place,
-		Text = words,
-		Look = "Blocked",
-		Weight = numberOf(place, USE.Weight),
-		WithFullHands = true,
-		Press = function() end,
-	}
+--[[
+	Lets change have a look at every use of the server's of this kind, which is what
+	stands before the colon in its id. It gives the use as this player sees it, or nil
+	to leave it away.
+]]
+function Module.change(kind: string, change: (use: Use) -> Use?)
+	changes[kind] = change
 end
 
 --[[
@@ -103,13 +92,7 @@ function Module.ofServer(from: Vector3): { Use }
 		if not UseSharedService.isInReach(thing, from, reach) then
 			continue
 		end
-		local whyNot = blocked[id]
-		local words = if whyNot then whyNot() else nil
-		if words then
-			table.insert(uses, blockedUse(id, thing, words))
-			continue
-		end
-		table.insert(uses, {
+		local use: Use = {
 			Key = `use:{id}`,
 			Place = thing,
 			Text = text,
@@ -120,7 +103,12 @@ function Module.ofServer(from: Vector3): { Use }
 			Press = function()
 				NetClientService:Fire("Interact", id)
 			end,
-		})
+		}
+		local change = changes[string.match(id, "^[^:]+") or id]
+		local shown = if change then change(use) else use
+		if shown then
+			table.insert(uses, shown)
+		end
 	end
 	return uses
 end

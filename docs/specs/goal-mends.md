@@ -41,7 +41,7 @@ As before, only a new player has the second line and the mark. The grey tape on 
 | `GoalRules` | `lacks` says how much money is missing for what the card asks them to buy. `howToEarn` has the words for that |
 | `GoalPlaces` | `IsShort` leads to the board. `Holds` knows a part of the Kettu, a part of the engine and anything else |
 | `LogsServerService:GetNextWork` | What the clock shows when a player finds work again, or nil while there is some |
-| `UseClientService:BlockWhen` | A button of the server's says on this device why not, on grey tape. The board is the first one |
+| `UseClientService:Change` | A system changes what a button of the server's says on this device. It is coder-d's, line for line as in pull request 204, so both can come in either order. The board says with it when new jobs come |
 | `NoteCatalog` | The words of the second note |
 
 ## Chosen while the developer slept
