@@ -47,6 +47,8 @@ local humanoid: Humanoid
 -- The last letters message to a device: the houses left, and the seconds to the
 -- pay.
 local shown: { Left: { number }?, Pay: number? } = {}
+-- What a device got to know of the next letters on the board, message by message
+local hours: { string } = {}
 local refusals: { string } = {}
 
 local function mailboxAt(house: number): Vector3
@@ -70,11 +72,13 @@ beforeEach(function()
 	local net: any = require(
 		"@game/ServerScriptService/Modules/Systems/Core/NetSystem/SystemPackage/NetServerService"
 	)
-	shown, refusals = {}, {}
+	shown, hours, refusals = {}, {}, {}
 	net.Send = function(_self: any, name: string, _player: Player, ...: any)
 		local first, second, third = ...
 		if name == "Delta" and first == "letters" then
 			shown = { Left = if second then table.clone(second) else nil, Pay = third }
+		elseif name == "Delta" and first == "board" then
+			table.insert(hours, second or "none")
 		elseif name == "Notify" then
 			table.insert(refusals, third)
 		end
@@ -255,6 +259,53 @@ describe("JobServerService", function()
 		clock:MoveTo(7.1)
 		jobs:TakeLetters(anna, START + 101)
 		expect(jobs:GetLetters(anna)).toEqual({ 1, 2, 3, 4, 5, 6 })
+	end)
+
+	it("has no hour for new letters while there is some work, or the pay is due", function()
+		expect(jobs:GetNextWork(anna, START)).toBeNil()
+		jobs:TakeLetters(anna, START)
+		expect(jobs:GetNextWork(anna, START)).toBeNil()
+		postAll(START + 60)
+		expect(jobs:GetNextWork(anna, START + 60)).toBeNil()
+		jobs:Update(START + 60)
+		expect(hours).toEqual({})
+		saves:Close(anna)
+		expect(jobs:GetNextWork(anna, START + 100)).toBeNil()
+	end)
+
+	it("tells the device once when new letters come, and when they are there", function()
+		clock:Init()
+		jobs:AddPlayer(anna, START)
+		jobs:TakeLetters(anna, START)
+		postAll(START + 100)
+		expect(jobs:GetNextWork(anna, START + 100)).toBe("07:00")
+		jobs:Update(START + 101)
+		jobs:Update(START + 102)
+		expect(hours).toEqual({ "07:00" })
+
+		clock:MoveTo(7.1)
+		jobs:Update(START + 103)
+		jobs:Update(START + 104)
+		expect(jobs:GetNextWork(anna, START + 104)).toBeNil()
+		expect(hours).toEqual({ "07:00", "none" })
+	end)
+
+	it("keeps the hour on another server, where the save counts only whole seconds", function()
+		clock:Init()
+		jobs:TakeLetters(anna, START)
+		postAll(START + 100)
+		jobs:RemovePlayer(anna)
+
+		jobs:AddPlayer(anna, START + 101)
+		expect(#hours).toBe(1)
+		expect(string.match(hours[1], "^0[67]:%d%d$")).toBe(hours[1])
+		jobs:Update(START + 102)
+		jobs:Update(START + 103)
+		expect(#hours).toBe(1)
+		-- The clock of a server can jump, and the hour goes with it.
+		clock:MoveTo(12)
+		jobs:Update(START + 104)
+		expect(#hours).toBe(2)
 	end)
 
 	it("forgets the letters of a player who leaves", function()

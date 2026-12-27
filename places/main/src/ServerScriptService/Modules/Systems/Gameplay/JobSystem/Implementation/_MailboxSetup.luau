@@ -335,12 +335,30 @@ local function look()
 	UseClientService:Offer(OFFER, uses)
 end
 
+-- The board's button while nothing is on it: when there is something again, and nothing
+-- to press. Full hands make no difference for that.
+local function whileEmpty(use: UseClientService.Use): UseClientService.Use?
+	local hour = JobClientService.NextWork()
+	if hour == nil then
+		return use
+	end
+	return {
+		Key = use.Key,
+		Place = use.Place,
+		Text = `New jobs come at {hour}`,
+		Look = "Blocked",
+		WithFullHands = true,
+		Press = function() end,
+	}
+end
+
 function Module:Start()
 	-- Whoever has the letters can't take them again.
 	UseClientService:HideWhen(JobSharedService.BoardUse, function()
 		local left = JobClientService.Left()
 		return left ~= nil and #left > 0
 	end)
+	UseClientService:Change(JobSharedService.BoardUse, whileEmpty)
 	task.spawn(function()
 		local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
 		marks.Parent = playerGui

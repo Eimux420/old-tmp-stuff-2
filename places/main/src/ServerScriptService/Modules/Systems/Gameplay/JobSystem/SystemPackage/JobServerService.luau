@@ -50,6 +50,9 @@ Module.Paid = Signal.new() :: Signal.Signal<Player, string, number>
 const MORNING = 7
 -- Studs that a player can have moved since their device asked
 const SLACK = 3
+-- Hours on the clock. A moment that is counted from the save changes by less than that
+-- from one second to the next, because the save has whole seconds.
+const SAME_MOMENT = 0.1
 
 type Person = {
 	Round: LettersRules.Round?,
@@ -57,6 +60,10 @@ type Person = {
 	-- the same in real time, for another server. This one also counts when the
 	-- clock jumps ahead.
 	Morning: number?,
+	-- The moment on the clock when the board has letters again, once it has none
+	NextWork: number?,
+	-- What their device knows of that
+	Told: string?,
 }
 
 const people: { [Player]: Person? } = {}
@@ -84,11 +91,15 @@ local function areBack(person: Person, memory: LettersRules.Memory?, now: number
 		or (morning ~= nil and ClockSharedService:GetMoment() >= morning)
 end
 
--- What the clock shows when the board has new letters. On another server than
+-- The moment on the clock when the board has new letters. On another server than
 -- the one that paid them it can be another hour than the morning.
-local function hourWhenBack(person: Person, memory: LettersRules.Memory?, now: number): string
+local function whenBack(person: Person, memory: LettersRules.Memory?, now: number): number
 	local wait = if memory then memory.back - now else 0
-	local moment = person.Morning or ClockRules.after(ClockSharedService:GetMoment(), wait)
+	return person.Morning or ClockRules.after(ClockSharedService:GetMoment(), wait)
+end
+
+-- What the clock shows at a moment, such as "07:00"
+local function hourAt(moment: number): string
 	local reading = ClockRules.read(moment)
 	return string.format("%02d:%02d", reading.Hour, reading.Minute)
 end
@@ -109,6 +120,15 @@ local function settle(player: Player, person: Person, now: number)
 	EconomyServerService:Earn(player, pay)
 	send(player)
 	Module.Paid:Fire(player, id, pay)
+end
+
+-- Tells a player's device when the board has letters again, if it doesn't know that yet.
+local function tellBoard(player: Player, person: Person, now: number)
+	local hour = Module:GetNextWork(player, now)
+	if hour ~= person.Told then
+		person.Told = hour
+		NetServerService:Send("Delta", player, JobSharedService.BoardMessage, hour)
+	end
 end
 
 --[[
@@ -154,6 +174,29 @@ function Module:AreOnBoard(player: Player, now: number): boolean
 end
 
 --[[
+	What the clock shows when the board has letters for a player again, such as "07:00". It
+	is nil while it has some, while they carry them, and while they wait for the pay.
+]]
+function Module:GetNextWork(player: Player, now: number): string?
+	local memories = memoriesOf(player)
+	if memories == nil then
+		return nil
+	end
+	local person, memory = personOf(player), memories[JobSharedService.Letters]
+	if person.Round or (memory and memory.due) or areBack(person, memory, now) then
+		person.NextWork = nil
+		return nil
+	end
+	local moment, known = whenBack(person, memory, now), person.NextWork
+	-- Otherwise it would be another minute every second.
+	if known and math.abs(moment - known) < SAME_MOMENT then
+		moment = known
+	end
+	person.NextWork = moment
+	return hourAt(moment)
+end
+
+--[[
 	The numbers of the houses that still wait for a letter from this player, or
 	nil when they have no letters.
 ]]
@@ -194,7 +237,7 @@ function Module:TakeLetters(player: Player, now: number)
 	elseif memory and memory.due then
 		HudServerService:Refuse(player, "Your pay comes in a moment")
 	elseif not areBack(person, memory, now) then
-		local hour = hourWhenBack(person, memory, now)
+		local hour = hourAt(whenBack(person, memory, now))
 		HudServerService:Refuse(player, `No more letters today. New ones come at {hour}`)
 	else
 		local new = LettersRules.take(now)
@@ -235,12 +278,13 @@ end
 	they left comes now.
 ]]
 function Module:AddPlayer(player: Player, now: number)
-	local memories = memoriesOf(player)
+	local memories, person = memoriesOf(player), personOf(player)
 	local seconds = LettersRules.secondsToPay(memories and memories[JobSharedService.Letters], now)
 	if seconds then
 		send(player, {}, seconds)
-		settle(player, personOf(player), now)
+		settle(player, person, now)
 	end
+	tellBoard(player, person, now)
 end
 
 --[[
@@ -256,12 +300,13 @@ function Module:BringBack(player: Player)
 end
 
 --[[
-	Pays those who had to wait for it.
+	Pays those who had to wait for it, and tells the devices when the board has letters.
 ]]
 function Module:Update(now: number)
 	for player, person in people do
 		if person then
 			settle(player, person, now)
+			tellBoard(player, person, now)
 		end
 	end
 end
