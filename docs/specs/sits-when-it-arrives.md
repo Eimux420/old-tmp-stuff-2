@@ -17,8 +17,11 @@ In Studio that went wrong on 2 of 3 joins.
 
 ## How
 
-- `_SeatPoseSetup` runs on the player's own device. It uses `watchSeat`, which knows the seat of a body also when it sat before
-  anybody asked. Nothing runs in a loop. It hears when the seat changes, and the animation stops when the body gets up.
+- `_SeatPoseSetup` runs on the player's own device. First it waits until Roblox's script has started, because that script ends
+  every animation of its body when it starts. The sign that this is over is the first animation that it plays itself, the way a
+  body stands.
+- Then it uses `watchSeat`, which knows the seat of a body also when it sat before anybody asked. Nothing runs in a loop. It hears
+  when the seat changes, and the animation stops when the body gets up.
 - `bendLegs` plays the sitting animation that Roblox keeps in the same script. It is a little stronger than the way a body stands,
   and weaker than what the game plays itself, such as lying in a bed.
 
