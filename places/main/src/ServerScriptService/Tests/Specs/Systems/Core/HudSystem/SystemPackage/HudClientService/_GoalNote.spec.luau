@@ -55,26 +55,45 @@ describe("goalNote", function()
 		destroy()
 	end)
 
-	it("should make room for a second line, and take the whole page without one", function()
-		const more = Vide.source("It is in the house" :: string?)
+	it("should have a second line for as long as there is one", function()
+		const more = Vide.source(nil :: string?)
 		const destroy, page = Vide.root(function()
 			return GoalNote.goalNote(
 				{ Words = lightTheStove, More = more, Reading = nothing },
 				room
 			)
 		end)
-		const words = page:FindFirstChild("Words", true) :: TextLabel
-		const second = page:FindFirstChild("More", true) :: TextLabel
-		expect(second.Text).toBe("It is in the house")
-		expect(words.Position.Y.Offset + words.Size.Y.Offset).toBeLessThanOrEqual(
-			second.Position.Y.Offset + 1
-		)
+		local function textOf(name: string): string?
+			const label = page:FindFirstChild(name, true)
+			return if label then (label :: TextLabel).Text else nil
+		end
+		expect(textOf("Words")).toBe("Light the stove")
+		expect(textOf("More")).toBeNil()
+
+		more("Drive to the house")
+		more("It is in the house")
+		expect(textOf("Words")).toBe("Light the stove")
+		expect(textOf("More")).toBe("It is in the house")
 
 		more(nil)
-		expect(second.Text).toBe("")
-		expect(words.Position.Y.Offset + words.Size.Y.Offset).toBeGreaterThan(
-			second.Position.Y.Offset + 1
-		)
+		expect(textOf("Words")).toBe("Light the stove")
+		expect(textOf("More")).toBeNil()
+		destroy()
+	end)
+
+	it("should have no second line on a page where nobody can read it", function()
+		const destroy, page = Vide.root(function()
+			return GoalNote.goalNote({
+				Words = lightTheStove,
+				More = function()
+					return "It is in the house"
+				end,
+				Reading = nothing,
+			}, function()
+				return 73
+			end)
+		end)
+		expect(page:FindFirstChild("More", true)).toBeNil()
 		destroy()
 	end)
 end)

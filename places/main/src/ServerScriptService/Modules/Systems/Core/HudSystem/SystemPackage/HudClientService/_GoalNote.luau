@@ -53,10 +53,13 @@ const SHRINK = TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.In
 -- Where the box and the words are on the page. A red line is between them.
 const BOX, BOX_AT = 15, Vector2.new(17, 33)
 const WORDS_LEFT, WORDS_RIGHT, WORDS_TOP, WORDS_HEIGHT = 40, 6, 14, 38
-const WORDS_SIZE, LEAST_WORDS_SIZE = 23, 14
+const WORDS_SIZE = 23
+-- In pixels, for a phone. Smaller words can't be read there.
+const LEAST_WORDS_SIZE = 14
 -- With a second line the words are in one row, and that line stands on the printed one.
 const FIRST_TOP, FIRST_SIZE = 12, 22
 const MORE_TOP, MORE_SIZE = 33, 17
+const BOX_WITH_MORE = 28
 const PRESSED_SCALE = 0.96
 const SCRAP_HEIGHT, SCRAP_TURN, SIGN = 30, 4, 20
 -- How far it reaches past the page at the right, and lies on it at the bottom
@@ -144,6 +147,47 @@ local function scrap(reading: Reading): Instance
 	} :: any)
 end
 
+-- One row of words, which grows and shrinks with the page
+local function row(name: string, top: number, size: number, text: () -> string): Instance
+	return create("TextLabel")({
+		Name = name,
+		Position = UDim2.fromOffset(WORDS_LEFT, top),
+		Size = UDim2.new(1, -WORDS_LEFT - WORDS_RIGHT, 0, size),
+		BackgroundTransparency = 1,
+		Font = Theme.Hand,
+		Text = text,
+		TextColor3 = Theme.PenBlue,
+		TextSize = size,
+		TextXAlignment = Enum.TextXAlignment.Left,
+	} :: any)
+end
+
+-- A goal without a second line has the whole page. A long one stands in two rows, and
+-- in smaller words.
+local function wholePage(words: () -> string, scale: () -> number): Instance
+	return create("TextLabel")({
+		Name = "Words",
+		Position = UDim2.fromOffset(WORDS_LEFT, WORDS_TOP),
+		Size = UDim2.new(1, -WORDS_LEFT - WORDS_RIGHT, 0, WORDS_HEIGHT),
+		BackgroundTransparency = 1,
+		Font = Theme.Hand,
+		Text = function()
+			return Module.wordsAt(words(), scale())
+		end,
+		TextColor3 = Theme.PenBlue,
+		TextScaled = true,
+		TextWrapped = true,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		-- It counts in pixels, which the page's scale doesn't change.
+		create("UITextSizeConstraint")({
+			MaxTextSize = function()
+				return math.round(WORDS_SIZE * scale())
+			end,
+			MinTextSize = LEAST_WORDS_SIZE,
+		}),
+	} :: any)
+end
+
 --[[
 	A component. It hangs from the top of its parent, in the middle. room is how wide
 	that is, in pixels.
@@ -194,6 +238,9 @@ function Module.goalNote(goal: Goal, room: () -> number): Instance
 	local function moreNow(): string?
 		return if Module.hasRoomForMore(pageScale()) then goal.More() else nil
 	end
+	const hasMore = Vide.derive(function()
+		return moreNow() ~= nil
+	end)
 
 	return create("Frame")({
 		Name = "Goal",
@@ -225,50 +272,26 @@ function Module.goalNote(goal: Goal, room: () -> number): Instance
 				create("Frame")({
 					Name = "Box",
 					AnchorPoint = Vector2.new(0.5, 0.5),
-					Position = UDim2.fromOffset(BOX_AT.X, BOX_AT.Y),
+					Position = function()
+						return UDim2.fromOffset(
+							BOX_AT.X,
+							if hasMore() then BOX_WITH_MORE else BOX_AT.Y
+						)
+					end,
 					Size = UDim2.fromOffset(BOX, BOX),
 					BackgroundTransparency = 1,
 					create("UIStroke")({ Thickness = 2, Color = Theme.PenBlue }),
 				}),
-				create("TextLabel")({
-					Name = "Words",
-					Position = function()
-						return UDim2.fromOffset(
-							WORDS_LEFT,
-							if moreNow() then FIRST_TOP else WORDS_TOP
-						)
-					end,
-					Size = function()
-						const height = if moreNow() then FIRST_SIZE else WORDS_HEIGHT
-						return UDim2.new(1, -WORDS_LEFT - WORDS_RIGHT, 0, height)
-					end,
-					BackgroundTransparency = 1,
-					Font = Theme.Hand,
-					Text = function()
-						return Module.wordsAt(words(), pageScale())
-					end,
-					TextColor3 = Theme.PenBlue,
-					TextScaled = true,
-					TextWrapped = true,
-					TextXAlignment = Enum.TextXAlignment.Left,
-					create("UITextSizeConstraint")({
-						MaxTextSize = WORDS_SIZE,
-						MinTextSize = LEAST_WORDS_SIZE,
-					}),
-				} :: any),
-				create("TextLabel")({
-					Name = "More",
-					Position = UDim2.fromOffset(WORDS_LEFT, MORE_TOP),
-					Size = UDim2.new(1, -WORDS_LEFT - WORDS_RIGHT, 0, MORE_SIZE),
-					BackgroundTransparency = 1,
-					Font = Theme.Hand,
-					Text = function()
-						return moreNow() or ""
-					end,
-					TextColor3 = Theme.PenBlue,
-					TextSize = MORE_SIZE,
-					TextXAlignment = Enum.TextXAlignment.Left,
-				} :: any),
+				Vide.show(hasMore, function()
+					return {
+						row("Words", FIRST_TOP, FIRST_SIZE, words),
+						row("More", MORE_TOP, MORE_SIZE, function()
+							return moreNow() or ""
+						end),
+					}
+				end, function()
+					return { wholePage(words, pageScale) }
+				end) :: any,
 				Vide.show(reading, function(note)
 					return scrap(Vide.untrack(note))
 				end) :: any,
