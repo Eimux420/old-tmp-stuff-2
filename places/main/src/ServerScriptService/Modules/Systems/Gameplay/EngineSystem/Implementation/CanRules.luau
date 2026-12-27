@@ -1,10 +1,8 @@
 --!strict
 
 const FuelRules = require("../SystemPackage/FuelRules")
-const MoneyRules = require(
-	"@game/ServerScriptService/Modules/Systems/Gameplay/EconomySystem/SystemPackage/MoneyRules"
-)
 const PartValues = require("@game/ServerScriptService/Modules/Shared/Data/PartValues")
+const PumpButton = require("./PumpButton")
 const Types = require("@game/ServerScriptService/Modules/Shared/Types")
 
 --[[
@@ -122,13 +120,11 @@ end
 	The button at a petrol pump. price is for a litre.
 ]]
 function Module.atPump(litres: number, price: number): Button
-	local room = Module.Size - litres
-	local isReady = room >= FuelRules.Least
-	local cost = MoneyRules.words(FuelRules.cost(room, price))
+	local offer = PumpButton.offer(Module.Size - litres, price)
 	return {
 		Text = Module.FillText,
-		Note = if isReady then `{FuelRules.words(room)} for {cost}` else "it is full",
-		IsReady = isReady,
+		Note = offer or "it is full",
+		IsReady = offer ~= nil,
 	}
 end
 
