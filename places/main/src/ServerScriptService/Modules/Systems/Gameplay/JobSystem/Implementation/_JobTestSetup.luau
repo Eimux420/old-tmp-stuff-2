@@ -6,18 +6,20 @@ const DevToolsClientService = require(
 const JobTest = require("./JobTest")
 
 --[[
-	The test panel's job button.
+	The test panel's job buttons.
 ]]
 local Module = {}
 
 function Module:Init()
-	DevToolsClientService:AddButton({
-		Group = "Jobs",
-		Text = JobTest.Text,
-		OnTap = function()
-			DevToolsClientService:Send(JobTest.Command)
-		end,
-	})
+	for _, button in { JobTest.NewWork, JobTest.LettersDone } do
+		DevToolsClientService:AddButton({
+			Group = "Jobs",
+			Text = button.Text,
+			OnTap = function()
+				DevToolsClientService:Send(button.Command)
+			end,
+		})
+	end
 end
 
 return Module

@@ -2,7 +2,8 @@
 
 --[[
 	What jobs pay and their limits, copied from file 03, sections 6 and 8.5.
-	Pay is in dalers (D) for one player; crewPay adds the crew rule.
+	Pay is in dalers (D) for one player; crewPay adds the crew rule. The logs for
+	the shop are not in file 03 but in docs/specs/firewood-job.md.
 
 	Job ids are stored in saved farms, so they stay as they are once a farm has
 	saved them. A new job gets a new id.
@@ -41,6 +42,15 @@ const LIST: { Job } = {
 		-- nobody gets stuck without money.
 		Limit = "1 round per in-game day",
 		MinSeconds = 90,
+	},
+	{
+		Id = "logs",
+		Name = "Logs for the shop",
+		Giver = "Mirja's job board",
+		Unlocks = "After the starter job",
+		Pay = { 80, 80 },
+		Minutes = { 4, 6 },
+		Limit = "1 round per in-game day",
 	},
 	{
 		Id = "firewood",
@@ -191,6 +201,11 @@ const STARTER = {
 	Letters = 6, -- one for each mailbox in the village
 }
 
+const LOGS = {
+	Count = 8,
+	PayEach = 10, -- as soon as a log lies at the shop
+}
+
 const MAIL = {
 	OnTime = 150, -- finished by 10:00: 120 plus 30 on time
 	Late = 120, -- finished 10:00 to 12:00
@@ -259,6 +274,7 @@ Module.Rules = RULES
 Module.Starter = STARTER
 Module.Firewood = FIREWOOD
 Module.Snow = SNOW
+Module.Logs = LOGS
 Module.Mail = MAIL
 Module.Towing = TOWING
 Module.Fishing = FISHING
