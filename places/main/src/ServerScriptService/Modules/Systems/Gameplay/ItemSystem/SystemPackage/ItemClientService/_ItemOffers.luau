@@ -29,6 +29,8 @@ export type Offer = {
 	At: string, -- the cargo place or the box, or "" for a loose thing
 	Place: BasePart | Attachment,
 	Text: string,
+	-- A few more words in small
+	Note: string?,
 	Look: UseLooks.Look,
 }
 
@@ -97,6 +99,7 @@ function Module.onFoot(
 				At = "",
 				Place = thing.Root,
 				Text = `Pick up {nameOf(thing)}`,
+				Note = thing.Note,
 				Look = "Action",
 			})
 		elseif vehicle and nearestPlace(vehicle, from) then
@@ -107,6 +110,7 @@ function Module.onFoot(
 				At = thing.At,
 				Place = thing.Root,
 				Text = `Take out {nameOf(thing)}`,
+				Note = thing.Note,
 				Look = "Action",
 			})
 		end
@@ -171,6 +175,7 @@ local function loading(
 				At = at,
 				Place = button,
 				Text = `Load {nameOf(thing)}`,
+				Note = thing.Note,
 				Look = "Action",
 			}
 		end

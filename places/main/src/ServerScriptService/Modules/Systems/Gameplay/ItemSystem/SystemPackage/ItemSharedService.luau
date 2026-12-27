@@ -15,8 +15,10 @@ const Places = require("@game/ServerScriptService/Modules/Shared/Places")
 	A vehicle with cargo places has the tag CargoTag and a Uid. Its PrimaryPart
 	has an attachment for each place: cargo_1, cargo_2 and so on.
 
-	Broken is true for a thing that is good for nothing any more. What is in a box
-	has no model. The box's part has the tag BoxTag and says it in BoxAttributes.
+	Broken is true for a thing that is good for nothing any more. Note is a few words
+	about it that stand in small on its button, such as how much is in a can. What is
+	in a box has no model. The box's part has the tag BoxTag and says it in
+	BoxAttributes.
 
 	The hands find their places on a thing by its shape. One in two pieces, or with a
 	thin rod, says it itself: HandsAt is how far from the middle of its box the right
@@ -34,6 +36,7 @@ Module.BoxTag = "ItemBox"
 Module.RustyTwin = "RustyTwin"
 Module.BoxAttributes = { Id = "BoxId", Title = "BoxTitle", Inside = "BoxInside" }
 Module.InWorld = "world"
+Module.Note = "Note"
 Module.HandsAt = "HandsAt"
 Module.HandsOnBar = "HandsOnBar"
 

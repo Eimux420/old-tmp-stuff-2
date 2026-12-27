@@ -104,4 +104,9 @@ describe("step", function()
 
 		expect(countRolls(0)).toBe(countRolls(25))
 	end)
+
+	it("writes an amount of petrol to a tenth of a litre", function()
+		expect(FuelRules.words(10)).toBe("10 L")
+		expect(FuelRules.words(16.549)).toBe("16.5 L")
+	end)
 end)

@@ -131,6 +131,23 @@ describe("with empty hands", function()
 	end)
 end)
 
+describe("a thing with a note", function()
+	it("shows it on every button about it", function()
+		local van = newVan()
+		local lying = newThing("w1", "world", AT_DOOR)
+		local loaded = newThing("w2", "cargo:a.van:3", HERE + Vector3.new(-1.1, 0, 6.4))
+		local held = newThing("w3", "hands:1", AT_DOOR)
+		lying.Note, loaded.Note, held.Note = "10 L", "empty", "6.5 L"
+
+		local onFoot = ItemOffers.onFoot({ lying, loaded }, { van }, AT_DOOR)
+		local carrying = ItemOffers.carrying(held, { held }, { van }, AT_DOOR)
+
+		expect(onFoot[1].Note).toBe("10 L")
+		expect(onFoot[2].Note).toBe("empty")
+		expect(carrying[1].Note).toBe("6.5 L")
+	end)
+end)
+
 describe("a broken thing", function()
 	it("is called broken", function()
 		local thing = newThing("w1", "world", HERE)

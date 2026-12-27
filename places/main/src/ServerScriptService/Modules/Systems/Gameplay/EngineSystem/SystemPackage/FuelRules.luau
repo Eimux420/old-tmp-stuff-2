@@ -27,6 +27,11 @@ function Module.burn(fuel: number, metres: number, seconds: number): number
 	return math.max(fuel - burnt, 0)
 end
 
+-- An amount of petrol as players read it, such as "16.5 L".
+function Module.words(litres: number): string
+	return string.format("%g L", math.round(10 * litres) / 10)
+end
+
 --[[
 	ColdStart.step for an engine with this much petrol. Without any it stalls, and
 	it never catches however long somebody cranks it.
