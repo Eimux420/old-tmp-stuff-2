@@ -46,26 +46,34 @@ export type Spot =
 	| "Village"
 	| "Away"
 
+-- What is in somebody's hands. A wheel is a part of the Kettu too, but the first one has a
+-- lesson of its own. A broken part is another thing, because it goes nowhere.
+export type Holds = "Nothing" | "Wheel" | "KettuPart" | "EnginePart" | "OtherThing"
+
+-- Where the work of a job is for somebody. Gone means until the next morning, and also
+-- while the pay is on its way.
+export type Work = "OnBoard" | "WithThem" | "Gone"
+
+-- Whether somebody is starving, and if so, whether they have food in their bag
+export type Hunger = "No" | "WithFood" | "WithoutFood"
+
 export type Look = {
 	-- The id of the note on their farm, from NoteCatalog
 	Note: string,
 	Spot: Spot,
 	IsInSeat: boolean,
-	-- What is in their hands
-	Holds: "Nothing" | "Wheel" | "OtherPart",
+	Holds: Holds,
 	-- The best of the four wheels on the Kettu
 	Wheel: "None" | "Loose" | "Tight",
 	-- Whether the Kettu can come down from its blocks
 	IsReadyToLower: boolean,
 	-- Whether the van of the farm is where they are, on the farm or in the village
 	IsVanHere: boolean,
-	-- Where the letters are for them. Gone means until the next morning, and also while
-	-- the pay is on its way.
-	Letters: "OnBoard" | "WithThem" | "Gone",
-	-- Whether they bring logs to the shop. Those have marks of their own there.
-	BringsLogs: boolean,
-	-- Whether they are starving, and if so, whether they have food in their bag
-	Starves: "No" | "WithFood" | "WithoutFood",
+	Letters: Work,
+	Logs: Work,
+	-- Whether they lack money for what their card asks them to buy (GoalRules)
+	IsShort: boolean,
+	Starves: Hunger,
 	-- Whether they should eat first. On foot the pointer shows them their bag (FirstSteps).
 	HasToEat: boolean,
 }
@@ -75,7 +83,10 @@ const IN_VILLAGE: { [string]: Name? } = { shop = "Shop", letters = "Jobs", parts
 
 -- What they need from the village now
 local function needsThere(look: Look): Name?
-	if look.Starves == "WithoutFood" then
+	if look.IsShort then
+		-- The money comes first, and without work there is nowhere to go.
+		return if look.Letters ~= "Gone" or look.Logs ~= "Gone" then "Jobs" else nil
+	elseif look.Starves == "WithoutFood" then
 		return "Shop"
 	elseif look.Note == "letters" and look.Letters ~= "OnBoard" then
 		return nil
@@ -84,9 +95,10 @@ local function needsThere(look: Look): Name?
 end
 
 local function inVillage(look: Look): Name?
-	if look.BringsLogs then
-		-- The logs have marks of their own there, but food comes first.
-		return if look.Starves == "WithoutFood" and look.Spot ~= "Shop" then "Shop" else nil
+	if look.Logs == "WithThem" then
+		-- The logs have marks of their own there, but food comes first for who can pay it.
+		local isHungry = look.Starves == "WithoutFood" and not look.IsShort
+		return if isHungry and look.Spot ~= "Shop" then "Shop" else nil
 	end
 	-- What they bought goes along in the van.
 	if look.Holds ~= "Nothing" and look.IsVanHere then
@@ -106,19 +118,21 @@ local function inBarn(look: Look, place: Name?): Name?
 end
 
 local function onFarm(look: Look): Name?
-	if look.Starves == "WithoutFood" then
+	if look.Starves == "WithoutFood" and needsThere(look) then
 		return toVillage(look)
 	elseif look.IsReadyToLower then
 		return inBarn(look, "Kettu")
 	elseif look.Note == "stove" then
 		return if look.Spot == "House" then "Stove" else "House"
-	elseif look.Note == "wheels" then
+	elseif look.Note == "wheels" and look.Wheel == "Tight" then
 		-- Only the first one. The others go the same way.
-		if look.Wheel == "Tight" then
-			return nil
-		elseif look.Holds == "Wheel" then
-			return inBarn(look, "Kettu")
-		elseif look.HasToEat and not look.IsInSeat then
+		return nil
+	elseif look.Holds == "Wheel" or look.Holds == "KettuPart" then
+		return inBarn(look, "Kettu")
+	elseif look.Holds == "EnginePart" then
+		return inBarn(look, nil)
+	elseif look.Note == "wheels" then
+		if look.HasToEat and not look.IsInSeat then
 			return nil
 		end
 		return if look.Wheel == "None" then inBarn(look, "Wheels") else nil
@@ -134,11 +148,12 @@ end
 function Module.pick(look: Look): Name?
 	if look.Spot == "Away" then
 		return nil
-	elseif look.Letters == "WithThem" or look.Starves == "WithFood" then
-		-- The letters have marks of their own, and the food is in the bag.
+	elseif look.Starves == "WithFood" then
+		-- The food is in the bag.
 		return nil
 	elseif look.Spot == "Village" or look.Spot == "Shop" then
-		return inVillage(look)
+		-- The letters have marks of their own there.
+		return if look.Letters == "WithThem" then nil else inVillage(look)
 	end
 	return onFarm(look)
 end

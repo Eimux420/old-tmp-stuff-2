@@ -326,6 +326,16 @@ function Module:HideWhen(id: string, isHidden: () -> boolean)
 end
 
 --[[
+	Changes what uses of the server's say on this device. kind is what stands before
+	the colon in their ids, such as "pour" in "pour:4ldqpds.1". change gets each of
+	them that is in reach, and gives it back as this player sees it, or nil to leave
+	it away.
+]]
+function Module:Change(kind: string, change: (use: Use) -> Use?)
+	Uses.change(kind, change)
+end
+
+--[[
 	Puts what a system lets the player use right now on the list, in place of
 	what the same system had there. An empty list takes it all away. The next look
 	shows it, a tenth of a second later at most.

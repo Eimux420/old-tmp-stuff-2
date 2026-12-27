@@ -62,6 +62,18 @@ function Module.hideWhen(id: string, isHidden: () -> boolean)
 	hidden[id] = isHidden
 end
 
+-- What a system makes of the uses of a kind on this device.
+local changes: { [string]: ((use: Use) -> Use?)? } = {}
+
+--[[
+	Lets change have a look at every use of the server's of this kind, which is what
+	stands before the colon in its id. It gives the use as this player sees it, or nil
+	to leave it away.
+]]
+function Module.change(kind: string, change: (use: Use) -> Use?)
+	changes[kind] = change
+end
+
 --[[
 	What the server lets a player at this place use.
 ]]
@@ -80,7 +92,7 @@ function Module.ofServer(from: Vector3): { Use }
 		if not UseSharedService.isInReach(thing, from, reach) then
 			continue
 		end
-		table.insert(uses, {
+		local use: Use = {
 			Key = `use:{id}`,
 			Place = thing,
 			Text = text,
@@ -91,7 +103,12 @@ function Module.ofServer(from: Vector3): { Use }
 			Press = function()
 				NetClientService:Fire("Interact", id)
 			end,
-		})
+		}
+		local change = changes[string.match(id, "^[^:]+") or id]
+		local shown = if change then change(use) else use
+		if shown then
+			table.insert(uses, shown)
+		end
 	end
 	return uses
 end

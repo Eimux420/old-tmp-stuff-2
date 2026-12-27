@@ -25,6 +25,8 @@ Module.HoldsLog = source(false)
 -- What the board has for this player
 Module.HasLetters = source(true)
 Module.HasLogs = source(false)
+-- What the clock shows when they find work again, or nil while there is some
+Module.NextWork = source(nil :: string?)
 
 --[[
 	Whether there are logs left on the woodpile for this player.
@@ -51,6 +53,7 @@ function Module:Init()
 		elseif name == JobSharedService.BoardMessage then
 			Module.HasLetters(first)
 			Module.HasLogs(second)
+			Module.NextWork(third)
 		end
 	end)
 end

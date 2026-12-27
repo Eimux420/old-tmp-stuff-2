@@ -137,6 +137,15 @@ function Module:AreOnBoard(player: Player, now: number): boolean
 end
 
 --[[
+	The moment on the clock when the board has the letters for a player again.
+]]
+function Module:WhenBack(player: Player, now: number): number
+	local memories = memoriesOf(player)
+	local memory = memories and memories[JobSharedService.Letters]
+	return JobDays.whenBack(memory, personOf(player).Morning, now)
+end
+
+--[[
 	The numbers of the houses that still wait for a letter from this player, or
 	nil when they have no letters.
 ]]
@@ -177,7 +186,7 @@ function Module:TakeLetters(player: Player, now: number)
 	elseif memory and memory.due then
 		HudServerService:Refuse(player, "Your pay comes in a moment")
 	elseif not JobDays.areBack(memory, person.Morning, now) then
-		local hour = JobDays.hourWhenBack(memory, person.Morning, now)
+		local hour = JobDays.hourAt(Module:WhenBack(player, now))
 		HudServerService:Refuse(player, `No more letters today. New ones come at {hour}`)
 	else
 		local new = LettersRules.take(now)

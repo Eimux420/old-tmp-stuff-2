@@ -11,6 +11,9 @@ const BackpackServerService = require(
 const DevToolsServerService = require(
 	"@game/ServerScriptService/Modules/Systems/Tooling/DevToolsSystem/SystemPackage/DevToolsServerService"
 )
+const EconomyServerService = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/EconomySystem/SystemPackage/EconomyServerService"
+)
 const FarmServerService = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/FarmSystem/SystemPackage/FarmServerService"
 )
@@ -24,11 +27,19 @@ const HomeServerService = require(
 const ItemServerService = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/ItemSystem/SystemPackage/ItemServerService"
 )
+const ItemSharedService = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/ItemSystem/SystemPackage/ItemSharedService"
+)
 const JobServerService = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/JobSystem/SystemPackage/JobServerService"
 )
 const JobSharedService = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/JobSystem/SystemPackage/JobSharedService"
+)
+const LogsRules =
+	require("@game/ServerScriptService/Modules/Systems/Gameplay/JobSystem/SystemPackage/LogsRules")
+const LogsServerService = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/JobSystem/SystemPackage/LogsServerService"
 )
 const MapCatalog =
 	require("@game/ServerScriptService/Modules/Systems/Gameplay/MapSystem/SystemPackage/MapCatalog")
@@ -170,7 +181,8 @@ end
 local function situationOf(player: Player, farmId: string): GoalRules.Situation
 	local contents = BackpackServerService:GetContents(player) or {}
 	local hasBread = BackpackRules.count(contents, FoodCatalog.First) > 0
-	local letters = JobServerService:GetLetters(player)
+	local letters, brought =
+		JobServerService:GetLetters(player), LogsServerService:GetBrought(player)
 	local home = PlotServerService:PlotOf(farmId)
 	return {
 		IsSitting = UseServerService:GetState(player) == "Sitting",
@@ -183,15 +195,27 @@ local function situationOf(player: Player, farmId: string): GoalRules.Situation
 		Letters = if letters then #letters else nil,
 		IsPayDue = JobServerService:IsPayDue(player),
 		HasDoneLetters = JobServerService:HasDone(player, JobSharedService.Letters),
+		-- While nobody knows it, nobody is sent to work.
+		Cash = EconomyServerService:GetCash(player) or math.huge,
+		Logs = if brought then LogsRules.Count - brought else nil,
+		NextWork = LogsServerService:GetNextWork(player, os.time()),
 	}
 end
 
-local function lookOf(player: Player, farmId: string): GoalRules.Look
+-- The type of the part in their hands, unless it is broken
+local function heldBy(player: Player): string?
 	local item = ItemServerService:GetCarried(player)
+	if item == nil or ItemSharedService:StateOf(item.Record.c) == "broken" then
+		return nil
+	end
+	return item.Record.t
+end
+
+local function lookOf(player: Player, farmId: string): GoalRules.Look
 	local isNew = player:GetAttribute(SurvivalSharedService.RookieAttribute) == true
 	return {
 		IsStarving = isStarving(player),
-		Holds = if item then item.Record.t else nil,
+		Holds = heldBy(player),
 		IsWheelOnCar = isWheelOnCar(farmId),
 		IsReadyToLower = FarmServerService:IsReadyToLower(farmId),
 		Situation = if isNew then situationOf(player, farmId) else nil,

@@ -39,12 +39,18 @@ function Module.areBack(memory: Memory?, morning: number?, now: number): boolean
 end
 
 --[[
-	What the clock shows when the board has the job again, such as "07:00". On another
-	server than the one that paid it can be another hour than the morning.
+	The moment on this server's clock when the board has the job again. On another server
+	than the one that paid it can be another hour than the morning.
 ]]
-function Module.hourWhenBack(memory: Memory?, morning: number?, now: number): string
+function Module.whenBack(memory: Memory?, morning: number?, now: number): number
 	local wait = if memory then memory.back - now else 0
-	local moment = morning or ClockRules.after(ClockSharedService:GetMoment(), wait)
+	return morning or ClockRules.after(ClockSharedService:GetMoment(), wait)
+end
+
+--[[
+	What the clock shows at a moment, such as "07:00".
+]]
+function Module.hourAt(moment: number): string
 	local reading = ClockRules.read(moment)
 	return string.format("%02d:%02d", reading.Hour, reading.Minute)
 end
