@@ -9,6 +9,8 @@ return table.freeze({
 	NoteAttribute = "StoryNote",
 	-- The line on the screen, or nil when nothing is left to do
 	LineAttribute = "StoryLine",
+	-- The second line below it, or nil for none. Only a new player has one.
+	MoreAttribute = "StoryMore",
 	-- How often the player read a paper or got the thank-you card. The card opens when
 	-- it goes up.
 	ReadsAttribute = "StoryReads",

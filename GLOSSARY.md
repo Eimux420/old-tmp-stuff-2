@@ -622,7 +622,8 @@ larger ones.
 _Avoid_: pixel (for a size we write)
 
 **Goal**:
-The one short line at the top that says what to do next.
+The one short line at the top that says what to do next. A new player has a second line below it, which
+says where or how.
 _Avoid_: quest, objective, task
 
 **Warning**:

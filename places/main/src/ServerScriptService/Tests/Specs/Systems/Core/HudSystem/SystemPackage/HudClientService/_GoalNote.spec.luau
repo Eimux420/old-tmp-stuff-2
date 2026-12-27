@@ -11,13 +11,19 @@ const GoalNote = require(
 	"@game/ServerScriptService/Modules/Systems/Core/HudSystem/SystemPackage/HudClientService/_GoalNote"
 )
 
+local function lightTheStove(): string
+	return "Light the stove"
+end
+
+local function nothing(): nil
+	return nil
+end
+
 describe("goalNote", function()
 	it("should show that there is a note only while it can be read", function()
 		const canRead, note = Vide.source(true), Vide.source(nil :: GoalNote.Reading?)
 		const destroy, page = Vide.root(function()
-			return GoalNote.goalNote(function()
-				return "Light the stove"
-			end, note)
+			return GoalNote.goalNote({ Words = lightTheStove, More = nothing, Reading = note })
 		end)
 		const button = page:FindFirstChild("Tap") :: TextButton
 		expect(button.Interactable).toBe(false)
@@ -39,6 +45,35 @@ describe("goalNote", function()
 		expect(button.Interactable).toBe(false)
 		expect(scrap.Visible).toBe(false)
 		destroy()
+	end)
+
+	it("should make room for a second line, and take the whole page without one", function()
+		const more = Vide.source("It is in the house" :: string?)
+		const destroy, page = Vide.root(function()
+			return GoalNote.goalNote({ Words = lightTheStove, More = more, Reading = nothing })
+		end)
+		const words = page:FindFirstChild("Words", true) :: TextLabel
+		const second = page:FindFirstChild("More", true) :: TextLabel
+		expect(second.Text).toBe("It is in the house")
+		expect(words.Position.Y.Offset + words.Size.Y.Offset).toBeLessThanOrEqual(
+			second.Position.Y.Offset + 1
+		)
+
+		more(nil)
+		expect(second.Text).toBe("")
+		expect(words.Position.Y.Offset + words.Size.Y.Offset).toBeGreaterThan(
+			second.Position.Y.Offset + 1
+		)
+		destroy()
+	end)
+end)
+
+describe("hasRoomForMore", function()
+	it("should be on every phone but the smallest", function()
+		expect(GoalNote.hasRoomForMore(1)).toBe(true)
+		-- An iPhone 7, 667 x 375
+		expect(GoalNote.hasRoomForMore(0.83)).toBe(true)
+		expect(GoalNote.hasRoomForMore(0.5)).toBe(false)
 	end)
 end)
 

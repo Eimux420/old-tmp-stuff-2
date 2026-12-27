@@ -13,7 +13,8 @@ letters, the battery and the seat count.
   id, so a wheel that comes off again counts back. A note that is done stays done.
 - Work that somebody did before its note came counts too. Then that note is passed.
 - The first wheel comes with a **lesson**: "Step 1 of 3: Take a wheel from the barn wall", then put it on the Kettu, then
-  work on its nuts. It stands where the goal stands, for each player by what they hold. The first tight wheel ends it.
+  work on its bolts. It stands where the goal stands, for each player by what they hold. The first tight wheel ends it.
+  A new player reads it in two short lines (`goal-says-where.md`).
 - `StoryDrawer` keeps the note and the facts in the farm's record, so a friend sees the same goal.
 - `StoryServerService` is what other systems see.
 - `NotePapers` hangs the paper up: beside the house door, on the back wall of the barn, or on the job board. **Read** opens

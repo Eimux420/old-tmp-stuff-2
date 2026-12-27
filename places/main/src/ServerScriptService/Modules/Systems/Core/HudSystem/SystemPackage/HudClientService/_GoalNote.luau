@@ -31,6 +31,14 @@ export type Reading = {
 	Press: () -> (),
 }
 
+export type Goal = {
+	-- The line itself, or nil for no goal
+	Words: () -> string?,
+	-- The small line below it, or nil for none
+	More: () -> string?,
+	Reading: () -> Reading?,
+}
+
 const SIZE = Page.SmallSize
 const TURN = -1
 -- On a screen that is not in somebody's hands it is larger.
@@ -44,8 +52,11 @@ const SHRINK = TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.In
 
 -- Where the box and the words are on the page. A red line is between them.
 const BOX, BOX_AT = 15, Vector2.new(17, 33)
-const WORDS_LEFT, WORDS_TOP, WORDS_HEIGHT = 40, 14, 38
+const WORDS_LEFT, WORDS_RIGHT, WORDS_TOP, WORDS_HEIGHT = 40, 6, 14, 38
 const WORDS_SIZE, LEAST_WORDS_SIZE = 23, 14
+-- With a second line the words are in one row, and that line stands on the printed one.
+const FIRST_TOP, FIRST_SIZE = 12, 22
+const MORE_TOP, MORE_SIZE = 33, 17
 const PRESSED_SCALE = 0.96
 const SCRAP_HEIGHT, SCRAP_TURN, SIGN = 30, 4, 20
 -- How far it reaches past the page at the right, and lies on it at the bottom
@@ -78,6 +89,13 @@ function Module.wordsAt(goal: string, scale: number): string
 		return goal
 	end
 	return string.match(goal, "^(.-%.) ") or goal
+end
+
+--[[
+	Whether a second line can be read on a page at this scale.
+]]
+function Module.hasRoomForMore(scale: number): boolean
+	return MORE_SIZE * scale >= LEAST_WORDS_SIZE
 end
 
 -- What shows that there is a note to open, and with which key
@@ -129,7 +147,8 @@ end
 --[[
 	A component. It hangs from the top of its parent, in the middle.
 ]]
-function Module.goalNote(goal: () -> string?, reading: () -> Reading?): Instance
+function Module.goalNote(goal: Goal): Instance
+	const reading = goal.Reading
 	local function canRead(): boolean
 		const note = reading()
 		return note ~= nil and note.CanRead()
@@ -140,7 +159,7 @@ function Module.goalNote(goal: () -> string?, reading: () -> Reading?): Instance
 
 	-- The goal is read many times, and only another one is new.
 	const words = Vide.derive(function()
-		return goal() or ""
+		return goal.Words() or ""
 	end)
 	-- The same goal comes back after Work mode, and is not new then.
 	local lastGrown = ""
@@ -170,6 +189,10 @@ function Module.goalNote(goal: () -> string?, reading: () -> Reading?): Instance
 	end)
 	local function pageScale(): number
 		return Module.scaleIn(room(), Screen.isPhone(), Screen.scale())
+	end
+	-- The second line, where there is one and room for it
+	local function moreNow(): string?
+		return if Module.hasRoomForMore(pageScale()) then goal.More() else nil
 	end
 
 	return create("Frame")({
@@ -212,8 +235,16 @@ function Module.goalNote(goal: () -> string?, reading: () -> Reading?): Instance
 				}),
 				create("TextLabel")({
 					Name = "Words",
-					Position = UDim2.fromOffset(WORDS_LEFT, WORDS_TOP),
-					Size = UDim2.new(1, -WORDS_LEFT - 6, 0, WORDS_HEIGHT),
+					Position = function()
+						return UDim2.fromOffset(
+							WORDS_LEFT,
+							if moreNow() then FIRST_TOP else WORDS_TOP
+						)
+					end,
+					Size = function()
+						const height = if moreNow() then FIRST_SIZE else WORDS_HEIGHT
+						return UDim2.new(1, -WORDS_LEFT - WORDS_RIGHT, 0, height)
+					end,
 					BackgroundTransparency = 1,
 					Font = Theme.Hand,
 					Text = function()
@@ -227,6 +258,19 @@ function Module.goalNote(goal: () -> string?, reading: () -> Reading?): Instance
 						MaxTextSize = WORDS_SIZE,
 						MinTextSize = LEAST_WORDS_SIZE,
 					}),
+				} :: any),
+				create("TextLabel")({
+					Name = "More",
+					Position = UDim2.fromOffset(WORDS_LEFT, MORE_TOP),
+					Size = UDim2.new(1, -WORDS_LEFT - WORDS_RIGHT, 0, MORE_SIZE),
+					BackgroundTransparency = 1,
+					Font = Theme.Hand,
+					Text = function()
+						return moreNow() or ""
+					end,
+					TextColor3 = Theme.PenBlue,
+					TextSize = MORE_SIZE,
+					TextXAlignment = Enum.TextXAlignment.Left,
 				} :: any),
 				Vide.show(reading, function(note)
 					return scrap(Vide.untrack(note))

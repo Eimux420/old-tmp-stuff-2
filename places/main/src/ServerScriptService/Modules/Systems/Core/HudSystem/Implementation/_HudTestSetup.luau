@@ -18,7 +18,7 @@ local isOn = false
 local function toggle()
 	isOn = not isOn
 	if isOn then
-		HudClientService:SetGoal("Buy a battery at Mirja's shop")
+		HudClientService:SetGoal("Buy a battery", "At Mirja's shop")
 		HudClientService:Warn(WARNING, "Weather", "This is where a warning stands")
 	else
 		HudClientService:SetGoal(nil)
