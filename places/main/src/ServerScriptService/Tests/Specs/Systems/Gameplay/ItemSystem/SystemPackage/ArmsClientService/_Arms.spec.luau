@@ -10,21 +10,13 @@ const it = JestGlobals.it
 const Arms = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/ItemSystem/SystemPackage/ArmsClientService/_Arms"
 )
+const BlockBody = require("@game/ServerScriptService/Tests/Fixtures/BlockBody")
 
 -- Up in the air, away from everything the open place holds
 const HERE = CFrame.new(4200, 900, -4000)
 const HELD = CFrame.new(0, -0.5, -2)
-const PIECES = {
-	"LeftUpperArm",
-	"LeftLowerArm",
-	"LeftHand",
-	"RightUpperArm",
-	"RightLowerArm",
-	"RightHand",
-}
-
 local character: Model
-local body: Part
+local body: BasePart
 local thing: Model
 local root: Part
 local weld: Weld
@@ -50,42 +42,9 @@ local function join(to: BasePart): Weld
 	return new
 end
 
-local function addJoint(piece: Instance?, name: string, at: Vector3)
-	local joint = Instance.new("Attachment")
-	joint.Name = name
-	joint.Position = at
-	joint.Parent = piece
-end
-
--- Arms with the joints of every Roblox body: 1.6 studs from the shoulder to the hand
-local function addArms()
-	local torso = newPart(character, "UpperTorso", HERE)
-	for _, name in PIECES do
-		newPart(character, name, HERE)
-	end
-	for _, side in { "Left", "Right" } do
-		local out = if side == "Right" then 1 else -1
-		addJoint(torso, `{side}ShoulderRigAttachment`, Vector3.new(out, 0.6, 0))
-		local upper = character:FindFirstChild(`{side}UpperArm`)
-		addJoint(upper, `{side}ShoulderRigAttachment`, Vector3.new(0, 0.4, 0))
-		addJoint(upper, `{side}ElbowRigAttachment`, Vector3.new(0, -0.35, 0))
-		local lower = character:FindFirstChild(`{side}LowerArm`)
-		addJoint(lower, `{side}ElbowRigAttachment`, Vector3.new(0, 0.25, 0))
-		addJoint(lower, `{side}WristRigAttachment`, Vector3.new(0, -0.5, 0))
-		addJoint(
-			character:FindFirstChild(`{side}Hand`),
-			`{side}WristRigAttachment`,
-			Vector3.new(0, 0.1, 0)
-		)
-	end
-end
-
 beforeEach(function()
-	character = Instance.new("Model")
-	body = newPart(character, "HumanoidRootPart", HERE)
-	character.PrimaryPart = body
-	addArms()
-	Instance.new("Humanoid").Parent = character
+	character = BlockBody.new(HERE)
+	body = character.PrimaryPart :: BasePart
 	character.Parent = workspace
 
 	thing = Instance.new("Model")

@@ -2,22 +2,17 @@
 
 const TweenService = game:GetService("TweenService")
 
+const BodyArms = require("../BodyArms")
 const HandPlaces = require("../HandPlaces")
 const ItemSharedService = require("../ItemSharedService")
 
 --[[
-	The two arms of one player's body that hold one thing. Roblox bends each arm by an
-	IKControl, so it needs no animation, and it follows the thing by itself. The thing
-	comes as near as the arms need it, on this device only.
+	The two arms of one player's body that hold one thing. The thing comes as near as the
+	arms need it, on this device only.
 ]]
 local Module = {}
 Module.__index = Module
 
-const SIDES: { HandPlaces.Side } = { "Left", "Right" }
--- What an arm is made of, after its side
-const PIECES = { "UpperArm", "LowerArm", "Hand" }
--- How long the hands take to the thing
-const REACHING = TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 -- The hand of a body has its fingers at -Y and its thumb at -Z, and HandPlaces has them
 -- at -Z and +Y.
 const TO_HAND = CFrame.Angles(math.pi / 2, 0, 0)
@@ -38,52 +33,6 @@ export type Arms = typeof(setmetatable(
 	},
 	Module
 ))
-
-local function armsOf(character: Model): { BasePart }?
-	local pieces: { BasePart } = {}
-	for _, side in SIDES do
-		for _, name in PIECES do
-			local piece = character:FindFirstChild(side .. name)
-			if not (piece and piece:IsA("BasePart")) then
-				return nil
-			end
-			table.insert(pieces, piece)
-		end
-	end
-	return pieces
-end
-
-local function jointIn(piece: Instance?, name: string): Attachment?
-	local joint = if piece then piece:FindFirstChild(name) else nil
-	return if joint and joint:IsA("Attachment") then joint else nil
-end
-
--- The shoulder and the length of an arm, from the joints that every Roblox body has. A
--- body without them reaches wherever the thing is.
-local function reachOf(
-	character: Model,
-	body: BasePart,
-	arm: { BasePart },
-	side: HandPlaces.Side,
-	hand: Vector3
-): HandPlaces.Reach?
-	local socket = jointIn(character:FindFirstChild("UpperTorso"), `{side}ShoulderRigAttachment`)
-	local shoulder = jointIn(arm[1], `{side}ShoulderRigAttachment`)
-	local elbow1 = jointIn(arm[1], `{side}ElbowRigAttachment`)
-	local elbow2 = jointIn(arm[2], `{side}ElbowRigAttachment`)
-	local wrist1 = jointIn(arm[2], `{side}WristRigAttachment`)
-	local wrist2 = jointIn(arm[3], `{side}WristRigAttachment`)
-	if not (socket and shoulder and elbow1 and elbow2 and wrist1 and wrist2) then
-		return nil
-	end
-	return {
-		Hand = hand,
-		Shoulder = body.CFrame:PointToObjectSpace(socket.WorldPosition),
-		Length = (shoulder.Position - elbow1.Position).Magnitude + (
-			elbow2.Position - wrist1.Position
-		).Magnitude + wrist2.Position.Magnitude,
-	}
-end
 
 -- The body from where the thing is, with the thing where the server holds it. The weld can
 -- come to a device before the thing has gone to its place, and the thing moves from there
@@ -114,8 +63,8 @@ function Module.new(character: Model, thing: Model): Arms?
 	local body = if humanoid then humanoid.RootPart else nil
 	local root = thing.PrimaryPart
 	local weld = if root then root:FindFirstChild("Held") else nil
-	local pieces = armsOf(character)
-	if humanoid == nil or body == nil or root == nil or pieces == nil then
+	local arms = BodyArms.find(character)
+	if humanoid == nil or body == nil or root == nil or arms == nil then
 		return nil
 	end
 	-- A thing on the car has a weld of this name too.
@@ -127,35 +76,28 @@ function Module.new(character: Model, thing: Model): Arms?
 	local room = HandPlaces.roomBefore(thing, fromThing)
 	local near = Vector3.zero
 	local made: { Instance } = {}
-	for number, side: HandPlaces.Side in SIDES do
-		-- The pieces lie in the order of PIECES, first the left ones.
-		local arm = table.move(pieces, (number - 1) * #PIECES + 1, number * #PIECES, 1, {})
-		local place = HandPlaces.find(thing, fromThing, side, false)
+	local pieces: { BasePart } = {}
+	for _, arm in arms do
+		table.insert(pieces, arm.Upper)
+		table.insert(pieces, arm.Lower)
+		table.insert(pieces, arm.Hand)
+		local place = HandPlaces.find(thing, fromThing, arm.Side, false)
 		if place == nil then
 			continue
 		end
-		local hand = handOn(place, side, arm[3].Size)
-		local reach = reachOf(character, body, arm, side, hand.Position)
-		if reach then
+		local hand = handOn(place, arm.Side, arm.Hand.Size)
+		-- A body without joints reaches wherever the thing is.
+		local shoulder, length = BodyArms.measure(character, body, arm)
+		if shoulder then
+			local reach = { Hand = hand.Position, Shoulder = shoulder, Length = length }
 			near = near:Max(HandPlaces.comeCloser(reach, room))
 		end
 		local point = Instance.new("Attachment")
-		point.Name = `{side}HandPlace`
+		point.Name = `{arm.Side}HandPlace`
 		point.CFrame = root.CFrame:ToObjectSpace(fromThing * hand)
 		point.Parent = root
-		local control = Instance.new("IKControl")
-		control.Name = `{side}ArmHolds`
-		control.Type = Enum.IKControlType.Transform
-		control.ChainRoot = arm[1]
-		control.EndEffector = arm[3]
-		control.Target = point
-		-- Or the hands trail behind the thing of somebody who runs
-		control.SmoothTime = 0
-		control.Weight = 0
-		control.Parent = humanoid
-		TweenService:Create(control, REACHING, { Weight = 1 }):Play()
 		table.insert(made, point)
-		table.insert(made, control)
+		table.insert(made, BodyArms.bend(humanoid, arm, point, Enum.IKControlType.Transform))
 	end
 	local partType = thing:GetAttribute("PartType")
 	return setmetatable({
@@ -201,7 +143,7 @@ end
 ]]
 function Module.BringNear(self: Arms)
 	local near = CFrame.new(self.Near) * self.Held
-	TweenService:Create(self.Weld, REACHING, { C0 = near }):Play()
+	TweenService:Create(self.Weld, BodyArms.Reaching, { C0 = near }):Play()
 end
 
 --[[
