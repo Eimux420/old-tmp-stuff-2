@@ -10,6 +10,7 @@ const GlovedHand = require("../GlovedHand")
 const HandPlaces = require("../HandPlaces")
 const HandSway = require("../HandSway")
 const ItemSharedService = require("../ItemSharedService")
+const isInTheHead = require("./_isInTheHead")
 
 --[[
 	What a player sees of the thing they carry and of their own hands. Roblox hides the
@@ -23,8 +24,6 @@ const SIDES: { HandPlaces.Side } = { "Left", "Right" }
 const STEP = "OwnHands"
 -- How quickly the thing follows the eyes: the higher, the quicker
 const QUICKNESS = 14
--- With the eyes nearer than this to what they turn around, it is first person.
-const IN_THE_HEAD = 1
 -- Where the sleeve of the right arm goes to, from the middle of the body, and how many
 -- studs of it are there before it fades out
 const ELBOW = Vector3.new(1.35, -1.3, 0.5)
@@ -117,9 +116,9 @@ local function follow(dt: number)
 		return
 	end
 	local body, eyes = part.CFrame, camera.CFrame
-	local isInTheHead = (camera.Focus.Position - eyes.Position).Magnitude < IN_THE_HEAD
+	local isFirstPerson = isInTheHead(camera)
 	local goal = own.Near
-	if isInTheHead then
+	if isFirstPerson then
 		-- As near as the arms need it, but never into the belly, and as high as the
 		-- eyes do
 		local nearer = math.min(goal.Z, room)
@@ -142,8 +141,8 @@ local function follow(dt: number)
 	end
 	own:Move(at, behind)
 
-	show(isInTheHead)
-	if isInTheHead then
+	show(isFirstPerson)
+	if isFirstPerson then
 		-- The hands swing with the thing, and the elbows stay at the body.
 		local thing = body * CFrame.Angles(0, behind, 0) * CFrame.new(at)
 		for _, held in holding do
