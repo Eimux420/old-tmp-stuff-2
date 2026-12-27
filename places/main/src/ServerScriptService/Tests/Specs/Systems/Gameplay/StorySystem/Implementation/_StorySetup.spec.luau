@@ -369,6 +369,18 @@ describe("The story's setup", function()
 		local owner = newReader(OWNER.UserId)
 		owner:SetAttribute("IsRookie", true)
 		story.note = "parts"
+		local bodies: any = require(
+			"@game/ServerScriptService/Modules/Systems/Gameplay/ItemSystem/SystemPackage/PlayerBody"
+		)
+		local map: any = require(
+			"@game/ServerScriptService/Modules/Systems/Gameplay/MapSystem/SystemPackage/MapSharedService"
+		)
+		bodies.living = function(): any
+			return { Position = Vector3.zero }
+		end
+		map.IsInVillage = function(): boolean
+			return true
+		end
 		local condition = 100
 		ItemServerService.GetCarried = function(): any
 			return { Record = { t = "battery_std", c = condition } }
@@ -378,7 +390,7 @@ describe("The story's setup", function()
 			return owner:GetAttribute("StoryMore")
 		end
 
-		expect(more()).toBe("Fit the battery first")
+		expect(more()).toBe("Load the battery first")
 		condition = 0
 		expect(more()).toBe("At Mirja's shop, 185 D")
 	end)
