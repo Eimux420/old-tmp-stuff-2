@@ -109,6 +109,7 @@ const PAINTED: { [string]: boolean? } = { Church = true, House = true, Tower = t
 -- What stays of the plain room: its lamps
 const STAYS: { [string]: boolean? } = { Cord = true, Lamp = true }
 const FINISHED_WINDOWS = "GlowWindows"
+const GLASS = "Glass"
 -- The shop has clear glass, and lights up these small panes under its roof.
 const ATTIC = "GlowAttic"
 -- The finished doors were made for a plain leaf of this size.
@@ -149,6 +150,10 @@ local function hangDoor(model: Model, leaf: BasePart, name: string, doorAt: CFra
 			-- Roblox turned the mesh, so its own x may be the door's z.
 			piece.Size *= place:VectorToObjectSpace(stretch):Abs()
 			piece.CFrame = at * (place.Rotation + place.Position * stretch)
+			if piece.Name ~= GLASS then
+				-- Painted wood. With a mesh's smooth face it would mirror the room's lamp.
+				piece.Material = Material.Fabric
+			end
 			if piece ~= door.PrimaryPart then
 				local weld = Instance.new("WeldConstraint")
 				weld.Part0 = leaf

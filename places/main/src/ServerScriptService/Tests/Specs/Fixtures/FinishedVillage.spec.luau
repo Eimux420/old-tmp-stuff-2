@@ -141,6 +141,16 @@ describe("a finished door", function()
 		end
 	end)
 
+	it("is matt where it is painted, and mirrors the lamp only in its glass", function()
+		local shopDoor = find(find(village, "Shop"), "shop_door")
+		expect(find(shopDoor, "Leaf").Material).toBe(Enum.Material.Fabric)
+		expect(find(shopDoor, "Glass").Material).never.toBe(Enum.Material.Fabric)
+		for _, house in { "House3", "House4" } do
+			local homeDoor = find(find(village, house), "home_door")
+			expect(find(homeDoor, "Door").Material).toBe(Enum.Material.Fabric)
+		end
+	end)
+
 	it("has its glass on the leaf that swings, where the model maker has it", function()
 		local shop = find(village, "Shop")
 		local door = find(shop, "shop_door")

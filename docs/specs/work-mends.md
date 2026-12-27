@@ -1,0 +1,36 @@
+# Work mends
+
+Branch `work-mends`, from `day-base-28`. Small things that the tester chat found when it played `day-base-27` on 27 December, and
+one from the ui-designer.
+
+## What changes
+
+- **Small rooms, seen from behind.** The wall behind you pushes the camera so near that your own head and shoulders hid the
+  room. Now you see through your own body there: the nearer the camera, the more. From 6 studs on you are whole, as before.
+  Your friends see nothing of it.
+- **Tighten all, while it is locked,** said "fit 3: 1 of 3". Now it says "first fit 3 of these", then "first fit 2 more" and
+  "first fit 1 more". A press on it says "First fit 2 more of these yourself".
+- **The front doors of houses 3 and 4** don't shine any more. At night the lamp stood in the open door as a big white spot, and
+  thin bright lines ran along its panels.
+- **The small wrenches over waiting work** hang over their places on a phone with a notch, too. They were beside them by as much
+  as the notch takes.
+
+## How
+
+- `_FadingBody` is new, beside `_WalkView`. While the view from behind is on, it looks right after the camera how near that is,
+  and sets how see-through the player's own body is. A seat, a bed and Work mode have views of their own and look after the body
+  themselves. There it only takes back what it did.
+- Roblox gives a mesh a smooth face that mirrors lamps. `Shared/Finished` has a list of the pieces that are matt, by name. The
+  only piece of the home door is called `Door`, and so are the Kettu's doors, which are painted metal and should shine. So the
+  door gets its matt face where a house hangs it, in `Houses`.
+- `_WorkMarks` lies in the same part of the screen as the rings and the big button now.
+
+## Chosen while the developer slept
+
+- The camera stays where it is. Further back it would stand in the wall, and higher up it would look at your crown and the
+  ceiling.
+- "Of these" and not the name of the part. "First fit 3 wheels" is good, but many parts have no short name for more than one,
+  such as the spark plugs, which are a set of 4.
+- "Fit" is the word on the big button that puts a part on the car, and bolts are "tightened". So nobody should think of 3
+  bolts.
+- The sign NIGHT BELL at the shop still has no button. Buying at night is a piece of its own.

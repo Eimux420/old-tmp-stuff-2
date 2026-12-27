@@ -13,6 +13,7 @@ const HudState = require(
 afterEach(function()
 	HudState.Bolts(0)
 	HudState.TightBolts(0)
+	HudState.Fits(0)
 	HudState.Message("")
 	HudState.IsRefusal(false)
 end)
@@ -32,6 +33,23 @@ describe("HudState.tightWords", function()
 
 	it("tells of a part without bolts", function()
 		expect(HudState.tightWords()).toBe("no bolts")
+	end)
+end)
+
+describe("The locked Tighten all", function()
+	it("says how many of the part come first", function()
+		expect(HudState.lockedWords()).toBe("first fit 3 of these")
+		expect(HudState.lockedAnswer()).toBe("First fit 3 of these yourself")
+	end)
+
+	it("counts down with each one", function()
+		HudState.Fits(1)
+		expect(HudState.lockedWords()).toBe("first fit 2 more")
+		expect(HudState.lockedAnswer()).toBe("First fit 2 more of these yourself")
+
+		HudState.Fits(2)
+		expect(HudState.lockedWords()).toBe("first fit 1 more")
+		expect(HudState.lockedAnswer()).toBe("First fit 1 more of these yourself")
 	end)
 end)
 

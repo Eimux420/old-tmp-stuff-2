@@ -12,7 +12,6 @@ const Vide = require("@game/ReplicatedStorage/Packages/vide")
 
 const HudState = require("./_HudState")
 const NoteCard = require("./_NoteCard")
-const PartConfig = require("../PartConfig")
 const TapeButton = require("./_TapeButton")
 const ToolBoard = require("./_ToolBoard")
 
@@ -262,7 +261,7 @@ local function allButton(handlers: Handlers): Instance
 			elseif HudState.CanTightenAll() then
 				return "hold 1 second"
 			end
-			return `fit {PartConfig.FitsForAll}: {HudState.Fits()} of {PartConfig.FitsForAll}`
+			return HudState.lockedWords()
 		end,
 		WordSize = 15,
 		Keys = ALL_KEYS,

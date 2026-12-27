@@ -2,6 +2,8 @@
 
 const Players = game:GetService("Players")
 
+const FadingBody = require("./_FadingBody")
+
 --[[
 	The view while walking: through the player's own eyes, or from behind
 	them, one press apart (Questions to decide, 8). It only tells Roblox's own
@@ -21,6 +23,7 @@ end
 
 function Module:SetBehind(isNowBehind: boolean)
 	isBehind = isNowBehind
+	FadingBody:Watch(isNowBehind)
 	local player = Players.LocalPlayer
 	if isNowBehind then
 		player.CameraMode = Enum.CameraMode.Classic

@@ -3,7 +3,6 @@
 const Feedback = require("./_Feedback")
 const HudState = require("./_HudState")
 const Inputs = require("./_Inputs")
-const PartConfig = require("../PartConfig")
 const Turning = require("./_Turning")
 
 --[[
@@ -53,7 +52,7 @@ function Module:Explain()
 	if HudState.CanTightenAll() then
 		HudState:Say(`Hold it for {HOLD_TIME} second`)
 	else
-		Feedback:Refuse(`Comes after {PartConfig.FitsForAll} fits of this part`)
+		Feedback:Refuse(HudState.lockedAnswer())
 	end
 end
 

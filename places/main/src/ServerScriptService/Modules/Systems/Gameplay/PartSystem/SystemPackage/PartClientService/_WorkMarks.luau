@@ -40,7 +40,7 @@ local function getScreen(): ScreenGui
 	new.DisplayOrder = ORDER
 	new.ResetOnSpawn = false
 	-- The space WorldToViewportPoint answers in
-	new.ScreenInsets = Enum.ScreenInsets.None
+	new.ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets
 	new.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
 	screen = new
 	return new
