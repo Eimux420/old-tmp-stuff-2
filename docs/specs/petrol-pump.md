@@ -28,8 +28,9 @@ Branch `petrol-pump`, on top of `van-petrol`. The van burns petrol now, so there
   `MapSharedService.PetrolPumpTag`, so a second one needs only a second place.
 - `_PetrolPumpSetup` in the engine system finds the pumps by that tag and sells. `PumpRules` there works out the litres,
   the sum and the words, and `Display` writes the numbers on the pump.
-- A finished model with the name `petrol_pump` takes the place of the plain shape. The plate with the numbers stays: 2.1 studs
-  wide and 1.7 high, with its middle 4.6 studs above the ground and 0.86 in front of the pump's middle.
+- A finished model with the name `petrol_pump` takes the place of the plain shape. The high sign and the plate with the
+  numbers stay. The plate is 2.1 studs wide and 1.7 high, with its middle 4.6 studs above the ground and 0.86 in front of the
+  pump's middle.
 - Nothing was uploaded.
 
 ## The test panel
