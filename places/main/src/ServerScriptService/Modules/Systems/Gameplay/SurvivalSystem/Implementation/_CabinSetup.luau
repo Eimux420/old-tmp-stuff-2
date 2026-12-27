@@ -30,7 +30,7 @@ const WARM_VALUES: { [string]: number? } = { Valko = 20 }
 -- °C in each cabin
 local cabins: { [Instance]: number } = {}
 -- In-game hours that each windscreen has stood in the frost. A car is not here until
--- its engine has run, so a new one is clear on its first drive, whenever that is.
+-- its engine has been warm once.
 local windscreens: { [Instance]: number } = {}
 -- What the clock said at the last look
 local lastMoment: number? = nil
@@ -67,9 +67,9 @@ local function update(dt: number)
 			local engine = engineOf(car)
 			local air = oldCabins[car] or outside
 			cabins[car] = CabinRules.step(air, outside, engine, warmValue, dt)
-			local hours = oldWindscreens[car] or if engine.IsRunning then 0 else nil
+			local before = oldWindscreens[car]
+			local hours = WindscreenRules.step(before, outside, engine, isEmpty(car), passed)
 			if hours then
-				hours = WindscreenRules.step(hours, outside, engine, isEmpty(car), passed)
 				windscreens[car] = hours
 				car:SetAttribute(WindscreenRules.Attribute, WindscreenRules.cover(hours))
 			end

@@ -5,6 +5,7 @@ const Players = game:GetService("Players")
 
 const EngineClientService = require("../../SystemPackage/EngineClientService")
 const FrostPatches = require("./FrostPatches")
+const Heater = require("../Heater")
 const HudClientService = require(
 	"@game/ServerScriptService/Modules/Systems/Core/HudSystem/SystemPackage/HudClientService"
 )
@@ -45,12 +46,25 @@ const SOFTNESS = 1.5
 const STEPS = 300
 
 const WARNING = "windscreen"
-const HINT = "Windows frozen? Warm the engine and turn the heater up"
+-- A small phone shows only the first sentence, so that one says what to do. With the
+-- heater up already, its button would turn it down again.
+const HINT = "Ice: turn the heater up. It melts once the engine is warm."
+const HINT_WITH_HEATER = "The ice melts soon. The engine has to get warm first."
 const HINT_SECONDS = 8
 -- The share of covered glass from which on a driver hears what helps
 const HINT_FROM = 0.2
+-- Seconds that the engine runs before they do. The button for the heater is there by
+-- then, and a tank that is almost empty has said so.
+const HINT_AFTER = 1
 
 local Module = {}
+
+--[[
+	What a driver of this van reads who sits behind ice.
+]]
+function Module.hint(model: Model): string
+	return if Heater.isHigh(model) then HINT_WITH_HEATER else HINT
+end
 
 -- Which way this player looks out of the van, or nil while they don't sit in it
 local function readView(model: Model): View?
@@ -148,7 +162,7 @@ end
 --[[
 	Shows whoever sits in this van the frost on its windscreen, on the glass or, from
 	behind the van, thinner on their screen. A driver hears once what helps, each
-	time they sit down behind it.
+	time they start the engine behind it.
 ]]
 function Module.new(engine: Engine): Follower
 	local model = engine.Model
@@ -192,11 +206,18 @@ function Module.new(engine: Engine): Follower
 					show(view)
 				end
 			end
+			local state = engine.State
 			if not engine.IsDriven then
 				hasSaid = false
-			elseif covered >= HINT_FROM and not hasSaid then
+			elseif
+				covered >= HINT_FROM
+				and not hasSaid
+				and state.Phase == "Running"
+				and state.RunTime >= HINT_AFTER
+				and not HudClientService:HasWarning()
+			then
 				hasSaid = true
-				HudClientService:Warn(WARNING, "Frozen", HINT, HINT_SECONDS)
+				HudClientService:Warn(WARNING, "Frozen", Module.hint(model), HINT_SECONDS)
 			end
 		end,
 		Destroy = function()
