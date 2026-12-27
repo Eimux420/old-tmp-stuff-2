@@ -353,6 +353,13 @@ function Module:GetState(): StateRules.State
 end
 
 --[[
+	Where in the world the thing is that has the button now, or nil without a button.
+]]
+function Module:GetButtonPlace(): Vector3?
+	return if best then UseSharedService.positionOf(best.Place) else nil
+end
+
+--[[
 	Sets who knows what the player holds, by its name in a sentence, such as
 	"battery". Where a use needs empty hands, the button then says "Put the battery
 	down first".

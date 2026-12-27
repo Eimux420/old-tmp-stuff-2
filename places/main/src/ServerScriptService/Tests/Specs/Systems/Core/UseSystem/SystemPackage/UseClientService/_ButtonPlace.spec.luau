@@ -88,6 +88,27 @@ describe("ButtonPlace.find", function()
 		expect(find(600, 0, free)).toEqual(Vector2.new(605 - 10 - 177, 58 + 180 + 35))
 	end)
 
+	it("goes under the open bag on the smallest phone, but not with full hands", function()
+		-- 568 x 320 with a notch, with one kind of food in the bag
+		local free: ButtonPlace.Free = {
+			View = Vector2.new(474, 320),
+			Edge = 10,
+			Top = 58,
+			Bottom = 102,
+			Corner = Vector2.new(384, 184),
+			Thumbs = Vector2.new(177, 90),
+			Cards = {},
+		}
+		local at = find(300, 150, free)
+		expect(at.Y - SIZE.Y / 2).toBe(58 + 184)
+		expect(at.Y + SIZE.Y / 2).toBeLessThan(320)
+		-- Left of Run
+		expect(at.X + SIZE.X / 2).toBeLessThan(474 - 177)
+		-- With something in the hands, the strip for putting it down is there.
+		free.HasDrop = true
+		expect(find(300, 150, free).Y).toBe(150)
+	end)
+
 	it("goes to the right of a card that it would lie on", function()
 		local free = table.clone(PHONE)
 		free.Cards = { CARD }

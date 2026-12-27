@@ -81,6 +81,16 @@ describe("MarkPlace", function()
 		expect(at).toEqual(Vector2.new(400, 100 + 48))
 	end)
 
+	it("goes farther down than to the side", function()
+		-- The page of a part, beside the thermometer and the button for the bag. The nearest
+		-- free place is to the side, and too far there.
+		local needs, bag = Rect.new(10, 64, 122, 400), Rect.new(600, 64, 790, 200)
+		local at = find(Vector3.new(330, 100, 50), false, {
+			Taken = { needs, bag, Rect.new(130, 90, 550, 315) },
+		})
+		expect(at).toEqual(Vector2.new(330, 315 + 48))
+	end)
+
 	it("goes over the button Drive, and stands on its upper edge", function()
 		local case: Case = { Taken = { Rect.new(560, 220, 760, 276) } }
 		expect(find(Vector3.new(700, 250, 50), true, case)).toEqual(Vector2.new(700, 220))

@@ -59,6 +59,15 @@ function Module.lines(partType: string, fits: number, isBroken: boolean?): { str
 	return lines
 end
 
+--[[
+	Whether the card gives way to the car. On a phone it lies over the middle of the screen,
+	so it would hide the place where the part goes, and the big button says the rest there.
+	The tag on a broken part stays, because nobody should miss that one.
+]]
+function Module.givesWay(isAtPlace: boolean, isPhone: boolean, isBroken: boolean): boolean
+	return isAtPlace and isPhone and not isBroken
+end
+
 local function linesNow(): { string }?
 	-- CardOf changes with every part that is taken, so this is up to date.
 	local partType = HudState.CardOf()
@@ -99,7 +108,9 @@ local function card(): Instance
 		BackgroundTransparency = 1,
 		Rotation = TURN,
 		Visible = function()
+			const isBroken = HudState.IsCardBroken()
 			return linesNow() ~= nil
+				and not Module.givesWay(HudState.IsAtPlace(), Screen.isPhone(), isBroken)
 		end,
 		create("Frame")({
 			Name = "Page",

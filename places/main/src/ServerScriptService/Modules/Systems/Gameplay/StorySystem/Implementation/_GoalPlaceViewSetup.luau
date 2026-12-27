@@ -27,6 +27,8 @@ const localPlayer = Players.LocalPlayer
 const placeName = source(nil :: GoalPlaces.Name?)
 -- Whether they look at the world, and not at a page or at bolts
 const isLooking = source(false)
+-- Whether the big button is on the car that the mark is over
+const isAtCar = source(false)
 const point = source(Vector2.zero)
 const side = source(nil :: PlaceMark.Side?)
 
@@ -39,7 +41,7 @@ const screen = create("ScreenGui")({
 }) :: ScreenGui
 
 local function isShown(): boolean
-	return placeName() ~= nil and isLooking()
+	return placeName() ~= nil and isLooking() and not isAtCar()
 end
 
 local function newMark(): Frame
@@ -56,8 +58,12 @@ end
 
 -- Moves the mark with the camera.
 local function follow(mark: Frame)
-	local at = localPlayer:GetAttribute(GoalPlaces.PositionAttribute)
-	if not isShown() or typeof(at) ~= "Vector3" then
+	local name, at = placeName(), localPlayer:GetAttribute(GoalPlaces.PositionAttribute)
+	if name == nil or typeof(at) ~= "Vector3" then
+		return
+	end
+	isAtCar(GoalPlaces.isAtCar(name, at, UseClientService:GetButtonPlace()))
+	if not isShown() then
 		return
 	end
 	local camera = workspace.CurrentCamera

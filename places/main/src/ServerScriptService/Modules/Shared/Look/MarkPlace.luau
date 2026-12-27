@@ -33,7 +33,8 @@ const TOP, BOTTOM = 110, 30
 -- seat those at the top are gone, and the pedals reach higher.
 const UNSEEN, UNSEEN_IN_SEAT = 0.65, 0.5
 -- A mark never goes farther than this out of the way, as a share of the screen's width.
--- From there it would lead to another place.
+-- From there it would lead to another place. It counts only to the side: right over its
+-- place or under it, a mark still leads there, and a small phone has room nowhere else.
 const FARTHEST = 0.25
 
 --[[
@@ -51,8 +52,14 @@ local function keepClear(at: Vector2, waitsAt: number, look: Look): Vector2
 	local up = Vector2.new(0, look.Size.Y / 2)
 	local lowest = if look.IsInSeat then waitsAt else look.View.Y - BOTTOM
 	local room = Rect.new(SIDE, TOP - look.Size.Y, look.View.X - SIDE, math.max(at.Y, lowest))
-	local free = KeepClear.find(at - up, look.Size, look.Taken, room) + up
-	return if (free - at).Magnitude > FARTHEST * look.View.X then at else free
+	local reach = FARTHEST * look.View.X + look.Size.X / 2
+	local near = Rect.new(
+		math.max(room.Min.X, at.X - reach),
+		room.Min.Y,
+		math.min(room.Max.X, at.X + reach),
+		room.Max.Y
+	)
+	return KeepClear.find(at - up, look.Size, look.Taken, near) + up
 end
 
 --[[

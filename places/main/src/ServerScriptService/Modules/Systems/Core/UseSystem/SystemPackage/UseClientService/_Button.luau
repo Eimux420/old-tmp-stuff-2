@@ -133,6 +133,7 @@ local function placeButton(button: TextButton, point: Vector3, screen: ScreenGui
 		Bottom = roomBelow(),
 		Corner = cornerSize() * scale,
 		Thumbs = if Screen.isTouch() then JumpButton.corner() else Vector2.zero,
+		HasDrop = #ScreenThings.find({ "Drop" }, screen) > 0,
 		Cards = ScreenThings.find(TO_READ, screen),
 		Goal = ScreenThings.find({ "Goal" }, screen)[1],
 	})
