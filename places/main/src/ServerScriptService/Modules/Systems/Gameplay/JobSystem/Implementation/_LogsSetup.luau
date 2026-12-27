@@ -35,10 +35,10 @@ local Module = {}
 
 -- The things are wide, and you stand in front of them.
 const REACH = 9
--- From the middle of the pile's block to where a new log is until it is in the hands
-const BESIDE_PILE = Vector3.new(0, 1, -3.5)
--- How far the marks are over the middle of the two blocks
-const OVER_PILE, OVER_RACK = 4.6, 6
+-- From the middle of the pile's lower block to where a new log is until it is in the hands
+const BESIDE_PILE = Vector3.new(0, 1.8, -3.5)
+-- How far the marks are over the middle of that block and of the rack's bed
+const OVER_PILE, OVER_RACK = 5.4, 6
 
 -- The bed of the rack, once the map stands
 local rack: BasePart? = nil

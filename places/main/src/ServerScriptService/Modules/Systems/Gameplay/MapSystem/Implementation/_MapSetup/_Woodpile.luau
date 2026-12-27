@@ -15,13 +15,14 @@ const rgb = Color3.fromRGB
 const WOOD = rgb(94, 72, 52)
 const SNOW = rgb(236, 242, 249)
 
-const MODEL = "log_pile"
+const MODEL = "woodpile"
 -- From the ground up, each row has one log less.
 const LOWEST_ROW, ROWS = 8, 5
 -- Rows of round logs lie closer above each other than the logs are wide.
 const ROW_HEIGHT = 0.87
--- The block in the middle that people bump into, as a share of the pile
-const HEART = Vector3.new(0.72, 0.9, 0.96)
+-- The two blocks that people bump into, one on the other. They end behind the cut ends,
+-- and nowhere stick out of the rows.
+const HEART, HEART_TOP = Vector3.new(5.4, 2.4, 1.8), Vector3.new(3.4, 1.6, 1.8)
 const STAKE_HEIGHT, STAKE_WIDTH = 3.4, 0.35
 const SIGN = Vector2.new(5, 1.5)
 
@@ -95,19 +96,16 @@ function Module.build(parent: Instance)
 	local pile = Instance.new("Model")
 	pile.Name = "Woodpile"
 	local place = lookAtRoad(OFF)
-	local size = Vector3.new(
-		LOWEST_ROW * Logs.Width,
-		((ROWS - 1) * ROW_HEIGHT + 1) * Logs.Width,
-		Logs.Length
-	)
-	local heart = HEART * size
-	pile.PrimaryPart =
-		Shapes.box(pile, "Heart", heart, place * CFrame.new(0, heart.Y / 2, 0), WOOD, Material.Wood)
+	local low = place * CFrame.new(0, HEART.Y / 2, 0)
+	local high = place * CFrame.new(0, HEART.Y + HEART_TOP.Y / 2, 0)
+	pile.PrimaryPart = Shapes.box(pile, "Heart", HEART, low, WOOD, Material.Wood)
+	Shapes.box(pile, "HeartTop", HEART_TOP, high, WOOD, Material.Wood)
 	buildLogs(pile, place)
+	local toSide = LOWEST_ROW * Logs.Width / 2
 	for _, side in { -1, 1 } do
 		for _, back in { -1, 1 } do
-			local across = side * (size.X + STAKE_WIDTH) / 2
-			local foot = place * CFrame.new(across, 0, 0.3 * back * size.Z)
+			local across = side * (toSide + STAKE_WIDTH / 2)
+			local foot = place * CFrame.new(across, 0, 0.3 * back * Logs.Length)
 			Shapes.post(pile, "Stake", STAKE_HEIGHT, STAKE_WIDTH, foot, WOOD, Material.Wood)
 		end
 	end
@@ -115,7 +113,7 @@ function Module.build(parent: Instance)
 		FinishedBody.cover(pile:GetChildren())
 		FinishedBody.stand(MODEL, place, pile)
 	end
-	local aside = place * CFrame.new(size.X / 2 + 4, 0, 0)
+	local aside = place * CFrame.new(toSide + 4, 0, 0)
 	Shapes.sign(pile, "MIRJA'S LOGS", aside * CFrame.new(0, -2, 0), SIGN)
 	pile.Parent = parent
 end

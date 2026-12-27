@@ -24,6 +24,18 @@ Woodpile.build(map)
 const pile = map:FindFirstChild("Woodpile") :: Model
 const heart = pile.PrimaryPart :: BasePart
 const spot = Roads.at(MapCatalog.Woodpile.Road, MapCatalog.Woodpile.Along)
+-- The two that people bump into
+const blocks = { heart, pile:FindFirstChild("HeartTop") :: BasePart }
+
+local function getLogs(): { BasePart }
+	local logs: { BasePart } = {}
+	for _, part in pile:GetChildren() do
+		if part.Name == "Bark" then
+			table.insert(logs, part :: BasePart)
+		end
+	end
+	return logs
+end
 
 local function flat(place: Vector3): Vector2
 	return Vector2.new(place.X, place.Z)
@@ -59,16 +71,31 @@ describe("the woodpile", function()
 		end
 	end)
 
-	it("stops people with one block, and not with every log", function()
-		expect(heart.CanCollide).toBe(true)
-		local logs = 0
-		for _, part in pile:GetChildren() do
-			if part.Name == "Bark" then
-				logs += 1
-				expect((part :: BasePart).CanCollide).toBe(false)
-			end
+	it("stops people with two blocks, and not with every log", function()
+		local logs = getLogs()
+		expect(#logs).toBe(8 + 7 + 6 + 5 + 4)
+		for _, log in logs do
+			expect(log.CanCollide).toBe(false)
 		end
-		expect(logs).toBe(8 + 7 + 6 + 5 + 4)
+		for _, block in blocks do
+			expect(block.CanCollide).toBe(true)
+		end
+	end)
+
+	it("hides the two blocks behind its logs", function()
+		for _, block in blocks do
+			local half = block.Size / 2
+			local isUnderLog = false
+			for _, log in getLogs() do
+				local at = block.CFrame:PointToObjectSpace(log.Position)
+				-- Every cut end stands out before the block.
+				expect(log.Size.X / 2 - math.abs(at.Z)).toBeGreaterThan(half.Z)
+				local thick = log.Size.Y / 2
+				isUnderLog = isUnderLog or (at.X + thick > half.X and at.Y + thick > half.Y)
+			end
+			-- And its upper corners are not over the rows.
+			expect(isUnderLog).toBe(true)
+		end
 	end)
 
 	it("keeps its own side of the road free, and nothing else", function()
