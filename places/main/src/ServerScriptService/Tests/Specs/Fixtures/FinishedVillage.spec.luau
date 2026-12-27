@@ -18,6 +18,8 @@ const Village = require(
 const World = require("@game/ServerScriptService/Tests/Fixtures/FinishedModels/World") :: any
 
 const HOUSES = { "House1", "House2", "House3", "House4", "House5", "House6" }
+-- What the finished frame and the mat on the floor leave free for a door
+const FREE = { Low = Vector3.new(-2.5, 0.65, 0), High = Vector3.new(2.5, 8.2, 0) }
 
 -- One for all specs, because each of its doors can only be there once.
 const map = Instance.new("Folder")
@@ -42,6 +44,13 @@ end
 -- The place of a house on the ground, from its plain foundation
 local function placeOf(house: Instance): CFrame
 	return find(house, "Foundation").CFrame * CFrame.new(0, 1.2, 0)
+end
+
+-- The lowest left and the highest right corner of a piece, from the place of its house
+local function cornersOf(piece: BasePart, place: CFrame): (Vector3, Vector3)
+	local at = place:ToObjectSpace(piece.CFrame)
+	local half = at:VectorToWorldSpace(piece.Size / 2):Abs()
+	return at.Position - half, at.Position + half
 end
 
 describe("Mirja's finished shop", function()
@@ -113,6 +122,44 @@ describe("Mirja's finished shop", function()
 			end
 		end
 		expect(count).toBe(11)
+	end)
+end)
+
+describe("a finished door", function()
+	it.each({
+		{ House = "Shop", Door = "shop_door", Mesh = "Leaf" },
+		{ House = "House3", Door = "home_door", Mesh = "Door" },
+		{ House = "House4", Door = "home_door", Mesh = "Door" },
+	})("fills the finished doorway of $House and touches nothing", function(row)
+		local house = find(village, row.House)
+		local wood = find(find(house, row.Door), row.Mesh)
+		local low, high = cornersOf(wood, placeOf(house))
+		local lowAir, highAir = low - FREE.Low, FREE.High - high
+		for _, air in { lowAir.X, lowAir.Y, highAir.X, highAir.Y } do
+			expect(air).toBeGreaterThan(0)
+			expect(air).toBeLessThan(0.08)
+		end
+	end)
+
+	it("has its glass on the leaf that swings, where the model maker has it", function()
+		local shop = find(village, "Shop")
+		local door = find(shop, "shop_door")
+		local wood, glass = find(door, "Leaf") :: BasePart, find(door, "Glass") :: BasePart
+		local welds = {}
+		for _, thing in door:GetDescendants() do
+			if thing:IsA("WeldConstraint") then
+				expect(thing.Part0).toBe(find(shop, "DoorLeaf"))
+				table.insert(welds, thing.Part1)
+			end
+		end
+		expect(#welds).toBe(2)
+		expect(table.find(welds, glass)).never.toBeNil()
+		local made = World.models.shop_door.meshes
+		local from = placeOf(shop):VectorToObjectSpace(glass.Position - wood.Position)
+		for axis, name in { "X", "Y" } do
+			local share = (made.Glass.middle[axis] - made.Leaf.middle[axis]) / made.Leaf.size[axis]
+			expect((from :: any)[name] / (wood.Size :: any)[name]).toBeCloseTo(share, 3)
+		end
 	end)
 end)
 
