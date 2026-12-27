@@ -64,6 +64,15 @@ describe("setShine", function()
 		expect(light.Brightness).toBeCloseTo(4, 3)
 	end)
 
+	it("has more colour over it from far away, where nobody sees its fur", function()
+		setShine(thing, 1, FAR, LOOK)
+		local cover = thing:FindFirstChildWhichIsA("Highlight", true) :: Highlight
+		local fromFar = cover.FillTransparency
+		setShine(thing, 1, PLACE.Position + Vector3.new(20, 0, 0), LOOK)
+		expect(cover.FillTransparency).toBeGreaterThan(fromFar)
+		expect(cover.FillTransparency).toBeLessThan(1)
+	end)
+
 	it("leaves nothing behind when no car shows the thing", function()
 		setShine(thing, 1, FAR, LOOK)
 		setShine(thing, 0, FAR, LOOK)

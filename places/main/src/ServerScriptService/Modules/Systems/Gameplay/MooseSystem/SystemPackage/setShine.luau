@@ -1,7 +1,7 @@
 --!strict
 
 export type Look = {
-	-- The colour that lies thinly over the thing
+	-- The colour that lies over the thing
 	Colour: Color3,
 	-- How bright the lamp is, and how many studs it reaches
 	Brightness: number,
@@ -18,8 +18,13 @@ const NAME = "LampShine"
 -- Warm, as the lamps of an old car are
 const LAMP_COLOUR = Color3.fromRGB(255, 236, 200)
 const LAMP_ANGLE = 100
--- More of the colour than this hides the fur, and the picture on a sign.
-const COVER = 0.2
+-- How much of the colour lies over the thing while the car is so many studs away or
+-- less, and so many or more. More of it near by would hide the fur, and the picture
+-- on a sign.
+const NEAR = 30
+const NEAR_COVER = 0.25
+const FAR = 120
+const FAR_COVER = 0.6
 const FLAT = Vector3.new(1, 0, 1)
 
 local function hang(bearer: BasePart, thing: Model, look: Look): Attachment
@@ -44,9 +49,10 @@ end
 --[[
 	Shows on this device how well the headlights of the car at from light a thing on
 	the ground: from 0, as it is, to 1. The car's own light doesn't reach that far, and
-	on a phone it comes too late at speed (docs/specs/lamps-at-speed.md). So a small
-	lamp stands still before the thing, on the car's side. The thin colour is there
-	for a device that leaves out small lamps.
+	on a phone it comes too late at speed (docs/specs/lamps-at-speed.md). So the thing
+	has a small lamp of its own, on the car's side. In the lowest picture quality the
+	light of a lamp that walks with a moose comes too late as well, and there the
+	colour alone shows it.
 ]]
 local function setShine(thing: Model, share: number, from: Vector3, look: Look)
 	local bearer = thing.PrimaryPart or thing:FindFirstChildWhichIsA("BasePart", true)
@@ -64,12 +70,14 @@ local function setShine(thing: Model, share: number, from: Vector3, look: Look)
 
 	local lamp = old or hang(bearer, thing, look)
 	local place = thing:GetPivot().Position
-	local seen = CFrame.lookAlong(place, (place - from) * FLAT)
+	local way = (place - from) * FLAT
+	local seen = CFrame.lookAlong(place, way)
 	lamp.WorldCFrame = CFrame.lookAt(seen * look.Lamp, place + Vector3.new(0, look.Aim, 0))
 	local light = lamp:FindFirstChildOfClass("SpotLight") :: SpotLight
 	light.Brightness = look.Brightness * share
 	local cover = lamp:FindFirstChildOfClass("Highlight") :: Highlight
-	cover.FillTransparency = 1 - COVER * share
+	local far = math.clamp((way.Magnitude - NEAR) / (FAR - NEAR), 0, 1)
+	cover.FillTransparency = 1 - share * math.lerp(NEAR_COVER, FAR_COVER, far)
 end
 
 return setShine
