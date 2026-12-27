@@ -4,6 +4,11 @@ const Players = game:GetService("Players")
 const RunService = game:GetService("RunService")
 const UserInputService = game:GetService("UserInputService")
 
+const ItemSharedService = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/ItemSystem/SystemPackage/ItemSharedService"
+)
+
+const SteeringHands = require("./SteeringHands")
 const VehicleSharedService = require("./VehicleSharedService")
 const VehicleTypes = require("./VehicleTypes")
 
@@ -73,6 +78,8 @@ export type DrivingCamera = typeof(setmetatable(
 		-- Radians that the engine tilts the head to one side now
 		_Shake: number,
 		_Hidden: { BasePart },
+		-- The driver's own, which they see in place of their body
+		_Hands: SteeringHands.SteeringHands?,
 		_Connections: { RBXScriptConnection },
 	},
 	Module
@@ -83,10 +90,16 @@ local function showBody(self: DrivingCamera)
 		part.LocalTransparencyModifier = 0
 	end
 	table.clear(self._Hidden)
+	if self._Hands then
+		self._Hands:Show(false)
+	end
 end
 
 local function hideBody(self: DrivingCamera)
 	showBody(self)
+	if self._Hands then
+		self._Hands:Show(true)
+	end
 	local character = Players.LocalPlayer.Character
 	if not character then
 		return
@@ -162,6 +175,9 @@ local function update(self: DrivingCamera, dt: number)
 	camera.FieldOfView = if isSeat then SEAT_FIELD_OF_VIEW else CHASE_FIELD_OF_VIEW
 	camera.CFrame = if isSeat then getSeatFrame(self) else getChaseFrame(self, dt)
 	camera.Focus = self._Seat.CFrame
+	if isSeat and self._Hands then
+		self._Hands:Follow()
+	end
 end
 
 -- Dragging with the right mouse button looks around, and so does a finger that
@@ -201,13 +217,16 @@ local function onInputEnded(self: DrivingCamera, input: InputObject)
 end
 
 function Module.new(model: Model, seat: BasePart, vehicle: VehicleTypes.Vehicle): DrivingCamera
+	local eyes = VehicleSharedService:GetEyePoint(model, seat, vehicle)
+	local isDriver = seat.Name == VehicleSharedService.DriverSeat
+	local colour = ItemSharedService:CrewColour(Players.LocalPlayer)
 	local self = setmetatable({
 		_View = "Seat" :: View,
 		_Model = model,
 		_Seat = seat,
-		_EyePoint = VehicleSharedService:GetEyePoint(model, seat, vehicle),
+		_EyePoint = eyes,
 		_Vehicle = vehicle,
-		_IsDriver = seat.Name == VehicleSharedService.DriverSeat,
+		_IsDriver = isDriver,
 		_Yaw = 0,
 		_Pitch = 0,
 		_LookedAt = 0,
@@ -216,6 +235,7 @@ function Module.new(model: Model, seat: BasePart, vehicle: VehicleTypes.Vehicle)
 		_ChaseFrame = model:GetPivot().Rotation,
 		_Shake = 0,
 		_Hidden = {},
+		_Hands = if isDriver then SteeringHands.new(model, eyes, colour) else nil,
 		_Connections = {},
 	}, Module) :: DrivingCamera
 
@@ -284,6 +304,9 @@ function Module.Destroy(self: DrivingCamera)
 		connection:Disconnect()
 	end
 	showBody(self)
+	if self._Hands then
+		self._Hands:Destroy()
+	end
 	stopLooking(self)
 	local camera = workspace.CurrentCamera
 	if camera then
