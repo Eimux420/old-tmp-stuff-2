@@ -85,6 +85,16 @@ describe("the places of the hands", function()
 		expect(right.Point.X).toBeCloseTo(0.9)
 	end)
 
+	it("are on the near part of a deep thing that is hardly wider at its far end", function()
+		local model = thing(Vector3.new(0.9, 1, 2.4))
+		add(model, Vector3.new(1.4, 1, 0.5), HELD * CFrame.new(0, 0, -0.95))
+
+		local _, right = find(model)
+
+		expect(right.Point.X).toBeCloseTo(0.45)
+		expect(right.Point.Z).toBeGreaterThan(HELD.Z)
+	end)
+
 	it("go around a bar that is too wide for the arms", function()
 		local left, right = find(thing(Vector3.new(4.6, 0.2, 0.2)))
 
@@ -206,11 +216,31 @@ describe("how near a thing comes", function()
 		expect(HandPlaces.comeCloser(near, ROOM)).toBe(Vector3.zero)
 	end)
 
-	it("goes up as well when there is no room before the body", function()
+	it("goes the short way to the shoulder when there is no more room", function()
 		local way = HandPlaces.comeCloser(REACH, 0.1)
 
-		expect(way.Z).toBeCloseTo(0.1)
+		expect(way.X).toBe(0)
 		expect(way.Y).toBeGreaterThan(0)
+		expect(way.Z).toBeGreaterThan(0.1)
+		expect(distance(way)).toBeLessThan(REACH.Length)
+		-- Straight up it would be more.
+		expect(way.Magnitude).toBeLessThan(0.6)
+	end)
+
+	it("never jumps, however much room there is and however low the thing hangs", function()
+		local before: { [number]: Vector3 } = {}
+		for low = 0, 2.4, 0.05 do
+			local hanging = table.clone(REACH)
+			hanging.Hand = Vector3.new(1.3, -low, -1.7)
+			for room = 0, 1.2, 0.05 do
+				local way = HandPlaces.comeCloser(hanging, room)
+				local column = math.round(room / 0.05)
+				if before[column] then
+					expect((way - before[column]).Magnitude).toBeLessThan(0.2)
+				end
+				before[column] = way
+			end
+		end
 	end)
 
 	it("ends before the belly, whatever reaches past the sides of the body", function()

@@ -310,6 +310,7 @@ function Module:SetUp(rings: Frame, lines: Frame, newHandlers: Handlers)
 	ringLayer = rings
 	lineLayer = lines
 	handlers = newHandlers
+	task.spawn(HandTool.load)
 end
 
 --[[

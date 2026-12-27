@@ -35,6 +35,8 @@ type Holding = { Hand: GlovedHand.GlovedHand, Place: CFrame, Elbow: Vector3 }
 
 local arms: Arms.Arms? = nil
 local middle, half = Vector3.zero, Vector3.zero
+-- How much nearer it can come before it is at the belly
+local room = 0
 local holding: { Holding } = {}
 local isShown = false
 -- Where the thing is now, from where the server holds it
@@ -118,11 +120,13 @@ local function follow(dt: number)
 	local isInTheHead = (camera.Focus.Position - eyes.Position).Magnitude < IN_THE_HEAD
 	local goal = own.Near
 	if isInTheHead then
-		-- As near as the arms need it, and as high as the eyes do
-		local seen = middle + Vector3.new(0, 0, goal.Z)
+		-- As near as the arms need it, but never into the belly, and as high as the
+		-- eyes do
+		local nearer = math.min(goal.Z, room)
+		local seen = middle + Vector3.new(0, 0, nearer)
 		local height = body:PointToObjectSpace(eyes.Position).Y
 		local raised = HandPlaces.lift(seen, half, height, math.asin(eyes.LookVector.Y))
-		goal = Vector3.new(0, raised, goal.Z)
+		goal = Vector3.new(0, raised, nearer)
 	end
 	way += (goal - way) * (1 - math.exp(-QUICKNESS * dt))
 
@@ -166,6 +170,7 @@ function Module:Watch(own: Arms.Arms?)
 		facing = facingOf(part.CFrame)
 		local body = own:BodyFrom()
 		middle, half = HandPlaces.boxOf(own.Thing, body)
+		room = HandPlaces.roomBefore(own.Thing, body)
 		for _, side: HandPlaces.Side in SIDES do
 			local place = HandPlaces.find(own.Thing, body, side, true)
 			if place then
