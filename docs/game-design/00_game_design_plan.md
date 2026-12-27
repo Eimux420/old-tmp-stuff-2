@@ -188,7 +188,7 @@ Roblox counts players who leave in their first 60 seconds against a game, so the
 | 0:20 | The van roars and its heater fan whirrs. You drive up the farm track to the house, and the van slides a little on the ice | Driving, cold, heat |
 | 0:45 | At the house, Halvor's note is on the door: "Light the stove and eat. There is bread in your bag. The Kettu is the orange car in the barn." | Notes guide you |
 | 1:00 | You light the stove with one log, and warmth comes back fast indoors | Heat sources |
-| 2:00 | You open the barn: the orange Kettu on blocks, parts in boxes. Note: "Start with the wheels." | The long goal |
+| 2:00 | You open the barn: the orange Kettu on blocks, parts in boxes. Note: "Eat some bread first. Then start with the wheels." | The long goal |
 | 3:00 | You bolt on the four wheels in a guided Work mode lesson, then jack the car down off the blocks | Bolting |
 | 5:00 | Note: "You need food and a battery. Mirja's shop, in the village." You drive there, and a moose crosses the road | Travel and hazards |
 | 8:00 | At Mirja's you buy food, coffee and a battery. The job board offers the starter job: 6 village mailboxes or a firewood bundle | Shops and jobs |
