@@ -8,8 +8,8 @@ make a speedometer, and the temperature a small gauge like in a real car".
 | Place on the glass | What | How it reads |
 |---|---|---|
 | Left, big | Revs | As before, 0 to 7, red from 6 |
-| Right, big | **Speed** | 0 to 140 km/h, a number every 20 and a small mark every 10. The van reaches 120 |
-| In the speed dial, at the bottom | **The gear** | R, N or 1 to 4. Only the driver sees it, because only their device works out the gearbox |
+| Right, big | **Speed** | 0 to 120 km/h, which the van reaches, with a number every 20 and a small mark every 10 (`dial-numbers`; it went to 140 at first) |
+| In the speed dial, on a small plate | **The gear** | R, N or 1 to 4. Only the driver sees it, because only their device works out the gearbox |
 | Middle, small | **The engine's temperature** | From a blue C to a red H. The mark at the top is 60 °C, from which on the heater blows warm. Red from 110 °C |
 | Under it, in a row | The lamps for ignition, battery and choke | As before |
 

@@ -19,16 +19,18 @@ const FONT = Font.fromEnum(Enum.Font.BuilderSansBold)
 
 -- How high the big dials and the small ones are. These and the next ones are
 -- parts of the panel's height, so words and lines are as big on every dial.
-const BIG, SMALL = 0.94, 0.55
-const NUMBER_HEIGHT, LABEL_HEIGHT, GEAR_HEIGHT = 0.145, 0.107, 0.18
+const BIG, SMALL = 0.94, 0.54
+const NUMBER_HEIGHT, LABEL_HEIGHT = 0.15, 0.107
 const THICK_LINE, THIN_LINE, NEEDLE_LINE = 0.0205, 0.0115, 0.028
 
 -- A dial sweeps from the lower left to the lower right.
 const FIRST_ANGLE = -125
 const LAST_ANGLE = 125
+-- Degrees from a mark to its number, for one that a needle at rest would lie over
+const ASIDE = 23
 const MOST_RPM, RED_RPM = 7000, 6000
--- km/h. The van reaches 120.
-const MOST_SPEED = 140
+-- km/h. The van gets no faster, and with fewer numbers none stands close to another.
+const MOST_SPEED = 120
 -- °C
 const HOTTEST, TOO_HOT = 120, 110
 
@@ -49,16 +51,21 @@ export type Props = {
 	IsChokeOut: () -> boolean,
 }
 
-type Mark = { Share: number, Text: string?, Colour: Color3? }
+type Mark = {
+	Share: number,
+	Text: string?,
+	Colour: Color3?,
+	-- Degrees from the mark to its number
+	Aside: number?,
+}
 
 type DialSpec = {
 	Name: string,
 	Position: UDim2,
 	-- How high it is, as a part of the panel's height
 	Size: number,
-	-- What it measures, and how far down on it that stands
+	-- What it measures
 	Label: string,
-	LabelY: number,
 	Marks: { Mark },
 	-- Where the needle points, from 0 to 1
 	Share: () -> number,
@@ -77,21 +84,21 @@ type LampSpec = {
 -- Cold and hot at the two ends, as in a real car. The mark at the top is 60 °C,
 -- from which on the heater blows warm.
 const TEMPERATURE_MARKS: { Mark } = {
-	{ Share = 0, Text = "C", Colour = BLUE_INK },
+	{ Share = 0, Text = "C", Colour = BLUE_INK, Aside = -ASIDE },
 	{ Share = 30 / HOTTEST },
 	{ Share = 60 / HOTTEST },
 	{ Share = 90 / HOTTEST },
 	{ Share = TOO_HOT / HOTTEST, Colour = RED_INK },
-	{ Share = 1, Text = "H", Colour = RED_INK },
+	{ Share = 1, Text = "H", Colour = RED_INK, Aside = ASIDE },
 }
 
 const TANK_MARKS: { Mark } = {
-	{ Share = 0, Text = "E", Colour = RED_INK },
+	{ Share = 0, Text = "E", Colour = RED_INK, Aside = -ASIDE },
 	{ Share = FuelRules.Low / FuelRules.Tank, Colour = RED_INK },
 	{ Share = 0.25 },
 	{ Share = 0.5 },
 	{ Share = 0.75 },
-	{ Share = 1, Text = "F" },
+	{ Share = 1, Text = "F", Aside = ASIDE },
 }
 
 local function rpmMarks(): { Mark }
@@ -101,6 +108,7 @@ local function rpmMarks(): { Mark }
 			Share = rpm / MOST_RPM,
 			Text = if rpm % 1000 == 0 then tostring(rpm / 1000) else nil,
 			Colour = if rpm >= RED_RPM then RED_INK else nil,
+			Aside = if rpm == 0 then -ASIDE else nil,
 		})
 	end
 	return marks
@@ -112,6 +120,7 @@ local function speedMarks(): { Mark }
 		table.insert(marks, {
 			Share = speed / MOST_SPEED,
 			Text = if speed % 20 == 0 then tostring(speed) else nil,
+			Aside = if speed == 0 then -ASIDE else nil,
 		})
 	end
 	return marks
@@ -141,12 +150,15 @@ local function words(props: {
 	} :: any)
 end
 
+-- The point on a dial that is so far from its middle, in the direction of an angle
+local function pointAt(angle: number, reach: number): Vector2
+	local radians = math.rad(angle)
+	return Vector2.new(0.5 + reach * math.sin(radians), 0.5 - reach * math.cos(radians))
+end
+
 local function mark(spec: Mark, size: number): { Instance }
 	local angle = angleAt(spec.Share)
-	local radians = math.rad(angle)
-	local direction = Vector2.new(math.sin(radians), -math.cos(radians))
-	local middle = Vector2.new(0.5, 0.5)
-	local at = middle + 0.44 * direction
+	local at = pointAt(angle, 0.44)
 	local colour = spec.Colour or INK
 	local line: Instance = create("Frame")({
 		Name = "Mark",
@@ -160,11 +172,16 @@ local function mark(spec: Mark, size: number): { Instance }
 	if not spec.Text then
 		return { line }
 	end
+	local reach = if size == BIG then 0.29 else 0.345
+	if #spec.Text > 2 then
+		-- Any further out it would touch its mark.
+		reach -= 0.015
+	end
 	return {
 		line,
 		words({
 			Name = "Number",
-			Middle = middle + 0.29 * direction,
+			Middle = pointAt(angle + (spec.Aside or 0), reach),
 			Size = Vector2.new(0.26, NUMBER_HEIGHT / size),
 			Text = spec.Text,
 			Colour = colour,
@@ -173,7 +190,10 @@ local function mark(spec: Mark, size: number): { Instance }
 end
 
 local function dial(spec: DialSpec): Frame
-	local size, isLit = spec.Size, spec.IsLit
+	local size, gear, isLit = spec.Size, spec.Gear, spec.IsLit
+	local isBig = size == BIG
+	-- What a small dial measures stands under it, because there is no room inside.
+	local label = Vector2.new(0.5, if isBig then 0.875 else 1.157)
 	local marks = {}
 	for i, one in spec.Marks do
 		marks[i] = mark(one, size)
@@ -186,14 +206,14 @@ local function dial(spec: DialSpec): Frame
 		SizeConstraint = Enum.SizeConstraint.RelativeYY,
 		BackgroundColor3 = FACE,
 		create("UICorner")({ CornerRadius = UDim.new(0.5, 0) }),
-		create("UIStroke")({ Color = QUIET_INK, Thickness = if size == BIG then 3 else 2 }),
+		create("UIStroke")({ Color = QUIET_INK, Thickness = if isBig then 3 else 2 }),
 		marks,
 		if isLit
 			then create("Frame")({
 				Name = "Lamp",
 				AnchorPoint = Vector2.new(0.5, 0.5),
-				Position = UDim2.fromScale(0.5, spec.LabelY),
-				Size = UDim2.fromScale(0.46, 0.17),
+				Position = UDim2.fromScale(label.X, label.Y),
+				Size = UDim2.fromScale(0.76, 0.2),
 				BackgroundColor3 = AMBER,
 				Visible = isLit,
 				create("UICorner")({ CornerRadius = UDim.new(0.25, 0) }),
@@ -201,21 +221,33 @@ local function dial(spec: DialSpec): Frame
 			else {},
 		words({
 			Name = "Label",
-			Middle = Vector2.new(0.5, spec.LabelY),
-			Size = Vector2.new(0.6, LABEL_HEIGHT / size),
+			Middle = label,
+			Size = Vector2.new(if isBig then 0.6 else 1, LABEL_HEIGHT / size),
 			Text = spec.Label,
 			Colour = function()
 				return if isLit and isLit() then FACE else QUIET_INK
 			end,
 		}),
-		if spec.Gear
-			then words({
+		if gear
+			-- On a plate, or it would read like one of the numbers beside it.
+			then create("Frame")({
 				Name = "Gear",
-				Middle = Vector2.new(0.5, 0.875),
-				Size = Vector2.new(0.2, GEAR_HEIGHT / size),
-				Text = spec.Gear,
-				Colour = INK,
-			})
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.fromScale(0.5, 0.695),
+				Size = UDim2.fromScale(0.16, 0.2),
+				BackgroundColor3 = INK,
+				Visible = function()
+					return gear() ~= ""
+				end,
+				create("UICorner")({ CornerRadius = UDim.new(0.2, 0) }),
+				words({
+					Name = "Letter",
+					Middle = Vector2.new(0.5, 0.5),
+					Size = Vector2.one,
+					Text = gear,
+					Colour = FACE,
+				}),
+			} :: any)
 			else {},
 		-- A frame turns about its middle, so the needle is half of a longer one. Vide
 		-- puts the marks in last, and they would lie over it.
@@ -299,7 +331,6 @@ local function dialPanel(props: Props): Frame
 			Position = UDim2.fromScale(0.17, 0.5),
 			Size = BIG,
 			Label = "RPM x1000",
-			LabelY = 0.79,
 			Marks = rpmMarks(),
 			Share = whileOn(function()
 				return props.Rpm() / MOST_RPM
@@ -310,7 +341,6 @@ local function dialPanel(props: Props): Frame
 			Position = UDim2.fromScale(0.83, 0.5),
 			Size = BIG,
 			Label = "KM/H",
-			LabelY = 0.745,
 			Marks = speedMarks(),
 			Share = whileOn(function()
 				return props.Speed() / MOST_SPEED
@@ -321,10 +351,9 @@ local function dialPanel(props: Props): Frame
 		}),
 		dial({
 			Name = "Tank",
-			Position = UDim2.fromScale(0.409, 0.36),
+			Position = UDim2.fromScale(0.409, 0.3),
 			Size = SMALL,
 			Label = "TANK",
-			LabelY = 0.83,
 			Marks = TANK_MARKS,
 			Share = function()
 				return props.Fuel() / FuelRules.Tank
@@ -335,10 +364,9 @@ local function dialPanel(props: Props): Frame
 		}),
 		dial({
 			Name = "Temperature",
-			Position = UDim2.fromScale(0.591, 0.36),
+			Position = UDim2.fromScale(0.591, 0.3),
 			Size = SMALL,
 			Label = "ENGINE",
-			LabelY = 0.83,
 			Marks = TEMPERATURE_MARKS,
 			Share = whileOn(function()
 				return props.Temperature() / HOTTEST
@@ -347,8 +375,8 @@ local function dialPanel(props: Props): Frame
 		create("Frame")({
 			Name = "Lamps",
 			AnchorPoint = Vector2.new(0.5, 0),
-			Position = UDim2.fromScale(0.5, 0.715),
-			Size = UDim2.fromScale(0.38, 0.27),
+			Position = UDim2.fromScale(0.5, 0.745),
+			Size = UDim2.fromScale(0.38, 0.25),
 			BackgroundTransparency = 1,
 			create("UIListLayout")({
 				FillDirection = Enum.FillDirection.Horizontal,
