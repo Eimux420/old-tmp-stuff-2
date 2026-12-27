@@ -362,6 +362,11 @@ _Avoid_: item (in what the player reads), object
 The point on a thing where one hand of whoever carries it goes. Each device finds it from the shape of the thing.
 _Avoid_: grip (that is the tyres'), handle
 
+**Sway**:
+How a carried thing moves in the hands: it stays behind when the body turns and dips with the steps, more for a heavy one.
+Only whoever carries it sees that.
+_Avoid_: bob, wobble
+
 **On its blocks**:
 How the Kettu stands in the barn at first: on four wooden blocks and without its wheels. **Lower the car** lets it
 down on its wheels for good.
