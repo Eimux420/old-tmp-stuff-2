@@ -8,6 +8,7 @@ const FoodInBackpack = require("./FoodInBackpack")
 const Motion = require("@game/ServerScriptService/Modules/Shared/Look/Motion")
 const Picture = require("@game/ServerScriptService/Modules/Shared/Look/Picture")
 const Screen = require("@game/ServerScriptService/Modules/Utilities/Screen")
+const ScreenThings = require("@game/ServerScriptService/Modules/Shared/Look/ScreenThings")
 const Sheet = require("@game/ServerScriptService/Modules/Shared/Look/Sheet")
 const SheetLoad = require("@game/ServerScriptService/Modules/Shared/Look/SheetLoad")
 const Theme = require("@game/ServerScriptService/Modules/Shared/Theme")
@@ -129,6 +130,13 @@ function Module.openBackpack(position: UDim2, isOpen: () -> boolean): GuiObject
 	for order, food in FoodCatalog.List do
 		FoodInBackpack(food, order).Parent = foods
 	end
+	-- For who has to learn to eat
+	Vide.effect(function()
+		const first = BackpackRules.firstMeal(BackpackClientService.Contents())
+		if first then
+			ScreenThings.add("Food", (foods :: any)[first])
+		end
+	end)
 	const scale = Instance.new("UIScale")
 	const satchel = create("Frame")({
 		Name = "Satchel",

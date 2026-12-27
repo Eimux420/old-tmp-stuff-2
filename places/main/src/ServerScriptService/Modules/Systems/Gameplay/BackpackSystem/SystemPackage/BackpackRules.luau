@@ -35,6 +35,19 @@ function Module.count(contents: Contents, id: string): number
 end
 
 --[[
+	The id of the first food in there that is against hunger, as they lie in the open
+	backpack, or nil for none.
+]]
+function Module.firstMeal(contents: Contents): string?
+	for _, food in FoodCatalog.List do
+		if food.Gains.Hunger and Module.count(contents, food.Id) > 0 then
+			return food.Id
+		end
+	end
+	return nil
+end
+
+--[[
 	Puts one whole food in, behind all the others.
 ]]
 function Module.add(contents: Contents, id: string): Answer

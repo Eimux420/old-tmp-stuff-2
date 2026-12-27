@@ -35,6 +35,18 @@ describe("BackpackRules", function()
 		expect(#contents).toBe(3)
 	end)
 
+	it("knows the first food against hunger, and coffee is none", function()
+		expect(BackpackRules.firstMeal({})).toBeNil()
+		expect(BackpackRules.firstMeal({ { id = "coffee_cup", left = 1 } })).toBeNil()
+		local contents = {
+			{ id = "coffee_cup", left = 1 },
+			{ id = "cinnamon_bun", left = 1 },
+			{ id = "rye_bread", left = 2 },
+		}
+		-- The bread lies first on the counter, and so it does in the bag.
+		expect(BackpackRules.firstMeal(contents)).toBe("rye_bread")
+	end)
+
 	it("has eight places", function()
 		local contents: BackpackRules.Contents = {}
 		for _ = 1, 8 do
