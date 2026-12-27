@@ -34,7 +34,7 @@ const SLEEVE = 0.9
 type Holding = { Hand: GlovedHand.GlovedHand, Place: CFrame, Elbow: Vector3 }
 
 local arms: Arms.Arms? = nil
-local middle, half = Vector3.zero, Vector3.zero
+local tops: { Vector2 } = {}
 -- How much nearer it can come before it is at the belly
 local room = 0
 local holding: { Holding } = {}
@@ -123,9 +123,8 @@ local function follow(dt: number)
 		-- As near as the arms need it, but never into the belly, and as high as the
 		-- eyes do
 		local nearer = math.min(goal.Z, room)
-		local seen = middle + Vector3.new(0, 0, nearer)
 		local height = body:PointToObjectSpace(eyes.Position).Y
-		local raised = HandPlaces.lift(seen, half, height, math.asin(eyes.LookVector.Y))
+		local raised = HandPlaces.lift(tops, nearer, height, math.asin(eyes.LookVector.Y))
 		goal = Vector3.new(0, raised, nearer)
 	end
 	way += (goal - way) * (1 - math.exp(-QUICKNESS * dt))
@@ -169,7 +168,7 @@ function Module:Watch(own: Arms.Arms?)
 		sway = HandSway.new(own.Mass)
 		facing = facingOf(part.CFrame)
 		local body = own:BodyFrom()
-		middle, half = HandPlaces.boxOf(own.Thing, body)
+		tops = HandPlaces.topOf(own.Thing, body)
 		room = HandPlaces.roomBefore(own.Thing, body)
 		for _, side: HandPlaces.Side in SIDES do
 			local place = HandPlaces.find(own.Thing, body, side, true)

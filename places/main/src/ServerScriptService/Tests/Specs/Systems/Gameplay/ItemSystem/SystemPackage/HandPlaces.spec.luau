@@ -258,32 +258,53 @@ describe("how near a thing comes", function()
 end)
 
 describe("how high a thing is in first person", function()
-	-- A wheel as it is held: its middle, half its size, and the eyes over the body
-	local MIDDLE, HALF, EYE = Vector3.new(0, -0.8, -1.8), Vector3.new(1.1, 1.1, 0.35), 1.5
+	-- The far edge of a wheel as it is held, and the eyes over the body
+	local WHEEL, EYE = { Vector2.new(2.15, 0.3) }, 1.5
 
-	-- How far under the middle of the picture its top is at the far edge, in degrees
-	local function topUnder(pitch: number): number
-		local top = MIDDLE.Y + HALF.Y + HandPlaces.lift(MIDDLE, HALF, EYE, math.rad(pitch))
-		return pitch - math.deg(math.atan2(top - EYE, HALF.Z - MIDDLE.Z))
+	-- How far under the middle of the picture one of these tops is, in degrees
+	local function under(tops: { Vector2 }, top: Vector2, pitch: number): number
+		local high = top.Y + HandPlaces.lift(tops, 0, EYE, math.rad(pitch))
+		return pitch - math.deg(math.atan2(high - EYE, top.X))
 	end
 
 	it("keeps its top at the lower edge, ahead and a little up or down", function()
 		for _, pitch in { -10, 0, 10, 20 } do
-			expect(topUnder(pitch)).toBeCloseTo(20)
+			expect(under(WHEEL, WHEEL[1], pitch)).toBeCloseTo(20)
 		end
 	end)
 
+	it("goes by the tall back of a seat, not by the air over its low front", function()
+		local model = thing(Vector3.new(1.2, 0.3, 1.6))
+		add(model, Vector3.new(1.2, 1.4, 0.3), HELD * CFrame.new(0, 0.8, 0.65))
+
+		local tops = HandPlaces.topOf(model, BODY)
+		local near, far = tops[1], tops[#tops]
+		expect(near.X).toBeLessThan(far.X)
+		expect(near.Y).toBeCloseTo(1, 1)
+		expect(far.Y).toBeCloseTo(-0.35, 1)
+
+		local least = math.huge
+		for _, top in tops do
+			least = math.min(least, under(tops, top, 0))
+		end
+		expect(least).toBeCloseTo(20)
+		expect(under(tops, far, 0)).toBeGreaterThan(30)
+	end)
+
 	it("leaves a door beside the body where it is", function()
-		local beside, door = Vector3.new(2.5, -0.7, -0.4), Vector3.new(0.5, 1.8, 2.1)
+		local model = thing(Vector3.new(0.4, 3.7, 4.1))
+		model:PivotTo(BODY * CFrame.new(2.4, -0.7, -0.4))
+
+		local tops = HandPlaces.topOf(model, BODY)
 		for _, pitch in { -60, 0, 60 } do
-			expect(HandPlaces.lift(beside, door, EYE, math.rad(pitch))).toBe(0)
+			expect(HandPlaces.lift(tops, 0, EYE, math.rad(pitch))).toBe(0)
 		end
 	end)
 
 	it("never jumps while the player looks from their feet to the sky", function()
-		local before = HandPlaces.lift(MIDDLE, HALF, EYE, math.rad(-89))
+		local before = HandPlaces.lift(WHEEL, 0, EYE, math.rad(-89))
 		for pitch = -88, 89 do
-			local now = HandPlaces.lift(MIDDLE, HALF, EYE, math.rad(pitch))
+			local now = HandPlaces.lift(WHEEL, 0, EYE, math.rad(pitch))
 			expect(now).toBeGreaterThanOrEqual(before)
 			expect(now - before).toBeLessThan(0.1)
 			before = now
