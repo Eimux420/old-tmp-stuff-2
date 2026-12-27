@@ -55,3 +55,19 @@ The server stays as it is: `BackpackServerService:Eat` always worked in a seat.
 3. The pen fills the tape, and the slice of bread at the left grows. Press B again: it eats the next one.
 4. Wait a few seconds. The button is Bag again.
 5. Sit down in the van, set the hunger to 30 % again, and look at the top right. Press **B** while you drive.
+
+## How it was tried
+
+In Studio, alone, on 27 December, in one build with day-base-29 and the four pieces on top of this one: on a PC, and on
+phones of 568 x 320, 667 x 375 and 844 x 390.
+
+- On foot at 15 % and 1 % the button says "Eat bread, 4 slices" beside View.
+- Held down it gets darker and a little smaller. One click ate one slice: the hunger went from 1 to 13 %, and the red tape and
+  the goal changed with it.
+- **B** ate the other three. Then the button was the bag's again, and one more **B** opened the empty bag.
+- On the smallest phone four taps ate the whole bread. With a meat pie in the bag, too, the button offered the bread first.
+- In the van it stands under the row of buttons while the engine is off, and left of Stop while it runs. A tap there ate a
+  slice, too.
+- On the three phones nothing lay on it, and it lay on nothing.
+
+Not tried: a gamepad, a friend's seat, and a second player.

@@ -318,4 +318,23 @@ describe("SurvivalServerService", function()
 		saves:OpenAsync(again)
 		expect((survival:GetBars(again) :: any).Warmth).toBe(100)
 	end)
+
+	it("moves the bars of a sleeper at once, and makes them half as hungry", function()
+		-- Ten minutes in a warm room
+		survival:Sleep(anna, table.create(600, 22))
+		expect(warmth()).toBe(100)
+		expect(screen.warmth).toBe(100)
+		expect(screen.hunger).toBe(84)
+	end)
+
+	it("lets nobody faint in their sleep, and leaves a low bar as it was", function()
+		survival:Sleep(anna, table.create(6000, -15))
+		expect(warmth()).toBe(20)
+		expect(anna:GetAttribute("WarmthStage")).toBe("Shivering")
+
+		survival:Give(anna, { Warmth = -10 })
+		survival:Sleep(anna, table.create(600, -15))
+		expect(warmth()).toBe(10)
+		expect(fainted).toEqual({})
+	end)
 end)

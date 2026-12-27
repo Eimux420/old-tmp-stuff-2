@@ -152,6 +152,14 @@ From 15:30 to 17:00 in winter, when it gets dark and the street lamps go on. Daw
 08:30, and the lamps go off at its end.
 _Avoid_: evening, sunset
 
+**Bedtime**:
+From 18:00 to 06:00, when a player can lie down in a bed.
+_Avoid_: evening, night (the lamps and the night clock have hours of their own)
+
+**Sleeper**:
+A player who lies in a bed, also while they wait for the others. Once everybody on the server does, the night goes by at once.
+_Avoid_: AFK player
+
 **Test panel**:
 The panel behind the button "Test" at the top right, with buttons to try the game. Only the developer
 can open it.
@@ -363,6 +371,20 @@ Whatever a player can carry in their hands and load into the van: a part, and la
 always in one place.
 _Avoid_: item (in what the player reads), object
 
+**Gloved hand**:
+What players see of their own hands in first person: a work glove and a piece of sleeve in their crew colour. The hands of
+their body are hidden there.
+_Avoid_: arm (that is the body's), view model
+
+**Hand place**:
+The point on a thing where one hand of whoever carries it goes. Each device finds it from the shape of the thing.
+_Avoid_: grip (that is the tyres'), handle
+
+**Sway**:
+How a carried thing moves in the hands: it stays behind when the body turns and dips with the steps, more for a heavy one.
+Only whoever carries it sees that.
+_Avoid_: bob, wobble
+
 **On its blocks**:
 How the Kettu stands in the barn at first: on four wooden blocks and without its wheels. **Lower the car** lets it
 down on its wheels for good.
@@ -563,6 +585,10 @@ _Avoid_: backup light
 **Heater**:
 What blows the warmth of a car's engine into its cabin. The driver of the van can turn it up. The Kettu's is a part.
 _Avoid_: heating, air conditioning
+
+**Windscreen frost**:
+The ice on the windscreen of a car that stood in the cold with its engine off. A warm engine melts it.
+_Avoid_: frost (alone, that is on the screen of a cold player), frozen glass
 
 **Choke helper**:
 The driving assist that pushes the choke in by itself as a running engine warms up.
