@@ -74,8 +74,11 @@ On 27 December, alone, by keys on the PC and by touch on a pretend phone of 568 
 - In a van without petrol the line with the jerrycan fits on the smallest phone.
 - Mended after that, and tried by hand in the running game: the can shows its broad side on the shelf, its price card has
   one line, a full tank or a full can says so in small instead of in red, and the pump's question is short.
-- Not seen yet: those mends in a build of their own, and the new words after buying and after pouring. I only measured
-  that both fit on the smallest phone.
+- In a second play those mends were in the build, and they hold on the PC and on the phone. After buying, a line says
+  where to pour it. After 4 and after 6 litres the new words came. With the empty can I could run at once.
+- With a battery in the hands, neither the petrol cap nor the pump offers anything with a can.
+- Known: on the pretend phone "Drop jerrycan" covers half of the button for running while the can is empty. That phone
+  is smaller than any real one with a notch. Without a notch the two stand 2 pixels apart, as far as I can work it out.
 - Not tried: two players, a real phone, and a gamepad.
 
 ## Chosen while the developer slept
