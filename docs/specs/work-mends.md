@@ -38,3 +38,19 @@ from the ui-designer, and piece 6 of the plan for new players (`new-player-hints
 - Everybody sees the ring around Back, and not only new players. It is no lesson. It says that the work is done, as the yellow
   ticks do.
 - The sign NIGHT BELL at the shop still has no button. Buying at night is a piece of its own.
+
+## How it was tried
+
+Played on 27 December in Studio by one player, on a PC and on a phone (Samsung Galaxy A16, on its side).
+
+- **The small bedroom from behind.** With a wall at your back your body is clear while the camera is nearer than 2 studs, half clear
+  at about 4.5, and whole at 8. A wheel in your hands shows through as well. Your own eyes again, the bed, waking up, a new
+  life and Work mode from behind were all as they should be.
+- **Tighten all** counted down from "first fit 3 of these" to "first fit 1 more", and after the third fit it opened. F on the lock said
+  "First fit 3 of these yourself". All the words fit, on the phone too.
+- **The ring** came around Back with the last bolt. On the phone it went there from Tighten. A part that was tight already gets
+  none.
+- **The doors of houses 3 and 4** are dark and matt at night in the light of the lamp, shut and open.
+- **The small wrenches** stand at their places on the A16, an iPhone 13 and an iPhone 16.
+
+Not tried: two players at once.
