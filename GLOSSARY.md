@@ -266,6 +266,11 @@ The eight places in which a player has their food. It is a list, and nobody sees
 The button on the screen says "Bag", because it is short. Code and pages say backpack.
 _Avoid_: inventory, bag
 
+**Food button**:
+The button Bag while its player is hungry. It shows a food from the backpack, and one tap eats a portion
+of it. In a seat it comes by itself, because there is no bag.
+_Avoid_: quick slot, hotbar
+
 **Buff**:
 What a hot food or drink still does against the cold for some minutes.
 _Avoid_: effect, boost

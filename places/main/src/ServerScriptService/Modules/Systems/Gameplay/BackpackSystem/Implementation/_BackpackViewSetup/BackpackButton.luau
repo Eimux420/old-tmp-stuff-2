@@ -26,6 +26,7 @@ export type Spec = {
 	-- Where its top right corner is
 	Position: UDim2,
 	Keys: KeyHint.Keys,
+	IsShown: () -> boolean,
 	IsOpen: () -> boolean,
 	Press: () -> (),
 }
@@ -33,7 +34,7 @@ export type Spec = {
 local function word(isOpen: boolean): string
 	const food = FoodCatalog.getById(BackpackClientService.Eating() or "")
 	if food then
-		return if food.IsDrink then "Drinking" else "Eating"
+		return FoodCatalog.doingWith(food)
 	end
 	return if isOpen then "Close" else "Bag"
 end
@@ -54,6 +55,7 @@ function Module.backpackButton(spec: Spec): Instance
 		Size = UDim2.fromOffset(Module.Size.X, Module.Size.Y),
 		BackgroundTransparency = 1,
 		Rotation = TURN,
+		Visible = spec.IsShown,
 		Text = "",
 		-- The gamepad has a button of its own for it.
 		Selectable = false,
