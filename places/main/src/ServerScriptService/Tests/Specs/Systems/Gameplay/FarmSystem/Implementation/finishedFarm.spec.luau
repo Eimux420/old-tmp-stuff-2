@@ -8,6 +8,9 @@ const describe = JestGlobals.describe
 const expect = JestGlobals.expect
 const it = JestGlobals.it
 
+const FarmLayout = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/FarmSystem/Implementation/FarmLayout"
+)
 const FarmModels = require("@game/ServerScriptService/Tests/Fixtures/FarmModels")
 const buildBarn = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/FarmSystem/Implementation/buildBarn"
@@ -122,6 +125,60 @@ describe("the finished farm", function()
 			count += 1
 		end
 		expect(count).toBe(4)
+	end)
+
+	it("keeps the light of the sky out of the finished house, where nobody sees how", function()
+		local function shellsOf(parent: Instance): { BasePart }
+			local shells: { BasePart } = {}
+			for _, thing in parent:GetDescendants() do
+				if thing:IsA("BasePart") and thing.Name == "LightShell" then
+					table.insert(shells, thing)
+				end
+			end
+			return shells
+		end
+		-- Its own walls are drawn, and do it by themselves.
+		expect(#shellsOf(buildWith(buildHouse.build))).toBe(0)
+		local models = FarmModels.build({ "house", "house_snow", "barn", "barn_snow" })
+		models.Parent = ReplicatedStorage
+		table.insert(made, models)
+
+		local house = buildWith(buildHouse.build):FindFirstChild("House") :: Model
+		local shells = shellsOf(house)
+
+		local walls = 0
+		for _, wall in house:GetChildren() do
+			if wall:IsA("BasePart") and wall.Name == "Wall" then
+				walls += 1
+				local inside = 0
+				for _, shell in shells do
+					local away = wall.CFrame:PointToObjectSpace(shell.Position):Abs()
+					local slack = (wall.Size - shell.Size) / 2 - away
+					if math.min(slack.X, slack.Y, slack.Z) > 0.05 then
+						inside += 1
+					end
+				end
+				expect(inside).toBe(1)
+			end
+		end
+		expect(#shells).toBe(walls + 1)
+		for _, shell in shells do
+			expect(shell.Transparency).toBe(0)
+			expect(shell.CastShadow).toBe(true)
+			expect(shell:FindFirstChild("Hidden")).toBeNil()
+			expect(shell.CanCollide or shell.CanQuery or shell.CanTouch).toBe(false)
+		end
+		for _, bed in FarmLayout.Beds do
+			local over = 0
+			for _, shell in shells do
+				local away = shell.CFrame:PointToObjectSpace(PLACE * bed.Position):Abs()
+				if away.X < shell.Size.X / 2 and away.Z < shell.Size.Z / 2 then
+					over += 1
+				end
+			end
+			expect(over).toBe(1)
+		end
+		expect(#shellsOf(buildWith(buildBarn.build))).toBe(0)
 	end)
 
 	it("shows the finished house with its snow beside it, and no grey wall", function()

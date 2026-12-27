@@ -17,6 +17,9 @@ const FarmLayout = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/FarmSystem/Implementation/FarmLayout"
 )
 const FarmModels = require("@game/ServerScriptService/Tests/Fixtures/FarmModels")
+const SeasonSharedService = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/SeasonSystem/SystemPackage/SeasonSharedService"
+)
 const buildHouse = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/FarmSystem/Implementation/buildHouse"
 )
@@ -197,6 +200,18 @@ describe("The house", function()
 			end
 			expect(lit).toBeGreaterThan(0)
 		end
+	end)
+
+	it("has a warm light at night in every room, where no lamp shines", function()
+		build()
+		for _, bed in FarmLayout.Beds do
+			local eyes = PLACE * (bed.Position + 5 * Vector3.yAxis)
+			local light = SeasonSharedService:GetRoomLight(eyes) :: Color3
+			expect(light.R).toBeGreaterThan(light.G)
+			expect(light.G).toBeGreaterThan(light.B)
+		end
+		local yard = Vector3.new(0, 5, -FarmLayout.HouseSize.Y / 2 - 1)
+		expect(SeasonSharedService:GetRoomLight(PLACE * yard)).toBeNil()
 	end)
 
 	it("keeps the light of the small rooms off the snow", function()
