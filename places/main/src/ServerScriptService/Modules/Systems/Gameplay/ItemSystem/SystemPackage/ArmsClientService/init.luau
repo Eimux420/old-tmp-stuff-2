@@ -7,15 +7,24 @@ const Places = require("@game/ServerScriptService/Modules/Shared/Places")
 const SchedulerSharedService = require(
 	"@game/ServerScriptService/Modules/Systems/Core/SchedulerSystem/SystemPackage/SchedulerSharedService"
 )
+const StateRules =
+	require("@game/ServerScriptService/Modules/Systems/Core/UseSystem/SystemPackage/StateRules")
+const UseClientService = require(
+	"@game/ServerScriptService/Modules/Systems/Core/UseSystem/SystemPackage/UseClientService"
+)
+const UseSharedService = require(
+	"@game/ServerScriptService/Modules/Systems/Core/UseSystem/SystemPackage/UseSharedService"
+)
 
 const Arms = require("@self/_Arms")
 const ItemSharedService = require("./ItemSharedService")
 const OwnView = require("@self/_OwnView")
+const ReachingHand = require("@self/_ReachingHand")
 
 --[[
 	Puts the hands of everybody on what they carry. Each device does it for all the
 	players around it, from what the server says that they hold. The server itself
-	knows nothing of arms.
+	knows nothing of arms. It also lets the player's own hand reach for what they use.
 ]]
 local Module = {}
 
@@ -58,6 +67,7 @@ local function hold(player: Player, thing: Model)
 	if new then
 		armsOf[player] = new
 		if player == Players.LocalPlayer then
+			ReachingHand:Stop()
 			OwnView:Watch(new)
 		else
 			new:BringNear()
@@ -83,8 +93,25 @@ local function look()
 	debug.profileend()
 end
 
+-- Only an empty hand reaches out, and a refusal gives it nothing to do.
+local function reachFor(use: UseClientService.Use)
+	if armsOf[Players.LocalPlayer] or use.Look == "Refused" then
+		return
+	end
+	ReachingHand:Reach(UseSharedService.positionOf(use.Place))
+end
+
+local function onStateChanged(state: StateRules.State)
+	-- In a seat the eyes are somewhere else at once, and the hand would jump.
+	if state == "Sitting" then
+		ReachingHand:Stop()
+	end
+end
+
 function Module:Start()
 	SchedulerSharedService:Every("ArmsLook", LOOK_HZ, look)
+	UseClientService.Pressed:Connect(reachFor)
+	UseClientService.StateChanged:Connect(onStateChanged)
 end
 
 return Module

@@ -82,6 +82,10 @@ local hintUntil = 0
 -- Heard on this device each time the player starts to do something else.
 Module.StateChanged = Signal.new() :: Signal.Signal<StateRules.State>
 
+-- Heard on this device each time the player presses the button on something. One that
+-- has to stay down counts once it is full.
+Module.Pressed = Signal.new() :: Signal.Signal<Use>
+
 local function humanoidOfPlayer(): Humanoid?
 	local character = localPlayer.Character
 	return if character then character:FindFirstChildOfClass("Humanoid") else nil
@@ -209,6 +213,7 @@ end
 local function act(use: Use)
 	lastPress = os.clock()
 	pressed = use
+	Module.Pressed:Fire(use)
 	use.Press()
 end
 

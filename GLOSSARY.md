@@ -388,7 +388,7 @@ _Avoid_: item (in what the player reads), object
 
 **Gloved hand**:
 What players see of their own hands in first person: a work glove and a piece of sleeve in their crew colour. The hands of
-their body are hidden there.
+their body are hidden there. Both hold what a player carries, and the right one reaches out for what they use.
 _Avoid_: arm (that is the body's), view model
 
 **Hand place**:
