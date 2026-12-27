@@ -39,8 +39,9 @@ const NAME = "Backpack"
 const VIEW_WIDTH = 92
 const BUTTON_RIGHT = Theme.Edge + VIEW_WIDTH + Theme.Gap
 const OPEN_RIGHT = BUTTON_RIGHT + BackpackButton.Size.X + 2 * Theme.Gap
--- On a phone the warning "Mirja sells food" would lie on the food itself.
-const OVER_WARNINGS = 41
+-- On a phone the warning "Mirja sells food" would lie on the food itself. The closed bag
+-- lies under a warning, because a small phone has no other place for a long one.
+const OVER_WARNINGS, UNDER_WARNINGS = 41, 39
 const KEYS = { Key = Enum.KeyCode.B, PadKey = Enum.KeyCode.DPadLeft }
 -- On a gamepad the left one switches a car's lights.
 const SEAT_KEYS = { Key = Enum.KeyCode.B, PadKey = Enum.KeyCode.DPadRight }
@@ -166,7 +167,9 @@ function Module:Start()
 		return create("ScreenGui")({
 			Name = NAME,
 			ResetOnSpawn = false,
-			DisplayOrder = OVER_WARNINGS,
+			DisplayOrder = function()
+				return if isOpen() or foodNow() then OVER_WARNINGS else UNDER_WARNINGS
+			end,
 			Enabled = function()
 				return isOnFoot() or isSitting()
 			end,

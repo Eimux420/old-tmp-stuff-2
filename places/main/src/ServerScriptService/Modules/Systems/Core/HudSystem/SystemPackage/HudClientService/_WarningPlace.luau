@@ -11,9 +11,10 @@ local Module = {}
 
 export type Place = "OnFoot" | "InCar" | "AtWork"
 
--- What it keeps off, for ScreenThings, with what matters most first
+-- What it keeps off, for ScreenThings, with what matters most first. The gauges are only
+-- there to look at, so it lies on them for a few seconds before it lies on a button.
 Module.KeptOff = {
-	OnFoot = { "UseButton", "Jump", "Run", "Stick", "Needs", "Bag", "View" },
+	OnFoot = { "UseButton", "Jump", "Run", "Stick", "Bag", "View", "Needs" },
 	InCar = { "Handbrake", "Choke" },
 	-- There it stands at the bottom, where nothing else is.
 	AtWork = {},

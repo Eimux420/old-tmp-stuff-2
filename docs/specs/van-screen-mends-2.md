@@ -22,7 +22,8 @@ larger phone or a PC most of them have room, and stay where they were.
 - In a seat a mark may go down to where the pedals begin. It could not go down at all before, so between the start
   helper and the dials it had no place.
 - **The warning** looks around when it comes up. On foot it keeps off the big button and what is under the thumbs, and off
-  the gauges, Bag and View when there is room for that as well. It goes no farther than it has to.
+  Bag, View and the gauges when there is room for that as well. It goes no farther than it has to.
+- The closed bag lies under a warning now. The open bag and the food button stay above it, as before.
 - In a car it only goes sideways, off the handbrake and the choke, and it looks again four times a second: the handbrake
   comes when the engine starts.
 - On the smallest phone a warning of two lines in a car is on a slim strip, as one of a single line is already. So it ends
@@ -35,6 +36,7 @@ larger phone or a PC most of them have room, and stay where they were.
 | `Shared/Look/ScreenThings`, `MarkPlace` | Five names, and how far down a mark goes in a seat |
 | `HudSystem/…/HudClientService/_WarningPlace` (new) | Where the strip goes. It has a spec |
 | `HudSystem/…/HudClientService/_WarningView`, `init` | The strip uses it |
+| `BackpackSystem/…/_BackpackViewSetup/init` | The closed bag is drawn under a warning |
 | `EngineSystem/…/_EngineScreenSetup/Controls`, `VehicleSystem/…/DrivingScreen/init`, `touchControls` | One line each: here is the choke, the helper, Start, the row, the handbrake |
 
 ## Chosen while the developer slept
@@ -42,7 +44,7 @@ larger phone or a PC most of them have room, and stay where they were.
 | Question | Chosen | Why |
 |---|---|---|
 | Which one moves, the warning or the button? | The warning | A button that jumps away while you want to press it again is worse |
-| What may a warning cover when a small phone has no free place? | View first, then Bag, then the gauges. Never the big button | You press again in the same moment, and a tap goes through the strip anyway |
+| What may a warning cover when a small phone has no free place? | The gauges first, then View, then Bag. Never the big button | You press the big button again in the same moment. Nobody has to press the gauges, and a tap goes through the strip anyway |
 | Hide the marks while the van starts? | No | Somebody who stops at a house with the engine off still looks for its mailbox |
 | A warning that stays for long, such as "You are about to faint" | It looks around only when it comes up | It would hop at every thing that you look at |
 
