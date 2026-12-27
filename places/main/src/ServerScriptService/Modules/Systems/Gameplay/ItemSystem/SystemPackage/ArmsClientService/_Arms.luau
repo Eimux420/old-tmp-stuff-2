@@ -5,7 +5,7 @@ const TweenService = game:GetService("TweenService")
 const HandPlaces = require("../HandPlaces")
 
 --[[
-	The two arms of one player that hold one thing. Roblox bends each arm by an
+	The two arms of one player's body that hold one thing. Roblox bends each arm by an
 	IKControl, so it needs no animation, and it follows the thing by itself. The thing
 	comes as near as the arms need it, on this device only.
 ]]
@@ -17,21 +17,21 @@ const SIDES: { HandPlaces.Side } = { "Left", "Right" }
 const PIECES = { "UpperArm", "LowerArm", "Hand" }
 -- How long the hands take to the thing
 const REACHING = TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
--- How near the middle of the body a thing may come. The belly ends a little before.
-const BELLY = 0.65
+-- The hand of a body has its fingers at -Y and its thumb at -Z, and HandPlaces has them
+-- at -Z and +Y.
+const TO_HAND = CFrame.Angles(math.pi / 2, 0, 0)
 
 export type Arms = typeof(setmetatable(
 	{} :: {
 		Character: Model,
+		Pieces: { BasePart },
+		Thing: Model,
 		-- What keeps the thing at the body. The server makes it, and Held is where the
 		-- server holds the thing.
 		Weld: Weld,
 		Held: CFrame,
-		-- The box around the thing there, along the axes of the body
-		Middle: Vector3,
-		Half: Vector3,
-		Reaches: { HandPlaces.Reach },
-		Pieces: { BasePart },
+		-- How far the thing goes from there for both hands to reach it
+		Near: Vector3,
 		Made: { Instance },
 	},
 	Module
@@ -63,7 +63,7 @@ local function reachOf(
 	body: BasePart,
 	arm: { BasePart },
 	side: HandPlaces.Side,
-	place: Vector3
+	hand: Vector3
 ): HandPlaces.Reach?
 	local socket = jointIn(character:FindFirstChild("UpperTorso"), `{side}ShoulderRigAttachment`)
 	local shoulder = jointIn(arm[1], `{side}ShoulderRigAttachment`)
@@ -75,12 +75,32 @@ local function reachOf(
 		return nil
 	end
 	return {
-		Place = place,
+		Hand = hand,
 		Shoulder = body.CFrame:PointToObjectSpace(socket.WorldPosition),
 		Length = (shoulder.Position - elbow1.Position).Magnitude + (
 			elbow2.Position - wrist1.Position
 		).Magnitude + wrist2.Position.Magnitude,
 	}
+end
+
+-- The body from where the thing is, with the thing where the server holds it. The weld can
+-- come to a device before the thing has gone to its place, and the thing moves from there
+-- on this device. So this isn't always where the body is.
+local function bodyFrom(root: BasePart, weld: Weld, held: CFrame): CFrame
+	return root.CFrame * weld.C1 * held:Inverse()
+end
+
+-- Where the middle of a hand goes that is this big. Many bodies have a plain block for
+-- it, so it takes a thing from the near side like a fist, with the thumb inwards.
+local function handOn(place: HandPlaces.Place, side: HandPlaces.Side, size: Vector3): CFrame
+	local out = if side == "Right" then 1 else -1
+	if place.On == "Bar" or place.On == "Front" then
+		local back = if place.On == "Front" then size.Y / 2 else 0
+		local fist = CFrame.Angles(0, 0, out * math.pi / 2) * TO_HAND
+		return CFrame.new(place.Point - place.Into * back) * fist
+	end
+	local fingers = if place.On == "Beside" then Vector3.yAxis else -Vector3.zAxis
+	return HandPlaces.lay(place, side, fingers) * CFrame.new(out * size.X / 2, 0, 0) * TO_HAND
 end
 
 --[[
@@ -101,23 +121,25 @@ function Module.new(character: Model, thing: Model): Arms?
 		return nil
 	end
 
-	-- The weld can come to a device before the thing has gone to its place. So this is
-	-- the body from where the thing is, and not where the body is.
-	local fromThing = root.CFrame * weld.C1 * weld.C0:Inverse()
-	local middle, half = HandPlaces.boxOf(thing, fromThing)
-	local reaches: { HandPlaces.Reach } = {}
+	local fromThing = bodyFrom(root, weld, weld.C0)
+	local room = HandPlaces.roomBefore(thing, fromThing)
+	local near = Vector3.zero
 	local made: { Instance } = {}
 	for number, side: HandPlaces.Side in SIDES do
 		-- The pieces lie in the order of PIECES, first the left ones.
 		local arm = table.move(pieces, (number - 1) * #PIECES + 1, number * #PIECES, 1, {})
-		local place = HandPlaces.find(thing, fromThing, arm[3].Size, side)
-		local reach = reachOf(character, body, arm, side, place.Position)
+		local place = HandPlaces.find(thing, fromThing, side, false)
+		if place == nil then
+			continue
+		end
+		local hand = handOn(place, side, arm[3].Size)
+		local reach = reachOf(character, body, arm, side, hand.Position)
 		if reach then
-			table.insert(reaches, reach)
+			near = near:Max(HandPlaces.comeCloser(reach, room))
 		end
 		local point = Instance.new("Attachment")
 		point.Name = `{side}HandPlace`
-		point.CFrame = root.CFrame:ToObjectSpace(fromThing * place)
+		point.CFrame = root.CFrame:ToObjectSpace(fromThing * hand)
 		point.Parent = root
 		local control = Instance.new("IKControl")
 		control.Name = `{side}ArmHolds`
@@ -135,12 +157,11 @@ function Module.new(character: Model, thing: Model): Arms?
 	end
 	return setmetatable({
 		Character = character,
+		Pieces = pieces,
+		Thing = thing,
 		Weld = weld,
 		Held = weld.C0,
-		Middle = middle,
-		Half = half,
-		Reaches = reaches,
-		Pieces = pieces,
+		Near = near,
 		Made = made,
 	}, Module)
 end
@@ -156,16 +177,11 @@ function Module.Holds(self: Arms, character: Model, thing: Model): boolean
 end
 
 --[[
-	Where the thing goes from where the server holds it, for both hands to reach it when
-	it should be raised this much.
+	The body as the thing sees it where the server holds it, however far it has moved
+	from there on this device.
 ]]
-function Module.WayTo(self: Arms, raised: number): Vector3
-	local room = -BELLY - (self.Middle.Z + self.Half.Z)
-	local way = Vector3.new(0, raised, 0)
-	for _, reach in self.Reaches do
-		way = way:Max(HandPlaces.comeCloser(reach, raised, room))
-	end
-	return way
+function Module.BodyFrom(self: Arms): CFrame
+	return bodyFrom(self.Thing.PrimaryPart :: BasePart, self.Weld, self.Held)
 end
 
 --[[
@@ -179,7 +195,7 @@ end
 	Brings the thing where both hands reach it, while the arms go to it.
 ]]
 function Module.BringNear(self: Arms)
-	local near = CFrame.new(self:WayTo(0)) * self.Held
+	local near = CFrame.new(self.Near) * self.Held
 	TweenService:Create(self.Weld, REACHING, { C0 = near }):Play()
 end
 

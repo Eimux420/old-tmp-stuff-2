@@ -131,9 +131,7 @@ describe("arms that hold a thing", function()
 
 	it("bring a thing near that hangs too far away for them", function()
 		local arms = Arms.new(character, thing) :: Arms.Arms
-		expect(#arms.Reaches).toBe(2)
-
-		local way = arms:WayTo(0)
+		local way = arms.Near
 		arms:Move(way)
 
 		expect(way.X).toBe(0)
@@ -153,7 +151,30 @@ describe("arms that hold a thing", function()
 		local arms = Arms.new(character, thing) :: Arms.Arms
 
 		expect(#controls()).toBe(2)
-		expect(arms:WayTo(0)).toBe(Vector3.zero)
+		expect(arms.Near).toBe(Vector3.zero)
+		arms:Destroy()
+	end)
+
+	it("know where the body is for the thing, wherever it is on this device", function()
+		local arms = Arms.new(character, thing) :: Arms.Arms
+		expect(arms:BodyFrom():FuzzyEq(HERE, 0.001)).toBe(true)
+
+		local up = Vector3.new(0, 0.5, 0.3)
+		root.CFrame = HERE * CFrame.new(up) * HELD
+		expect(arms:BodyFrom():FuzzyEq(HERE * CFrame.new(up), 0.001)).toBe(true)
+		arms:Destroy()
+	end)
+
+	it("hold a door beside the body with one hand", function()
+		root.Size = Vector3.new(0.4, 3.7, 4.1)
+		weld.C0 = CFrame.new(2.5, -0.7, -0.4)
+		root.CFrame = HERE * weld.C0
+
+		local arms = Arms.new(character, thing) :: Arms.Arms
+
+		local list = controls()
+		expect(#list).toBe(1)
+		expect(list[1].Name).toBe("RightArmHolds")
 		arms:Destroy()
 	end)
 
