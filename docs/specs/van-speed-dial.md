@@ -33,6 +33,17 @@ A car without these dials, such as the Kettu of the driving test, keeps the disp
 - `DrivingCamera:GetView` says which view is on. The `Starter` of `EngineSystem` says whether the car has a speed dial.
 - `nameGear` gives the gear its letter, for the dial and for the display.
 
+## Tried in Studio
+
+On 27 December, alone, with the finished van, at night:
+
+- The speed dial agreed with the van's real speed to 1 km/h, and the gear and the engine's gauge moved. With the ignition
+  off every needle rests.
+- The taped display is gone in the view from the seat, and it is there in the view from behind.
+- On a phone of 568 x 320 all three dials read well and lie free between the thumbs. Before the engine runs, START covers
+  half of the speed dial there. The van stands then, and the two dials that a cold start needs are free.
+- Not tried: two players, and a real phone.
+
 ## Chosen while the developer slept
 
 | Question | Chosen | Why |

@@ -30,6 +30,15 @@ Once both are in, `VehicleClientService` can take the name from `SurvivalSharedS
 - `DrivingScreen/keyList` is the list, and `DrivenTime` counts the seconds.
 - The line of the engine's keys is gone from `Starter`. Its two keys stand on the buttons Stop and Lights.
 
+## Tried in Studio
+
+On 27 December, alone, joined with pull request 148:
+
+- The list was there for a new player and went after 30 seconds of driving. It came back at the next time at the wheel.
+- With `IsRookie` false it went at once.
+- F stands on the Stop button.
+- Not tried: a real gamepad, a real phone, and the gearbox by hand.
+
 ## Chosen while the developer slept
 
 | Question | Chosen | Why |
