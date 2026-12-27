@@ -5,6 +5,7 @@ const Models = require("@game/ServerScriptService/Modules/Shared/Models")
 const Shapes =
 	require("@game/ServerScriptService/Modules/Systems/Gameplay/MapSystem/SystemPackage/Shapes")
 const buildHall = require("./buildHall")
+const buildRooms = require("./buildRooms")
 const Finished = require("@game/ServerScriptService/Modules/Shared/Finished")
 
 const Material = Enum.Material
@@ -32,7 +33,8 @@ export type Leaf = {
 
 local Module = {}
 
--- The doorway, for the hall and for the leaf in it
+-- The front doorway, for the hall and for the leaf in it. The doorways between the
+-- rooms are as big.
 const DOORWAY = { At = 0, Width = 4.4, Top = 7.6 }
 
 Module.Leaf = {
@@ -53,26 +55,32 @@ local function put(parent: Instance, name: string, model: Model, place: CFrame):
 	return model
 end
 
-local function buildLamp(model: Model, place: CFrame)
-	local cord = Shapes.post(model, "Cord", 2, 0.1, place * CFrame.new(0, HEIGHT - 2, 0), IRON)
+local function buildLamp(model: Model, place: CFrame, lamp: FarmLayout.HouseLamp)
+	local ceiling = place * CFrame.new(lamp.At) * CFrame.new(0, HEIGHT, 0)
+	local cord = Shapes.post(model, "Cord", 2, 0.1, ceiling * CFrame.new(0, -2, 0), IRON)
 	local bulb =
-		Shapes.ball(model, "Lamp", Vector3.one * 0.9, place * CFrame.new(0, HEIGHT - 2.3, 0), BULB)
+		Shapes.ball(model, "Lamp", Vector3.one * 0.9, ceiling * CFrame.new(0, -2.3, 0), BULB)
 	bulb.Material = Material.Neon
 	bulb.CanCollide = false
 	local light = Instance.new("PointLight")
 	light.Color = BULB
-	light.Range = 34
-	light.Brightness = 1.3
-	-- Without shadows it would shine through the walls.
-	light.Shadows = true
+	light.Range = lamp.Range
+	light.Brightness = lamp.Brightness
+	-- They cost a phone too much for more than the big one.
+	light.Shadows = lamp.HasShadows == true
 	light.Parent = bulb
 	local finished = Finished.put({
 		Name = "house_lamp",
-		At = place * CFrame.new(0, HEIGHT, 0),
+		At = ceiling,
 		Parent = model,
 		Blocks = { cord, bulb } :: { Instance },
 	})
 	Finished.paint(finished, "GlowHouse", BULB)
+	local shade = if finished then finished:FindFirstChild("ShadeHouse") else nil
+	if shade and shade:IsA("BasePart") then
+		-- The bulb hangs right under it, and the ceiling would lie in its shadow.
+		shade.CastShadow = false
+	end
 end
 
 local function buildWoodbox(parent: Instance, place: CFrame)
@@ -191,6 +199,11 @@ function Module.build(parent: Instance, place: CFrame): Model
 		},
 		Finished = "house",
 	}, place)
+	buildRooms(model, place, {
+		Floor = FLOOR,
+		Ceiling = HEIGHT,
+		Doorway = Vector2.new(DOORWAY.Width, DOORWAY.Top),
+	})
 
 	local stove = Models.block(Vector3.new(3, 4, 3), IRON)
 	put(model, "Stove", stove, place * FarmLayout.Stove)
@@ -220,7 +233,9 @@ function Module.build(parent: Instance, place: CFrame): Model
 	for index, bed in FarmLayout.Beds do
 		buildBed(model, place * bed, BLANKETS[index])
 	end
-	buildLamp(model, place)
+	for _, lamp in FarmLayout.HouseLamps do
+		buildLamp(model, place, lamp)
+	end
 	return model
 end
 

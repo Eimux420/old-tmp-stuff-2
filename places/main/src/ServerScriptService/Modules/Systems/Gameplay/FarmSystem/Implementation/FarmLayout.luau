@@ -27,8 +27,26 @@ export type Box = {
 	Nailed: string?,
 }
 
+-- A wall between two rooms of the house. It runs along its X.
+export type InnerWall = {
+	-- The middle of its foot
+	Middle: CFrame,
+	Length: number,
+	-- How far the middle of each doorway is from the middle of the wall
+	Doorways: { number },
+}
+
+export type HouseLamp = {
+	-- What it hangs over
+	At: Vector3,
+	Range: number,
+	Brightness: number,
+	HasShadows: boolean?,
+}
+
 const TO_GATE = CFrame.Angles(0, math.pi, 0)
 const TO_RIGHT = CFrame.Angles(0, -math.pi / 2, 0)
+const TO_LEFT = CFrame.Angles(0, math.pi / 2, 0)
 
 Module.Spawn = CFrame.new(-4, 0, 138)
 Module.Van = CFrame.new(4.6, 0, 124)
@@ -84,12 +102,30 @@ Module.Battery = CFrame.new(-7, 0.6, -5)
 -- In the house
 Module.Stove = CFrame.new(-15, 0, 11)
 Module.Woodbox = CFrame.new(-8, 0, 12)
+-- The kitchen and living room is on the left, with the front door. Behind the long
+-- wall are the owner's room, at the front, and the room of their friends.
+Module.InnerWalls = {
+	{ Middle = CFrame.new(6.25, 0, 0) * TO_LEFT, Length = 28.4, Doorways = { 6.4, -5.7 } },
+	{ Middle = CFrame.new(12.825, 0, -3.4), Length = 12.75, Doorways = {} },
+} :: { InnerWall }
+-- The first is the owner's. Each has its head at the right wall, so whoever wakes up
+-- stands at its foot and looks into the room. The first and the third stand opposite
+-- the doorways, and whoever shares the first has the doorway to stand before.
 Module.Beds = {
-	CFrame.new(2, 0, 10),
-	CFrame.new(7, 0, 10),
-	CFrame.new(12, 0, 10),
-	CFrame.new(17, 0, 10),
+	CFrame.new(15.5, 0, -6.4) * TO_LEFT,
+	CFrame.new(15.5, 0, 0) * TO_LEFT,
+	CFrame.new(15.5, 0, 5.7) * TO_LEFT,
+	CFrame.new(15.5, 0, 11.4) * TO_LEFT,
 }
+-- How much of the room a bed fills, up to its blanket
+Module.BedSize = Vector3.new(3.6, 1.85, 7)
+-- One without shadows shines through the walls. The light of these two ends at the
+-- walls of the house, or it would lie on the snow at night.
+Module.HouseLamps = {
+	{ At = Vector3.new(-6.5, 0, 0), Range = 34, Brightness = 1.3, HasShadows = true },
+	{ At = Vector3.new(12.8, 0, -8.9), Range = 10.5, Brightness = 2 },
+	{ At = Vector3.new(12, 0, 5.5), Range = 12, Brightness = 2 },
+} :: { HouseLamp }
 
 --[[
 	The frame of a plot's farm. The buildings stand square on the plot, so the
@@ -111,6 +147,30 @@ function Module.getYard(plot: MapCatalog.Plot): ItemServerService.Yard
 	local frame = Module.getFrame(plot)
 	local size = frame:VectorToObjectSpace(Vector3.new(plot.Yard.X, 0, plot.Yard.Y))
 	return { Middle = frame, Size = Vector2.new(math.abs(size.X), math.abs(size.Z)) }
+end
+
+-- Both count in the frame of the house, and at is the middle of the box's foot.
+local function isInside(place: Vector3, at: CFrame, size: Vector3): boolean
+	local from = at:PointToObjectSpace(place)
+	return math.abs(from.X) < size.X / 2
+		and math.abs(from.Z) < size.Z / 2
+		and from.Y > 0
+		and from.Y < size.Y
+end
+
+--[[
+	Whether a place in the farm's frame is inside something that stands in the house. A
+	save can have a thing there from before that stood in this place, and a wheel in a
+	bed is stuck. What lies on top of it is not inside.
+]]
+function Module.isInFurniture(place: Vector3): boolean
+	local inHouse = Module.House:PointToObjectSpace(place)
+	for _, bed in Module.Beds do
+		if isInside(inHouse, bed, Module.BedSize) then
+			return true
+		end
+	end
+	return false
 end
 
 --[[

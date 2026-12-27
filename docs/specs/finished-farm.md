@@ -24,6 +24,9 @@ to look out for when Rojo is connected.
 | 2 | Woodbox, logs, beds, lamps, the three boxes, the workbench | done |
 | 3 | The gates of both farms with their snow, and the two name boards | done |
 
+The inner walls of the house are plain parts in both farms. With the finished house they get its wallpaper, out of the same
+picture (`house-rooms.md`).
+
 ## Chosen while the developer slept
 
 | Question | Chosen | Why |
