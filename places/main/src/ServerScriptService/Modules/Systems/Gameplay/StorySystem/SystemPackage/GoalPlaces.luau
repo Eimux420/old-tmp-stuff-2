@@ -61,6 +61,8 @@ export type Look = {
 	IsVanHere: boolean,
 	-- The letters have marks of their own.
 	HasLetters: boolean,
+	-- Whether the pointer shows them their food now (FirstSteps)
+	HasToEat: boolean,
 }
 
 -- The notes that send somebody to the village
@@ -91,6 +93,8 @@ local function onFarm(look: Look): Name?
 			return nil
 		elseif look.Holds == "Wheel" then
 			return inBarn(look, "Kettu")
+		elseif look.HasToEat then
+			return nil
 		end
 		return if look.Wheel == "None" then inBarn(look, "Wheels") else nil
 	elseif look.Note == "battery" then

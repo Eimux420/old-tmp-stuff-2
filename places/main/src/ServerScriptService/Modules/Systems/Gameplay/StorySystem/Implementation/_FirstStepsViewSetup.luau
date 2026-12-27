@@ -6,21 +6,12 @@ const RunService = game:GetService("RunService")
 const BackpackClientService = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/BackpackSystem/SystemPackage/BackpackClientService"
 )
-const BackpackRules = require(
-	"@game/ServerScriptService/Modules/Systems/Gameplay/BackpackSystem/SystemPackage/BackpackRules"
-)
 const HudClientService = require(
 	"@game/ServerScriptService/Modules/Systems/Core/HudSystem/SystemPackage/HudClientService"
 )
 const Pointer = require("@game/ServerScriptService/Modules/Shared/Look/Pointer")
 const Screen = require("@game/ServerScriptService/Modules/Utilities/Screen")
 const ScreenThings = require("@game/ServerScriptService/Modules/Shared/Look/ScreenThings")
-const SurvivalClientService = require(
-	"@game/ServerScriptService/Modules/Systems/Gameplay/SurvivalSystem/SystemPackage/SurvivalClientService"
-)
-const SurvivalSharedService = require(
-	"@game/ServerScriptService/Modules/Systems/Gameplay/SurvivalSystem/SystemPackage/SurvivalSharedService"
-)
 const UseClientService = require(
 	"@game/ServerScriptService/Modules/Systems/Core/UseSystem/SystemPackage/UseClientService"
 )
@@ -28,7 +19,6 @@ const Vide = require("@game/ReplicatedStorage/Packages/vide")
 
 const FirstSteps = require("../SystemPackage/FirstSteps")
 const GoalPlaces = require("../SystemPackage/GoalPlaces")
-const StorySharedService = require("../SystemPackage/StorySharedService")
 
 const create, source = Vide.create, Vide.source
 
@@ -53,7 +43,6 @@ const KEPT_OFF: { ScreenThings.Name } = { "Needs", "Card", "Goal", "UseButton", 
 const step = source(nil :: FirstSteps.Step?)
 -- On foot, with nothing in their hands
 const isWalking = source(false)
-const hasEaten = source(false)
 const thing = source(nil :: Rect?)
 const taken = source({} :: { Rect })
 const isBagOpen = source(false)
@@ -103,24 +92,15 @@ local function follow()
 end
 
 local function build(): Instance
-	const isNew = attribute(SurvivalSharedService.RookieAttribute)
-	const note = attribute(StorySharedService.NoteAttribute)
 	const place = attribute(GoalPlaces.NameAttribute)
+	const hasToEat = attribute(FirstSteps.EatAttribute)
 	Vide.effect(function()
-		if BackpackClientService.Eating() then
-			hasEaten(true)
-		end
-	end)
-	Vide.effect(function()
+		local isEating = BackpackClientService.Eating() ~= nil
 		step(FirstSteps.pick({
-			IsNew = isNew() == true,
-			IsFree = isWalking() and not HudClientService:HasWarning(),
-			Note = note(),
+			IsFree = isWalking() and not isEating and not HudClientService:HasWarning(),
 			Place = place(),
-			Hunger = SurvivalClientService.Hunger() or 100,
-			HasFood = BackpackRules.firstMeal(BackpackClientService.Contents()) ~= nil,
+			HasToEat = hasToEat() == true,
 			IsBagOpen = isBagOpen(),
-			HasEaten = hasEaten(),
 		}))
 	end)
 	RunService.PreRender:Connect(follow)

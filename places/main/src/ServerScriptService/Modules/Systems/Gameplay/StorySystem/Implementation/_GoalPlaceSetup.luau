@@ -2,8 +2,18 @@
 
 const Players = game:GetService("Players")
 
+const BackpackRules = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/BackpackSystem/SystemPackage/BackpackRules"
+)
+const BackpackServerService = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/BackpackSystem/SystemPackage/BackpackServerService"
+)
 const FarmServerService = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/FarmSystem/SystemPackage/FarmServerService"
+)
+const FirstSteps = require("../SystemPackage/FirstSteps")
+const FoodCatalog = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/BackpackSystem/SystemPackage/FoodCatalog"
 )
 const GoalPlaces = require("../SystemPackage/GoalPlaces")
 const ItemServerService = require(
@@ -30,6 +40,9 @@ const SchedulerSharedService = require(
 	"@game/ServerScriptService/Modules/Systems/Core/SchedulerSystem/SystemPackage/SchedulerSharedService"
 )
 const StoryServerService = require("../SystemPackage/StoryServerService")
+const SurvivalServerService = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/SurvivalSystem/SystemPackage/SurvivalServerService"
+)
 const SurvivalSharedService = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/SurvivalSystem/SystemPackage/SurvivalSharedService"
 )
@@ -44,7 +57,8 @@ type Farm = FarmServerService.Farm
 
 --[[
 	Tells the device of each new player where they go next (GoalPlaces), for the yellow
-	mark over it. The server does it, because only it has the whole map.
+	mark over it. The server does it, because only it has the whole map. It also says
+	when they should eat first, for the pointer (FirstSteps).
 ]]
 local Module = {}
 
@@ -63,6 +77,8 @@ const TO_NOSE = 0.4
 
 -- The map builds it a moment after the start.
 local village: Instance? = nil
+-- Who ate, or went on without it
+const isPastMeal: { [Player]: boolean? } = {}
 
 type Area = "Farm" | "Village"
 
@@ -194,14 +210,28 @@ local function isVanHere(farm: Farm, body: Vector3): boolean
 	return van ~= nil and areaOf(farm, van:GetPivot().Position) == areaOf(farm, body)
 end
 
-local function findPlace(player: Player): (GoalPlaces.Name?, Vector3?)
-	local farm = FarmServerService:GetFarmOf(player)
-	local body = PlayerBody.living(player)
-	local story = if farm then StoryServerService:GetStory(farm.Id) else nil
-	if farm == nil or body == nil or story == nil then
-		return nil, nil
+-- Whoever takes a wheel without eating has seen the pointer, and gets on with the car.
+local function hasToEat(player: Player, note: string): boolean
+	local bars = SurvivalServerService:GetBars(player)
+	local contents = BackpackServerService:GetContents(player)
+	if isPastMeal[player] or bars == nil or contents == nil then
+		return false
+	elseif not FirstSteps.hasToEat(note, bars.Hunger, BackpackRules.firstMeal(contents)) then
+		return false
 	end
-	local name: GoalPlaces.Name? = GoalPlaces.pick({
+	if holds(player) == "Wheel" then
+		isPastMeal[player] = true
+	end
+	return not isPastMeal[player]
+end
+
+local function lookOf(player: Player, farm: Farm): GoalPlaces.Look?
+	local body = PlayerBody.living(player)
+	local story = StoryServerService:GetStory(farm.Id)
+	if body == nil or story == nil then
+		return nil
+	end
+	return {
 		Note = story.note,
 		Spot = spotOf(farm, body.Position),
 		IsInSeat = UseServerService:GetState(player) == "Sitting",
@@ -210,24 +240,36 @@ local function findPlace(player: Player): (GoalPlaces.Name?, Vector3?)
 		IsReadyToLower = FarmServerService:IsReadyToLower(farm.Id),
 		IsVanHere = isVanHere(farm, body.Position),
 		HasLetters = JobServerService:GetLetters(player) ~= nil,
-	})
-	if name == nil then
-		return nil, nil
-	end
-	return name, FINDERS[name](farm)
+		HasToEat = hasToEat(player, story.note),
+	}
 end
 
 local function tell(player: Player)
-	local name: GoalPlaces.Name?, at: Vector3? = nil, nil
-	if player:GetAttribute(SurvivalSharedService.RookieAttribute) == true then
-		name, at = findPlace(player)
-	end
+	local isNew = player:GetAttribute(SurvivalSharedService.RookieAttribute) == true
+	local farm = if isNew then FarmServerService:GetFarmOf(player) else nil
+	local look = if farm then lookOf(player, farm) else nil
+	local name: GoalPlaces.Name? = if look then GoalPlaces.pick(look) else nil
+	local at = if farm and name then FINDERS[name](farm) else nil
 	-- In whole studs, because a parked van still trembles.
 	player:SetAttribute(
 		GoalPlaces.PositionAttribute,
 		at and Vector3.new(math.round(at.X), math.round(at.Y), math.round(at.Z))
 	)
 	player:SetAttribute(GoalPlaces.NameAttribute, if at then name else nil)
+	player:SetAttribute(FirstSteps.EatAttribute, if look and look.HasToEat then true else nil)
+end
+
+function Module:Init()
+	BackpackServerService.Ate:Connect(function(player: Player, foodId: string)
+		local food = FoodCatalog.getById(foodId)
+		if food and food.Gains.Hunger then
+			isPastMeal[player] = true
+			tell(player)
+		end
+	end)
+	Players.PlayerRemoving:Connect(function(player: Player)
+		isPastMeal[player] = nil
+	end)
 end
 
 function Module:Start()

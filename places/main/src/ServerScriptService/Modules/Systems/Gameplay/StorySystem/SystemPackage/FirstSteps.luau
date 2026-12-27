@@ -6,45 +6,46 @@
 ]]
 local Module = {}
 
+-- On a new player while they should eat before anything else
+Module.EatAttribute = "HasToEat"
+
 export type Step =
 	"House" -- the yellow mark over it
 	| "Bag" -- the button that opens the bag
 	| "Food" -- what they can eat, in the open bag
 
 export type Look = {
-	IsNew: boolean,
-	-- On foot with empty hands, while no warning is on the screen
+	-- On foot with empty hands, while they eat nothing and no warning is on the screen
 	IsFree: boolean,
-	-- The id of the note on their farm, from NoteCatalog
-	Note: string?,
 	-- The place that has the yellow mark, from GoalPlaces
 	Place: string?,
-	-- In %
-	Hunger: number,
-	-- Whether anything in their bag is against hunger
-	HasFood: boolean,
+	HasToEat: boolean,
 	IsBagOpen: boolean,
-	-- Whether they ate since they came to this server
-	HasEaten: boolean,
 }
 
 -- With more than this in %, eating would be a waste.
 const FULL = 90
 
 --[[
+	Whether a player who never ate should do it now. note is the id of the note on their
+	farm, hunger is in %, and meal is what they can eat (BackpackRules.firstMeal).
+]]
+function Module.hasToEat(note: string, hunger: number, meal: string?): boolean
+	return note ~= "stove" and hunger < FULL and meal ~= nil
+end
+
+--[[
 	The step for a player who looks like this, or nil for none.
 ]]
 function Module.pick(look: Look): Step?
-	if not look.IsNew or not look.IsFree then
+	if not look.IsFree then
 		return nil
 	elseif look.Place == "House" then
 		return "House"
-	elseif look.Note == "stove" or look.HasEaten then
-		return nil
-	elseif not look.HasFood or look.Hunger >= FULL then
-		return nil
+	elseif look.HasToEat then
+		return if look.IsBagOpen then "Food" else "Bag"
 	end
-	return if look.IsBagOpen then "Food" else "Bag"
+	return nil
 end
 
 return Module
