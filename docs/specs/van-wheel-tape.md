@@ -12,8 +12,8 @@ a black dashboard. And a plain ring looks the same however far it is turned.
 
 - **Seven strips of cream tape are wound around the rim of the wheel**, a wide one at the top and six more around it. The
   seats of the van are mended with tape already, so it fits.
-- **They go by at the bottom of the screen while you steer.** Whichever way the wheel is turned, at least one of them is in
-  view.
+- **They go by at the bottom of the screen while you steer.** Whichever way the wheel is turned, at least one of them is
+  in view.
 - **The wide one at the top says that the wheels stand straight.**
 
 ## Chosen while the developer slept
