@@ -183,7 +183,6 @@ local function warnDry(isDry: boolean)
 	end
 	isDryWarned = isDry
 	if isDry then
-		HudClientService:EndWarning(LOW_WARNING)
 		HudClientService:Warn(DRY_WARNING, "PullOver", DRY)
 	else
 		HudClientService:EndWarning(DRY_WARNING)
