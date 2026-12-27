@@ -74,7 +74,7 @@ def main():
         say(not spots, f"{name}: no flickering faces {len(spots) or ''} {sorted({tuple(round(v, 1) for v in s) for s in spots})[:9] if spots else ''}")
         wrong = [m for m, size in points[name]["meshes"].items() if any(abs(p - q) > 0.01 for p, q in zip(size["size"], spread(model.meshes[m])))]
         say(not wrong, f"{name}: the sizes in home_points.json are right {wrong or ''}")
-        say("Mount" in points[name]["points"] or not points[name]["points"], f"{name}: points {sorted(points[name]['points'])}")
+        say(points[name]["points"] == {"Mount": {"at": [0.0, 0.0, 0.0]}}, f"{name}: Mount is its only point, and lies in its zero point")
 
     # Everything in its place in the house
     put, low, high = [], *wanted["inside"]

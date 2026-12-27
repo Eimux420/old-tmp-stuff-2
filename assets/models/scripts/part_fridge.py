@@ -76,7 +76,7 @@ def shopping(some):
     coat, x, y, look = sheet_(some, "list", "#EFE8D2")
     for k in range(9):
         coat.add(rgb("#8FA9B8"), 0.6 * look * smooth(0.007, 0.003, np.abs(y - 0.245 + 0.075 * k)))
-    for k, words in enumerate(("MATCHES", "WOOL SOCKS", "COFFEE", "FAN BELT")):
+    for k, words in enumerate(("MATCHES", "MITTENS", "COFFEE", "FAN BELT")):
         written(coat, x + 0.0, y - 0.18 + 0.112 * k, words, 0.062, 0.013, "#2C3C66", soft=0.005, wobble=0.004, seed=1010 + k)
     # The first two are already bought.
     for k, half in ((0, 0.17), (1, 0.21)):
