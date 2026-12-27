@@ -17,6 +17,8 @@ const HEATER_UP: WindscreenRules.Engine =
 	{ IsRunning = true, Temperature = 60, IsHeaterHigh = true }
 -- Real seconds of an in-game hour by day
 const HOUR = 75
+-- Asleep, the hours of a night go by in one look.
+const NIGHT: WindscreenRules.Passed = { Hours = 8, Seconds = 1 }
 
 -- The hours of a windscreen after it was looked at once a second for so long
 local function after(
@@ -26,16 +28,17 @@ local function after(
 	air: number?,
 	isTaken: boolean?
 ): number
+	local now: number? = hours
 	for _ = 1, seconds do
-		hours = WindscreenRules.step(
-			hours,
+		now = WindscreenRules.step(
+			now,
 			air or COLD_AIR,
 			engine,
 			not isTaken,
 			{ Hours = 1 / HOUR, Seconds = 1 }
 		)
 	end
-	return hours
+	return now :: number
 end
 
 describe("WindscreenRules", function()
@@ -52,10 +55,24 @@ describe("WindscreenRules", function()
 	end)
 
 	it("freezes the glass over in one step when everybody slept through the night", function()
-		local night = { Hours = 8, Seconds = 1 }
-		local morning = WindscreenRules.step(0, COLD_AIR, OFF, true, night)
+		local morning = WindscreenRules.step(0, COLD_AIR, OFF, true, NIGHT)
 
-		expect(WindscreenRules.cover(morning)).toBe(WindscreenRules.Most)
+		expect(WindscreenRules.cover(morning :: number)).toBe(WindscreenRules.Most)
+	end)
+
+	it("keeps the glass clear on a car whose engine was never warm", function()
+		-- Started for the short way to the house, and then left there
+		expect(WindscreenRules.step(nil, COLD_AIR, COLD_ENGINE, false, NIGHT)).toBeNil()
+		expect(WindscreenRules.step(nil, COLD_AIR, OFF, true, NIGHT)).toBeNil()
+	end)
+
+	it("lets it freeze over from the first time on that the engine is warm", function()
+		local first = WindscreenRules.step(nil, COLD_AIR, WARM_ENGINE, false, NIGHT)
+
+		expect(first).toBe(0)
+		expect(WindscreenRules.cover(after(first :: number, 2 * HOUR + 1, OFF))).toBe(
+			WindscreenRules.Most
+		)
 	end)
 
 	it("freezes at -2 °C and not above", function()
