@@ -304,6 +304,10 @@ local function isDriving(): boolean
 	return isSeated() and not isStarting()
 end
 
+local function isRowShort(): boolean
+	return isStarting() and Controls.isRowShort()
+end
+
 local function buttons(): { VehicleClientService.StarterButton }
 	local list: { VehicleClientService.StarterButton } = {
 		{
@@ -335,7 +339,9 @@ local function buttons(): { VehicleClientService.StarterButton }
 			Keys = { Key = Enum.KeyCode.L, PadKey = Enum.KeyCode.DPadLeft },
 			IsOn = hasLights,
 			LayoutOrder = -1,
-			IsShown = isSeated,
+			IsShown = function()
+				return isSeated() and not isRowShort()
+			end,
 			Press = function(input: InputObject)
 				Drag.hold(input, function() end, switchLights)
 			end,
@@ -343,7 +349,7 @@ local function buttons(): { VehicleClientService.StarterButton }
 		{
 			-- The heater can do nothing before the engine runs.
 			Name = "Heater",
-			Icon = "Snow",
+			Icon = "Warm",
 			Text = function()
 				return "Heater"
 			end,
@@ -404,6 +410,7 @@ function Module:Init()
 		-- Each of these cars has the dials of _EngineViewSetup.
 		HasSpeedDial = isSeated,
 		Buttons = buttons(),
+		IsRowShort = isRowShort,
 		Build = build,
 	})
 	-- Only the driver has the screen, and their camera can be anywhere.

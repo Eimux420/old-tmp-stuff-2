@@ -30,6 +30,12 @@ describe("the place of the start helper", function()
 		expect(bottom).toBeLessThanOrEqual(WARNING * SMALLEST_HEIGHT)
 	end)
 
+	it("leaves only the way out beside it on the smallest phone with a notch", function()
+		expect(HelperPlace.isRowShort(true, 473)).toBe(true)
+		expect(HelperPlace.isRowShort(true, 568)).toBe(false)
+		expect(HelperPlace.isRowShort(false, 500)).toBe(false)
+	end)
+
 	it("has one word for each strip where two don't fit beside the buttons", function()
 		expect(HelperPlace.isCompact(true, 568, true)).toBe(true)
 		expect(HelperPlace.isCompact(true, 705, true)).toBe(false)

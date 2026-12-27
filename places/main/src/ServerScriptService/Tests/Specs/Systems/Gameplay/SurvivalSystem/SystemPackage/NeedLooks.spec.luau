@@ -29,6 +29,11 @@ describe("slice", function()
 		expect(NeedLooks.slice(hunger)).toBe(picture)
 		expect(Sheet.Pictures[picture]).toBeDefined()
 	end)
+
+	it("should be whole only for somebody who is full", function()
+		expect(NeedLooks.slice(100)).toBe(NeedLooks.Whole)
+		expect(NeedLooks.slice(1)).never.toBe(NeedLooks.Whole)
+	end)
 end)
 
 describe("word", function()
@@ -65,8 +70,9 @@ describe("isLarge", function()
 		expect(NeedLooks.isLarge("Sitting", true, PC)).toBe(false)
 	end)
 
-	it("should be small in Work mode", function()
-		expect(NeedLooks.isLarge("Bolting", false, PC)).toBe(false)
+	it("should stay large in Work mode at a PC, and be small on a phone", function()
+		expect(NeedLooks.isLarge("Bolting", false, PC)).toBe(true)
+		expect(NeedLooks.isLarge("Bolting", false, PHONE)).toBe(false)
 		expect(NeedLooks.isLarge("Bolting", true, PHONE)).toBe(false)
 	end)
 

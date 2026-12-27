@@ -5,6 +5,9 @@ const TextService = game:GetService("TextService")
 const Icon = require("@game/ServerScriptService/Modules/Shared/Look/Icon")
 const KeyHint =
 	require("@game/ServerScriptService/Modules/Systems/Core/UseSystem/SystemPackage/KeyHint")
+const NeedLooks = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/SurvivalSystem/SystemPackage/NeedLooks"
+)
 const Screen = require("@game/ServerScriptService/Modules/Utilities/Screen")
 const Tape = require("@game/ServerScriptService/Modules/Shared/Look/Tape")
 const Theme = require("@game/ServerScriptService/Modules/Shared/Theme")
@@ -65,7 +68,7 @@ const NOTE_SIDE, NOTE_SIGN, NOTE_GAP = 22, 22, 8
 -- rings begin right under it (Targets).
 const NOTE_ROOM, BLOCKED_ROOM, BLOCKED_GAP = 7, 1, 4
 const NO_LIMIT = Vector2.new(4096, 4096)
--- What the two columns take from the screen's width.
+-- What the two columns take from the screen's width where both are at its edges.
 const COLUMNS = 2 * (EDGE + WIDTH + GAP)
 
 type Say = () -> string
@@ -79,9 +82,32 @@ local function cream(): Tape.Kind
 	return "Cream"
 end
 
+-- The height below Roblox's own bar, in units.
+local function wholeHeight(): number
+	return (Screen.view().Y - Screen.topBar()) / Screen.scale()
+end
+
 -- The height between the upper and the lower edge, in units.
 local function freeHeight(): number
-	return (Screen.view().Y - Screen.topBar()) / Screen.scale() - 2 * EDGE
+	return wholeHeight() - 2 * EDGE
+end
+
+--[[
+	Where the column with Back and Undo starts, in units from the left edge. On a PC the
+	thermometer and the bread stay there in Work mode, too, so it is beside them. height
+	is what a screen has below Roblox's own bar.
+]]
+function Module.leaveLeft(height: number, isTouch: boolean): number
+	return if NeedLooks.isLarge("Bolting", isTouch, height) then Theme.NeedsWidth else EDGE
+end
+
+local function leaveLeft(): number
+	return Module.leaveLeft(wholeHeight(), Screen.isTouch())
+end
+
+-- What has to stay free at the top, so that a strip there hangs in the middle.
+local function topColumns(): number
+	return 2 * (leaveLeft() + WIDTH + GAP)
 end
 
 --[[
@@ -122,15 +148,23 @@ local function footSize(): Vector2
 	return Vector2.new(WIDTH, footHeight())
 end
 
--- A column of buttons that hugs a corner of the screen, or an edge.
-local function column(name: string, at: Vector2, buttons: { Instance }): Instance
+-- A column of buttons that hugs a corner of the screen, or an edge. With left it starts
+-- that far from the left edge.
+local function column(
+	name: string,
+	at: Vector2,
+	buttons: { Instance },
+	left: (() -> number)?
+): Instance
 	local function inset(side: number): UDim
 		return UDim.new(side, if side == 0 then EDGE elseif side == 1 then -EDGE else 0)
 	end
 	return create("Frame")({
 		Name = name,
 		AnchorPoint = at,
-		Position = UDim2.new(inset(at.X), inset(at.Y)),
+		Position = function()
+			return UDim2.new(if left then UDim.new(0, left()) else inset(at.X), inset(at.Y))
+		end,
 		AutomaticSize = Enum.AutomaticSize.XY,
 		BackgroundTransparency = 1,
 		create("UIListLayout")({
@@ -361,7 +395,9 @@ local function note(spec: NoteSpec): Instance
 		Name = spec.Name,
 		AnchorPoint = spec.AnchorPoint or Vector2.new(0.5, spec.At),
 		Position = spec.Position or UDim2.new(UDim.new(0.5, 0), spec.Y),
-		Size = UDim2.new(1, -COLUMNS, 0, 0),
+		Size = function()
+			return UDim2.new(1, -(if spec.At == 0 then topColumns() else COLUMNS), 0, 0)
+		end,
 		AutomaticSize = Enum.AutomaticSize.Y,
 		BackgroundTransparency = 1,
 		Visible = spec.IsShown,
@@ -426,7 +462,9 @@ local function titleStrip(): Instance
 		Name = "Title",
 		AnchorPoint = Vector2.new(0.5, 0),
 		Position = UDim2.new(0.5, 0, 0, EDGE),
-		Size = UDim2.new(1, -COLUMNS, 0, TITLE_HEIGHT),
+		Size = function()
+			return UDim2.new(1, -topColumns(), 0, TITLE_HEIGHT)
+		end,
 		BackgroundTransparency = 1,
 		Rotation = -1,
 		Visible = function()
@@ -550,7 +588,7 @@ function Module:Mount(playerGui: Instance, handlers: Handlers)
 				backButton(handlers),
 				undoButton(handlers, stripSize, isWorking),
 				liftOffButton(handlers),
-			}),
+			}, leaveLeft),
 			column("Way", Vector2.new(0, 1), {
 				wayButton("Tighten", 1),
 				wayButton("Loosen", 2),

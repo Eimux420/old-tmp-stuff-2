@@ -19,6 +19,11 @@ local Module = {
 	isPlayStation = Screen.isPlayStation,
 }
 
+-- The size of the whole view, in the units of a screen with uiScale.
+function Module.getView(): Vector2
+	return Screen.view() / Screen.scale()
+end
+
 -- The height below Roblox's own bar, in the units of a screen with uiScale.
 function Module.getHeight(): number
 	return (Screen.view().Y - Screen.topBar()) / Screen.scale()

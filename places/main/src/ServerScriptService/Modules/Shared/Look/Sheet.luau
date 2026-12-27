@@ -20,6 +20,8 @@ export type Picture = {
 	Height: number,
 	-- The free edge around the thing, in units, where its shadow lies
 	Edge: number,
+	-- The picture that this one is a piece of
+	PieceOf: string?,
 }
 
 Module.Pictures = {
@@ -56,6 +58,8 @@ Module.Pictures = {
 	IconTurn = { X = 860, Y = 932, Width = 60, Height = 60, Edge = 1 },
 	IconUndo = { X = 124, Y = 936, Width = 60, Height = 60, Edge = 1 },
 	IconView = { X = 420, Y = 712, Width = 60, Height = 60, Edge = 1 },
+	-- The steam over the bowl
+	IconWarm = { X = 627, Y = 456, Width = 28, Height = 27, Edge = 0, PieceOf = "IconBowl" },
 	Page = { X = 0, Y = 0, Width = 468, Height = 308, Edge = 4 },
 	PageSmall = { X = 0, Y = 310, Width = 416, Height = 128, Edge = 4 },
 	PaintMark = { X = 252, Y = 810, Width = 124, Height = 124, Edge = 2 },

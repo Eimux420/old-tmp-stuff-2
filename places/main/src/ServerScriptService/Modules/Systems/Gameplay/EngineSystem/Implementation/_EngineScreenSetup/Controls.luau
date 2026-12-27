@@ -143,6 +143,13 @@ local function isCompact(): boolean
 	return HelperPlace.isCompact(Screen.isPhone(), width, Screen.isTouch())
 end
 
+--[[
+	Whether these controls leave room only for the way out in the row at the top.
+]]
+function Module.isRowShort(): boolean
+	return HelperPlace.isRowShort(Screen.isPhone(), Screen.view().X / Screen.scale())
+end
+
 -- A line of the marker pen
 local function marked(props: { [any]: any }): TextLabel
 	return create("TextLabel")({
