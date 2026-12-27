@@ -559,6 +559,10 @@ _Avoid_: backup light
 What blows the warmth of a car's engine into its cabin. The driver of the van can turn it up. The Kettu's is a part.
 _Avoid_: heating, air conditioning
 
+**Windscreen frost**:
+The ice on the windscreen of a car that stood in the cold with its engine off. A warm engine melts it.
+_Avoid_: frost (alone, that is on the screen of a cold player), frozen glass
+
 **Choke helper**:
 The driving assist that pushes the choke in by itself as a running engine warms up.
 _Avoid_: automatic choke

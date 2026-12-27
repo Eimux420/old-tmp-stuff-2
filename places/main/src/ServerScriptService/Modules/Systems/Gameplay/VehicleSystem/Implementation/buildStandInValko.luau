@@ -66,6 +66,9 @@ const PLAIN_LAMPS_BACK = 8.11
 -- The heater that is painted on the finished dashboard, which leans a bit forwards
 const HEATER = CFrame.new(-0.2, 3.23, -4.05) * CFrame.Angles(math.rad(20), 0, 0)
 const HEATER_SIZE = Vector3.new(0.84, 0.28, 0.02)
+-- Right behind the glass of the windscreen, and reaching into its frame
+const FROST = CFrame.new(0, 5.06, -4.82) * CFrame.Angles(math.rad(19.65), 0, 0)
+const FROST_SIZE = Vector3.new(5.56, 2.95, 0.02)
 
 -- What a cold start moves and shows. Each one hangs on a Motor6D or stays beside
 -- the Body, so it is still there with the finished van.
@@ -355,6 +358,11 @@ local function addHeaterPanel(van: CarBuilder.CarBuilder)
 	end
 end
 
+-- Another one behind the windscreen, on which the game draws the frost.
+local function addFrostPane(van: CarBuilder.CarBuilder)
+	FinishedBody.hide({ van:Add("FrostPane", FROST_SIZE, FROST, GLASS) })
+end
+
 --[[
 	Builds the Valko out of plain grey blocks, with its zero point on the
 	ground under its middle and its nose towards -z.
@@ -416,6 +424,7 @@ local function buildStandInValko(): Model
 	end
 	addRearLamps(van)
 	addHeaterPanel(van)
+	addFrostPane(van)
 	return van.Model
 end
 
