@@ -55,9 +55,38 @@ As before, only a new player has the second line and the mark. The grey tape on 
 | What counts for food? | The cheapest one, a cinnamon bun for 6 D | Whoever can pay that isn't stuck |
 | Does the note on the wall change once they ate? | No | It is a paper, and Halvor wrote it before |
 
+## How it was tried
+
+In Studio, alone, on 27 December 2026: on a PC, and the board also on a phone of 568 x 320 with a notch, by touch. The file
+had this branch, 212, 216 and 217 in it. The van's **X**, the note's **N** and **E** at the board and at the last mailbox were
+real keys. The test panel changed the money and the notes, and a test script moved the player and posted the other five
+letters.
+
+At **Pump and gasket 0 of 2**, for a new player:
+
+| Money | Letters | The second line of the card | The yellow mark |
+|---|---|---|---|
+| 300 D, 200 D | On the board | At Mirja's shop, 185 D | Mirja's shop, at home the van |
+| 0 D | On the board | Earn 185 D at the board | At home the van |
+| 100 D | On the board | Earn 85 D at the board | Jobs, at home the van |
+| 100 D | In the pocket | Post 6 letters | On the mailboxes |
+| 100 D | Posted | Your pay comes soon | Mirja's shop |
+| 180 D | None until the morning | Buy one of them today | Mirja's shop |
+| 0 D | None until the morning | New jobs come at 07:00 | None |
+
+- The empty board says "New jobs come at 07:00" on grey tape. **E** does nothing there, and the words fit the small phone.
+- With the new battery in the hands the card says "Load the battery first" in the shop, and "Fit the battery first" at home. The
+  mark leads to the barn, and in it to the Kettu.
+- Halvor's note says "Eat some bread first. Then start with the wheels." while the card says "Eat some bread".
+- Whoever posts all letters within 90 seconds waits for the pay. Until it comes, the board still offers letters, and a press is
+  refused, as before.
+
+Not tried in play: a part of the engine or a broken part in the hands, somebody who starves, and a second player. The specs
+have the first three.
+
 ## Try it
 
-1. Press Play and get out of the van with **E**. Press **T**, and then **Next note** until the card says **Pump and gasket 0 of
+1. Press Play and get out of the van with **X**. Press **T**, and then **Next note** until the card says **Pump and gasket 0 of
    2**. If the card has no small second line, press **New player on, off** once.
 2. In the same list, under **Money**, press **Take it all** and then **+ 100 D**. The card says **Earn 85 D at the board**, and
    the yellow mark says **Van**.
