@@ -38,20 +38,25 @@ function Module.find(at: Vector2, size: Vector2, taken: { Rect }, room: Rect): V
 	if isFree(Rect.new(at - half, at + half), taken) then
 		return at
 	end
+	-- Beside one of them, or in the corner between two
+	local across, down = { at.X }, { at.Y }
+	for _, other in taken do
+		table.insert(across, other.Min.X - half.X)
+		table.insert(across, other.Max.X + half.X)
+		table.insert(down, other.Min.Y - half.Y)
+		table.insert(down, other.Max.Y + half.Y)
+	end
 	local best: Vector2? = nil
 	local least = math.huge
-	for _, other in taken do
-		for _, try in
-			{
-				Vector2.new(at.X, other.Min.Y - half.Y),
-				Vector2.new(at.X, other.Max.Y + half.Y),
-				Vector2.new(other.Min.X - half.X, at.Y),
-				Vector2.new(other.Max.X + half.X, at.Y),
-			}
-		do
-			local place = Rect.new(try - half, try + half)
+	for _, x in across do
+		for _, y in down do
+			local try = Vector2.new(x, y)
 			local distance = (try - at).Magnitude
-			if distance < least and isInside(place, room) and isFree(place, taken) then
+			if distance >= least then
+				continue
+			end
+			local place = Rect.new(try - half, try + half)
+			if isInside(place, room) and isFree(place, taken) then
 				best, least = try, distance
 			end
 		end

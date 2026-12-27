@@ -17,7 +17,7 @@ const SIDE, TOP, BOTTOM = 40, 110, 30
 -- How far down it waits for something you don't see, as a share of the screen. On
 -- foot that is between a phone's buttons at the top right and the one to jump. In a
 -- seat those at the top are gone, and the pedals reach higher.
-const UNSEEN, UNSEEN_IN_SEAT = 0.65, 0.45
+const UNSEEN, UNSEEN_IN_SEAT = 0.65, 0.5
 
 --[[
 	Whether a place is beside the screen or behind the camera, so its mark waits at
@@ -36,13 +36,14 @@ export type Look = {
 	Taken: { Rect },
 }
 
--- What a mark would lie on makes it go to one side. It never goes down for that, or it
--- would end up under a thumb.
+-- What a mark would lie on makes it go to one side. In a seat it never goes down for
+-- that, or it would end up on the pedals, which are not among what is taken.
 local function keepClear(at: Vector2, waitsAt: number, look: Look): Vector2
 	-- KeepClear counts from the middle.
 	local up = Vector2.new(0, look.Size.Y / 2)
 	local side = SIDE - look.Size.X / 2
-	local room = Rect.new(side, TOP - look.Size.Y, look.View.X - side, math.max(at.Y, waitsAt))
+	local lowest = if look.State == "Sitting" then waitsAt else look.View.Y - BOTTOM
+	local room = Rect.new(side, TOP - look.Size.Y, look.View.X - side, math.max(at.Y, lowest))
 	return KeepClear.find(at - up, look.Size, look.Taken, room) + up
 end
 

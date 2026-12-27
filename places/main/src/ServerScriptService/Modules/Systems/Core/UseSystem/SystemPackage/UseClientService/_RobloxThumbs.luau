@@ -1,5 +1,6 @@
 --!strict
 
+const ScreenThings = require("@game/ServerScriptService/Modules/Shared/Look/ScreenThings")
 const Sheet = require("@game/ServerScriptService/Modules/Shared/Look/Sheet")
 const SheetLoad = require("@game/ServerScriptService/Modules/Shared/Look/SheetLoad")
 const ThumbTape = require("@game/ServerScriptService/Modules/Shared/Look/ThumbTape")
@@ -35,6 +36,7 @@ local function dressJump(button: ImageButton)
 		}
 	end, button)
 	button.Destroying:Once(destroy)
+	ScreenThings.add("Jump", button)
 end
 
 const WHITE = Color3.new(1, 1, 1)
@@ -56,6 +58,9 @@ local function dressStick(part: ImageLabel, name: Sheet.Name)
 	part.Image = Sheet.Image
 	part.ImageRectOffset = Vector2.new(picture.X, picture.Y)
 	part.ImageRectSize = Vector2.new(picture.Width, picture.Height)
+	if name == "StickRing" then
+		ScreenThings.add("Stick", part)
+	end
 end
 
 local function dress(thing: Instance)
