@@ -1,6 +1,6 @@
 # Frost on the van's windscreen
 
-Branch `windscreen-frost`, on top of `day-base-26`. Number 3 of the board's next pieces (file 01, section 12.4).
+Branch `windscreen-frost`, on top of `day-base-28`. Number 3 of the board's next pieces (file 01, section 12.4).
 
 ## What you see now
 
@@ -35,6 +35,8 @@ The hours come from the clock, so a night's sleep freezes the glass over in one 
 - `WindscreenFrost` draws them on `FrostPane`, an unseen part right behind the glass that `buildStandInValko` makes. The
   dials, the choke and the key stand before it, so they are as easy to read as ever.
 - The patches are a puff of smoke that every device has. No picture was made, and nothing was uploaded.
+- The ice is as bright as the sky behind it, white by day and blue at night. In the light inside the van it looked like
+  dirt.
 - The player's own frost looks different: blue needles from the edges of the screen.
 
 ## Chosen while the developer slept
@@ -66,4 +68,21 @@ The hours come from the clock, so a night's sleep freezes the glass over in one 
 
 ## What was tried
 
-Not played yet.
+Played in Studio on 27 December, by one player.
+
+- **The first drive** is clear.
+- **The real way:** the engine ran once, was stopped, and nobody was in the van. Nothing showed for 75 seconds. Then the
+  ice grew, and after 150 seconds it covered 60%. When the clock jumped ahead, as after a night's sleep, it came in one
+  step.
+- **Melting:** with a warm engine the ice went from the bottom edge up in 60 seconds. With the heater up it went twice as
+  fast.
+- **Every view:** the driver, the passenger, the box in the back, and from behind the van, by day and at night with the
+  lights on. The driver and the passenger both see the road through their clear part.
+- **A small phone (568 x 320):** the same, and the hint fits.
+- **The hint** comes once each time the driver sits down, and not again when the glass freezes while they sit.
+- **Looking around** with the right mouse button works over the ice, and the ice doesn't take a finger's touch.
+- No script errors.
+
+The play changed one thing: the ice was too dark at first, so it gets the light of the sky now.
+
+Not tried: two players in one van, a real phone, a controller, and a real night's sleep with the van outside.
