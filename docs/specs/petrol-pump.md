@@ -48,6 +48,7 @@ On 27 December, alone, by keys on the PC and by touch on a pretend phone:
 - On a phone of 568 x 320 a long line lies over a part of the button. A tap goes through it.
 - Mended: the hose was 10 studs long, and the middle of the lane is 11 away. And the pump's question stayed on the screen
   after the answer.
+- Mended too: "Petrol is low" came back for a moment after "Out of petrol".
 - Not tried: two players, a real phone, and a gamepad.
 
 ## Chosen while the developer slept

@@ -61,7 +61,6 @@ On 27 December, alone, by keys on the PC and by touch on a pretend phone:
 - Standing, the words, the light "Empty" and Start were as the table says. Start turned the engine for 7 seconds, and it
   never caught. With petrol in the tank again, it started.
 - The post brought the van home with 5 litres, and gave 5 litres to an empty van at home.
-- Mended: "Petrol is low" came back for a moment after "Out of petrol".
 - Not tried: two players, a real phone, a gamepad, and the whole way to the shop by road.
 
 ## Chosen while the developer slept
