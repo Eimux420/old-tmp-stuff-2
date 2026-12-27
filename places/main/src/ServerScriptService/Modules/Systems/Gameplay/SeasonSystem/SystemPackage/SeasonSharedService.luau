@@ -57,6 +57,10 @@ Module.Tags = {
 -- A part with this tag fills a room from wall to wall. No rain or snow falls
 -- there.
 Module.RoomTag = "Room"
+-- What such a part can say about its room: the colour of the light that its lamps
+-- throw back from the walls. In winter nights that light lies on everything they
+-- don't shine at. Without it, all that is as blue as the night outside.
+Module.RoomLightAttribute = "RoomLight"
 
 function Module:GetSeason(): Season
 	return if workspace:GetAttribute(SEASON) == "Summer" then "Summer" else "Winter"
@@ -108,7 +112,7 @@ function Module:GetMud(groundId: string): number
 	return (workspace:GetAttribute(MUD .. groundId) :: number?) or 0
 end
 
-function Module:IsIndoors(position: Vector3): boolean
+local function findRoom(position: Vector3): BasePart?
 	for _, room in CollectionService:GetTagged(Module.RoomTag) do
 		if room:IsA("BasePart") then
 			local offset = room.CFrame:PointToObjectSpace(position)
@@ -118,11 +122,21 @@ function Module:IsIndoors(position: Vector3): boolean
 				and math.abs(offset.Y) <= reach.Y
 				and math.abs(offset.Z) <= reach.Z
 			then
-				return true
+				return room
 			end
 		end
 	end
-	return false
+	return nil
+end
+
+function Module:IsIndoors(position: Vector3): boolean
+	return findRoom(position) ~= nil
+end
+
+-- The light of the room at a place. Nil outdoors, and in a room that has none.
+function Module:GetRoomLight(position: Vector3): Color3?
+	local room = findRoom(position)
+	return if room then room:GetAttribute(Module.RoomLightAttribute) :: Color3? else nil
 end
 
 function Module:OnTurned(handler: () -> ()): RBXScriptConnection

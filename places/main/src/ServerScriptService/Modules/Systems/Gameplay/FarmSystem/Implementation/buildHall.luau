@@ -51,6 +51,8 @@ export type Hall = {
 	-- The walls inside, or nil for bare planks
 	Inside: Color3?,
 	Openings: { Opening },
+	-- The light of its lamps at night on what they don't shine at, or nil for none
+	Light: Color3?,
 	-- The name of the finished model that hides all this, such as "house". The snow
 	-- on its roof is "house_snow".
 	Finished: string?,
@@ -172,8 +174,10 @@ local function buildWall(model: Model, hall: Hall, place: CFrame, which: Wall)
 	end
 end
 
--- Nobody sees or feels it. It keeps the rain and the snow out.
-local function fillRoom(model: Model, size: Vector3, place: CFrame)
+-- Nobody sees or feels it. It keeps the rain and the snow out, and says how light it
+-- is in there at night.
+local function fillRoom(model: Model, hall: Hall, place: CFrame)
+	local size = hall.Size
 	local room =
 		Shapes.box(model, "Room", size, place * CFrame.new(0, size.Y / 2, 0), Color3.new(1, 1, 1))
 	room.Transparency = 1
@@ -181,6 +185,7 @@ local function fillRoom(model: Model, size: Vector3, place: CFrame)
 	room.CanTouch = false
 	room.CanQuery = false
 	room.CastShadow = false
+	room:SetAttribute(SeasonSharedService.RoomLightAttribute, hall.Light)
 	room:AddTag(SeasonSharedService.RoomTag)
 end
 
@@ -223,7 +228,7 @@ local function buildHall(model: Model, hall: Hall, place: CFrame)
 			Material.WoodPlanks
 		)
 	end
-	fillRoom(model, size, place)
+	fillRoom(model, hall, place)
 	coverRoof(model, "Roof", hall, place, 0, ROOF_THICKNESS, ROOF, Material.Slate)
 
 	local snow = Instance.new("Model")

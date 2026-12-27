@@ -37,6 +37,10 @@ local function isIndoors(x: number, y: number, z: number): boolean
 	return SeasonSharedService:IsIndoors(PLACE * Vector3.new(x, y, z))
 end
 
+local function getRoomLight(x: number, y: number, z: number): Color3?
+	return SeasonSharedService:GetRoomLight(PLACE * Vector3.new(x, y, z))
+end
+
 describe("SeasonSharedService:IsIndoors", function()
 	it("is true in a room, up to its corners", function()
 		buildRoom()
@@ -53,5 +57,20 @@ describe("SeasonSharedService:IsIndoors", function()
 
 	it("is false where no room is", function()
 		expect(isIndoors(0, 0, 0)).toBe(false)
+	end)
+end)
+
+describe("SeasonSharedService:GetRoomLight", function()
+	it("is the room's own light in there, and nothing outside", function()
+		buildRoom()
+		local part = room :: Part
+		part:SetAttribute(SeasonSharedService.RoomLightAttribute, Color3.new(1, 0.5, 0.25))
+		expect(getRoomLight(0, 0, 0)).toEqual(Color3.new(1, 0.5, 0.25))
+		expect(getRoomLight(15.1, 0, 0)).toBeNil()
+	end)
+
+	it("is nothing in a room that has none", function()
+		buildRoom()
+		expect(getRoomLight(0, 0, 0)).toBeNil()
 	end)
 end)

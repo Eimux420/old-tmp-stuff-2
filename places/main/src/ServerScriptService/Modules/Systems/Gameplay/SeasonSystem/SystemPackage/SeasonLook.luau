@@ -232,9 +232,17 @@ local function wet(look: Look, season: Season): Look
 	}
 end
 
-function Module.getLook(season: Season, hour: number, weather: Weather): Look
+--[[
+	How an hour looks. roomLight is the light of the room that the camera is in, if
+	it has one (SeasonSharedService.RoomLightAttribute).
+]]
+function Module.getLook(season: Season, hour: number, weather: Weather, roomLight: Color3?): Look
 	local daylight = Module.getDaylight(season, hour)
 	local look = Module.blend(LOOKS[season .. "Night"], LOOKS[season .. "Day"], daylight)
+	-- A white night is light enough by itself.
+	if roomLight and season == "Winter" then
+		look.Ambient = roomLight:Lerp(look.Ambient, daylight)
+	end
 	return if weather == "Wet" then wet(look, season) else look
 end
 

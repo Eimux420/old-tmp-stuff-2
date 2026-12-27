@@ -73,6 +73,13 @@ local function new(className: string, parent: Instance): any
 	return thing
 end
 
+-- How this device should show an hour now, wherever its camera is.
+local function getWanted(season: Season, hour: number, weather: Weather): SeasonLook.Look
+	local camera = workspace.CurrentCamera
+	local light = if camera then SeasonSharedService:GetRoomLight(camera.CFrame.Position) else nil
+	return SeasonLook.getLook(season, hour, weather, light)
+end
+
 local function draw(season: Season, current: State)
 	local look = current.Look
 	Lighting.ClockTime, Lighting.GeographicLatitude =
@@ -141,7 +148,7 @@ function Module.turnOn(season: Season, hour: number, weather: Weather)
 		Bloom = new("BloomEffect", Lighting),
 		Hidden = hidden,
 		Before = before,
-		Look = SeasonLook.getLook(season, hour, weather),
+		Look = getWanted(season, hour, weather),
 		Season = season,
 		Hour = hour,
 	}
@@ -182,7 +189,7 @@ function Module.set(season: Season, hour: number, weather: Weather)
 	if current then
 		current.Season = season
 		current.Hour = hour
-		current.Look = SeasonLook.getLook(season, hour, weather)
+		current.Look = getWanted(season, hour, weather)
 		draw(season, current)
 	end
 end
@@ -197,7 +204,7 @@ function Module.step(season: Season, hour: number, weather: Weather, dt: number)
 	-- The shorter way round the clock
 	local ahead = (hour - current.Hour + HOURS / 2) % HOURS - HOURS / 2
 	current.Hour = (current.Hour + ahead * part) % HOURS
-	local wanted = SeasonLook.getLook(season, current.Hour, weather)
+	local wanted = getWanted(season, current.Hour, weather)
 	current.Look = SeasonLook.blend(current.Look, wanted, part)
 	draw(season, current)
 end
