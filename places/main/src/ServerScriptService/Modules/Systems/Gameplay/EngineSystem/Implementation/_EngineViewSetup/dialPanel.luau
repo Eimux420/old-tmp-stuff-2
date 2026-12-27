@@ -188,9 +188,11 @@ local function dial(spec: DialSpec): Frame
 				Colour = INK,
 			})
 			else {},
-		-- A frame turns about its middle, so the needle is half of a longer one.
+		-- A frame turns about its middle, so the needle is half of a longer one. Vide
+		-- puts the marks in last, and they would lie over it.
 		create("Frame")({
 			Name = "Needle",
+			ZIndex = 2,
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.fromScale(0.5, 0.5),
 			Size = UDim2.fromScale(NEEDLE_LINE / size, 0.8),
@@ -206,6 +208,7 @@ local function dial(spec: DialSpec): Frame
 		} :: any),
 		create("Frame")({
 			Name = "Cap",
+			ZIndex = 3,
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.fromScale(0.5, 0.5),
 			Size = UDim2.fromScale(0.14, 0.14),
