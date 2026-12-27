@@ -51,6 +51,19 @@ drawn glass covers them, so nothing has to change now.
 In the group **Engine** there are three new buttons: **Full tank**, **Low tank** (6 L, so the lamp comes on) and **Last
 drops** (0.1 L, which last less than a minute). The line about the engine says how many litres there are.
 
+## Tried in Studio
+
+On 27 December, alone, by keys on the PC and by touch on a pretend phone:
+
+- In 30 seconds and 90 metres the engine burnt 0.160 litres. The rule gives 0.159.
+- **Low tank** lit up the word TANK, and the needle stood in the red.
+- The tank ran dry at 40 km/h. The engine stopped, and the van rolled on, steered and braked.
+- Standing, the words, the light "Empty" and Start were as the table says. Start turned the engine for 7 seconds, and it
+  never caught. With petrol in the tank again, it started.
+- The post brought the van home with 5 litres, and gave 5 litres to an empty van at home.
+- Mended: "Petrol is low" came back for a moment after "Out of petrol".
+- Not tried: two players, a real phone, a gamepad, and the whole way to the shop by road.
+
 ## Chosen while the developer slept
 
 | Question | Chosen | Why |
