@@ -90,6 +90,33 @@ function Module.CanTightenAll(): boolean
 end
 
 --[[
+	What comes before Tighten all, for the small line on its button.
+]]
+function Module.lockedWords(): string
+	local fits = Module.Fits()
+	local left = PartConfig.FitsForAll - fits
+	return if fits == 0 then `first fit {left} of these` else `first fit {left} more`
+end
+
+--[[
+	The same for a press on it, where more words have room.
+]]
+function Module.lockedAnswer(): string
+	local fits = Module.Fits()
+	local left = PartConfig.FitsForAll - fits
+	return `First fit {left}{if fits == 0 then "" else " more"} of these yourself`
+end
+
+--[[
+	Whether the player has tightened all there is, and only the way back is left. Who
+	opens a tight part wants to loosen it, so that is not done yet.
+]]
+function Module.IsDone(): boolean
+	local bolts = Module.Bolts()
+	return Module.Way() == "Tighten" and bolts > 0 and Module.TightBolts() == bolts
+end
+
+--[[
 	The small line under the name of the part.
 ]]
 function Module.tightWords(): string
