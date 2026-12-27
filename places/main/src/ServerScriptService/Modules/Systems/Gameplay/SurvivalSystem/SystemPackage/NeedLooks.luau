@@ -11,9 +11,12 @@ const StateRules =
 ]]
 local Module = {}
 
+-- The slice before the first bite
+Module.Whole = "Bread4" :: Sheet.Name
+
 -- From a whole slice to the crust, with the least hunger bar in % for each
 const SLICES: { { Least: number, Picture: Sheet.Name } } = {
-	{ Least = 75, Picture = "Bread4" },
+	{ Least = 75, Picture = Module.Whole },
 	{ Least = 50, Picture = "Bread3" },
 	{ Least = 25, Picture = "Bread2" },
 }
@@ -23,8 +26,8 @@ const CRUST: Sheet.Name = "Bread1"
 const FREE_HEIGHT, HEIGHT = 210, 150
 const LEAST_SCALE = 0.6
 -- On a lower screen the start helper of a vehicle takes the top left corner
--- (HelperPlace in EngineSystem).
-const LEAST_HEIGHT_IN_SEAT = 640
+-- (HelperPlace in EngineSystem), and Work mode has no room to spare.
+const LEAST_HEIGHT_FOR_LARGE = 640
 
 --[[
 	The picture of the bread for a hunger bar in %.
@@ -48,15 +51,15 @@ end
 
 --[[
 	Whether the large ones show at the left edge, and not the small ones in the top
-	row. In Work mode the edge is always taken. In a vehicle it is taken by the
-	thumbs, or by the start helper on a low screen. height is what a screen has below
-	Roblox's own bar, in units.
+	row. In a vehicle and in Work mode the edge is taken by the thumbs, and on a low
+	screen by other things. height is what a screen has below Roblox's own bar, in
+	units.
 ]]
 function Module.isLarge(state: StateRules.State, isTouch: boolean, height: number): boolean
-	if state == "Sitting" then
-		return not isTouch and height >= LEAST_HEIGHT_IN_SEAT
+	if state == "Sitting" or state == "Bolting" then
+		return not isTouch and height >= LEAST_HEIGHT_FOR_LARGE
 	end
-	return state ~= "Bolting"
+	return true
 end
 
 --[[

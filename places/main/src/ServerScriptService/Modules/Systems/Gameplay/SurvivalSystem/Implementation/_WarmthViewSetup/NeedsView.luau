@@ -19,8 +19,8 @@ const create = Vide.create
 
 --[[
 	The thermometer and the slice of bread. They are large, at the left edge under
-	Roblox's own buttons. In Work mode, and for a driver with a phone, that edge is
-	taken, so small ones stand in the row at the top.
+	Roblox's own buttons. In Work mode and at the wheel a phone has no room there, so
+	small ones stand in the row at the top.
 ]]
 local Module = {}
 
