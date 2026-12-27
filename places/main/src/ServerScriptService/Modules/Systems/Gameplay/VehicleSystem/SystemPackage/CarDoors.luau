@@ -24,7 +24,7 @@ Module.OpenAttribute = "IsOpen"
 const shutting: { [Motor6D]: thread? } = {}
 
 -- The door beside a seat, or nil for a seat without one.
-function Module.find(seat: Seat, block: BasePart): Motor6D?
+function Module.find(seat: BasePart, block: BasePart): Motor6D?
 	local name = seat:GetAttribute(VehicleSharedService.SeatAttributes.Door)
 	local door = if typeof(name) == "string" then block:FindFirstChild(name) else nil
 	return if door and door:IsA("Motor6D") then door else nil

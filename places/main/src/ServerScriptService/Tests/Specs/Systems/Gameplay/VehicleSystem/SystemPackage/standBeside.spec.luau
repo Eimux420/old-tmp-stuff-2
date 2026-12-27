@@ -24,6 +24,8 @@ const TO_WALL = 5
 -- Studs from the middle of a car that are outside it, to the side and up
 const OUTSIDE = 4.5
 const ON_TOP = 7
+-- Studs from the hinges of the van's front door to its far corner
+const DOOR_LENGTH = 3.3
 
 local folder: Folder
 local humanoid: Humanoid
@@ -131,6 +133,24 @@ describe("standBeside", function()
 		local along = GROUND:VectorToObjectSpace(root.Position - seat.Position).Z
 		expect(place).toBe("on the left")
 		expect(math.abs(along)).toBeLessThan(2.5)
+	end)
+
+	it.each({
+		{ Seat = "DriverSeat", Side = -1, Door = "door_l" },
+		{ Seat = "PassengerSeat", Side = 1, Door = "door_r" },
+	})("keeps somebody from the $Seat clear of the door that swings", function(row)
+		local van = addValko()
+		local door = Instance.new("Motor6D")
+		door.Name = row.Door
+		door.Parent = van.PrimaryPart
+
+		getOut(van, row.Seat)
+
+		local place = GROUND:PointToObjectSpace(root.Position)
+		-- The end of the arm that is next to the door, on a broad body
+		local hand = Vector3.new(place.X - row.Side * 0.5, 0, place.Z - 2)
+		local hinges = Vector3.new(row.Side * 3.09, 0, -3.16)
+		expect((hand - hinges).Magnitude).toBeGreaterThan(DOOR_LENGTH)
 	end)
 
 	it("takes the van's other side when a wall is at the driver's door", function()
