@@ -327,6 +327,11 @@ function Module.isInFurniture(place: Vector3): boolean
 			return true
 		end
 	end
+	for _, piece in Module.Furniture do
+		if piece.IsSolid and isInside(inHouse, piece.At, piece.Size) then
+			return true
+		end
+	end
 	return false
 end
 

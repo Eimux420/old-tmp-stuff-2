@@ -60,8 +60,8 @@ The floor is at 0.2 and the ceiling at 10.
   because the ceiling lay in it and looked dark blue.
 - A lamp without shadows shines through the walls. So the light of the two small ones ends at the walls of the house. With
   more of it, a bright patch lay on the snow outside at night.
-- A save can have a thing in a place where a bed stands now. `bringHome` lays it beside the barn door, where everything goes
-  that was away from the farm. What lies on top of a bed stays there.
+- A save can have a thing in a place where a bed or a piece of furniture stands now. `bringHome` lays it beside the barn
+  door, where everything goes that was away from the farm. What lies on top of a bed or a table stays there.
 
 ## How the furniture is made
 
