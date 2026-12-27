@@ -36,9 +36,10 @@ arrow to the side where they have to turn.
 | `StorySystem/Implementation/_GoalPlaceViewSetup` | On the device: moves the mark with the camera |
 | `Shared/Look/PlaceMark` | The yellow strip |
 | `Shared/Look/MarkPlace` | Where a mark stands on the screen. It is the half of `JobSystem/MarkRules` that the letters and the places share, moved with its spec |
+| `HudSystem/.../HudClientService/_GoalNote` | One line: the card says where it lies, so that no mark ends up behind it |
 
-All files in `StorySystem` are new. Coder-c's `_StorySetup`, `NoteRules` and `NoteCatalog` stay as they are, and the rule reads
-only the note's id, never the words of the goal line.
+All files in `StorySystem` are new. `_StorySetup`, `NoteRules` and `NoteCatalog` stay as they are, and the rule reads only the
+note's id, never the words of the goal line.
 
 ## Chosen while the developer slept
 

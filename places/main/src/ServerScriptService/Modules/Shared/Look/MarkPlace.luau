@@ -20,7 +20,7 @@ export type Look = {
 }
 
 -- What a mark keeps off, for ScreenThings
-Module.KeptOff = { "Needs", "Card", "UseButton" } :: { ScreenThings.Name }
+Module.KeptOff = { "Needs", "Card", "UseButton", "Goal" } :: { ScreenThings.Name }
 
 -- Pixels from the side of a mark to that edge
 const SIDE = 20
@@ -40,8 +40,8 @@ function Module.isUnseen(point: Vector3, view: Vector2): boolean
 	return point.Z <= 0 or point.X < 0 or point.X > view.X
 end
 
--- What a mark would lie on makes it go to one side. It never goes down for that, or it
--- would end up under a thumb.
+-- What a mark would lie on makes it go to one side of that, but never so far down that
+-- it ends up under a thumb.
 local function keepClear(at: Vector2, waitsAt: number, look: Look): Vector2
 	-- KeepClear counts from the middle.
 	local up = Vector2.new(0, look.Size.Y / 2)

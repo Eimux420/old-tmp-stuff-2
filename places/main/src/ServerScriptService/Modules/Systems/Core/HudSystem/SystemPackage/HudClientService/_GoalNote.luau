@@ -8,6 +8,7 @@ const KeyHint =
 const Page = require("@game/ServerScriptService/Modules/Shared/Look/Page")
 const PenRing = require("@game/ServerScriptService/Modules/Shared/Look/PenRing")
 const Screen = require("@game/ServerScriptService/Modules/Utilities/Screen")
+const ScreenThings = require("@game/ServerScriptService/Modules/Shared/Look/ScreenThings")
 const Tape = require("@game/ServerScriptService/Modules/Shared/Look/Tape")
 const Theme = require("@game/ServerScriptService/Modules/Shared/Theme")
 const Vide = require("@game/ReplicatedStorage/Packages/vide")
@@ -257,6 +258,9 @@ function Module.goalNote(goal: () -> string?, reading: () -> Reading?): Instance
 			end,
 			Vide.changed("GuiState", function(state: Enum.GuiState)
 				isPressed(state == Enum.GuiState.Press)
+			end),
+			Vide.action(function(tap: Instance)
+				ScreenThings.add("Goal", tap :: GuiObject)
 			end),
 		} :: any),
 	} :: any)

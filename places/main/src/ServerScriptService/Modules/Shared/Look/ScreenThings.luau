@@ -13,6 +13,7 @@ export type Name =
 	"Needs" -- the thermometer and the slice of bread at the left edge
 	| "Card" -- something to read beside them
 	| "UseButton" -- the one button, over its thing
+	| "Goal" -- the page with what to do next, at the top
 
 -- By name
 const things: { [string]: GuiObject? } = {}

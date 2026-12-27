@@ -66,6 +66,12 @@ describe("MarkPlace", function()
 		expect(at).toEqual(Vector2.new(122 + 20, 260))
 	end)
 
+	it("hangs under the page with the goal, and not behind it", function()
+		local page = Rect.new(300, 0, 500, 100)
+		local at = find(Vector3.new(400, -50, 50), true, { Taken = { page } })
+		expect(at).toEqual(Vector2.new(400, 100 + 48))
+	end)
+
 	it("goes over the button Drive, and stands on its upper edge", function()
 		local case: Case = { Taken = { Rect.new(560, 220, 760, 276) } }
 		expect(find(Vector3.new(700, 250, 50), true, case)).toEqual(Vector2.new(700, 220))
