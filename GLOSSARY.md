@@ -358,6 +358,10 @@ Whatever a player can carry in their hands and load into the van: a part, and la
 always in one place.
 _Avoid_: item (in what the player reads), object
 
+**Hand place**:
+The point on a thing where one hand of whoever carries it goes. Each device finds it from the shape of the thing.
+_Avoid_: grip (that is the tyres'), handle
+
 **On its blocks**:
 How the Kettu stands in the barn at first: on four wooden blocks and without its wheels. **Lower the car** lets it
 down on its wheels for good.

@@ -98,3 +98,34 @@ describe("the places of the hands", function()
 		expect(select(2, find(model)):FuzzyEq(before, 0.001)).toBe(true)
 	end)
 end)
+
+describe("how high a thing is in first person", function()
+	-- A wheel as it is held: its middle, half its size, and the eyes over the body
+	local MIDDLE, HALF, EYE = Vector3.new(0, -0.8, -1.8), Vector3.new(1.1, 1.1, 0.35), 1.5
+
+	-- How far under the middle of the picture the top of it is, in degrees
+	local function topUnder(pitch: number): number
+		local top = MIDDLE.Y + HALF.Y + HandPlaces.lift(MIDDLE, HALF, EYE, math.rad(pitch))
+		return pitch - math.deg(math.atan2(top - EYE, -MIDDLE.Z))
+	end
+
+	it("keeps its top at the lower edge, ahead and a little up or down", function()
+		for _, pitch in { -10, 0, 10, 20 } do
+			expect(topUnder(pitch)).toBeCloseTo(20)
+		end
+	end)
+
+	it("never goes further down than the arms reach", function()
+		expect(HandPlaces.lift(MIDDLE, HALF, EYE, math.rad(-80))).toBe(-0.5)
+	end)
+
+	it("never jumps while the player looks from their feet to the sky", function()
+		local before = HandPlaces.lift(MIDDLE, HALF, EYE, math.rad(-89))
+		for pitch = -88, 89 do
+			local now = HandPlaces.lift(MIDDLE, HALF, EYE, math.rad(pitch))
+			expect(now).toBeGreaterThanOrEqual(before)
+			expect(now - before).toBeLessThan(0.1)
+			before = now
+		end
+	end)
+end)

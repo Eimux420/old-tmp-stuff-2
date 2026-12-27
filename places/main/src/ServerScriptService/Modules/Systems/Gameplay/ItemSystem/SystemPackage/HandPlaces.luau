@@ -1,8 +1,8 @@
 --!strict
 
 --[[
-	Finds the places where two hands hold a thing, from the thing itself. So a new
-	part needs no numbers for it.
+	Finds out from a thing itself where two hands hold it, and how high it is for
+	whoever looks over it. So a new part needs no numbers for that.
 ]]
 local Module = {}
 
@@ -20,8 +20,19 @@ const TURNED, TURNED_UP = 25, 90
 -- Studs that a ray starts outside the thing
 const OUTSIDE = 1
 
--- Half the size of the box around a thing, along the axes of the body.
-local function halfOf(thing: Model, body: CFrame): (Vector3, Vector3)
+-- How far under the middle of the picture the top of a thing is, in first person
+const UNDER = math.rad(20)
+-- Steeper than this it goes no further, or it would jump over the head.
+const STEEPEST = math.rad(70)
+-- The most a thing goes down and up for that, in studs. Further down the arms don't
+-- reach it.
+const LOWEST, HIGHEST = -0.5, 1.5
+
+--[[
+	The middle of the box around a thing, and half the size of it, both along the
+	axes of the body that holds it.
+]]
+function Module.boxOf(thing: Model, body: CFrame): (Vector3, Vector3)
 	local box, size = thing:GetBoundingBox()
 	local half = Vector3.zero
 	for _, edge in { box.RightVector * size.X, box.UpVector * size.Y, box.LookVector * size.Z } do
@@ -46,7 +57,7 @@ end
 ]]
 function Module.find(thing: Model, body: CFrame, hand: Vector3, side: Side): CFrame
 	local out = if side == "Right" then 1 else -1
-	local middle, half = halfOf(thing, body)
+	local middle, half = Module.boxOf(thing, body)
 	local depth = middle.Z + half.Z * NEAR
 	local edge = middle.X + out * half.X
 
@@ -68,6 +79,17 @@ function Module.find(thing: Model, body: CFrame, hand: Vector3, side: Side): CFr
 		* CFrame.new(at - Vector3.new(0, hand.X / 2, 0))
 		* CFrame.Angles(math.pi / 2, 0, 0)
 		* CFrame.Angles(0, -out * math.rad(TURNED_UP), 0)
+end
+
+--[[
+	How many studs higher a thing has to be for its top to stay at the lower edge of
+	the picture in first person. eye is how high the eyes are over the middle of the
+	body, and pitch how far they look up, in radians. middle and half are of boxOf.
+]]
+function Module.lift(middle: Vector3, half: Vector3, eye: number, pitch: number): number
+	local angle = math.clamp(pitch - UNDER, -STEEPEST, STEEPEST)
+	local top = eye - middle.Z * math.tan(angle)
+	return math.clamp(top - (middle.Y + half.Y), LOWEST, HIGHEST)
 end
 
 return Module

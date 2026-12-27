@@ -1,6 +1,6 @@
 # Hands in view
 
-Branch `hands-in-view`, from `day-base-25`. The developer wrote on 27 December: "adding hands to the game, a little bit of The
+Branch `hands-in-view`, from `day-base-26`. The developer wrote on 27 December: "adding hands to the game, a little bit of The
 Long Drive mechanics". This is the first of three small steps. It is about what you carry. The wrench comes after it.
 
 ## What was there
@@ -11,10 +11,10 @@ person Roblox hides your whole body, so you see a part that floats, and most of 
 ## What you see now
 
 - You carry a part with both hands. Your arms reach out and hold it at its sides. Your friends see that on their screens too.
-- In first person you see your own two arms on the part, with your own skin and sleeves.
-- In first person the part is a little higher and nearer, so that you see its top and your hands while you walk. Look down,
-  and you see the rest.
-- Put it down, load it or fit it, and the arms go back at once.
+- In first person you see your own two arms on the part.
+- In first person the part stays at the lower edge of the picture, however far up or down you look. So you see its top and
+  your hands while you walk, and it leaves the middle of the picture free.
+- Put it down, load it or fit it, and the arms go back.
 - With empty hands, in a seat and in Work mode everything is as before.
 
 ## How
@@ -25,10 +25,13 @@ person Roblox hides your whole body, so you see a part that floats, and most of 
   `IKControl`s into the body, one for each arm. Roblox then bends the shoulder, the elbow and the wrist by itself.
 - Where the hands go is not written down for each part. The device sends a ray at the part from the left and from the right,
   and the hand goes where the ray hits. So a new part needs no numbers. A part that is too wide for that is held from below.
-- Roblox makes the whole body see-through in first person, in every frame. `ArmsClientService` makes the arms solid again
-  right after it, only while you carry something and walk.
-- That the part is higher in first person is only on your own screen. For the server and your friends it stays where it was,
-  so reaching, fitting and putting down work by the same places as before.
+- Roblox hides the whole body in first person. `_OwnView` shows the two arms again right after it, only while you carry
+  something. It stops in the same moment the part leaves the hands, because Work mode opens then and notes how the body looks.
+- That the part goes up and down with your view is only on your own screen. For the server and your friends it stays where it
+  was, so reaching, fitting and putting down work by the same places as before.
+
+New files, all in `ItemSystem/SystemPackage`: `ArmsClientService` (who carries what), `_Arms` (two arms on one part), `_OwnView`
+(first person) and `HandPlaces` (the sums). No old file changes.
 
 ## Chosen while the developer slept
 
@@ -40,4 +43,4 @@ person Roblox hides your whole body, so you see a part that floats, and most of 
 ## The next two steps
 
 1. `hand-on-the-wrench`: in Work mode your own hand holds the wrench and goes round with it.
-2. `part-follows-the-view`: the part swings after your view a little and dips with your steps, more for a heavy one.
+2. `heavy-in-the-hands`: the part swings after your view and dips with your steps, more for a heavy one.
