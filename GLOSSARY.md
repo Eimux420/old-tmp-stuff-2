@@ -358,6 +358,15 @@ Whatever a player can carry in their hands and load into the van: a part, and la
 always in one place.
 _Avoid_: item (in what the player reads), object
 
+**Gloved hand**:
+What players see of their own hands in first person: a work glove and a piece of sleeve in their crew colour. The hands of
+their body are hidden there.
+_Avoid_: arm (that is the body's), view model
+
+**Hand place**:
+The point on a thing where one hand of whoever carries it goes. Each device finds it from the shape of the thing.
+_Avoid_: grip (that is the tyres'), handle
+
 **On its blocks**:
 How the Kettu stands in the barn at first: on four wooden blocks and without its wheels. **Lower the car** lets it
 down on its wheels for good.
