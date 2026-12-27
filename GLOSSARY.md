@@ -59,6 +59,18 @@ _Avoid_: section (of a road)
 The inside of a building that players can walk into, such as Mirja's shop. No rain or snow falls there.
 _Avoid_: interior
 
+**Inner wall**:
+A wall between two parts of the house. The house stays one room for the weather and for the warmth.
+_Avoid_: partition
+
+**Owner's room**:
+The small bedroom of the house with one bed, for the farm's owner.
+_Avoid_: master bedroom
+
+**Friends' room**:
+The bedroom of the house with three beds, for the owner's friends.
+_Avoid_: guest room (a guest is somebody who isn't of the crew)
+
 **Leaf**:
 The part of a door that turns. A gate has two.
 _Avoid_: door (for the part alone), panel, wing

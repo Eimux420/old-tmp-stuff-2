@@ -9,7 +9,8 @@ You start at the gate of Koivuranta, farm 1. Your van waits beside you. The big 
 and the house stands to the left.
 
 1. Start the van and drive in.
-2. Open the house. It has one room with a lamp, a stove, a woodbox with 10 logs, and four beds.
+2. Open the house. It has a kitchen and living room with a lamp, a stove and a woodbox with 10 logs, and two bedrooms
+   with four beds (`house-rooms.md`; it was one room until December).
 3. Open the barn. A work lamp shines on the Kettu on its four blocks.
 4. Read the boxes MOTOR, BODY and SEATS, and find the engine block on its stand, four wheels at the wall and a
    cracked battery.
