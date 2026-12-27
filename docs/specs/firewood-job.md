@@ -14,12 +14,16 @@ section 6.3) are another, larger job and come later.
 4. At the pile the button says **Take log**. The log is in the player's hands. They carry it, or load it into the van,
    which has four places.
 5. As soon as a log is in the hands or in the van, the mark **Logs 0 of 8** hangs over the rack beside Mirja's back door.
-   There the button says **Put log down**, 10 D. The log lies on the rack, the envelope comes with 10 D more, and the mark
-   counts along.
+   There the button says **Put log on the rack**, 10 D. The log lies on the rack, the envelope comes with 10 D more, and
+   the mark counts along.
 6. After the eighth log the tape says "All 8 logs. New work comes at 07:00."
 
 The mark over the pile is there while the player still has logs to fetch and has nothing in their hands. Both marks can be
-there at once: four logs in the van, and four on the pile.
+there at once: four logs in the van, and four on the pile. When both places are out of sight on the same side, only the
+nearer one has its mark at the edge of the screen.
+
+The logs have a paper of their own on the board, and their button is on it. Who looks at the middle of the board gets the
+letters, as before.
 
 A new player's goal card stays at Halvor's note, "Pump and gasket", and its second line says "3 of 8 logs brought".
 
@@ -30,6 +34,8 @@ A new player's goal card stays at Halvor's note, "Pump and gasket", and its seco
 - Each log is paid when it lies on the rack. So nobody loses pay when they leave.
 - The save remembers how many logs of the day a player has brought. Who leaves after 5 and comes back can bring 3 more on
   that day.
+- 07:00 doesn't break off a job that somebody is in the middle of. They bring the rest, and those are their logs for the
+  new day.
 - A player has at most as many logs in the world as they still have to bring. A log that lies around doesn't count as
   fetched: the pile gives another one, and if there would be too many, the one that lies farthest away is gone.
 - A log is a thing of the farm of the player who took it, so the crew can carry it too and strangers can't. Who puts a log
@@ -50,15 +56,17 @@ A new player's goal card stays at Halvor's note, "Pump and gasket", and its seco
 | `.../LogsServerService` | Who has the job, their logs, the pile and the rack |
 | `.../LogsClientService` | What the player's device knows of it |
 | `JobSystem/Implementation/_LogsSetup` | The uses at the board, the pile and the rack |
-| `.../_LogsViewSetup` | The two marks and the tape notes |
-| `.../LogModel`, `.../LogRack` | One log, and the logs that lie on the rack |
+| `.../_LogsViewSetup` | The two marks |
+| `.../LogsPaper` | The paper about the logs on the board |
+| `.../LogModel`, `.../LogRack` | The log that somebody carries, and the logs that lie on the rack |
 | `MapSystem/SystemPackage/MapCatalog` | `Woodpile`: where on the road it is |
+| `MapSystem/SystemPackage/Logs` | How a log looks, in all three places |
 | `MapSystem/Implementation/_MapSetup/_Woodpile` | The pile and the room beside it |
-| `.../_Village` | The back door and the rack |
+| `.../_BackDoor` | The back door and the rack. `_Village` says where they are |
 | `StorySystem` | Halvor's line, and the count on the goal card |
 
-Finished models can take the place of the plain shapes later. Their names are `log`, `log_pile`, `log_rack` and
-`shop_back_door`.
+The logs and the back door use two finished models that are in the game already: `log`, made a bit bigger, and
+`home_door`. Two more can take the place of plain shapes later. Their names are `log_pile` and `log_rack`.
 
 ## The test panel
 
@@ -81,5 +89,5 @@ Finished models can take the place of the plain shapes later. Their names are `l
 3. Drive west and stop at the woodpile, under the yellow mark. Get out and press **E** at the pile. A log is in your hands.
 4. Walk behind the van and press **E** to load it. Do that with three more.
 5. Drive back to the shop and stop at the petrol pump. Take out a log, carry it to the yellow mark at the back door, and
-   press **E**. You have 10 D more, and the log lies on the rack.
+   press **E** on **Put log on the rack**. You have 10 D more, and the log lies there.
 6. Press **T** and **New letters**. The board has letters and logs again.
