@@ -343,6 +343,10 @@ function Module:Start()
 		local left = JobClientService.Left()
 		return (left ~= nil and #left > 0) or LogsClientService:HasOnlyLogs()
 	end)
+	UseClientService:BlockWhen(JobSharedService.BoardUse, function(): string?
+		local hour = LogsClientService.NextWork()
+		return if hour then `New jobs come at {hour}` else nil
+	end)
 	task.spawn(function()
 		local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
 		marks.Parent = playerGui

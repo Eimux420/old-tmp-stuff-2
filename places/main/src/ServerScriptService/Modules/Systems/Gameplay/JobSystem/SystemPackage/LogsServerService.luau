@@ -52,10 +52,16 @@ const BESIDE = 150
 -- How many logs of one player others can have, so that nobody fills the map with them
 const MOST_WITH_OTHERS = LogsRules.Count
 
+-- Hours on the clock. A moment that is counted from the save changes by less than that
+-- from one second to the next, because the save has whole seconds.
+const SAME_MOMENT = 0.1
+
 type Person = {
 	Round: LogsRules.Round?,
 	-- The moment on this server's clock when the board has new logs (JobDays)
 	Morning: number?,
+	-- The moment on the clock when they find work again, once there is none
+	NextWork: number?,
 	-- What their device knows, by the message, so that it hears only what is new
 	Told: { [string]: string? },
 }
@@ -80,7 +86,7 @@ local function personOf(player: Player): Person
 	if current then
 		return current
 	end
-	local new: Person = { Round = nil, Morning = nil, Told = {} }
+	local new: Person = { Round = nil, Morning = nil, NextWork = nil, Told = {} }
 	people[player] = new
 	return new
 end
@@ -104,9 +110,9 @@ local function areBack(player: Player, now: number): boolean
 	return JobDays.areBack(memoryOf(player), morningOf(player), now)
 end
 
--- What the clock shows when the board has new logs for a player
-local function hourWhenBack(player: Player, now: number): string
-	return JobDays.hourWhenBack(memoryOf(player), morningOf(player), now)
+-- The moment on the clock when the board has new logs for a player
+local function whenBack(player: Player, now: number): number
+	return JobDays.whenBack(memoryOf(player), morningOf(player), now)
 end
 
 local function tellNews(player: Player, words: string)
@@ -228,7 +234,7 @@ local function tell(player: Player, now: number)
 		JobSharedService.BoardMessage,
 		JobServerService:AreOnBoard(player, now),
 		Module:AreOnBoard(player, now),
-		nil
+		Module:GetNextWork(player, now)
 	)
 end
 
@@ -239,7 +245,7 @@ local function whyNone(player: Player, now: number): string
 	elseif not JobServerService:HasDone(player, JobSharedService.Letters) then
 		return "Post Mirja's letters first"
 	end
-	return `No more logs today. New ones come at {hourWhenBack(player, now)}`
+	return `No more logs today. New ones come at {JobDays.hourAt(whenBack(player, now))}`
 end
 
 -- Whoever brought a friend's log gives them one of their own for it. So both still have
@@ -274,6 +280,33 @@ function Module:AreOnBoard(player: Player, now: number): boolean
 		return false
 	end
 	return LogsRules.brought(memoryOf(player), areBack(player, now)) < LogsRules.Count
+end
+
+--[[
+	What the clock shows when there is work for a player again, letters or logs, such as
+	"07:00". It is nil while they do a job, wait for their pay, or find one on the board.
+]]
+function Module:GetNextWork(player: Player, now: number): string?
+	if JobServerService:GetMemories(player) == nil then
+		return nil
+	end
+	local person = personOf(player)
+	if
+		person.Round
+		or JobServerService:GetLetters(player)
+		or JobServerService:IsPayDue(player)
+		or JobServerService:AreOnBoard(player, now)
+		or Module:AreOnBoard(player, now)
+	then
+		person.NextWork = nil
+		return nil
+	end
+	local soonest = math.min(JobServerService:WhenBack(player, now), whenBack(player, now))
+	local known = person.NextWork
+	-- Otherwise the board would say another minute every second.
+	local moment = if known and math.abs(soonest - known) < SAME_MOMENT then known else soonest
+	person.NextWork = moment
+	return JobDays.hourAt(moment)
 end
 
 --[[
@@ -389,7 +422,7 @@ function Module:Bring(player: Player, now: number)
 		end)
 		local when = if areBack(player, now)
 			then "The board has new ones."
-			else `New ones come at {hourWhenBack(player, now)}.`
+			else `New ones come at {JobDays.hourAt(whenBack(player, now))}.`
 		tellNews(player, `All {LogsRules.Count} logs. {when}`)
 	end
 	tell(player, now)

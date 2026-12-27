@@ -25,7 +25,8 @@ Module.LettersMessage = "letters"
 -- The same for the logs: how many this player has brought, or nil without the job. Then
 -- how many logs of the job are in hands or on a van, and whether one is in their hands.
 Module.LogsMessage = "logs"
--- What the board has for this player: whether the letters, and whether the logs
+-- What the board has for this player: whether the letters, and whether the logs. Then what
+-- the clock shows when they find work again, or nil while there is some.
 Module.BoardMessage = "board"
 
 -- A mark at each mailbox, with the number of its house in the attribute. It is

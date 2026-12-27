@@ -92,6 +92,48 @@ describe("Uses.ofServer", function()
 	end)
 end)
 
+describe("Uses.blockWhen", function()
+	it("says why not on grey tape, for as long as there is a reason", function()
+		addThing({
+			UseId = "empty-board",
+			UseText = "Take 6 letters",
+			UseNote = "80 D",
+			UseHold = 1,
+			UseWeight = 2,
+		})
+		local whyNot: string? = "New jobs come at 07:00"
+		Uses.blockWhen("empty-board", function()
+			return whyNot
+		end)
+
+		local uses = Uses.ofServer(away(1))
+
+		expect(#uses).toBe(1)
+		expect(uses[1].Key).toBe("use:empty-board")
+		expect(uses[1].Text).toBe("New jobs come at 07:00")
+		expect(uses[1].Look).toBe("Blocked")
+		expect(uses[1].Weight).toBe(2)
+		expect(uses[1].Note).toBeNil()
+		expect(uses[1].Hold).toBeNil()
+		-- To put a thing down wouldn't help.
+		expect(uses[1].WithFullHands).toBe(true)
+
+		whyNot = nil
+		local board = Uses.ofServer(away(1))[1]
+		expect(board.Text).toBe("Take 6 letters")
+		expect(board.Look).toBeNil()
+		expect(board.Hold).toBe(1)
+	end)
+
+	it("says nothing out of reach", function()
+		addThing({ UseId = "far-board", UseText = "Take 6 letters" })
+		Uses.blockWhen("far-board", function()
+			return "New jobs come at 07:00"
+		end)
+		expect(#Uses.ofServer(away(7.1))).toBe(0)
+	end)
+end)
+
 describe("Uses.carOf", function()
 	it("knows the car of a seat, and that a door is no seat", function()
 		local van = Instance.new("Model")

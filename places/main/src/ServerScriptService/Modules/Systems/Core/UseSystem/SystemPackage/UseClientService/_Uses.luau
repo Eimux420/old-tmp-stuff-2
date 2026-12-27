@@ -53,6 +53,8 @@ end
 
 -- Says for the id of a use whether this player has no need of it now.
 local hidden: { [string]: () -> boolean } = {}
+-- Says for the id of a use why this player can't do it now, or nil when they can.
+local blocked: { [string]: () -> string? } = {}
 
 --[[
 	Leaves a use of the server's away on this device for as long as isHidden says
@@ -60,6 +62,27 @@ local hidden: { [string]: () -> boolean } = {}
 ]]
 function Module.hideWhen(id: string, isHidden: () -> boolean)
 	hidden[id] = isHidden
+end
+
+--[[
+	Has a use of the server's only say why not on this device, for as long as whyNot
+	answers something. Then there is nothing to press.
+]]
+function Module.blockWhen(id: string, whyNot: () -> string?)
+	blocked[id] = whyNot
+end
+
+-- What a use of the server's turns into then. Full hands don't matter for it.
+local function blockedUse(id: string, place: BasePart | Attachment, words: string): Use
+	return {
+		Key = `use:{id}`,
+		Place = place,
+		Text = words,
+		Look = "Blocked",
+		Weight = numberOf(place, USE.Weight),
+		WithFullHands = true,
+		Press = function() end,
+	}
 end
 
 --[[
@@ -78,6 +101,12 @@ function Module.ofServer(from: Vector3): { Use }
 		end
 		local reach = numberOf(thing, USE.Reach) or UseSharedService.Reach
 		if not UseSharedService.isInReach(thing, from, reach) then
+			continue
+		end
+		local whyNot = blocked[id]
+		local words = if whyNot then whyNot() else nil
+		if words then
+			table.insert(uses, blockedUse(id, thing, words))
 			continue
 		end
 		table.insert(uses, {

@@ -269,6 +269,50 @@ describe("the logs on the board", function()
 	end)
 end)
 
+describe("the next work", function()
+	it("has no hour while there is some, or while the pay is due", function()
+		expect(logs:GetNextWork(anna, NOW)).toBeNil()
+		jobs:TakeLetters(anna, NOW)
+		expect(logs:GetNextWork(anna, NOW)).toBeNil()
+		start(anna)
+		expect(logs:GetNextWork(anna, NOW)).toBeNil()
+		bringSome(anna, 7)
+		expect(logs:GetNextWork(anna, NOW)).toBeNil()
+	end)
+
+	it("comes in the morning, and the device knows the hour", function()
+		start(anna)
+		bringSome(anna, 8)
+
+		expect(logs:GetNextWork(anna, NOW)).toBe("07:00")
+		expect(screens[anna].Told.board).toEqual({ false, false, "07:00" } :: { any })
+
+		clock:MoveTo(7.1)
+		expect(logs:GetNextWork(anna, NOW)).toBeNil()
+		logs:Update(NOW)
+		expect(screens[anna].Told.board).toEqual({ true, true })
+	end)
+
+	it("keeps its hour on another server, where the save counts only whole seconds", function()
+		start(anna)
+		bringSome(anna, 8)
+		logs:RemovePlayer(anna)
+		jobs:RemovePlayer(anna)
+
+		local hour = logs:GetNextWork(anna, NOW)
+		expect(string.match(hour or "", "^0[67]:%d%d$")).toBe(hour)
+		expect(logs:GetNextWork(anna, NOW + 1)).toBe(hour)
+		-- The clock of a server can jump, and the hour goes with it.
+		clock:MoveTo(12)
+		expect(logs:GetNextWork(anna, NOW)).never.toBe(hour)
+	end)
+
+	it("is unknown while the save isn't open", function()
+		saves:Close(anna)
+		expect(logs:GetNextWork(anna, NOW)).toBeNil()
+	end)
+end)
+
 describe("a log on the rack", function()
 	it("is paid at once with 10 D, and is gone from the hands", function()
 		local paid: { { any } } = {}

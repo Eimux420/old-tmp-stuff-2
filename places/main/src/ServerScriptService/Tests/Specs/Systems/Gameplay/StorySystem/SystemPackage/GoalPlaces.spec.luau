@@ -24,7 +24,8 @@ local function pick(note: string, spot: GoalPlaces.Spot, changes: { [string]: an
 		IsReadyToLower = false,
 		IsVanHere = true,
 		Letters = "OnBoard",
-		BringsLogs = false,
+		Logs = "Gone",
+		IsShort = false,
 		Starves = "No",
 		HasToEat = false,
 	}
@@ -83,9 +84,23 @@ describe("GoalPlaces.pick", function()
 	end)
 
 	it("lets them load what they bought first", function()
-		expect(pick("letters", "Shop", { Holds = "OtherPart" })).toBe("Van")
-		expect(pick("battery", "Village", { Holds = "OtherPart" })).toBe("Van")
-		expect(pick("letters", "Village", { Holds = "OtherPart", IsVanHere = false })).toBe("Jobs")
+		expect(pick("letters", "Shop", { Holds = "KettuPart" })).toBe("Van")
+		expect(pick("battery", "Village", { Holds = "EnginePart" })).toBe("Van")
+		expect(pick("parts", "Village", { Holds = "OtherThing" })).toBe("Van")
+		expect(pick("letters", "Village", { Holds = "KettuPart", IsVanHere = false })).toBe("Jobs")
+	end)
+
+	it("leads into the barn with a part at home, whatever the note says", function()
+		for _, note in { "shop", "letters", "parts", "engine", "battery" } do
+			expect({ note, pick(note, "Yard", { Holds = "KettuPart" }) }).toEqual({ note, "Barn" })
+			expect({ note, pick(note, "Barn", { Holds = "KettuPart" }) }).toEqual({ note, "Kettu" })
+			-- The engine stands beside the car, and the part's own marks show the place.
+			expect({ note, pick(note, "Yard", { Holds = "EnginePart" }) }).toEqual({ note, "Barn" })
+			expect({ note, pick(note, "Barn", { Holds = "EnginePart" }) }).toEqual({ note, "None" })
+		end
+		expect(pick("letters", "Yard", { Holds = "KettuPart", Letters = "WithThem" })).toBe("Barn")
+		-- Anything else, such as a log or a broken part, goes nowhere there.
+		expect(pick("shop", "Yard", { Holds = "OtherThing" })).toBe("Van")
 	end)
 
 	it("leads to the job board, and leaves the rest to the letters' own marks", function()
@@ -95,22 +110,47 @@ describe("GoalPlaces.pick", function()
 		expect(pick("letters", "Yard", { Letters = "WithThem" })).toBe("None")
 	end)
 
+	it("leads somebody to work who lacks the money, and to no shop", function()
+		for _, note in { "shop", "parts" } do
+			expect(pick(note, "Village", { IsShort = true })).toBe("Jobs")
+			expect(pick(note, "Shop", { IsShort = true })).toBe("Jobs")
+			expect(pick(note, "Yard", { IsShort = true })).toBe("Van")
+		end
+		local logs = { IsShort = true, Letters = "Gone", Logs = "OnBoard" }
+		expect(pick("parts", "Village", logs)).toBe("Jobs")
+		-- With the letters or the logs those have the marks, and at home the van.
+		local letters = { IsShort = true, Letters = "WithThem", Logs = "OnBoard" }
+		expect(pick("parts", "Village", letters)).toBe("None")
+		expect(pick("parts", "Yard", letters)).toBe("Van")
+		local hasLogs = { IsShort = true, Letters = "Gone", Logs = "WithThem" }
+		expect(pick("parts", "Village", hasLogs)).toBe("None")
+		expect(pick("parts", "Yard", hasLogs)).toBe("Van")
+	end)
+
+	it("leads nowhere while they lack the money and there is no work", function()
+		local waits = { IsShort = true, Letters = "Gone", Logs = "Gone" }
+		expect(pick("parts", "Village", waits)).toBe("None")
+		expect(pick("parts", "Yard", waits)).toBe("None")
+	end)
+
 	it("leaves the village to the marks of the logs, and leads on at home", function()
-		expect(pick("parts", "Village", { BringsLogs = true })).toBe("None")
-		expect(pick("parts", "Village", { BringsLogs = true, Holds = "OtherPart" })).toBe("None")
-		expect(pick("parts", "Yard", { BringsLogs = true })).toBe("Van")
-		expect(pick("battery", "Yard", { BringsLogs = true })).toBe("Barn")
-		-- But food comes first.
-		local starves = { BringsLogs = true, Holds = "OtherPart", Starves = "WithoutFood" }
+		expect(pick("parts", "Village", { Logs = "WithThem" })).toBe("None")
+		expect(pick("parts", "Village", { Logs = "WithThem", Holds = "OtherThing" })).toBe("None")
+		expect(pick("parts", "Yard", { Logs = "WithThem" })).toBe("Van")
+		expect(pick("battery", "Yard", { Logs = "WithThem" })).toBe("Barn")
+		-- But food comes first for who can pay it.
+		local starves = { Logs = "WithThem", Holds = "OtherThing", Starves = "WithoutFood" }
 		expect(pick("parts", "Village", starves)).toBe("Shop")
 		expect(pick("parts", "Shop", starves)).toBe("None")
+		starves.IsShort = true
+		expect(pick("parts", "Village", starves)).toBe("None")
 	end)
 
 	it("doesn't lead to an empty job board", function()
 		expect(pick("letters", "Village", { Letters = "Gone" })).toBe("None")
 		expect(pick("letters", "Yard", { Letters = "Gone" })).toBe("None")
 		-- The battery still goes into the van, and the shop is always there.
-		expect(pick("letters", "Village", { Letters = "Gone", Holds = "OtherPart" })).toBe("Van")
+		expect(pick("letters", "Village", { Letters = "Gone", Holds = "KettuPart" })).toBe("Van")
 		expect(pick("parts", "Village", { Letters = "Gone" })).toBe("Shop")
 	end)
 
@@ -119,6 +159,12 @@ describe("GoalPlaces.pick", function()
 		expect(pick("stove", "Yard", { Starves = "WithoutFood", IsInSeat = true })).toBe("Gate")
 		expect(pick("letters", "Village", { Starves = "WithoutFood" })).toBe("Shop")
 		expect(pick("letters", "Shop", { Starves = "WithoutFood" })).toBe("None")
+		-- Without money for it the work comes first, and without work the usual goal.
+		local poor = { Starves = "WithoutFood", IsShort = true }
+		expect(pick("wheels", "Barn", poor)).toBe("Van")
+		expect(pick("wheels", "Village", poor)).toBe("Jobs")
+		poor.Letters = "Gone"
+		expect(pick("wheels", "Barn", poor)).toBe("Wheels")
 		-- Theirs is in the bag, and no way leads there.
 		expect(pick("wheels", "Barn", { Starves = "WithFood" })).toBe("None")
 		expect(pick("letters", "Village", { Starves = "WithFood" })).toBe("None")

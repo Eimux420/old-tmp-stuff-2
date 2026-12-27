@@ -72,7 +72,8 @@ describe("JobDays", function()
 		local memory = { n = 1, back = NOW + 2 * HOUR_SECONDS }
 		local morning = days.nextMorning()
 
-		expect(days.hourWhenBack(memory, morning, NOW)).toBe("07:00")
-		expect(days.hourWhenBack(memory, nil, NOW)).toBe("09:30")
+		expect(days.whenBack(memory, morning, NOW)).toBe(morning)
+		expect(days.hourAt(days.whenBack(memory, morning, NOW))).toBe("07:00")
+		expect(days.hourAt(days.whenBack(memory, nil, NOW))).toBe("09:30")
 	end)
 end)

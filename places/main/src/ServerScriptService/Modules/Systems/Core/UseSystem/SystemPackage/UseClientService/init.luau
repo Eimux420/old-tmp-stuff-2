@@ -326,6 +326,14 @@ function Module:HideWhen(id: string, isHidden: () -> boolean)
 end
 
 --[[
+	Has the button of a use that the server added say why not on this device, on grey tape,
+	for as long as whyNot answers something. The job board does that while it is empty.
+]]
+function Module:BlockWhen(id: string, whyNot: () -> string?)
+	Uses.blockWhen(id, whyNot)
+end
+
+--[[
 	Puts what a system lets the player use right now on the list, in place of
 	what the same system had there. An empty list takes it all away. The next look
 	shows it, a tenth of a second later at most.

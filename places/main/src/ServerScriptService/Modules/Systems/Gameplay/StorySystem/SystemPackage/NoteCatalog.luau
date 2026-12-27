@@ -50,7 +50,7 @@ Module.Notes = {
 	{
 		Id = "wheels",
 		Place = "BarnWall",
-		Lines = { "Start with the wheels." },
+		Lines = { "Eat some bread first.", "Then start with the wheels." },
 		Goal = "Wheels",
 		Facts = { "wheel_fl", "wheel_fr", "wheel_rl", "wheel_rr" },
 	},
