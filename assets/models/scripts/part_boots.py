@@ -17,8 +17,8 @@ from home_paint import CREW
 from shared import box, mirrored, moved, prism
 from textures import Coat, clouds, rgb, smooth
 
-# The middle of each pair, how far its boots are from it, and how far each is turned
-PAIRS = ((1.86, 0.25, 3, -2), (0.62, 0.25, -5, 6), (-0.64, 0.26, 2, -9), (-1.86, 0.25, 5, 1))
+# The middle of each pair, how far its boots are from it, and how far each is turned. Each stands under the coat of its colour (`jackets`).
+PAIRS = ((-1.86, 0.25, 3, -2), (-0.64, 0.25, -5, 6), (0.62, 0.26, 2, -9), (1.86, 0.25, 5, 1))
 
 
 def boot(number):
