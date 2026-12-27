@@ -7,6 +7,7 @@ const KeyHint =
 	require("@game/ServerScriptService/Modules/Systems/Core/UseSystem/SystemPackage/KeyHint")
 const PenRing = require("@game/ServerScriptService/Modules/Shared/Look/PenRing")
 const Screen = require("@game/ServerScriptService/Modules/Utilities/Screen")
+const ScreenThings = require("@game/ServerScriptService/Modules/Shared/Look/ScreenThings")
 const Sheet = require("@game/ServerScriptService/Modules/Shared/Look/Sheet")
 const Tape = require("@game/ServerScriptService/Modules/Shared/Look/Tape")
 const Theme = require("@game/ServerScriptService/Modules/Shared/Theme")
@@ -187,6 +188,13 @@ local function row(props: { [any]: any }): Frame
 	} :: any) :: Frame
 end
 
+-- For what keeps off this, such as the marks of the letters
+local function named(name: ScreenThings.Name): any
+	return Vide.action(function(thing: Instance)
+		ScreenThings.add(name, thing :: GuiObject)
+	end)
+end
+
 local function chokeSlider(actions: Actions): Instance
 	local isHeld = source(false)
 	local slot: Frame
@@ -230,6 +238,7 @@ local function chokeSlider(actions: Actions): Instance
 
 	return create("TextButton")({
 		Name = "Choke",
+		named("Choke"),
 		AnchorPoint = Vector2.new(0, 1),
 		Position = UDim2.new(0, EDGE, 1, -EDGE),
 		Size = function()
@@ -378,6 +387,7 @@ local function startButton(spec: StartSpec): Instance
 
 	return create("TextButton")({
 		Name = "Start",
+		named("Start"),
 		AnchorPoint = Vector2.new(1, 1),
 		Position = function()
 			local right = if Screen.isTouch() then gas.GetRoom() + GAP else EDGE
@@ -718,6 +728,7 @@ local function helper(): Instance
 	end
 	return create("Frame")({
 		Name = "Start helper",
+		named("StartHelp"),
 		AnchorPoint = function()
 			return if isAtTop() then Vector2.zero else Vector2.new(0.5, 1)
 		end,

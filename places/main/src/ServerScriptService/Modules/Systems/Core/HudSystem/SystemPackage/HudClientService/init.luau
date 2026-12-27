@@ -166,7 +166,14 @@ function Module:Init()
 	UseClientService.StateChanged:Connect(function(new: StateRules.State)
 		state(new)
 	end)
-	SchedulerSharedService:Every("HudWarning", LOOKS_A_SECOND, refresh)
+	SchedulerSharedService:Every("HudWarning", LOOKS_A_SECOND, function()
+		refresh()
+		-- In a car things come and go beside it, such as the handbrake once the engine
+		-- runs. On foot it would hop at every thing that the player looks at.
+		if state() == "Sitting" then
+			WarningView:LookAround()
+		end
+	end)
 end
 
 function Module:Start()
