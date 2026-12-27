@@ -343,7 +343,7 @@ local function buttons(): { VehicleClientService.StarterButton }
 		{
 			-- The heater can do nothing before the engine runs.
 			Name = "Heater",
-			Icon = "Snow",
+			Icon = "Warm",
 			Text = function()
 				return "Heater"
 			end,

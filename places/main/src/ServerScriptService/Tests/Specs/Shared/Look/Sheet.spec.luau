@@ -26,12 +26,25 @@ describe("Pictures", function()
 			for other, b in pictures do
 				local isAcross = a.X < b.X + b.Width and b.X < a.X + a.Width
 				local isAlong = a.Y < b.Y + b.Height and b.Y < a.Y + a.Height
-				if name < other and isAcross and isAlong then
+				local isPiece = a.PieceOf == other or b.PieceOf == name
+				if name < other and isAcross and isAlong and not isPiece then
 					table.insert(onEachOther, `{name} and {other}`)
 				end
 			end
 		end
 		expect(onEachOther).toEqual({})
+	end)
+
+	it("should have each piece inside the picture that it is a piece of", function()
+		for _, piece in pictures do
+			if piece.PieceOf then
+				local whole = pictures[piece.PieceOf]
+				expect(piece.X).toBeGreaterThanOrEqual(whole.X)
+				expect(piece.Y).toBeGreaterThanOrEqual(whole.Y)
+				expect(piece.X + piece.Width).toBeLessThanOrEqual(whole.X + whole.Width)
+				expect(piece.Y + piece.Height).toBeLessThanOrEqual(whole.Y + whole.Height)
+			end
+		end
 	end)
 end)
 

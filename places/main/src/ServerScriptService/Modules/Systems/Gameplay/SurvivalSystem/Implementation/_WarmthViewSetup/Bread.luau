@@ -17,6 +17,8 @@ const PULSE = TweenInfo.new(0.55, Enum.EasingStyle.Sine, Enum.EasingDirection.In
 const LARGEST = 1.2
 -- What stands there until the picture has loaded
 const PLAIN = Color3.fromRGB(176, 121, 66)
+-- What is eaten stays as a dark shape. Without it the last crumbs don't look like bread.
+const EATEN, EATEN_SEE_THROUGH = Color3.fromRGB(28, 28, 30), 0.5
 -- The red scrap for a player who walks slower
 const SIGN, BOWL, SIGN_TURN = 24, 17, 6
 
@@ -82,28 +84,47 @@ end
 	they are starving. It fills its parent.
 ]]
 return function(): Instance
+	local function slice(): Sheet.Name
+		return NeedLooks.slice(SurvivalClientService.Hunger() or 100)
+	end
 	local function shown(property: string): () -> unknown
 		return function()
-			local slice = NeedLooks.slice(SurvivalClientService.Hunger() or 100)
-			return Sheet.show(slice)[property]
+			return Sheet.show(slice())[property]
 		end
 	end
 	return create("Frame")({
 		Name = "Bread",
 		Size = UDim2.fromScale(1, 1),
 		BackgroundTransparency = 1,
-		create("ImageLabel")({
+		create("Frame")({
 			Name = "Slice",
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.fromScale(0.5, 0.5),
 			Size = UDim2.fromScale(1, 1),
-			BackgroundColor3 = PLAIN,
-			BackgroundTransparency = SheetLoad.plain,
-			BorderSizePixel = 0,
-			Image = Sheet.Image,
-			ImageRectOffset = shown("ImageRectOffset"),
-			ImageRectSize = shown("ImageRectSize"),
+			BackgroundTransparency = 1,
 			pulse(),
+			create("ImageLabel")({
+				Name = "Eaten",
+				Size = UDim2.fromScale(1, 1),
+				BackgroundTransparency = 1,
+				ImageColor3 = EATEN,
+				ImageTransparency = EATEN_SEE_THROUGH,
+				Visible = function()
+					return slice() ~= NeedLooks.Whole
+				end,
+				Sheet.show(NeedLooks.Whole),
+			} :: any),
+			create("ImageLabel")({
+				Name = "Rest",
+				Size = UDim2.fromScale(1, 1),
+				ZIndex = 2,
+				BackgroundColor3 = PLAIN,
+				BackgroundTransparency = SheetLoad.plain,
+				BorderSizePixel = 0,
+				Image = Sheet.Image,
+				ImageRectOffset = shown("ImageRectOffset"),
+				ImageRectSize = shown("ImageRectSize"),
+			} :: any),
 		} :: any),
 		starvingSign(),
 	} :: any)

@@ -1,5 +1,7 @@
 --!strict
 
+const ModelPicture = require("@game/ServerScriptService/Modules/Shared/Look/ModelPicture")
+const Models = require("@game/ServerScriptService/Modules/Shared/Models")
 const PenRing = require("@game/ServerScriptService/Modules/Shared/Look/PenRing")
 const Sheet = require("@game/ServerScriptService/Modules/Shared/Look/Sheet")
 const SheetLoad = require("@game/ServerScriptService/Modules/Shared/Look/SheetLoad")
@@ -10,12 +12,13 @@ const Vide = require("@game/ReplicatedStorage/Packages/vide")
 const HudState = require("./_HudState")
 const PartConfig = require("../PartConfig")
 
-const create = Vide.create
+const create, show = Vide.create, Vide.show
 
 --[[
 	The board on the barn's wall with the hand tools. The one that the player works
-	with hangs there with its name. Of the others there is only the painted shape
-	where they will hang. It takes no taps.
+	with hangs there with its name, drawn from its finished model, so that it is the
+	same as in the hand. Of the others there is only the painted shape where they will
+	hang. It takes no taps.
 ]]
 local Module = {}
 
@@ -33,6 +36,8 @@ const PAINTED = Color3.fromRGB(28, 48, 62)
 -- In parts of the board: its frame, and how wide a tool is
 const FRAME, TOOL_WIDTH = 0.05, 0.8
 const NAME_HEIGHT, NAME_SIZE = 24, 14
+-- How a finished tool hangs there: its front to us, and its handle to the right
+const FRONT, HANDLE_RIGHT = Vector3.new(0, 0, -1), Vector3.new(1, 0, 0)
 
 --[[
 	How big the board is where this much height is free, in units.
@@ -68,12 +73,20 @@ local function nameTape(tool: PartConfig.Tool, isHeld: () -> boolean): Instance
 	} :: any)
 end
 
-local function place(tool: PartConfig.Tool, index: number): Instance
+local function place(tool: PartConfig.Tool, index: number, isShown: () -> boolean): Instance
 	local function isHeld(): boolean
 		return HudState.Tool() == tool.Id
 	end
+	-- Whether the model is there is asked each time that the board comes up.
+	local function hasModel(): boolean
+		return isShown() and isHeld() and Models:Has(tool.Id)
+	end
+	local function middle(): UDim2
+		return UDim2.fromScale(0.5, if isHeld() then 0.28 else 0.5)
+	end
 	local name = PICTURES[tool.Id]
 	local picture = Sheet.sizeOf(name)
+	local shape = picture.X / picture.Y
 	local share = (1 - 2 * FRAME) / #PartConfig.Tools
 	return create("Frame")({
 		Name = tool.Id,
@@ -84,10 +97,11 @@ local function place(tool: PartConfig.Tool, index: number): Instance
 		create("ImageLabel")({
 			Name = "Tool",
 			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = function()
-				return UDim2.fromScale(0.5, if isHeld() then 0.28 else 0.5)
-			end,
+			Position = middle,
 			Size = UDim2.fromScale(TOOL_WIDTH, 1),
+			Visible = function()
+				return not hasModel()
+			end,
 			ImageColor3 = function()
 				return if isHeld() then Color3.new(1, 1, 1) else PAINTED
 			end,
@@ -97,10 +111,28 @@ local function place(tool: PartConfig.Tool, index: number): Instance
 			BackgroundTransparency = 1,
 			Sheet.show(name),
 			create("UIAspectRatioConstraint")({
-				AspectRatio = picture.X / picture.Y,
+				AspectRatio = shape,
 				DominantAxis = Enum.DominantAxis.Width,
 			}),
 		} :: any),
+		show(hasModel, function()
+			return create("Frame")({
+				Name = "Model",
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = middle,
+				Size = UDim2.fromScale(TOOL_WIDTH, 1),
+				BackgroundTransparency = 1,
+				ModelPicture.picture(tool.Id, {
+					From = FRONT,
+					Up = HANDLE_RIGHT,
+					Shape = shape,
+				}),
+				create("UIAspectRatioConstraint")({
+					AspectRatio = shape,
+					DominantAxis = Enum.DominantAxis.Width,
+				}),
+			} :: any)
+		end),
 		nameTape(tool, isHeld),
 		PenRing.penRing(isHeld),
 	} :: any)
@@ -112,7 +144,7 @@ end
 function Module.toolBoard(order: number, free: () -> number, isShown: () -> boolean): Instance
 	local places = {}
 	for index, tool in PartConfig.Tools do
-		table.insert(places, place(tool, index))
+		table.insert(places, place(tool, index, isShown))
 	end
 	return create("Frame")({
 		Name = "ToolBoard",

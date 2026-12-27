@@ -40,6 +40,7 @@ Module.Icons = {
 	Undo = { Picture = "IconUndo" },
 	Up = { Picture = "IconArrow", Turn = 90 },
 	View = { Picture = "IconView" },
+	Warm = { Picture = "IconWarm" },
 } :: { [string]: Drawn }
 
 export type Name =
@@ -69,6 +70,7 @@ export type Name =
 	| "Undo"
 	| "Up"
 	| "View"
+	| "Warm"
 
 export type Spec = {
 	Icon: () -> Name,
