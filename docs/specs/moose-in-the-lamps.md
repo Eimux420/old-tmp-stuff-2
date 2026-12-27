@@ -78,9 +78,9 @@ In Studio on a PC's screen, with a script at the wheel, at up to about 55 km/h t
 
 - **At 23:00 in a high picture quality.** The sign was plain to see from about 125 studs. The moose stood out from about
   230 studs. At 40 studs one saw its fur and legs, without a white spot, and the van's cab stayed dark.
-- **At 23:00 in the lowest picture quality.** The snow at its feet stays dark there, and still the moose stood out all
-  the way from about 200 studs.
+- **At 23:00 in a low picture quality.** Studio goes down to it by itself after some minutes in the background. The snow
+  at its feet stays dark there, and still the moose stood out all the way from about 200 studs.
 - **At 23:00 with the lights off, and at 12:00 with the lights on.** Nothing shines.
 - The sign's last amount of colour was set by hand in the running game, and then written into the code.
 
-Not tried: a real phone, a small screen, two cars, and a friend beside the road.
+Not tried: a real phone, a small screen, the lowest picture quality set by hand, two cars, and a friend beside the road.
