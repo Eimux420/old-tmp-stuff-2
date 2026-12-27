@@ -2,6 +2,9 @@
 
 const Players = game:GetService("Players")
 
+const DevToolsServerService = require(
+	"@game/ServerScriptService/Modules/Systems/Tooling/DevToolsSystem/SystemPackage/DevToolsServerService"
+)
 const NetServerService = require(
 	"@game/ServerScriptService/Modules/Systems/Core/NetSystem/SystemPackage/NetServerService"
 )
@@ -14,9 +17,11 @@ const SchedulerSharedService = require(
 
 const BackpackDrawer = require("./BackpackDrawer")
 const BackpackServerService = require("../SystemPackage/BackpackServerService")
+const BackpackTest = require("./BackpackTest")
 
 --[[
-	Tells the backpack service where a player's food is kept, and lets them eat it.
+	Tells the backpack service where a player's food is kept, and lets them eat it. It
+	does what the test panel's food buttons ask for as well.
 ]]
 local Module = {}
 
@@ -32,6 +37,11 @@ function Module:Init()
 	end)
 	Players.PlayerRemoving:Connect(function(player: Player)
 		BackpackServerService:RemovePlayer(player)
+	end)
+	DevToolsServerService:On(BackpackTest.Command, function(player: Player, args: string?)
+		if args and table.find(BackpackTest.Foods, args) then
+			BackpackServerService:Add(player, args)
+		end
 	end)
 end
 

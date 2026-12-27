@@ -74,4 +74,28 @@ function Module.titleOf(one: Food): string
 	return string.upper(string.sub(one.Name, 1, 1)) .. string.sub(one.Name, 2)
 end
 
+--[[
+	The food's name where there is little room, such as "bread".
+]]
+function Module.shortOf(one: Food): string
+	return string.match(one.Name, "%a+$") or one.Name
+end
+
+--[[
+	How much of a food there is, in words: "3 slices" of a bread, or "2 left".
+]]
+function Module.leftOf(one: Food, count: number): string
+	if one.Portions == 1 then
+		return `{count} left`
+	end
+	return if count == 1 then "1 slice" else `{count} slices`
+end
+
+--[[
+	What a player does who has this in their mouth.
+]]
+function Module.doingWith(one: Food): string
+	return if one.IsDrink then "Drinking" else "Eating"
+end
+
 return Module

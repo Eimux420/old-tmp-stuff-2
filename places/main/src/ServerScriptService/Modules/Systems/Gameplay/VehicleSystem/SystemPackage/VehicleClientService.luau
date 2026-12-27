@@ -20,9 +20,11 @@ const NetClientService = require(
 	"@game/ServerScriptService/Modules/Systems/Core/NetSystem/SystemPackage/NetClientService"
 )
 const PlayerControls = require("@game/ServerScriptService/Modules/Utilities/PlayerControls")
+const RowPlace = require("./DrivingScreen/RowPlace")
 const SchedulerSharedService = require(
 	"@game/ServerScriptService/Modules/Systems/Core/SchedulerSystem/SystemPackage/SchedulerSharedService"
 )
+const Screen = require("@game/ServerScriptService/Modules/Utilities/Screen")
 const ScreenFacts = require("./ScreenFacts")
 const StopMeter = require("./StopMeter")
 const TowRope = require("./TowRope")
@@ -132,6 +134,8 @@ const readings = source(NO_READINGS)
 const isLearning = source(false)
 const isTipped = source(false)
 const hasTestTools = source(false)
+-- How large the row of buttons on the screen of this player's seat is, in units
+const rowSize = source(Vector2.zero)
 local askedAt = -math.huge
 const help = source({ Text = "Unstuck", IsReady = false, IsWaiting = false } :: DrivingScreen.Help)
 -- Metres that the last stop from 50 km/h took
@@ -162,6 +166,19 @@ end
 ]]
 function Module:SetStarter(new: DrivingScreen.Starter)
 	starter = new
+end
+
+--[[
+	Where a button of another system has room on the screen of this player's seat: how
+	many units its top right corner is from the right edge and from the top. It is nil
+	while they sit in no car. What reads it follows it, as it reads Vide sources.
+]]
+function Module:GetFreePlace(): Vector2?
+	if not (isDriving() or isRiding()) then
+		return nil
+	end
+	local isStarting = isDriving() and starter ~= nil and starter.IsStarting()
+	return RowPlace.nextTo(rowSize(), Screen.isPhone(), isStarting)
 end
 
 -- Shows the grips, the setup and the last stop on the driving screen, or hides them.
@@ -459,6 +476,9 @@ function Module:Start()
 		Readings = readings,
 		LastStop = lastStop,
 		HasTestTools = hasTestTools,
+		OnRowSize = function(size: Vector2)
+			rowSize(size)
+		end,
 		Tyre = tyre,
 		Settings = getSettings,
 		Starter = starter,

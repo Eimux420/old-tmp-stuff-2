@@ -6,11 +6,19 @@ const ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 const BackpackClientService = require("../SystemPackage/BackpackClientService")
 const BackpackButton = require("@self/BackpackButton")
+const FoodButton = require("@self/FoodButton")
+const FoodCatalog = require("../SystemPackage/FoodCatalog")
+const OneTap = require("@self/OneTap")
 const OpenBackpack = require("@self/OpenBackpack")
 const Screen = require("@game/ServerScriptService/Modules/Utilities/Screen")
+const StateRules =
+	require("@game/ServerScriptService/Modules/Systems/Core/UseSystem/SystemPackage/StateRules")
 const Theme = require("@game/ServerScriptService/Modules/Shared/Theme")
 const UseClientService = require(
 	"@game/ServerScriptService/Modules/Systems/Core/UseSystem/SystemPackage/UseClientService"
+)
+const VehicleClientService = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/VehicleSystem/SystemPackage/VehicleClientService"
 )
 const Vide = require("@game/ReplicatedStorage/Packages/vide")
 
@@ -20,6 +28,9 @@ const create, source = Vide.create, Vide.source
 	The button Bag, which stands beside View, and the open backpack with the food that
 	the player has with them. One tap on a food eats it. The bag stands at the side
 	and stops nobody from walking.
+
+	While the player is hungry, the button is the food itself, and one tap eats it. It
+	is in a seat as well, where there is no bag.
 ]]
 local Module = {}
 
@@ -31,17 +42,29 @@ const OPEN_RIGHT = BUTTON_RIGHT + BackpackButton.Size.X + 2 * Theme.Gap
 -- On a phone the warning "Mirja sells food" would lie on the food itself.
 const OVER_WARNINGS = 41
 const KEYS = { Key = Enum.KeyCode.B, PadKey = Enum.KeyCode.DPadLeft }
+-- On a gamepad the left one switches a car's lights.
+const SEAT_KEYS = { Key = Enum.KeyCode.B, PadKey = Enum.KeyCode.DPadRight }
 
 const isOpen = source(false)
 const isOnFoot = source(false)
+const isSitting = source(false)
 
--- The big button gives way to the list for as long as it is open.
+-- What the button eats, or nil while it is the bag's
+local function foodNow(): FoodCatalog.Food?
+	return if isOpen() then nil else OneTap.food()
+end
+
+-- The big button gives way to the list for as long as it is open, and to the food.
 local function keepButtonOff(listed: GuiObject)
 	local function tell()
-		local size = listed.AbsoluteSize / Screen.scale()
-		local fromRight = OPEN_RIGHT + size.X + Theme.Gap
-		local down = Theme.Edge + size.Y + Theme.Gap
-		UseClientService:KeepOff(if isOpen() then Vector2.new(fromRight, down) else Vector2.zero)
+		local corner = Vector2.zero
+		if isOpen() then
+			corner = listed.AbsoluteSize / Screen.scale() + Vector2.new(OPEN_RIGHT, Theme.Edge)
+		elseif isOnFoot() and foodNow() then
+			corner = FoodButton.size(false) + Vector2.new(BUTTON_RIGHT, Theme.Edge)
+		end
+		local gap = if corner == Vector2.zero then 0 else Theme.Gap
+		UseClientService:KeepOff(corner + Vector2.new(gap, gap))
 	end
 	Vide.effect(tell)
 	Vide.cleanup(listed:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
@@ -70,55 +93,95 @@ local function chooseOn(listed: GuiObject)
 	end)
 end
 
-local function turnOver()
-	isOpen(not isOpen())
+-- Eats, or opens the bag and closes it again
+local function press()
+	const food = foodNow()
+	if food then
+		OneTap.eat(food)
+	elseif isOnFoot() then
+		isOpen(not isOpen())
+	end
 end
 
-local function addKeys()
+local function addKeys(
+	name: string,
+	keys: { Key: Enum.KeyCode, PadKey: Enum.KeyCode },
+	states: { StateRules.State }
+)
 	local context = Instance.new("InputContext")
-	context.Name = NAME
+	context.Name = name
 	context.Priority = 500
 	context.Parent = ReplicatedStorage
 	local action = Instance.new("InputAction")
-	action.Name = "OpenBackpack"
+	action.Name = "Press"
 	action.Type = Enum.InputActionType.Bool
-	for _, key in { KEYS.Key, KEYS.PadKey } do
+	for _, key in { keys.Key, keys.PadKey } do
 		local binding = Instance.new("InputBinding")
 		binding.KeyCode = key
 		binding.Parent = action
 	end
 	action.Parent = context
-	action.Pressed:Connect(turnOver)
-	UseClientService:AddKeys(context, { "Walking", "Carrying" })
+	action.Pressed:Connect(press)
+	UseClientService:AddKeys(context, states)
+end
+
+-- The food on foot, in the place of the bag's button, or in a seat, beside the seat's own
+local function foodButton(isInSeat: boolean): () -> any
+	const isHere = if isInSeat then isSitting else isOnFoot
+	return Vide.show(function(): FoodCatalog.Food?
+		return if isHere() then foodNow() else nil
+	end, function(food)
+		return FoodButton.foodButton({
+			Position = function()
+				const free = if isInSeat then VehicleClientService:GetFreePlace() else nil
+				const at = free or Vector2.new(BUTTON_RIGHT, Theme.Edge)
+				return UDim2.new(1, -at.X, 0, at.Y)
+			end,
+			IsInSeat = isInSeat,
+			Keys = if isInSeat then SEAT_KEYS else KEYS,
+			Food = food,
+			Press = press,
+		})
+	end) :: any
 end
 
 function Module:Start()
 	local function onState()
 		local state = UseClientService:GetState()
 		isOnFoot(state == "Walking" or state == "Carrying")
+		isSitting(state == "Sitting")
 		if not isOnFoot() then
 			isOpen(false)
 		end
 	end
 	UseClientService.StateChanged:Connect(onState)
 	onState()
-	addKeys()
+	addKeys(NAME, KEYS, { "Walking", "Carrying" })
+	addKeys("FoodInSeat", SEAT_KEYS, { "Sitting" })
 	Vide.mount(function()
 		local listed = OpenBackpack.openBackpack(UDim2.new(1, -OPEN_RIGHT, 0, Theme.Edge), isOpen)
 		chooseOn(listed)
 		keepButtonOff(listed)
+		OneTap.forgetBites()
 		return create("ScreenGui")({
 			Name = NAME,
 			ResetOnSpawn = false,
 			DisplayOrder = OVER_WARNINGS,
-			Enabled = isOnFoot,
+			Enabled = function()
+				return isOnFoot() or isSitting()
+			end,
 			create("UIScale")({ Scale = Screen.scale }),
 			BackpackButton.backpackButton({
 				Position = UDim2.new(1, -BUTTON_RIGHT, 0, Theme.Edge),
 				Keys = KEYS,
+				IsShown = function()
+					return isOnFoot() and foodNow() == nil
+				end,
 				IsOpen = isOpen,
-				Press = turnOver,
+				Press = press,
 			}),
+			foodButton(false),
+			foodButton(true),
 			listed,
 		} :: any)
 	end, Players.LocalPlayer:WaitForChild("PlayerGui"))
