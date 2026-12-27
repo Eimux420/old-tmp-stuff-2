@@ -44,6 +44,13 @@ describe("SleepRules", function()
 		expect(SleepRules.refuse(NIGHT, WARM, true)).toBe("Somebody sleeps in this bed.")
 	end)
 
+	it("says on the bed that the stove is out, on a winter night only", function()
+		expect(SleepRules.note(NIGHT, "Winter", false)).toBe("the stove is out")
+		expect(SleepRules.note(NIGHT, "Winter", true)).toBeNil()
+		expect(SleepRules.note(12, "Winter", false)).toBeNil()
+		expect(SleepRules.note(NIGHT, "Summer", false)).toBeNil()
+	end)
+
 	it("says how many are in bed until all of them are", function()
 		expect(SleepRules.waitingWords(1, 3)).toMatch("^1 of 3 in bed%.")
 		expect(SleepRules.waitingWords(3, 3)).toBeNil()

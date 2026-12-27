@@ -170,6 +170,10 @@ _Avoid_: evening, night (the lamps and the night clock have hours of their own)
 A player who lies in a bed, also while they wait for the others. Once everybody on the server does, the night goes by at once.
 _Avoid_: AFK player
 
+**Blanket**:
+What keeps the warmth of a sleeper from falling below 50 in a night without a fire. Who was colder before stays so.
+_Avoid_: quilt, duvet
+
 **Test panel**:
 The panel behind the button "Test" at the top right, with buttons to try the game. Only the developer
 can open it.
