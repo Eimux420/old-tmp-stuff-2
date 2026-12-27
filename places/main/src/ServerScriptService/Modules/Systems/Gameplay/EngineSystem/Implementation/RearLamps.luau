@@ -7,8 +7,10 @@ const REVERSING = 2
 
 const ATTRIBUTE = "RearLamps"
 
-const TAIL_LIGHT = Color3.fromRGB(200, 20, 10)
-const BRAKE_LIGHT = Color3.fromRGB(255, 45, 30)
+-- Neon makes a dark red shine, too. With a lighter one here nobody behind the
+-- car can tell the two apart.
+const TAIL_LIGHT = Color3.fromRGB(90, 5, 4)
+const BRAKE_LIGHT = Color3.fromRGB(255, 40, 28)
 const REVERSING_LIGHT = Color3.fromRGB(255, 244, 222)
 
 --[[
