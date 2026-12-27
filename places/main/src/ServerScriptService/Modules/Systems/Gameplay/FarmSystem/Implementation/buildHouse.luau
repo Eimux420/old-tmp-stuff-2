@@ -4,7 +4,9 @@ const FarmLayout = require("./FarmLayout")
 const Models = require("@game/ServerScriptService/Modules/Shared/Models")
 const Shapes =
 	require("@game/ServerScriptService/Modules/Systems/Gameplay/MapSystem/SystemPackage/Shapes")
+const buildFurniture = require("./buildFurniture")
 const buildHall = require("./buildHall")
+const buildPapers = require("./buildPapers")
 const buildRooms = require("./buildRooms")
 const Finished = require("@game/ServerScriptService/Modules/Shared/Finished")
 
@@ -233,6 +235,9 @@ function Module.build(parent: Instance, place: CFrame): Model
 	for index, bed in FarmLayout.Beds do
 		buildBed(model, place * bed, BLANKETS[index])
 	end
+	local floor = place * CFrame.new(0, FLOOR, 0)
+	buildFurniture(model, floor)
+	buildPapers(model, floor)
 	for _, lamp in FarmLayout.HouseLamps do
 		buildLamp(model, place, lamp)
 	end

@@ -71,6 +71,10 @@ _Avoid_: master bedroom
 The bedroom of the house with three beds, for the owner's friends.
 _Avoid_: guest room (a guest is somebody who isn't of the crew)
 
+**Furniture**:
+What stands, lies or hangs in the house, from the sofa to the calendar. Nobody can take it.
+_Avoid_: props, decoration
+
 **Leaf**:
 The part of a door that turns. A gate has two.
 _Avoid_: door (for the part alone), panel, wing
@@ -179,6 +183,10 @@ _Avoid_: the mentor, the old man
 **Halvor's note**:
 A paper with the farm's next goal, beside the house door, in the barn or on the job board.
 _Avoid_: quest, mission, task
+
+**House paper**:
+A paper that Halvor left on a wall in the house. It hangs there for good and has no goal.
+_Avoid_: note (that is the one with the goal)
 
 **Mirja**:
 She runs the village shop, the café and the job board.
