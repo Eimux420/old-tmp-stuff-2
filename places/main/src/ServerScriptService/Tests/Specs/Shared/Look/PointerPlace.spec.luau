@@ -50,13 +50,13 @@ describe("PointerPlace.find", function()
 
 	it("stays on the screen, and its arrow goes there at an angle", function()
 		-- A thing in the top corner
-		local place = find(Rect.new(700, 10, 780, 30), { Rect.new(300, 0, 680, 90) })
+		local place = find(Rect.new(700, 10, 780, 30), { Rect.new(300, 0, 680, 60) })
 		assert(place, "there is room")
 		expect(place.Middle).toEqual(Vector2.new(790 - 100, 30 + 40 + 30))
 		expect(place.To).toEqual(Vector2.new(740, 30))
 		-- Not from the very corner of the tape
 		expect(place.From).toEqual(Vector2.new(740, 70))
-		local corner = find(Rect.new(770, 10, 790, 30), { Rect.new(300, 0, 760, 90) })
+		local corner = find(Rect.new(770, 10, 790, 30), { Rect.new(300, 0, 760, 60) })
 		assert(corner, "there is room")
 		expect(corner.From).toEqual(Vector2.new(750, 70))
 		expect(corner.To).toEqual(Vector2.new(780, 30))
