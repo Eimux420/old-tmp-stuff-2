@@ -64,8 +64,11 @@ describe("PumpButton.note", function()
 		expect(PumpButton.note(addVan(3, 25), PRICE)).toBe("25 L for 63 D")
 	end)
 
-	it("says why the pump gives nothing", function()
-		expect(PumpButton.note(addVan(3, 49.8), PRICE)).toBe("the tank is full")
+	it("asks for the van when none is near", function()
 		expect(PumpButton.note(nil, PRICE)).toBe("bring the van closer")
+	end)
+
+	it("has nothing to say beside a full tank", function()
+		expect(PumpButton.note(addVan(3, 49.8), PRICE)).toBeNil()
 	end)
 end)

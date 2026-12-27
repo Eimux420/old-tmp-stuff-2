@@ -64,14 +64,14 @@ function Module.offer(room: number, price: number): string?
 end
 
 --[[
-	What the button says in small with this vehicle beside the pump, or with none.
+	What the button says in small with this vehicle beside the pump, or with none. It is
+	nil for one with a full tank, which needs no button.
 ]]
-function Module.note(van: Model?, price: number): string
+function Module.note(van: Model?, price: number): string?
 	if van == nil then
 		return "bring the van closer"
 	end
-	local room = FuelRules.Tank - EngineSharedService:ReadFuel(van)
-	return Module.offer(room, price) or "the tank is full"
+	return Module.offer(FuelRules.Tank - EngineSharedService:ReadFuel(van), price)
 end
 
 return Module
