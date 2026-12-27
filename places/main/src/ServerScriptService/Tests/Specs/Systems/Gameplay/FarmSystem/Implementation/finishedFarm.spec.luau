@@ -130,64 +130,56 @@ describe("the finished farm", function()
 		expect(count).toBe(4)
 	end)
 
-	local function shellsOf(parent: Instance): { BasePart }
-		local shells: { BasePart } = {}
+	local function lidsOf(parent: Instance): { BasePart }
+		local lids: { BasePart } = {}
 		for _, thing in parent:GetDescendants() do
-			if thing:IsA("BasePart") and thing.Name == "LightShell" then
-				table.insert(shells, thing)
+			if thing:IsA("BasePart") and thing.Name == "LightLid" then
+				table.insert(lids, thing)
 			end
 		end
-		return shells
+		return lids
 	end
 
 	it.each(BUILDINGS)(
 		"keeps the light of the sky out of its room, where nobody sees how: %s",
-		function(name: any, build: any, size: any)
-			-- Its own walls are drawn, and do it by themselves.
-			expect(#shellsOf(buildWith(build))).toBe(0)
+		function(name: any, build: any)
+			-- Its own gables are drawn, and do it by themselves.
+			expect(#lidsOf(buildWith(build))).toBe(0)
 			local models = FarmModels.build({ name, `{name}_snow` })
 			models.Parent = ReplicatedStorage
 			table.insert(made, models)
 
 			local parent = buildWith(build)
-			local shells = shellsOf(parent)
+			local lids = lidsOf(parent)
 
-			local walls = 0
-			for _, wall in parent:GetDescendants() do
-				if wall:IsA("BasePart") and wall.Name == "Wall" then
-					walls += 1
-					local inside = 0
-					for _, shell in shells do
-						local away = wall.CFrame:PointToObjectSpace(shell.Position):Abs()
-						local slack = (wall.Size - shell.Size) / 2 - away
-						if math.min(slack.X, slack.Y, slack.Z) > 0.05 then
-							inside += 1
+			expect(#lids).toBe(1)
+			local lid = lids[1]
+			expect(lid.Transparency).toBe(0)
+			expect(lid.CastShadow).toBe(true)
+			expect(lid:FindFirstChild("Hidden")).toBeNil()
+			expect(lid.CanCollide or lid.CanQuery or lid.CanTouch).toBe(false)
+			-- Just over the ceiling, and nearly from wall to wall
+			local room = parent:FindFirstChild("Room", true) :: BasePart
+			local away, spare = room.CFrame:PointToObjectSpace(lid.Position), room.Size - lid.Size
+			expect(away.Y - (room.Size.Y + lid.Size.Y) / 2).toBeCloseTo(0.1)
+			expect(Vector2.new(away.X, away.Z).Magnitude).toBeLessThan(0.01)
+			expect(math.min(spare.X, spare.Z)).toBeGreaterThan(0)
+			expect(math.max(spare.X, spare.Z)).toBeLessThan(2.1)
+			-- No corner of it comes out of the roof.
+			local slabs = 0
+			for _, slab in parent:GetDescendants() do
+				if slab:IsA("BasePart") and slab.Name == "Roof" then
+					slabs += 1
+					for _, x in { -0.5, 0.5 } do
+						for _, z in { -0.5, 0.5 } do
+							local corner = lid.CFrame * (lid.Size * Vector3.new(x, 0.5, z))
+							local height = slab.CFrame:PointToObjectSpace(corner).Y
+							expect(height).toBeLessThan(slab.Size.Y / 2)
 						end
 					end
-					expect(inside).toBe(1)
 				end
 			end
-			expect(#shells).toBe(walls + 1)
-			for _, shell in shells do
-				expect(shell.Transparency).toBe(0)
-				expect(shell.CastShadow).toBe(true)
-				expect(shell:FindFirstChild("Hidden")).toBeNil()
-				expect(shell.CanCollide or shell.CanQuery or shell.CanTouch).toBe(false)
-			end
-			-- The one over the ceiling reaches nearly to every wall.
-			for _, x in { -0.9, 0, 0.9 } do
-				for _, z in { -0.9, 0, 0.9 } do
-					local spot = PLACE * Vector3.new(x * size.X / 2, 0, z * size.Y / 2)
-					local over = 0
-					for _, shell in shells do
-						local away = shell.CFrame:PointToObjectSpace(spot):Abs()
-						if away.X < shell.Size.X / 2 and away.Z < shell.Size.Z / 2 then
-							over += 1
-						end
-					end
-					expect(over).toBe(1)
-				end
-			end
+			expect(slabs).toBe(2)
 		end
 	)
 

@@ -5,8 +5,9 @@ const describe = JestGlobals.describe
 const expect = JestGlobals.expect
 const it = JestGlobals.it
 
-const wallPieces =
-	require("@game/ServerScriptService/Modules/Systems/Gameplay/MapSystem/SystemPackage/wallPieces")
+const wallPieces = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/FarmSystem/Implementation/wallPieces"
+)
 
 local function areaOf(pieces: { wallPieces.Piece }): number
 	local area = 0

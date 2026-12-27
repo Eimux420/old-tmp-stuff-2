@@ -1,12 +1,10 @@
 --!strict
 
 const DoorServerService = require("./DoorServerService")
-const LightShell = require("./LightShell")
 const SeasonSharedService = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/SeasonSystem/SystemPackage/SeasonSharedService"
 )
 const Shapes = require("./Shapes")
-const wallPieces = require("./wallPieces")
 
 const Material = Enum.Material
 const rgb = Color3.fromRGB
@@ -19,28 +17,14 @@ const BULB = rgb(255, 226, 180)
 const GLASS = rgb(255, 226, 150)
 
 const WALL = 1
-const CEILING = 0.4
 -- Wide and high enough for a player with a wheel, and for a camera behind them
 const DOORWAY = Vector2.new(5, 7.6)
--- Where the middle of a window is: how far from the middle of the wall, for each stud
--- that the house is wide, and how high, for each stud that its walls are high
-const WINDOW_AT = Vector2.new(0.31, 0.52)
-const PANE = 3.6
 -- Studs of air around a shut leaf. The finished door is as big as its leaf, so with
 -- more than this a gap shows.
 const AIR = { Side = 0.02, Over = 0.04, Under = 0.06 }
 -- One lamp lights so many studs of a room's width.
 const LAMP_GAP = 30
 const LAMP_RANGE = 40
-
-export type Window = {
-	Width: number,
-	-- Both from the ground
-	Bottom: number,
-	Top: number,
-}
-
-type Opening = wallPieces.Opening
 
 --[[
 	The inside of a house that players can go into: one empty room behind a
@@ -51,33 +35,28 @@ local Module = {}
 
 -- How high the floor is above the ground. The step outside is as high.
 Module.FloorHeight = 0.6
+-- How thick the ceiling is. It reaches to the top of the walls.
+Module.CeilingThickness = 0.4
 
-const DOOR_OPENING: Opening =
-	{ At = 0, Width = DOORWAY.X, Bottom = 0, Top = Module.FloorHeight + DOORWAY.Y }
-
--- Gives every block of the four walls, around the openings of the front and the back.
-local function eachWall(
-	size: Vector3,
-	front: { Opening },
-	back: { Opening },
-	build: (extent: Vector3, middle: Vector3) -> ()
-)
-	local function long(openings: { Opening }, away: number)
-		for _, piece in wallPieces(size.X, size.Y, openings) do
-			build(
-				Vector3.new(piece.Size.X, piece.Size.Y, WALL),
-				Vector3.new(piece.Middle.X, piece.Middle.Y, away)
-			)
-		end
+local function buildWalls(model: Model, size: Vector3, colour: Color3, place: CFrame)
+	local function wall(extent: Vector3, middle: Vector3)
+		Shapes.box(model, "Wall", extent, place * CFrame.new(middle), colour, Material.WoodPlanks)
 	end
-	long(front, (WALL - size.Z) / 2)
-	long(back, (size.Z - WALL) / 2)
+	local top = Module.FloorHeight + DOORWAY.Y
+	local back = (size.Z - WALL) / 2
+	local beside = (size.X - DOORWAY.X) / 2
+	wall(Vector3.new(size.X, size.Y, WALL), Vector3.new(0, size.Y / 2, back))
 	for _, side in { -1, 1 } do
-		build(
+		wall(
 			Vector3.new(WALL, size.Y, size.Z - 2 * WALL),
 			Vector3.new(side * (size.X - WALL) / 2, size.Y / 2, 0)
 		)
+		wall(
+			Vector3.new(beside, size.Y, WALL),
+			Vector3.new(side * (DOORWAY.X + beside) / 2, size.Y / 2, -back)
+		)
 	end
+	wall(Vector3.new(DOORWAY.X, size.Y - top, WALL), Vector3.new(0, (size.Y + top) / 2, -back))
 end
 
 -- The wood around the doorway stands out of the wall on both sides.
@@ -133,12 +112,12 @@ local function buildWindows(model: Model, size: Vector3, place: CFrame)
 		for _, face in { 0, math.pi } do
 			local at = place
 				* CFrame.Angles(0, face, 0)
-				* CFrame.new(side * size.X * WINDOW_AT.X, size.Y * WINDOW_AT.Y, WALL - size.Z / 2)
+				* CFrame.new(side * size.X * 0.31, size.Y * 0.52, WALL - size.Z / 2)
 			Shapes.box(model, "Frame", Vector3.new(4.4, 4.4, 0.2), at, WHITE)
 			local pane = Shapes.box(
 				model,
 				"Window",
-				Vector3.new(PANE, PANE, 0.2),
+				Vector3.new(3.6, 3.6, 0.2),
 				at * CFrame.new(0, 0, 0.1),
 				GLASS,
 				Material.Neon
@@ -198,9 +177,7 @@ function Module.build(
 	place: CFrame,
 	doorId: string
 ): Part
-	eachWall(size, { DOOR_OPENING }, {}, function(extent: Vector3, middle: Vector3)
-		Shapes.box(model, "Wall", extent, place * CFrame.new(middle), colour, Material.WoodPlanks)
-	end)
+	buildWalls(model, size, colour, place)
 	local doorway = place * CFrame.new(0, Module.FloorHeight, (WALL - size.Z) / 2)
 	buildFrame(model, doorway)
 	buildDoor(model, doorway, doorId)
@@ -210,8 +187,8 @@ function Module.build(
 	Shapes.box(
 		model,
 		"Ceiling",
-		Vector3.new(size.X - 2 * WALL, CEILING, size.Z - 2 * WALL),
-		place * CFrame.new(0, size.Y - CEILING / 2, 0),
+		Vector3.new(size.X - 2 * WALL, Module.CeilingThickness, size.Z - 2 * WALL),
+		place * CFrame.new(0, size.Y - Module.CeilingThickness / 2, 0),
 		PLASTER
 	)
 	return Shapes.box(
@@ -222,34 +199,6 @@ function Module.build(
 		BOARDS,
 		Material.WoodPlanks
 	)
-end
-
---[[
-	Keeps the light of the sky out of the room of a house that got its finished model
-	(LightShell). Its windows stay open. front is how big the two beside the door are, if
-	they are bigger than the plain ones.
-]]
-function Module.keepSkyOut(model: Model, size: Vector3, place: CFrame, front: Window?)
-	local middle = size.Y * WINDOW_AT.Y
-	local plain: Window = { Width = PANE, Bottom = middle - PANE / 2, Top = middle + PANE / 2 }
-	local function twoOf(window: Window): { Opening }
-		local openings: { Opening } = {}
-		for _, side in { -1, 1 } do
-			table.insert(openings, {
-				At = side * size.X * WINDOW_AT.X,
-				Width = window.Width,
-				Bottom = window.Bottom,
-				Top = window.Top,
-			})
-		end
-		return openings
-	end
-	local besideDoor = twoOf(front or plain)
-	table.insert(besideDoor, DOOR_OPENING)
-	eachWall(size, besideDoor, twoOf(plain), function(extent: Vector3, at: Vector3)
-		LightShell.addWall(model, extent, place * CFrame.new(at))
-	end)
-	LightShell.addCeiling(model, size, place, size.Y - CEILING)
 end
 
 return Module

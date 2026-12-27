@@ -9,6 +9,7 @@ const SeasonSharedService = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/SeasonSystem/SystemPackage/SeasonSharedService"
 )
 const Shapes = require("./Shapes")
+const addLightLid = require("./addLightLid")
 
 const Material = Enum.Material
 const rgb = Color3.fromRGB
@@ -46,9 +47,6 @@ export type Look = {
 	Door: string?,
 	-- The zero point of the door, from the middle of the leaf it was made for
 	DoorAt: CFrame?,
-	-- The two windows beside the door of a house with a room, if they are bigger than
-	-- the plain ones
-	FrontWindows: Rooms.Window?,
 }
 
 --[[
@@ -194,7 +192,7 @@ function Module.dress(model: Model, house: House, place: CFrame)
 	end
 	FinishedBody.cover(plain)
 	if house.DoorId then
-		Rooms.keepSkyOut(model, house.Size, place, look.FrontWindows)
+		addLightLid(model, house.Size, place, house.Size.Y - Rooms.CeilingThickness)
 	end
 	local finished = FinishedBody.stand(look.Model, place * (look.At or CFrame.identity), model)
 	for _, piece in finished:GetChildren() do

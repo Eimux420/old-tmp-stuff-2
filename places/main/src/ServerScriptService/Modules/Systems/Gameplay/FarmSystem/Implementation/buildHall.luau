@@ -1,16 +1,16 @@
 --!strict
 
-const LightShell =
-	require("@game/ServerScriptService/Modules/Systems/Gameplay/MapSystem/SystemPackage/LightShell")
 const SeasonSharedService = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/SeasonSystem/SystemPackage/SeasonSharedService"
 )
 const Shapes =
 	require("@game/ServerScriptService/Modules/Systems/Gameplay/MapSystem/SystemPackage/Shapes")
+const addLightLid = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/MapSystem/SystemPackage/addLightLid"
+)
 
 const Finished = require("@game/ServerScriptService/Modules/Shared/Finished")
-const wallPieces =
-	require("@game/ServerScriptService/Modules/Systems/Gameplay/MapSystem/SystemPackage/wallPieces")
+const wallPieces = require("./wallPieces")
 
 const Material = Enum.Material
 const rgb = Color3.fromRGB
@@ -189,16 +189,6 @@ local function fillRoom(model: Model, size: Vector3, place: CFrame)
 	room:AddTag(SeasonSharedService.RoomTag)
 end
 
--- Keeps the light of the sky out of the finished building.
-local function buildLightShell(model: Model, size: Vector3, place: CFrame)
-	for _, wall in model:GetChildren() do
-		if wall:IsA("BasePart") and wall.Name == "Wall" then
-			LightShell.addWall(model, wall.Size, wall.CFrame)
-		end
-	end
-	LightShell.addCeiling(model, size, place, size.Y)
-end
-
 --[[
 	Builds a building with one big room into model, with its front (-Z) and its
 	zero point on the ground at place. The gables are whole, so their lower side
@@ -252,7 +242,7 @@ local function buildHall(model: Model, hall: Hall, place: CFrame)
 			Blocks = { model } :: { Instance },
 		})
 		if finished then
-			buildLightShell(model, size, place)
+			addLightLid(model, size, place, size.Y)
 		end
 		Finished.put({
 			Name = `{hall.Finished}_snow`,
