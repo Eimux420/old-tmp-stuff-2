@@ -6,7 +6,7 @@ now a gearbox lay in your hands like a picture: it was fast to your view and wei
 ## What you feel now
 
 - Turn around, and the part stays behind a little and then swings back before you. A gearbox is slow and swings far. An oil
-  filter follows at once.
+  pump follows at once.
 - The part dips with every step. Stand still, and it is still.
 - Pick something heavy up, and it comes up from below. Something light is in your hands at once.
 - Your hands stay on the part in all of that.
