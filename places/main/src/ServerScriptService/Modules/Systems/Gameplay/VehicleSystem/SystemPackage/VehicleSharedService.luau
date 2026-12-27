@@ -26,8 +26,8 @@ Module.SteerAttribute = "Steer"
 Module.StuckAttribute = "IsStuck"
 -- The server's time from which on a car can be helped again
 Module.HelpAttribute = "HelpFrom"
--- What a seat's button says, and what it is a seat of
-Module.SeatAttributes = { Action = "SeatAction", Thing = "SeatThing" }
+-- What a seat's button says, what it is a seat of, and the door beside it
+Module.SeatAttributes = { Action = "SeatAction", Thing = "SeatThing", Door = "SeatDoor" }
 
 type GroundReader = (result: RaycastResult) -> string?
 
@@ -113,8 +113,12 @@ function Module:GetEngineRpm(model: Model, throttle: number): number?
 end
 
 -- Where the eyes of somebody in this seat are, from the car's pivot. They are
--- as far from it as the driver's are from theirs.
+-- as far from it as the driver's are from theirs, unless the vehicle says where.
 function Module:GetEyePoint(model: Model, seat: BasePart, vehicle: VehicleTypes.Vehicle): Vector3
+	local own = if vehicle.SeatEyes then vehicle.SeatEyes[seat.Name] else nil
+	if own then
+		return own
+	end
 	local driverSeat = model:FindFirstChild(Module.DriverSeat)
 	assert(driverSeat and driverSeat:IsA("BasePart"), "A car needs a driver's seat")
 	local pivot = model:GetPivot()

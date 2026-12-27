@@ -114,6 +114,18 @@ describe("FarmLayout", function()
 		end
 	end)
 
+	it("knows what is inside a solid piece of furniture, and what only lies on it", function()
+		for _, piece in FarmLayout.Furniture do
+			if piece.IsSolid then
+				local foot = FarmLayout.House * piece.At
+				local middle = foot * Vector3.new(0, piece.Size.Y / 2, 0)
+				local above = foot * Vector3.new(0, piece.Size.Y + 0.5, 0)
+				expect(FarmLayout.isInFurniture(middle)).toBe(true)
+				expect(FarmLayout.isInFurniture(above)).toBe(false)
+			end
+		end
+	end)
+
 	it("keeps the lamp and the engine stand out of the way of the big door", function()
 		for _, leaf in buildBarn.Leaves do
 			for _, place in { FarmLayout.WorkLamp, FarmLayout.EngineStand } do

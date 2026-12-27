@@ -16,6 +16,7 @@ export type Inputs = {
 	-- Where the slider is, from 0 to 1.
 	ChokeSlider: InputAction,
 	Lights: InputAction,
+	Heater: InputAction,
 	-- What the controls on the screen fire.
 	Screen: {
 		Crank: InputBinding,
@@ -24,8 +25,9 @@ export type Inputs = {
 }
 
 --[[
-	The keys, gamepad buttons and screen controls of a van's engine and lights, as
-	an Input Action System context that is on while somebody sits at the wheel.
+	The keys, gamepad buttons and screen controls of a van's engine, lights and
+	heater, as an Input Action System context that is on while somebody sits at the
+	wheel.
 	Everything else there belongs to the driving, so no key is in both.
 ]]
 local Module = {}
@@ -81,6 +83,7 @@ function Module.new(): Inputs
 		ChokePad = pad,
 		ChokeSlider = slider,
 		Lights = newAction(context, "Lights", button, { Enum.KeyCode.L, Enum.KeyCode.DPadLeft }),
+		Heater = newAction(context, "Heater", button, { Enum.KeyCode.H }),
 		Screen = {
 			Crank = bindScreen(crank),
 			Choke = bindScreen(slider),

@@ -1,6 +1,7 @@
 --!strict
 
 const ReplicatedStorage = game:GetService("ReplicatedStorage")
+const ServerStorage = game:GetService("ServerStorage")
 
 const JestGlobals = require("@game/ServerScriptService/Tests/Packages/JestGlobals")
 const afterEach = JestGlobals.afterEach
@@ -238,6 +239,125 @@ describe("The house", function()
 			expect(faces[Enum.NormalId.Front]).toBe(true)
 			expect(faces[Enum.NormalId.Back]).toBe(true)
 		end
+	end)
+
+	it("has room for every piece of furniture", function()
+		build()
+		for _, piece in FarmLayout.Furniture do
+			if piece.IsSolid then
+				local size = piece.Size
+				local middle = PLACE * CFrame.new(0, FLOOR + size.Y / 2, 0) * piece.At
+				-- A bit smaller, because it may touch the wall behind it
+				local inside = size - 0.1 * Vector3.one
+				local names: { string } = {}
+				for _, part in workspace:GetPartBoundsInBox(middle, inside, overlapParams()) do
+					table.insert(names, part.Name)
+				end
+				expect(names).toEqual({ piece.Model })
+			end
+		end
+	end)
+
+	it("hangs everything on a wall, and nothing in a doorway or before a window", function()
+		build()
+		local function expectWallBehind(at: CFrame, width: number, height: number)
+			for _, x in { -width / 2, width / 2 } do
+				for _, y in { -height / 2, height / 2 } do
+					local corner = PLACE * CFrame.new(0, FLOOR, 0) * at * CFrame.new(x, y, -0.3)
+					local back = -0.5 * corner.LookVector
+					local hit = workspace:Raycast(corner.Position, back, rayParams())
+					local name = if hit then hit.Instance.Name else "nothing"
+					expect({ "InnerWall", "Wall" }).toContain(name)
+				end
+			end
+		end
+		for _, piece in FarmLayout.Furniture do
+			if piece.IsHanging then
+				expectWallBehind(piece.At, piece.Size.X, piece.Size.Y)
+			end
+		end
+		for _, at in { FarmLayout.HousePapers.Crew, FarmLayout.HousePapers.Owner } do
+			expectWallBehind(at, 2.8, 2.6)
+		end
+	end)
+
+	it("shows a stand-in for furniture without a model, no bigger than its place", function()
+		build()
+		local looks = named("Look")
+		expect(#looks).toBeGreaterThan(50)
+		for _, look in looks do
+			local block, part = look.Parent :: BasePart, look :: BasePart
+			local at = block.CFrame:PointToObjectSpace(part.Position)
+			local over = at:Abs() + part.Size / 2 - block.Size / 2
+			expect(math.max(over.X, over.Z)).toBeLessThan(0.02)
+			expect(part.CanCollide).toBe(false)
+			expect(block.Transparency).toBe(1)
+		end
+	end)
+
+	it("puts finished furniture where its stand-in was", function()
+		local made = FarmModels.build({})
+		FarmModels.addFurniture(made)
+		made.Parent = ReplicatedStorage
+		models = made
+		build()
+		expect(#named("Look")).toBe(0)
+		for _, piece in FarmLayout.Furniture do
+			local size = piece.Size
+			local middle = if piece.IsHanging
+				then Vector3.new(0, 0, -size.Z / 2)
+				else Vector3.new(0, size.Y / 2, 0)
+			local wanted = PLACE * CFrame.new(0, FLOOR, 0) * piece.At * middle
+			local found = 0
+			for _, thing in named(piece.Model) do
+				local part = if thing:IsA("Model") then thing.PrimaryPart else thing :: BasePart
+				if part and (part.Position - wanted).Magnitude < 0.01 then
+					found += 1
+				end
+			end
+			-- The model, and the hidden block that players bump into
+			expect(found).toBe(if piece.IsSolid then 2 else 1)
+		end
+	end)
+
+	it("has places as big as the real furniture that is finished", function()
+		-- tools/ci/run-specs-task.luau puts the real files aside (RealModels.spec).
+		local real = ServerStorage:FindFirstChild("Models")
+			or ReplicatedStorage:FindFirstChild("Models")
+		local wrong: { string } = {}
+		for _, piece in FarmLayout.Furniture do
+			local model = if real then real:FindFirstChild(piece.Model) else nil
+			local mount = if model then model:FindFirstChild("Mount", true) else nil
+			if model == nil or mount == nil or not mount:IsA("Attachment") then
+				continue
+			end
+			local zero = (mount.Parent :: BasePart).CFrame * mount.CFrame
+			for _, part in model:GetDescendants() do
+				if part:IsA("BasePart") then
+					local at = zero:PointToObjectSpace(part.Position)
+					local over = at:Abs() + part.Size / 2 - piece.Size / 2
+					-- A chair may be higher than the top of its table.
+					local most = math.max(over.X, if piece.IsHanging then over.Y else over.Z)
+					if most > 0.05 then
+						table.insert(wrong, `{piece.Model}, {part.Name} sticks out by {most}`)
+					end
+				end
+			end
+		end
+		expect(wrong).toEqual({})
+	end)
+
+	it("has two papers of Halvor, and he says why there are four beds", function()
+		build()
+		local papers = named("HousePaper")
+		expect(#papers).toBe(2)
+		local text = ""
+		for _, paper in papers do
+			local label = paper:FindFirstChildWhichIsA("TextLabel", true) :: TextLabel
+			text ..= label.Text
+		end
+		expect(text).toContain("Four beds")
+		expect(#FarmLayout.Beds).toBe(4)
 	end)
 
 	it("has plain inner walls while the finished house isn't there", function()

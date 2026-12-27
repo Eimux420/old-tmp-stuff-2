@@ -20,9 +20,8 @@ const KeyHint =
 	require("@game/ServerScriptService/Modules/Systems/Core/UseSystem/SystemPackage/KeyHint")
 const ScreenFacts = require("./ScreenFacts")
 const PedalPad = require("@self/PedalPad")
-const Tape = require("@game/ServerScriptService/Modules/Shared/Look/Tape")
-const Theme = require("@game/ServerScriptService/Modules/Shared/Theme")
 const VehicleTypes = require("./VehicleTypes")
+const keyList = require("@self/keyList")
 const setupPanel = require("@self/setupPanel")
 const speedometer = require("@self/speedometer")
 const tapeTab = require("@self/tapeTab")
@@ -32,27 +31,6 @@ const wheelPanel = require("@self/wheelPanel")
 const VIEW_KEYS = { Key = Enum.KeyCode.V, PadKey = Enum.KeyCode.ButtonR3 }
 const LEAVE_KEYS = { Key = Enum.KeyCode.X, PadKey = Enum.KeyCode.ButtonY }
 const HELP_KEYS = { Key = Enum.KeyCode.R, PadKey = Enum.KeyCode.ButtonX }
-const KEYS = {
-	"W gas    S brake",
-	"A D steer    Space handbrake",
-	"V view    X get out",
-	"R unstuck",
-}
-const XBOX_KEYS = {
-	"RT gas    Left stick steer",
-	"LT brake    B handbrake",
-	"RS view    Y get out",
-	"X unstuck",
-}
-const PLAYSTATION_KEYS = {
-	"R2 gas    Left stick steer",
-	"L2 brake    Circle handbrake",
-	"R3 view    Triangle get out",
-	"Square unstuck",
-}
-const XBOX_SETUP_KEY = "View button setup"
-const PLAYSTATION_SETUP_KEY = "Create button setup"
-const HINT_TEXT_SIZE, HINT_LINE = 18, 20
 
 export type StarterButton = {
 	Name: string,
@@ -81,10 +59,10 @@ export type Gas = {
 ]]
 export type Starter = {
 	IsStarting: () -> boolean,
+	-- Whether the car's own dials show the speed and the gear to its driver
+	HasSpeedDial: () -> boolean,
 	-- More buttons for the row at the top
 	Buttons: { StarterButton },
-	-- One more line for the list of keys, or nil in a car without this
-	KeyHint: () -> string?,
 	-- Everything else, on the whole screen
 	Build: (gas: Gas) -> any,
 }
@@ -97,6 +75,8 @@ export type Props = {
 	IsDriving: () -> boolean,
 	-- Whether the player sits in a car, but not at its wheel
 	IsRiding: () -> boolean,
+	-- Whether the player looks out of their seat, and not at the car from behind
+	IsInSeatView: () -> boolean,
 	Controls: DrivingControls.DrivingControls,
 	-- Whether the car leans so far that it needs help to stand
 	IsTipped: () -> boolean,
@@ -108,6 +88,8 @@ export type Props = {
 	Settings: () -> DrivingAssists.Settings,
 	OnPickTyre: (tyre: GripCatalog.Tyre) -> (),
 	OnPickSettings: (settings: DrivingAssists.Settings) -> (),
+	-- Whether the driver still has to learn the keys of driving
+	IsLearning: () -> boolean,
 	-- Whether the grips, the setup and the last stop show, for testing the driving
 	HasTestTools: () -> boolean,
 	Starter: Starter?,
@@ -220,67 +202,6 @@ local function topButtons(
 	return topRow(buttons)
 end
 
-local function getKeys(more: { string }): { string }
-	local keys = if ScreenFacts.isPlayStation()
-		then PLAYSTATION_KEYS
-		elseif ScreenFacts.isGamepad() then XBOX_KEYS
-		else KEYS
-	local all = table.clone(keys)
-	table.move(more, 1, #more, #all + 1, all)
-	return all
-end
-
-local function getGearKeys(): string
-	if ScreenFacts.isPlayStation() then
-		return "R1 L1 gears"
-	end
-	return if ScreenFacts.isGamepad() then "RB LB gears" else "E Q gears"
-end
-
--- What the keys do, in short lines or in half as many long ones.
-local function getHintLines(more: { string }): { string }
-	local keys = getKeys(more)
-	if not ScreenFacts.isRoomy() then
-		return keys
-	end
-	local lines = {}
-	for i = 1, #keys, 2 do
-		table.insert(lines, if keys[i + 1] then `{keys[i]}    {keys[i + 1]}` else keys[i])
-	end
-	return lines
-end
-
-local function keyHints(getMore: () -> { string }): Frame
-	return create("Frame")({
-		Name = "KeyHints",
-		AnchorPoint = Vector2.new(1, 1),
-		Position = UDim2.new(1, -16, 1, -12),
-		Size = function()
-			local width = if ScreenFacts.isRoomy() then 400 else 216
-			return UDim2.fromOffset(width, #getHintLines(getMore()) * HINT_LINE + 16)
-		end,
-		BackgroundTransparency = 1,
-
-		Tape.tape({
-			Kind = function()
-				return "Cream" :: Tape.Kind
-			end,
-			IsSquare = true,
-		}),
-		create("TextLabel")({
-			Name = "Words",
-			Size = UDim2.fromScale(1, 1),
-			BackgroundTransparency = 1,
-			Font = Theme.Hand,
-			Text = function()
-				return table.concat(getHintLines(getMore()), "\n")
-			end,
-			TextColor3 = Theme.Ink,
-			TextSize = HINT_TEXT_SIZE,
-		}),
-	} :: any)
-end
-
 local function drivingScreen(props: Props): ScreenGui
 	local function hasAutomaticGearbox(): boolean
 		return props.Settings().HasAutomaticGearbox
@@ -332,6 +253,11 @@ local function drivingScreen(props: Props): ScreenGui
 		show(isMoving, function()
 			return {
 				speedometer({
+					-- The dials say the same to somebody who sees them.
+					IsShown = function()
+						local hasDial = starter ~= nil and starter.HasSpeedDial()
+						return not (hasDial and props.IsInSeatView())
+					end,
 					Readings = props.Readings,
 					LastStop = props.LastStop,
 					HasTestTools = hasTestTools,
@@ -373,26 +299,16 @@ local function drivingScreen(props: Props): ScreenGui
 			end,
 		}),
 		show(function()
-			return isMoving() and not ScreenFacts.isTouch()
+			-- Nothing else tells the keys for shifting by hand and for the setup.
+			local isNeeded = props.IsLearning() or not hasAutomaticGearbox() or hasTestTools()
+			return isNeeded and isMoving() and not ScreenFacts.isTouch()
 		end, function()
-			return keyHints(function(): { string }
-				local more = {}
-				local starting = if starter then starter.KeyHint() else nil
-				if starting then
-					table.insert(more, starting)
-				end
-				if not hasAutomaticGearbox() then
-					table.insert(more, getGearKeys())
-				end
-				if hasTestTools() and ScreenFacts.isGamepad() then
-					local isPlayStation = ScreenFacts.isPlayStation()
-					table.insert(
-						more,
-						if isPlayStation then PLAYSTATION_SETUP_KEY else XBOX_SETUP_KEY
-					)
-				end
-				return more
-			end)
+			return keyList({
+				HasGearKeys = function()
+					return not hasAutomaticGearbox()
+				end,
+				HasSetup = hasTestTools,
+			})
 		end),
 		if starter then starter.Build(gas) else {},
 		show(function()

@@ -46,6 +46,7 @@ gets quieter for 2 seconds at its end and louder again at its start, like a gust
   shut. The shop's door also rings its bell when it opens, for everybody near it.
 - The Kettu's door: `SoundSystem` hears of it by the words on its button, "Open door" or "Close door", because the door
   tells nobody else. If the words change, `_DoorSoundsSetup` has to change with them.
+- The van's front doors, with the same two sounds. `CarDoorClientService.Moved` tells of them (`van-doors`).
 - The stove: its iron door when somebody lights it, and the fire for as long as it burns. The fire is heard up to 32 studs, so
   it fills the house and not the yard.
 
@@ -154,6 +155,5 @@ For each: too loud, too quiet, or wrong. Loudness is one number for each recordi
   came near it.
 
 - Mirja's mumble needs a recording. Making or uploading one waits for the developer.
-- The van has no door that opens yet, so getting in makes no sound of a door.
 - There are no sliders for loudness yet.
 

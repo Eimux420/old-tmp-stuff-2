@@ -11,14 +11,19 @@ export type Engine = {
 	IsRunning: boolean,
 	-- °C
 	Temperature: number,
+	-- Whether the driver has turned the heater up
+	IsHeaterHigh: boolean?,
 }
 
 const HEATER_WARM_AT = 60
 -- What a running engine gives before its heater is warm
 const COLD_HEATER = 3
+-- How much warmer than usual a warm heater makes the cabin once it is turned up
+const HIGH_HEATER = 4
 
 -- The part of the gap that closes in a second
 const WARMING = 0.1
+const HIGH_WARMING = 0.2
 const COOLING = 0.01
 
 local function targetOf(outside: number, engine: Engine, warmValue: number): number
@@ -26,12 +31,17 @@ local function targetOf(outside: number, engine: Engine, warmValue: number): num
 		return outside
 	end
 	local lukewarm = outside + COLD_HEATER
-	return if engine.Temperature >= HEATER_WARM_AT then math.max(warmValue, lukewarm) else lukewarm
+	if engine.Temperature < HEATER_WARM_AT then
+		return lukewarm
+	end
+	local warmest = if engine.IsHeaterHigh then warmValue + HIGH_HEATER else warmValue
+	return math.max(warmest, lukewarm)
 end
 
 --[[
 	The cabin some seconds later. warmValue is where a warm heater of this car
-	brings it: 20 °C in the van.
+	brings it: 20 °C in the van. Turned up, it gets there twice as fast and then a
+	bit warmer still.
 ]]
 function Module.step(
 	air: number,
@@ -41,7 +51,8 @@ function Module.step(
 	seconds: number
 ): number
 	local target = targetOf(outside, engine, warmValue)
-	local part = if target > air then WARMING else COOLING
+	local warming = if engine.IsHeaterHigh then HIGH_WARMING else WARMING
+	local part = if target > air then warming else COOLING
 	return target + (air - target) * (1 - part) ^ seconds
 end
 

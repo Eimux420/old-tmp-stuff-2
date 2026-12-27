@@ -13,8 +13,10 @@ const Controls = require("@self/Controls")
 const Drag = require("@self/Drag")
 const EngineClientService = require("../SystemPackage/EngineClientService")
 const Headlights = require("./Headlights")
+const Heater = require("./Heater")
 const SteerControl = require("./SteerControl")
 const Inputs = require("@self/Inputs")
+const RearLamps = require("./RearLamps")
 const Screen = require("@game/ServerScriptService/Modules/Utilities/Screen")
 const StartingSet = require("./StartingSet")
 const Units =
@@ -33,10 +35,14 @@ type Moment = EngineClientService.Moment
 const CHOKE_A_KEY_PRESS = 25
 const CHOKE_A_PAD_PRESS = 10
 const KMH_PER_STUD = Units.MetresPerStud * 3.6
+-- Seconds until the server hears again what the lamps at the back show. One
+-- message that got lost would leave them wrong for a whole drive.
+const REAR_PAUSE = 1
 
 --[[
-	What a driver needs to start a cold engine: its choke, Start and lights, on the
-	driving screen and on keys. The driving asks here whether the engine runs.
+	What a driver needs to start a cold engine: its choke and Start, and the lights
+	and the heater of the van, on the driving screen and on keys. The driving asks
+	here whether the engine runs.
 ]]
 local Module = {}
 
@@ -45,10 +51,13 @@ local inputs: Inputs.Inputs
 const isSeated = Vide.source(false)
 const isStarting = Vide.source(false)
 const hasLights = Vide.source(false)
+const isHeaterHigh = Vide.source(false)
 local set = StartingSet.new(true)
 local isStartDown = false
 -- What the server heard last about the steering, and of which van
 local sentSteer: { Model: Model?, Steer: number } = { Model = nil, Steer = 0 }
+-- The same for the lamps at the back, and when that was
+local sentRear: { Model: Model?, Doing: number, At: number } = { Model = nil, Doing = 0, At = 0 }
 local isChokeDragged = false
 local isChokeHeld = false
 local lastMoment: Moment? = nil
@@ -80,6 +89,14 @@ local function switchLights()
 	if engine then
 		local isOn = Headlights.isOn(engine.Model)
 		EngineClientService:SendControl(Headlights.Control, if isOn then 0 else 1)
+	end
+end
+
+local function switchHeater()
+	local engine = EngineClientService:GetDriven()
+	if engine then
+		local isHigh = Heater.isHigh(engine.Model)
+		EngineClientService:SendControl(Heater.Control, if isHigh then 0 else 1)
 	end
 end
 
@@ -141,6 +158,7 @@ local function connectInputs()
 		end
 	end)
 	inputs.Lights.Pressed:Connect(switchLights)
+	inputs.Heater.Pressed:Connect(switchHeater)
 
 	UserInputService.WindowFocusReleased:Connect(letGoInSeat)
 	UserInputService.GamepadDisconnected:Connect(letGoInSeat)
@@ -180,6 +198,15 @@ local function sendSteer(engine: Engine)
 	end
 end
 
+local function sendRear(engine: Engine)
+	local doing = RearLamps.read(VehicleClientService:GetBrake(), VehicleClientService:GetGear())
+	local isNew = sentRear.Model ~= engine.Model or sentRear.Doing ~= doing
+	if isNew or os.clock() - sentRear.At >= REAR_PAUSE then
+		sentRear = { Model = engine.Model, Doing = doing, At = os.clock() }
+		EngineClientService:SendControl(RearLamps.Control, doing)
+	end
+end
+
 local function show(engine: Engine, dt: number)
 	local state, readings = engine.State, engine.Readings
 	if isChokeDragged then
@@ -193,6 +220,7 @@ local function show(engine: Engine, dt: number)
 	end
 	EngineClientService:SetThrottle(VehicleClientService:GetThrottle())
 	sendSteer(engine)
+	sendRear(engine)
 
 	set = StartingSet.step(set, {
 		IsRunning = state.Phase == "Running",
@@ -201,6 +229,7 @@ local function show(engine: Engine, dt: number)
 	}, dt)
 	isStarting(set.IsStarting)
 	hasLights(Headlights.isOn(engine.Model))
+	isHeaterHigh(Heater.isHigh(engine.Model))
 
 	Controls.Choke(state.Choke)
 	Controls.CanStop(EngineClientService:CanStop())
@@ -286,7 +315,8 @@ local function buttons(): { VehicleClientService.StarterButton }
 			Text = function()
 				return if Controls.CanStop() then "Stop" else "Start"
 			end,
-			LayoutOrder = -1,
+			Keys = { Key = Enum.KeyCode.F, PadKey = Enum.KeyCode.ButtonA },
+			LayoutOrder = -2,
 			IsShown = isDriving,
 			Press = function(input: InputObject)
 				Drag.hold(input, function()
@@ -304,10 +334,25 @@ local function buttons(): { VehicleClientService.StarterButton }
 			end,
 			Keys = { Key = Enum.KeyCode.L, PadKey = Enum.KeyCode.DPadLeft },
 			IsOn = hasLights,
-			LayoutOrder = 0,
+			LayoutOrder = -1,
 			IsShown = isSeated,
 			Press = function(input: InputObject)
 				Drag.hold(input, function() end, switchLights)
+			end,
+		},
+		{
+			-- The heater can do nothing before the engine runs.
+			Name = "Heater",
+			Icon = "Snow",
+			Text = function()
+				return "Heater"
+			end,
+			Keys = { Key = Enum.KeyCode.H },
+			IsOn = isHeaterHigh,
+			LayoutOrder = 0,
+			IsShown = isDriving,
+			Press = function(input: InputObject)
+				Drag.hold(input, function() end, switchHeater)
 			end,
 		},
 	}
@@ -339,15 +384,6 @@ local function build(gas: VehicleClientService.Gas): any
 	} :: any)
 end
 
-local function keyHint(): string?
-	if not isSeated() then
-		return nil
-	elseif Screen.isPlayStation() then
-		return "Cross engine    D-pad left lights"
-	end
-	return if Screen.isGamepad() then "A engine    D-pad left lights" else "F engine    L lights"
-end
-
 function Module:Init()
 	Vide.strict = RunService:IsStudio()
 	addTestButtons()
@@ -365,8 +401,9 @@ function Module:Init()
 	end)
 	VehicleClientService:SetStarter({
 		IsStarting = isStarting,
+		-- Each of these cars has the dials of _EngineViewSetup.
+		HasSpeedDial = isSeated,
 		Buttons = buttons(),
-		KeyHint = keyHint,
 		Build = build,
 	})
 	-- Only the driver has the screen, and their camera can be anywhere.

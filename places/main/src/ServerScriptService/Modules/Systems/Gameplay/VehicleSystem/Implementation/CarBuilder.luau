@@ -1,5 +1,6 @@
 --!strict
 
+const CarDoors = require("../SystemPackage/CarDoors")
 const Chassis = require("@game/ServerScriptService/Modules/Shared/Sim/Chassis")
 const FinishedBody = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/ItemSystem/SystemPackage/FinishedBody"
@@ -307,6 +308,14 @@ function Module.DressBody(
 	return dressed
 end
 
+-- Hangs a piece on a motor of the car, right where the piece is now.
+local function hang(self: CarBuilder, motor: Motor6D, piece: BasePart, at: CFrame)
+	motor.C0 = self.Block.CFrame:ToObjectSpace(at)
+	motor.C1 = piece.CFrame:ToObjectSpace(at)
+	motor.Part1 = piece
+	piece.Parent = self.Model
+end
+
 --[[
 	Hangs a piece of a finished model on a motor of the car, in the place of its
 	block. at is where it turns or slides in the world: along +Z, or around its own
@@ -315,15 +324,46 @@ end
 function Module.SwapMover(self: CarBuilder, name: string, model: Model, mesh: string, at: CFrame)
 	local motor = self.Block:FindFirstChild(name)
 	assert(motor and motor:IsA("Motor6D"), `the car has no motor {name}`)
-	local piece = FinishedBody.free(model, mesh)
 	local old = motor.Part1
-	motor.C0 = self.Block.CFrame:ToObjectSpace(at)
-	motor.C1 = piece.CFrame:ToObjectSpace(at)
-	motor.Part1 = piece
-	piece.Parent = self.Model
+	hang(self, motor, FinishedBody.free(model, mesh), at)
 	if old then
 		takeAway(self, old)
 	end
+end
+
+--[[
+	The same for a piece that stands still on the plain car, so it has no motor
+	yet. It gets a new one with this name.
+]]
+function Module.HangMover(
+	self: CarBuilder,
+	name: string,
+	model: Model,
+	mesh: string,
+	at: CFrame
+): Motor6D
+	local motor = Instance.new("Motor6D")
+	motor.Name = name
+	motor.Part0 = self.Block
+	hang(self, motor, FinishedBody.free(model, mesh), at)
+	motor.Parent = self.Block
+	return motor
+end
+
+--[[
+	The same for a door that swings by itself (CarDoors), at the model's point with
+	this name. Its glass goes with it. Both stay in the model, with the rest of what
+	a player sees of the body.
+]]
+function Module.HangDoor(self: CarBuilder, name: string, model: Model, mesh: string, glass: string)
+	local hinges = FinishedBody.pointOf(model, name).Position
+	local pane = FinishedBody.free(model, glass)
+	local motor = self:HangMover(name, model, mesh, CFrame.new(hinges))
+	local door = motor.Part1 :: BasePart
+	join(pane, door)
+	door.Parent = model
+	pane.Parent = model
+	motor:AddTag(CarDoors.Tag)
 end
 
 --[[

@@ -20,6 +20,8 @@ const ColdStartTest = require("./ColdStartTest")
 const EngineDrawer = require("./EngineDrawer")
 const EngineServerService = require("../SystemPackage/EngineServerService")
 const Headlights = require("./Headlights")
+const Heater = require("./Heater")
+const RearLamps = require("./RearLamps")
 const SteerControl = require("./SteerControl")
 const TestControls = require("@self/TestControls")
 const readAir = require("@self/readAir")
@@ -90,6 +92,10 @@ local function onDriverChanged(engine: Engine)
 		engine.State.FirstTry = 0
 	end
 	helpNewDrivers()
+	if not driver then
+		-- Nobody is there any more to say that the brake is let go.
+		RearLamps.set(engine.Model, 0)
+	end
 end
 
 local function onCaught(engine: Engine)
@@ -126,6 +132,7 @@ local function onCarAdded(model: Model)
 		engines[model] = nil
 	end)
 	Headlights.set(model, false)
+	Heater.set(model, false)
 	seat:GetPropertyChangedSignal("Occupant"):Connect(function()
 		onDriverChanged(engine)
 	end)
@@ -136,6 +143,12 @@ function Module:Init()
 	TestControls.register()
 	EngineServerService:RegisterControl(Headlights.Control, function(engine: Engine, value: number)
 		Headlights.set(engine.Model, value > 0)
+	end)
+	EngineServerService:RegisterControl(Heater.Control, function(engine: Engine, value: number)
+		Heater.set(engine.Model, value > 0)
+	end)
+	EngineServerService:RegisterControl(RearLamps.Control, function(engine: Engine, value: number)
+		RearLamps.set(engine.Model, value)
 	end)
 	EngineServerService:RegisterControl(
 		SteerControl.Control,

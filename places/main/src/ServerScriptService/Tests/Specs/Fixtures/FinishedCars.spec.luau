@@ -7,6 +7,9 @@ const describe = JestGlobals.describe
 const expect = JestGlobals.expect
 const it = JestGlobals.it
 
+const CarDoors = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/VehicleSystem/SystemPackage/CarDoors"
+)
 const Data = require("@game/ServerScriptService/Tests/Fixtures/FinishedModels/Data") :: any
 const FinishedModels = require("@game/ServerScriptService/Tests/Fixtures/FinishedModels")
 const KettuPlaces = require(
@@ -126,7 +129,7 @@ describe("the finished van", function()
 		expect(lamps).toBe(2)
 	end)
 
-	it("moves the finished fan, knob, key and pedal from where they rest", function()
+	it("moves each finished mover from where it rests", function()
 		local van = keep(buildStandInValko())
 		local block = van.PrimaryPart :: BasePart
 		local meshes: { [string]: { string } } = {
@@ -134,6 +137,7 @@ describe("the finished van", function()
 			choke_knob = { "van_inside", "ChokeKnob" },
 			key = { "van_inside", "Key" },
 			gas_pedal = { "van_inside", "GasPedal" },
+			steering_wheel = { "van_inside", "SteeringWheel" },
 		}
 		for name, mesh in meshes do
 			local motor = block:FindFirstChild(name) :: Motor6D
@@ -149,6 +153,63 @@ describe("the finished van", function()
 			Vector3.zAxis
 		)
 		expect(out:FuzzyEq(Vector3.new(0, 0.4187, 0.9081), 1e-2)).toBe(true)
+	end)
+
+	it("turns its steering wheel on a column that points at the driver", function()
+		local van = keep(buildStandInValko())
+		local block = van.PrimaryPart :: BasePart
+		local motor = block:FindFirstChild(WheelRig.SteeringWheel) :: Motor6D
+		local column = (block.CFrame * motor.C0):VectorToWorldSpace(Vector3.zAxis)
+
+		expect(column:FuzzyEq(Vector3.new(0, 0.766, 0.6428), 1e-2)).toBe(true)
+		expect(motor.C1.Position.Magnitude).toBeLessThan(0.01)
+	end)
+
+	it.each({
+		{ Seat = "DriverSeat", Side = -1, Door = "DoorL", Glass = "GlassDoorL" },
+		{ Seat = "PassengerSeat", Side = 1, Door = "DoorR", Glass = "GlassDoorR" },
+	})("swings its $Door outwards, with the glass", function(front)
+		local van = keep(buildStandInValko())
+		van.Parent = workspace
+		local block = van.PrimaryPart :: BasePart
+		local door = CarDoors.find(find(van, front.Seat) :: Seat, block) :: Motor6D
+		local leaf = door.Part1 :: BasePart
+		local function placeNow(): CFrame
+			return block.CFrame * door.C0 * CarDoors.getSwing(door) * door.C1:Inverse()
+		end
+
+		expect(leaf.Name).toBe(front.Door)
+		expect(placeNow():FuzzyEq(leaf.CFrame, 1e-3)).toBe(true)
+		-- The list has the glass itself too.
+		local together = find(van, front.Glass):GetConnectedParts(false)
+		expect(#together).toBe(2)
+		expect(together).toContain(leaf)
+		expect(door:HasTag(CarDoors.Tag)).toBe(true)
+
+		door:SetAttribute(CarDoors.OpenAttribute, true)
+		local open = placeNow().Position
+		expect((open.X - leaf.Position.X) * front.Side).toBeGreaterThan(1)
+		-- It turns on its front edge, so its middle stays as far from there.
+		local hinges = Vector3.new(3.09 * front.Side, open.Y, -3.16)
+		expect((open - hinges).Magnitude).toBeCloseTo((leaf.Position - hinges).Magnitude, 2)
+	end)
+
+	it("has its front seats at the pillar behind the door, clear of the box", function()
+		local van = keep(buildStandInValko())
+		local seats, box = find(van, "Seats"), find(van, "Cargo")
+		local window = find(van, "GlassDoorL")
+		local function rearOf(piece: BasePart): number
+			return piece.Position.Z + piece.Size.Z / 2
+		end
+
+		expect(rearOf(seats)).toBeGreaterThan(rearOf(window))
+		expect(rearOf(seats)).toBeLessThan(box.Position.Z - box.Size.Z / 2)
+		-- Whoever sits there sits on the cushion, as the model maker has it.
+		local cushion = middleOf("van_inside", "Seats", CFrame.identity)
+		local driver = find(van, VehicleSharedService.DriverSeat).Position
+		expect(seats.Position.X).toBeCloseTo(cushion.X, 2)
+		expect(seats.Position.Y).toBeCloseTo(cushion.Y, 2)
+		expect(driver.Z - seats.Position.Z).toBeCloseTo(-0.225, 2)
 	end)
 
 	it("has the game's dials over the painted gauges, facing the driver", function()

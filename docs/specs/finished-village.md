@@ -18,6 +18,7 @@ finished cars, see `finished-cars.md`.
 - The glass of a street lamp has the tag and the light of the plain lamp's head.
 - The names, the numbers of the mailboxes, the doors and the board are as before.
 - Garden fences are new. They stand only when their files are there, and each step has one unseen block to bump into.
+- The finished doors of house 3 and house 4 are stretched to the plain leaf, which fills the doorway (`shop-door-fits.md`).
 
 ## Step 3: the shop
 
@@ -25,6 +26,7 @@ finished cars, see `finished-cars.md`.
   one unseen block.
 - The plain counter stays under the finished one, with its point `Counter`. So prices, stock and buttons are as before.
 - The plain lamps are out of sight and still give the light.
+- The finished door is stretched to the plain leaf too, with its glass (`shop-door-fits.md`).
 - `FoodSamples` gives the finished food when it is there, with the button on it. `counter_shelf` takes the place of the shelf
   and the food board. The price cards and the samples of the parts stay the game's own.
 - A spec knows the prices that are painted on the board. It fails when a price changes, so the board gets painted again.

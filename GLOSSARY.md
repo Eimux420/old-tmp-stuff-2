@@ -71,6 +71,10 @@ _Avoid_: master bedroom
 The bedroom of the house with three beds, for the owner's friends.
 _Avoid_: guest room (a guest is somebody who isn't of the crew)
 
+**Furniture**:
+What stands, lies or hangs in the house, from the sofa to the calendar. Nobody can take it.
+_Avoid_: props, decoration
+
 **Leaf**:
 The part of a door that turns. A gate has two.
 _Avoid_: door (for the part alone), panel, wing
@@ -187,6 +191,10 @@ _Avoid_: the mentor, the old man
 **Halvor's note**:
 A paper with the farm's next goal, beside the house door, in the barn or on the job board.
 _Avoid_: quest, mission, task
+
+**House paper**:
+A paper that Halvor left on a wall in the house. It hangs there for good and has no goal.
+_Avoid_: note (that is the one with the goal)
 
 **Mirja**:
 She runs the village shop, the café and the job board.
@@ -535,9 +543,29 @@ _Avoid_: start screen, engine menu
 The controls on the driver's screen while the engine runs or the van rolls: steering, brake and gas.
 _Avoid_: drive screen
 
+**Key list**:
+The tape at the bottom right that tells a new driver the keys that stand on no button, until they have driven a while.
+_Avoid_: controls list, hints
+
 **Start helper**:
 The three lights that show the driver how the battery, the choke and the petrol are.
 _Avoid_: hints, start lights
+
+**Tail light**:
+The red light at the back of a car while its headlights are on.
+_Avoid_: rear light, backlight
+
+**Brake light**:
+The brighter red at the back of a car that brakes, or that stands with its driver in it.
+_Avoid_: stop light
+
+**Reversing light**:
+The white light at the back of a car that backs up.
+_Avoid_: backup light
+
+**Heater**:
+What blows the warmth of a car's engine into its cabin. The driver of the van can turn it up. The Kettu's is a part.
+_Avoid_: heating, air conditioning
 
 **Choke helper**:
 The driving assist that pushes the choke in by itself as a running engine warms up.

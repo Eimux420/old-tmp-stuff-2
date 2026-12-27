@@ -1,7 +1,9 @@
 --!strict
 
+const RearLamps = require("./RearLamps")
+
 const POINTS = { "headlight_l", "headlight_r" }
-const ATTRIBUTE = "Lights"
+const ATTRIBUTE = RearLamps.LightsAttribute
 
 --[[
 	The headlights of a van. The server turns them on and off, and everybody sees
@@ -30,6 +32,7 @@ function Module.set(model: Model, isOn: boolean)
 			part.Material = if isOn then Enum.Material.Neon else Enum.Material.SmoothPlastic
 		end
 	end
+	RearLamps.refresh(model)
 end
 
 return Module

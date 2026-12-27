@@ -115,7 +115,10 @@ local Module: { [string]: VehicleTypes.Vehicle } = {
 		TopSpeed = 120 / 3.6,
 		-- 0.13 m ahead of the middle, which puts 55% on the front wheels
 		CentreOfMass = Vector3.new(0, 0.68, -0.13) / Units.MetresPerStud,
+		-- Nearer to the dials than the seat is, so a phone can show them
 		EyePoint = Vector3.new(-1.85, 5.1, -2.5),
+		-- Over the box in the back, behind the friends' heads
+		SeatEyes = { CargoSeat = Vector3.new(1, 5.85, 0.8) },
 		-- High enough to see the road over the roof
 		Chase = { Back = 25, Up = 11.5, LookUp = 5 },
 	},

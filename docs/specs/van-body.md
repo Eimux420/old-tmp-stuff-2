@@ -31,7 +31,8 @@ its top speed as 117 km/h. The lanes are too short to reach it.
 - **Its numbers** are from file 01, sections 13 and 14.4: 1,250 kg, 68 hp, at most 120 km/h, three
   seats. They are in `VehicleCatalog.Valko`.
 - **Its body** is plain grey blocks in the real size: 4.5 m long, 1.75 m wide and 1.95 m high. It has a
-  cab with three seats and a cargo bay behind it, open to the cab. The back doors don't open yet.
+  cab with three seats and a cargo bay behind it, open to the cab. The front doors open since `van-doors`. The back
+  doors don't yet.
 - **The fourth seat** is a wooden box in the cargo bay, behind the front seats. Its button says "Sit on
   the box", and you reach it from behind or from the side.
 - **Its engine** simply runs. The cold start comes with `van-cold-start`.
@@ -46,9 +47,9 @@ and its nose looks towards -z. The numbers are in studs of 0.28 m.
 
 | Name | What it is | Where (x, y, z) |
 |---|---|---|
-| `DriverSeat` | Seat | -1.85, 2.30, -2.00 |
-| `MiddleSeat` | Seat | 0.10, 2.30, -2.00 |
-| `PassengerSeat` | Seat | 1.90, 2.30, -2.00 |
+| `DriverSeat` | Seat | -1.85, 2.30, -1.00 (-2.00 before `van-seat-back`) |
+| `MiddleSeat` | Seat | 0.10, 2.30, -1.00 (-2.00 before) |
+| `PassengerSeat` | Seat | 1.90, 2.30, -1.00 (-2.00 before) |
 | `CargoSeat` | Seat on the box | 1.00, 3.05, 1.30 |
 | `cargo_1` | Attachment on the bay's floor | -1.10, 2.10, 3.70 |
 | `cargo_2` | the same | 1.10, 2.10, 3.70 |

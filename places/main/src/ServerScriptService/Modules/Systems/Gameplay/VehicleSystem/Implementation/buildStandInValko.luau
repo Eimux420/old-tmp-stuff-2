@@ -54,6 +54,18 @@ const CARGO_PLACES = {
 }
 -- Between the wheel arches there is no room for more.
 const CARGO_SIZE = 2.1
+-- The lamps at the back that shine, over the red and the white of the painted ones
+const REAR_LAMPS: { [string]: { Y: number, Height: number } } = {
+	RearRed = { Y = 2.64, Height = 0.56 },
+	RearWhite = { Y = 2.18, Height = 0.28 },
+}
+-- How far back they lie, just outside the glass of the finished van and the blocks
+-- of the plain one
+const FINISHED_LAMPS_BACK = 7.925
+const PLAIN_LAMPS_BACK = 8.11
+-- The heater that is painted on the finished dashboard, which leans a bit forwards
+const HEATER = CFrame.new(-0.2, 3.23, -4.05) * CFrame.Angles(math.rad(20), 0, 0)
+const HEATER_SIZE = Vector3.new(0.84, 0.28, 0.02)
 
 -- What a cold start moves and shows. Each one hangs on a Motor6D or stays beside
 -- the Body, so it is still there with the finished van.
@@ -144,6 +156,14 @@ local function buildNose(van: CarBuilder.CarBuilder)
 	end
 end
 
+-- Where the front seats are: right before the cargo bay. So their backs stand at the
+-- pillar behind the door, and nobody climbs over them to get in.
+const SEATS_Z = -1
+-- From there to the middle of the mesh of the finished seats
+const SEATS_MESH_BACK = 0.225
+-- The points of their hinges in the finished van. The plain one's stay shut.
+const LEFT_DOOR, RIGHT_DOOR = "door_l", "door_r"
+
 local function buildCabin(van: CarBuilder.CarBuilder)
 	van:Add("Floor", Vector3.new(5.9, 0.2, 5.2), CFrame.new(0, 1, -2.5), DARK)
 	van:Add("Firewall", Vector3.new(5.9, 2.2, 0.2), CFrame.new(0, 2.2, -5.1), DARK)
@@ -190,17 +210,19 @@ local function buildCabin(van: CarBuilder.CarBuilder)
 	end
 	van:Add("SteeringWheel", Vector3.new(1.45, 0.12, 0.08), wheelMiddle, RUBBER)
 
-	van:Add("SeatBase", Vector3.new(5.6, 1, 1.7), CFrame.new(0, 1.6, -2), TRIM)
-	local function addSeat(name: string, x: number, action: string)
-		addHiddenSeat(van, name, Vector3.new(x, 2.3, -2), action)
-		local cushion =
-			van:Add("SeatCushion", Vector3.new(1.7, 0.4, 1.7), CFrame.new(x, 2.3, -2), DARK)
+	van:Add("SeatBase", Vector3.new(5.6, 1, 1.7), CFrame.new(0, 1.6, SEATS_Z), TRIM)
+	local function addSeat(name: string, x: number, action: string, door: string)
+		local place = Vector3.new(x, 2.3, SEATS_Z)
+		local seat = addHiddenSeat(van, name, place, action)
+		seat:SetAttribute(VehicleSharedService.SeatAttributes.Door, door)
+		local cushion = van:Add("SeatCushion", Vector3.new(1.7, 0.4, 1.7), CFrame.new(place), DARK)
 		cushion.Material = Enum.Material.Leather
-		van:Add("SeatBack", Vector3.new(1.7, 2.1, 0.35), CFrame.new(x, 3.4, -1.05), DARK)
+		local back = CFrame.new(place + Vector3.new(0, 1.1, 0.95))
+		van:Add("SeatBack", Vector3.new(1.7, 2.1, 0.35), back, DARK)
 	end
-	addSeat(VehicleSharedService.DriverSeat, -1.85, "Drive")
-	addSeat("MiddleSeat", 0.1, "Ride along")
-	addSeat("PassengerSeat", 1.9, "Ride along")
+	addSeat(VehicleSharedService.DriverSeat, -1.85, "Drive", LEFT_DOOR)
+	addSeat("MiddleSeat", 0.1, "Ride along", RIGHT_DOOR)
+	addSeat("PassengerSeat", 1.9, "Ride along", RIGHT_DOOR)
 end
 
 local function buildCargoBay(van: CarBuilder.CarBuilder)
@@ -268,6 +290,16 @@ local function dress(van: CarBuilder.CarBuilder)
 	van:SwapMover("gas_pedal", inside, "GasPedal", CFrame.new(pedal.Position))
 	van:SwapMover("choke_knob", inside, "ChokeKnob", FinishedBody.pointOf(inside, "choke_knob"))
 	van:SwapMover("key", inside, "Key", FinishedBody.pointOf(inside, "key"))
+	const column = FinishedBody.pointOf(inside, "steering_wheel")
+	van:HangMover(WheelRig.SteeringWheel, inside, "SteeringWheel", column)
+	van:HangDoor(LEFT_DOOR, outside, "DoorL", "GlassDoorL")
+	van:HangDoor(RIGHT_DOOR, outside, "DoorR", "GlassDoorR")
+
+	-- Wherever the file has the seats, so that a newer one can't move them twice
+	const seats = FinishedBody.free(inside, "Seats")
+	const middle = Vector3.new(seats.Position.X, seats.Position.Y, SEATS_Z + SEATS_MESH_BACK)
+	van:MoveTo(seats, seats.CFrame.Rotation + middle)
+	seats.Parent = inside
 
 	-- The game draws its own dials, on a flat glass over the painted ones.
 	const painted = inside:FindFirstChild("Gauges")
@@ -292,11 +324,44 @@ local function dress(van: CarBuilder.CarBuilder)
 end
 
 --[[
+	The lamps at the back that can shine. The finished van has all three colours
+	painted on one mesh, so each lamp is a thin plate over the glass, and nobody
+	sees it while it is off. EngineSystem's RearLamps turns them on by these names.
+]]
+local function addRearLamps(van: CarBuilder.CarBuilder)
+	local isFinished = van.Model:FindFirstChild("TailLights", true) ~= nil
+	local back = if isFinished then FINISHED_LAMPS_BACK else PLAIN_LAMPS_BACK
+	for _, side in { -1, 1 } do
+		for name, place in REAR_LAMPS do
+			local lamp = van:Add(
+				name,
+				Vector3.new(0.21, place.Height, 0.03),
+				CFrame.new(side * 2.81, place.Y, back),
+				if name == "RearRed" then TAIL_LAMP else LAMP
+			)
+			lamp.Material = Enum.Material.Neon
+			lamp.Transparency = 1
+		end
+	end
+end
+
+--[[
+	A glass over the painted heater of the finished van, on which the game draws the
+	sliders, so that the red one can move. The plain van has no heater to see.
+]]
+local function addHeaterPanel(van: CarBuilder.CarBuilder)
+	if van.Model:FindFirstChild("Dash", true) then
+		FinishedBody.hide({ van:Add("HeaterPanel", HEATER_SIZE, HEATER, RUBBER) })
+	end
+end
+
+--[[
 	Builds the Valko out of plain grey blocks, with its zero point on the
 	ground under its middle and its nose towards -z.
 
 	What a player sees of the van is in the model Body. The finished van takes its
-	place as soon as its files are there. Only the wheels, the dials and what a cold start moves are beside it.
+	place as soon as its files are there. Only the wheels, the dials, the heater's
+	sliders, the lamps at the back and what a cold start moves are beside it.
 	docs/specs/van-body.md and docs/specs/van-cold-start.md say what its parts have
 	to be like. The points for whatever sits on the van stay on the
 	MassBlock: cargo_1 to cargo_4, headlight_l and headlight_r, engine, exhaust, and
@@ -349,6 +414,8 @@ local function buildStandInValko(): Model
 	if FinishedBody.has("van_body", "van_inside", "van_wheel") then
 		dress(van)
 	end
+	addRearLamps(van)
+	addHeaterPanel(van)
 	return van.Model
 end
 

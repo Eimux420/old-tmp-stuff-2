@@ -19,6 +19,9 @@ const GLASS = rgb(255, 226, 150)
 const WALL = 1
 -- Wide and high enough for a player with a wheel, and for a camera behind them
 const DOORWAY = Vector2.new(5, 7.6)
+-- Studs of air around a shut leaf. The finished door is as big as its leaf, so with
+-- more than this a gap shows.
+const AIR = { Side = 0.02, Over = 0.04, Under = 0.06 }
 -- One lamp lights so many studs of a room's width.
 const LAMP_GAP = 30
 const LAMP_RANGE = 40
@@ -86,12 +89,12 @@ local function buildFrame(model: Model, doorway: CFrame)
 end
 
 local function buildDoor(model: Model, doorway: CFrame, id: string)
-	local size = Vector3.new(DOORWAY.X - 0.2, DOORWAY.Y - 0.2, 0.3)
+	local size = Vector3.new(DOORWAY.X - 2 * AIR.Side, DOORWAY.Y - AIR.Over - AIR.Under, 0.3)
 	local leaf = Shapes.box(
 		model,
 		"DoorLeaf",
 		size,
-		doorway * CFrame.new(0, DOORWAY.Y / 2, 0),
+		doorway * CFrame.new(0, AIR.Under + size.Y / 2, 0),
 		DOOR,
 		Material.Wood
 	)
