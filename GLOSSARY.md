@@ -630,6 +630,11 @@ One of the three warnings on the way to an empty hunger bar. The first is only f
 last stays until they eat or faint.
 _Avoid_: hint, tutorial
 
+**Place mark**:
+The yellow strip with a word over the place where a new player goes next, such as "House". The mailboxes
+of the letters have the same mark with an envelope, and they are for everybody.
+_Avoid_: waypoint, marker, hint
+
 **Thank-you card**:
 The card that thanks the owner of a farm, once in the farm's life, when they get out of the Kettu and its
 dashboard glows. It is from the people who make the game.
