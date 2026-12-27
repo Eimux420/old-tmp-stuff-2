@@ -9,6 +9,7 @@ const source = Vide.source
 const DrivingControls = require("../DrivingControls")
 const Icon = require("@game/ServerScriptService/Modules/Shared/Look/Icon")
 const PedalPad = require("./PedalPad")
+const ScreenThings = require("@game/ServerScriptService/Modules/Shared/Look/ScreenThings")
 const Theme = require("@game/ServerScriptService/Modules/Shared/Theme")
 const thumbTape = require("../thumbTape")
 const touchPad = require("./touchPad")
@@ -326,6 +327,7 @@ local function touchControls(props: Props): Frame
 		Width = 1,
 	})
 	cleanup(props.Controls:BindButton("Handbrake", handbrake))
+	ScreenThings.add("Handbrake", handbrake)
 	local gearDown = holdButton({
 		Name = "GearDown",
 		Text = "GEAR -",

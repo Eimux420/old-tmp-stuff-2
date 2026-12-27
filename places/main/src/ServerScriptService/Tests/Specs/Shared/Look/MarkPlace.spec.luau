@@ -75,6 +75,12 @@ describe("MarkPlace", function()
 		expect(find(Vector3.new(-2000, 0, 50), false, case)).toEqual(Vector2.new(122 + 20, 200))
 	end)
 
+	it("goes under what is high up in a seat, as far as the pedals", function()
+		-- The start helper, while the engine is being started
+		local case: Case = { IsInSeat = true, Taken = { Rect.new(114, 62, 480, 180) } }
+		expect(find(Vector3.new(300, 150, 50), true, case)).toEqual(Vector2.new(300, 180 + 48))
+	end)
+
 	it("hangs under the page with the goal, and not behind it", function()
 		local page = Rect.new(300, 0, 500, 100)
 		local at = find(Vector3.new(400, -50, 50), true, { Taken = { page } })

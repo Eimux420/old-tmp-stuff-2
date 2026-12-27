@@ -3,25 +3,28 @@
 const Icon = require("@game/ServerScriptService/Modules/Shared/Look/Icon")
 const Motion = require("@game/ServerScriptService/Modules/Shared/Look/Motion")
 const Screen = require("@game/ServerScriptService/Modules/Utilities/Screen")
+const ScreenThings = require("@game/ServerScriptService/Modules/Shared/Look/ScreenThings")
 const Tape = require("@game/ServerScriptService/Modules/Shared/Look/Tape")
 const Theme = require("@game/ServerScriptService/Modules/Shared/Theme")
 const Vide = require("@game/ReplicatedStorage/Packages/vide")
 
+const WarningPlace = require("./_WarningPlace")
 const WarningRules = require("../WarningRules")
 const WarningWords = require("./_WarningWords")
 
 const create = Vide.create
 
 --[[
-	The one warning, on a strip of red tape, or of cream tape for news. On foot it stands a little below the middle, because the
-	button of UseSystem floats above the thing that the player looks at. In a car
-	it stands higher, between the row of buttons and the dashboard, and in Work mode
-	at the bottom, off the bolts. It takes no taps.
+	The one warning, on a strip of red tape, or of cream tape for news. On foot it stands a
+	little below the middle, because the button of UseSystem floats above the thing that
+	the player looks at. In a car it stands higher, between the row of buttons and the
+	dashboard, and in Work mode at the bottom, off the bolts. _WarningPlace moves it off
+	what is in its way. It takes no taps.
 ]]
 local Module = {}
 
 const ON_TOP = 40
-export type Place = "OnFoot" | "InCar" | "AtWork"
+export type Place = WarningPlace.Place
 
 -- Its upper edge, and at work its lower one
 const PLACES: { [Place]: UDim } = {
@@ -41,9 +44,8 @@ const MAIN_SIZE, REST_SIZE = 23, 19
 -- Room for the torn ends
 const SIDE, ABOVE = 22, 9
 -- The height below Roblox's bar, in units, that two lines need in a car. On a lower phone
--- they would lie on the choke and on Start. One line fits between, on a slim strip, and
--- a little left of the middle it is off the handbrake too.
-const LEAST_IN_CAR, ABOVE_ONE, LEFT_WITH_ONE = 285, 5, 24
+-- they would lie on the choke and on Start. One line fits between, on a slim strip.
+const LEAST_IN_CAR, ABOVE_ON_SLIM = 285, 5
 -- More than any phone has. The second line about hunger is so long that it lies on the
 -- handbrake of every phone, and the goal says there what to do.
 const LEAST_FOR_HUNGER = 400
@@ -115,6 +117,44 @@ function Module.hasRoomForBoth(place: Place, kind: WarningRules.Kind, height: nu
 	return height >= if kind == "Hunger" then LEAST_FOR_HUNGER else LEAST_IN_CAR
 end
 
+-- What Mount puts on the screen
+type Shown = {
+	Gui: ScreenGui,
+	-- As large as the strip
+	Middle: Frame,
+	-- Where the strip would be alone, as the upper edge or at work the lower one
+	Down: () -> UDim,
+	Place: () -> Place,
+	-- How far it is from there, in units
+	Away: Vide.Source<Vector2>,
+}
+
+local shown: Shown? = nil
+
+--[[
+	Looks what is in its way now, and moves it off that.
+]]
+function Module:LookAround()
+	if shown == nil or not shown.Gui.Enabled then
+		return
+	end
+	const place: Place, scale = shown.Place(), Screen.scale()
+	const screen, size = shown.Gui.AbsoluteSize, shown.Middle.AbsoluteSize
+	const down = shown.Down()
+	const edge = down.Scale * screen.Y + down.Offset * scale
+	const middle = Vector2.new(
+		screen.X / 2,
+		if place == "AtWork" then edge - size.Y / 2 else edge + size.Y / 2
+	)
+	const free = WarningPlace.find(middle, {
+		Place = place,
+		Size = size,
+		Screen = screen,
+		Taken = ScreenThings.find(WarningPlace.KeptOff[place], shown.Gui),
+	})
+	shown.Away((free - middle) / scale)
+end
+
 --[[
 	Puts it on the screen, once. warning is the one to show, or nil for none.
 ]]
@@ -130,14 +170,28 @@ function Module:Mount(playerGui: Instance, warning: () -> WarningRules.Warning?,
 	local function colour(): Color3
 		return Tape.wordsOn(look().Tape)
 	end
+	local function height(): number
+		return (Screen.view().Y - Screen.topBar()) / Screen.scale()
+	end
 	local function hasBoth(): boolean
 		local now = warning()
-		const height = (Screen.view().Y - Screen.topBar()) / Screen.scale()
-		return now == nil or Module.hasRoomForBoth(place(), now.Kind, height)
+		return now == nil or Module.hasRoomForBoth(place(), now.Kind, height())
 	end
 	local function above(): UDim
-		return UDim.new(0, if hasBoth() then ABOVE else ABOVE_ONE)
+		-- News has two lines on every phone, and has to end over the pedals.
+		const isSlim = not hasBoth() or place() == "InCar" and height() < LEAST_IN_CAR
+		return UDim.new(0, if isSlim then ABOVE_ON_SLIM else ABOVE)
 	end
+	local function down(): UDim
+		local now = warning()
+		if place() == "AtWork" and now and now.Ends == nil then
+			return LASTING_AT_WORK
+		elseif place() == "OnFoot" and Screen.isTouch() and Screen.isPhone() then
+			return ON_FOOT_WITH_PHONE
+		end
+		return PLACES[place()]
+	end
+	const away = Vide.source(Vector2.zero)
 	local width = Vide.source(WIDEST + BESIDE)
 	local function room(): number
 		return math.clamp(width() - BESIDE, 0, WIDEST)
@@ -235,7 +289,18 @@ function Module:Mount(playerGui: Instance, warning: () -> WarningRules.Warning?,
 				end)
 			end
 		end)
-		return create("ScreenGui")({
+		-- Roblox draws nothing turned that lies in a list itself.
+		const middle = create("Frame")({
+			Name = "Middle",
+			AutomaticSize = Enum.AutomaticSize.XY,
+			BackgroundTransparency = 1,
+			strip :: Instance,
+			-- Its size is only right once Roblox has laid out the words.
+			Vide.changed("AbsoluteSize", function()
+				Module:LookAround()
+			end),
+		} :: any) :: Frame
+		const gui = create("ScreenGui")({
 			Name = "HudWarning",
 			ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets,
 			ResetOnSpawn = false,
@@ -250,20 +315,11 @@ function Module:Mount(playerGui: Instance, warning: () -> WarningRules.Warning?,
 					return Vector2.new(0, if place() == "AtWork" then 1 else 0)
 				end,
 				Position = function()
-					local now = warning()
-					local down = PLACES[place()]
-					if place() == "AtWork" and now and now.Ends == nil then
-						down = LASTING_AT_WORK
-					elseif place() == "OnFoot" and Screen.isTouch() and Screen.isPhone() then
-						down = ON_FOOT_WITH_PHONE
-					end
-					return UDim2.new(UDim.new(0, 0), down)
+					return UDim2.new(UDim.new(0, away().X), down() + UDim.new(0, away().Y))
 				end,
 				-- As wide as the screen, or Roblox would wrap the words at half of it. The strip
 				-- stands in its middle.
-				Size = function()
-					return UDim2.new(1, if hasBoth() then 0 else -2 * LEFT_WITH_ONE, 0, 0)
-				end,
+				Size = UDim2.fromScale(1, 0),
 				AutomaticSize = Enum.AutomaticSize.Y,
 				BackgroundTransparency = 1,
 				Vide.changed("AbsoluteSize", function(size: Vector2)
@@ -272,15 +328,20 @@ function Module:Mount(playerGui: Instance, warning: () -> WarningRules.Warning?,
 				create("UIListLayout")({
 					HorizontalAlignment = Enum.HorizontalAlignment.Center,
 				}),
-				-- Roblox draws nothing turned that lies in a list itself.
-				create("Frame")({
-					Name = "Middle",
-					AutomaticSize = Enum.AutomaticSize.XY,
-					BackgroundTransparency = 1,
-					strip :: Instance,
-				} :: any),
+				middle :: Instance,
 			} :: any),
-		} :: any)
+		} :: any) :: ScreenGui
+		shown = { Gui = gui, Middle = middle, Down = down, Place = place, Away = away }
+		Vide.effect(function()
+			if warning() then
+				-- Sitting down or starting to work is another place.
+				place()
+				Vide.untrack(function()
+					Module:LookAround()
+				end)
+			end
+		end)
+		return gui
 	end, playerGui)
 end
 

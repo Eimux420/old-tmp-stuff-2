@@ -21,6 +21,11 @@ export type Name =
 	| "Run" -- on a touch screen, what is under the two thumbs
 	| "Jump"
 	| "Stick"
+	| "SeatButtons" -- in a seat, the row at the top right
+	| "Handbrake"
+	| "Choke" -- while the engine is being started, its lever at the left
+	| "StartHelp" -- the lights and the words beside that
+	| "Start"
 
 -- By name
 const things: { [string]: GuiObject? } = {}
