@@ -2,8 +2,14 @@
 
 const Players = game:GetService("Players")
 
+const BackpackServerService = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/BackpackSystem/SystemPackage/BackpackServerService"
+)
 const FarmServerService = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/FarmSystem/SystemPackage/FarmServerService"
+)
+const FoodCatalog = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/BackpackSystem/SystemPackage/FoodCatalog"
 )
 const GoalPlaces = require("../SystemPackage/GoalPlaces")
 const ItemServerService = require(
@@ -17,6 +23,7 @@ const MapCatalog =
 const MapSharedService = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/MapSystem/SystemPackage/MapSharedService"
 )
+const Needs = require("@game/ServerScriptService/Modules/Shared/Sim/Needs")
 const PartServerService = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/PartSystem/SystemPackage/PartServerService"
 )
@@ -30,6 +37,9 @@ const SchedulerSharedService = require(
 	"@game/ServerScriptService/Modules/Systems/Core/SchedulerSystem/SystemPackage/SchedulerSharedService"
 )
 const StoryServerService = require("../SystemPackage/StoryServerService")
+const SurvivalServerService = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/SurvivalSystem/SystemPackage/SurvivalServerService"
+)
 const SurvivalSharedService = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/SurvivalSystem/SystemPackage/SurvivalSharedService"
 )
@@ -189,6 +199,35 @@ local function holds(player: Player): "Nothing" | "Wheel" | "OtherPart"
 	return if item.Record.t == WHEEL_TYPE then "Wheel" else "OtherPart"
 end
 
+local function lettersOf(player: Player): "OnBoard" | "WithThem" | "Gone"
+	if JobServerService:GetLetters(player) then
+		return "WithThem"
+	end
+	return if JobServerService:AreOnBoard(player, os.time()) then "OnBoard" else "Gone"
+end
+
+local function hasFood(player: Player): boolean
+	local contents = BackpackServerService:GetContents(player)
+	if contents == nil then
+		return false
+	end
+	for _, place in contents do
+		local food = FoodCatalog.getById(place.id)
+		if food and food.Gains.Hunger then
+			return true
+		end
+	end
+	return false
+end
+
+local function starves(player: Player): "No" | "WithFood" | "WithoutFood"
+	local bars = SurvivalServerService:GetBars(player)
+	if bars == nil or Needs.hungerStage(bars) ~= "Starving" then
+		return "No"
+	end
+	return if hasFood(player) then "WithFood" else "WithoutFood"
+end
+
 local function isVanHere(farm: Farm, body: Vector3): boolean
 	local van = VehicleServerService:Find(farm.VanId)
 	return van ~= nil and areaOf(farm, van:GetPivot().Position) == areaOf(farm, body)
@@ -209,7 +248,8 @@ local function findPlace(player: Player): (GoalPlaces.Name?, Vector3?)
 		Wheel = bestWheel(farm.KettuId),
 		IsReadyToLower = FarmServerService:IsReadyToLower(farm.Id),
 		IsVanHere = isVanHere(farm, body.Position),
-		HasLetters = JobServerService:GetLetters(player) ~= nil,
+		Letters = lettersOf(player),
+		Starves = starves(player),
 	})
 	if name == nil then
 		return nil, nil
