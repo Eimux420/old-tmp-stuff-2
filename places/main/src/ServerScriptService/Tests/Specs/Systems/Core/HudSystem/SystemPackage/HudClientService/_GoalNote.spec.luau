@@ -19,11 +19,19 @@ local function nothing(): nil
 	return nil
 end
 
+-- As much as a large phone has
+local function room(): number
+	return 300
+end
+
 describe("goalNote", function()
 	it("should show that there is a note only while it can be read", function()
 		const canRead, note = Vide.source(true), Vide.source(nil :: GoalNote.Reading?)
 		const destroy, page = Vide.root(function()
-			return GoalNote.goalNote({ Words = lightTheStove, More = nothing, Reading = note })
+			return GoalNote.goalNote(
+				{ Words = lightTheStove, More = nothing, Reading = note },
+				room
+			)
 		end)
 		const button = page:FindFirstChild("Tap") :: TextButton
 		expect(button.Interactable).toBe(false)
@@ -50,7 +58,10 @@ describe("goalNote", function()
 	it("should make room for a second line, and take the whole page without one", function()
 		const more = Vide.source("It is in the house" :: string?)
 		const destroy, page = Vide.root(function()
-			return GoalNote.goalNote({ Words = lightTheStove, More = more, Reading = nothing })
+			return GoalNote.goalNote(
+				{ Words = lightTheStove, More = more, Reading = nothing },
+				room
+			)
 		end)
 		const words = page:FindFirstChild("Words", true) :: TextLabel
 		const second = page:FindFirstChild("More", true) :: TextLabel

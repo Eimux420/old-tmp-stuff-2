@@ -145,16 +145,16 @@ local function scrap(reading: Reading): Instance
 end
 
 --[[
-	A component. It hangs from the top of its parent, in the middle.
+	A component. It hangs from the top of its parent, in the middle. room is how wide
+	that is, in pixels.
 ]]
-function Module.goalNote(goal: Goal): Instance
+function Module.goalNote(goal: Goal, room: () -> number): Instance
 	const reading = goal.Reading
 	local function canRead(): boolean
 		const note = reading()
 		return note ~= nil and note.CanRead()
 	end
 	const isPressed = source(false)
-	const room = source(SIZE.X)
 	const newScale = Instance.new("UIScale")
 
 	-- The goal is read many times, and only another one is new.
@@ -202,9 +202,6 @@ function Module.goalNote(goal: Goal): Instance
 		Visible = function()
 			return words() ~= ""
 		end,
-		Vide.changed("AbsoluteSize", function(size: Vector2)
-			room(size.X)
-		end),
 		create("Frame")({
 			Name = "Place",
 			AnchorPoint = Vector2.new(0.5, 0),
