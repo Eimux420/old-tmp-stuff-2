@@ -47,6 +47,7 @@ local function newPlayer(changes: { [string]: any }?): GoalRules.Look
 		HasFood = false,
 		HasFirstBread = false,
 		IsPayDue = false,
+		HasDoneLetters = false,
 	}
 	const look: { [string]: any } = {
 		IsStarving = false,
@@ -147,6 +148,12 @@ describe("the goal card of a new player", function()
 			Words = "1 of 3: Take a wheel",
 			More = "From the left barn wall",
 		})
+		-- In a seat they can't open the bag.
+		const sitting = { HasFood = true, HasFirstBread = true, IsSitting = true }
+		expect(goalOf(at("wheels"), newPlayer(sitting))).toEqual({
+			Words = "1 of 3: Take a wheel",
+			More = "From the left barn wall",
+		})
 		-- Somebody who works already isn't stopped.
 		const working = { HasFood = true, HasFirstBread = true, Holds = "wheel_steel" }
 		expect(goalOf(at("wheels"), newPlayer(working))).toEqual({
@@ -206,6 +213,14 @@ describe("the goal card of a new player", function()
 		expect(moreOf(letters, { Letters = 6 })).toBe("6 letters left")
 		expect(moreOf(letters, { Letters = 1 })).toBe("1 letter left")
 		expect(moreOf(letters, { IsPayDue = true })).toBe("Your pay comes soon")
+	end)
+
+	it("should not send somebody to the board who did the letters on another farm", function()
+		const letters = at("letters")
+		expect(goalOf(letters, newPlayer({ HasDoneLetters = true }))).toEqual({
+			Words = "Deliver the letters",
+		})
+		expect(moreOf(letters, { HasDoneLetters = true, Letters = 6 })).toBe("6 letters left")
 	end)
 
 	it("should say what their farm is called, for the way home", function()

@@ -16,14 +16,14 @@ of 4". Before, both stood in one line, "Eat something. Wheels 0 of 4", and the t
 | The card of a new player | The second line |
 |---|---|
 | Light the stove | In a seat: *Drive to the house*. On foot: *It is in the house* |
-| Eat some bread | *It is in your bag* |
+| Eat some bread | *It is in your bag*. In a seat there is no bag, so the wheel comes first there |
 | 1 of 3: Take a wheel | *From the left barn wall* |
 | 2 of 3: Put it on | *On the orange car* |
 | 3 of 3: Four bolts | *Press Work on wheel* |
 | Wheels 1 of 4 | *The same way again* |
 | Lower the car | *Hold the button in front* |
 | Food and battery 0 of 2 | *Buy them in the village*, and in the village *At Mirja's shop* |
-| Deliver the letters | *Take them at the board*, then *6 letters left* and so on. With a battery in the hands: *Load the battery first* |
+| Deliver the letters | *Take them at the board*, then *6 letters left* and so on. With a battery in the hands: *Load the battery first*. Nothing for a guest who did the letters on another farm, because the board may be empty for them |
 | Pump and gasket 0 of 2 | *At Mirja's shop, 185 D*. The price is for what is still missing |
 | Battery and seat 0 of 2 | *Home is Koivuranta*, the name of their own farm. At home: *In the barn* |
 | Eat something | *It is in your bag*, or where to buy it |

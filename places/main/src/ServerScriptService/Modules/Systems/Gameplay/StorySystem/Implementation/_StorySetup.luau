@@ -182,6 +182,7 @@ local function situationOf(player: Player, farmId: string): GoalRules.Situation
 		),
 		Letters = if letters then #letters else nil,
 		IsPayDue = JobServerService:IsPayDue(player),
+		HasDoneLetters = JobServerService:HasDone(player, JobSharedService.Letters),
 	}
 end
 
