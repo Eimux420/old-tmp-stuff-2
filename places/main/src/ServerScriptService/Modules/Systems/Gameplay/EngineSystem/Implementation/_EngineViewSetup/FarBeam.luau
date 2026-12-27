@@ -21,19 +21,21 @@ const LAYER_LIGHT = 0.055
 const NARROWEST = 0.12
 -- Studs above the road, so the bumps of the snow don't cut it up
 const ABOVE_ROAD = 0.35
+-- A soft round spot for the strips on the lamps, which would have hard edges without a
+-- picture. Every device has it already, so nothing has to be uploaded. Only its middle
+-- is bright, and what wears it looks about half as big as it is.
+const SPOT = "rbxasset://textures/particles/explosion01_implosion_main.dds"
 -- The soft cone before each lamp
-const CONE_LENGTH, CONE_DIP = 26, 2.5
-const CONE_WIDTH, CONE_END = 0.9, 5
-const CONE_LIGHT = 0.15
--- The glow on each lamp, for whoever looks at the van: strips across it that always
--- turn to the camera, a bright round one and a faint wide one
+const CONE_LENGTH, CONE_DIP = 34, 3.3
+const CONE_WIDTH, CONE_END = 2.2, 12
+const CONE_LIGHT = 0.17
+-- The spot is stretched along it, and over a cone in one piece it would get a crease.
+const CONE_PIECES = 8
+-- The glow on each lamp, for whoever looks at the van: a small bright one and a wide
+-- faint one
 const GLOWS = {
-	{ Long = 1.1, Wide = 0.5, Light = 0.6 },
-	{ Long = 0.8, Wide = 0.8, Light = 0.6 },
-	{ Long = 0.5, Wide = 1.1, Light = 0.6 },
-	{ Long = 2.6, Wide = 1.4, Light = 0.12 },
-	{ Long = 2, Wide = 2, Light = 0.12 },
-	{ Long = 1.4, Wide = 2.6, Light = 0.12 },
+	{ Size = 2.4, Light = 0.9 },
+	{ Size = 6, Light = 0.3 },
 }
 -- How bright the lamps' own light is when the van stands. The patch is there, too, and
 -- more light would turn the snow all white.
@@ -67,6 +69,16 @@ local function newStrip(holder: Part, from: Attachment, to: Attachment): Beam
 	beam.Segments = 1
 	beam.Parent = holder
 	return beam
+end
+
+-- Puts the spot on a strip: all of it, or with a half only up to its bright middle, which is
+-- then at the end of the strip.
+local function soften(beam: Beam, part: number)
+	beam.Texture = SPOT
+	beam.TextureMode = Enum.TextureMode.Stretch
+	beam.TextureLength = part
+	-- Pictures on a strip run along it unless they are told not to.
+	beam.TextureSpeed = 0
 end
 
 local function newHolder(): Part
@@ -106,9 +118,10 @@ end
 
 --[[
 	Shows the headlights of one van, for this player only: a bright patch on the
-	road ahead of it and a soft cone before each lamp, with a glow on it. They are strips that shine by
-	themselves, because Roblox's own light comes too late at speed on a phone. It
-	only helps while the van is slow. The patch ends at a wall and behind a hill.
+	road ahead of it and a soft cone before each lamp, with a glow on it. They are
+	strips that shine by themselves, because Roblox's own light comes too late at speed
+	on a phone. It only helps while the van is slow. The patch ends at a wall and
+	behind a hill.
 ]]
 function Module.new(engine: Engine): Follower
 	local holder = newHolder()
@@ -207,16 +220,25 @@ function Module.new(engine: Engine): Follower
 			end
 		end
 		for number, lamp in lampsOf do
-			local beam = newStrip(holder, lamp, coneEnds[number])
+			local beam = newStrip(holder, coneEnds[number], lamp)
 			beam.Name = "Cone"
 			beam.FaceCamera = true
-			beam.Width0, beam.Width1 = CONE_WIDTH, CONE_END
-			table.insert(strips, { Beam = beam, From = CONE_LIGHT, To = 0, IsOnLamp = true })
+			beam.Width0, beam.Width1 = CONE_END, CONE_WIDTH
+			beam.Segments = CONE_PIECES
+			soften(beam, 0.5)
+			table.insert(strips, {
+				Beam = beam,
+				From = CONE_LIGHT,
+				To = CONE_LIGHT,
+				IsOnLamp = true,
+			})
 			for _, glow in GLOWS do
+				-- It stands upright and turns to the camera, so it is as round from beside the
+				-- van as from before it.
 				local ends: { Attachment } = {}
 				for _, side in { -1, 1 } do
 					local point = newPoint(lamp.Parent :: Instance, "Glow")
-					point.CFrame = lamp.CFrame * CFrame.new(side * glow.Long / 2, 0, -0.2)
+					point.CFrame = lamp.CFrame * CFrame.new(0, side * glow.Size / 2, -0.2)
 					table.insert(ends, point)
 					table.insert(glowPoints, point)
 				end
@@ -224,7 +246,8 @@ function Module.new(engine: Engine): Follower
 				shine.Name = "Glow"
 				shine.FaceCamera = true
 				shine.ZOffset = 0.3
-				shine.Width0, shine.Width1 = glow.Wide, glow.Wide
+				shine.Width0, shine.Width1 = glow.Size, glow.Size
+				soften(shine, 1)
 				table.insert(strips, {
 					Beam = shine,
 					From = glow.Light,
