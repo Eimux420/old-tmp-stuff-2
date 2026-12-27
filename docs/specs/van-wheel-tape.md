@@ -20,7 +20,7 @@ a black dashboard. And a plain ring looks the same however far it is turned.
 
 | Question | Chosen | Why |
 |---|---|---|
-| Lower the driver's eyes, or make the rim easier to see? | The rim, with tape | Eyes a tenth of a stud lower show 4 % more of the wheel and hide 4 % of the road. The ring would still look the same while it turns |
+| Lower the driver's eyes, or make the rim easier to see? | The rim, with tape | By the numbers, eyes a tenth of a stud lower show 4% more of the wheel and hide 4% of the road. The ring would still look the same while it turns |
 | A bright edge all around, or strips? | Strips | A bright ring shows that there is a wheel, and not that it turns |
 | Tape on the plain van too? | No | Its wheel is a block that nobody sees since the finished van is in the game |
 
@@ -37,4 +37,15 @@ motor that turns the wheel takes them along, on every player's device. Nothing n
 
 ## What was tried
 
-Not played yet.
+Played in Studio on 27 December, by one player.
+
+- **From the driver's seat, looking ahead:** the wide strip is in view right under the dials, by day and at night.
+- **D and A:** the strips go by, and the wide one comes back to the top when the key is let go.
+- **On a drive of 500 studs at night:** the strips move with every small correction.
+- **From above and from the box in the back:** all seven sit tight on the rim, and none covers a spoke or a dial.
+- **A small phone (568 x 320):** the strip at the top is in view.
+- No script errors.
+
+The other choice, lower eyes, was only worked out and not tried in Studio.
+
+Not tried: a friend's van with a second player, a real phone, and a controller.
