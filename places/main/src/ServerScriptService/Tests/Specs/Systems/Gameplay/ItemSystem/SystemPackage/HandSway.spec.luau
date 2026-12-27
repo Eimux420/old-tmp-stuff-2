@@ -9,7 +9,7 @@ const HandSway =
 	require("@game/ServerScriptService/Modules/Systems/Gameplay/ItemSystem/SystemPackage/HandSway")
 
 const FRAME = 1 / 60
-const FILTER, GEARBOX = 0.5, 28 -- kg
+const GASKET, GEARBOX = 0.5, 28 -- kg
 
 type Turned = { Most: number, Last: number, After: number }
 
@@ -34,7 +34,7 @@ end
 describe("a thing in the hands of somebody who turns", function()
 	it("stays behind, a heavy one more than a light one", function()
 		local heavy = turnAround(GEARBOX, FRAME, 2)
-		local light = turnAround(FILTER, FRAME, 2)
+		local light = turnAround(GASKET, FRAME, 2)
 
 		-- The body turns to the left, so the thing is to the right of its place.
 		expect(heavy.Last).toBeLessThan(math.rad(-5))
@@ -71,7 +71,7 @@ describe("a thing in the hands of somebody who walks", function()
 
 	it("dips with the steps, a heavy one deeper", function()
 		local least, most = walk(GEARBOX, 8.4)
-		local _, light = walk(FILTER, 12)
+		local _, light = walk(GASKET, 12)
 
 		expect(least).toBeLessThan(0.01)
 		expect(most).toBeGreaterThan(0.08)
@@ -99,6 +99,6 @@ describe("a thing that was just taken", function()
 		expect(after(GEARBOX, 0)).toBeGreaterThan(0.4)
 		expect(after(GEARBOX, 0.2)).toBeGreaterThan(0.1)
 		expect(after(GEARBOX, 1)).toBeLessThan(0.01)
-		expect(after(FILTER, 0.2)).toBeLessThan(0.01)
+		expect(after(GASKET, 0.2)).toBeLessThan(0.01)
 	end)
 end)
