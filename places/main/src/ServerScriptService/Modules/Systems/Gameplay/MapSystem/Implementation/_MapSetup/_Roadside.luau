@@ -9,6 +9,7 @@ const SeasonSharedService = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/SeasonSystem/SystemPackage/SeasonSharedService"
 )
 const Shapes = require("../../SystemPackage/Shapes")
+const Woodpile = require("./_Woodpile")
 
 const Material = Enum.Material
 const rgb = Color3.fromRGB
@@ -89,6 +90,7 @@ local function isFreeForBank(spot: Roads.Spot, side: number, width: number): boo
 	local place = Ground.beside(spot, side, (spot.Piece.Width + width) / 2 - 0.6)
 	local reach = BANK_LENGTH / 2 * Vector3.new(spot.Way.X, 0, spot.Way.Y)
 	return spot.Piece.Ground ~= "VillageStreet"
+		and not Woodpile.covers(Vector2.new(place.X, place.Z))
 		and isFree(place, spot.Road)
 		and isFree(place - reach, spot.Road)
 		and isFree(place + reach, spot.Road)
