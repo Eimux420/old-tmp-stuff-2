@@ -41,4 +41,13 @@ moves the goal note beside the bread.
 
 ## What was tried
 
-Not tried in Studio yet. The rules have their specs.
+Played in Studio on 27 December, in one file with the pull requests 173, 178, 181, 182 and 188: on a PC (1869 x 926), on a
+phone with a notch (844 x 390) and on the smallest one (568 x 320, with a notch).
+
+| What | Seen |
+|---|---|
+| Heater | Three warm waves, on the PC and on the smallest phone |
+| Work mode at a wheel, on the PC | The thermometer and the bread stay large in their place, with Back and Undo beside them. The bolts turn as before |
+| Work mode in a low window (1280 x 500) | The small gauges at the top, as on a phone. Nothing lies on anything |
+| The tool board | The adjustable wrench with the red grip, the same as in the hand |
+| The bread at 60, 38, 15 and 1 % | At each step a slice with a dark part where it is eaten |

@@ -87,6 +87,13 @@ describe("MarkRules", function()
 		expect(at).toEqual(Vector2.new(760, 220))
 	end)
 
+	it("stays behind the buttons rather than leading to another place", function()
+		-- The right side of the smallest phone is full of them.
+		local buttons = Rect.new(500, 100, 770, 390)
+		local at = place(Vector3.new(2000, 0, 50), true, "Walking", { buttons })
+		expect(at).toEqual(Vector2.new(760, 260))
+	end)
+
 	it("gives way to the button only where the player can post", function()
 		expect(MarkRules.shows(8, true, "Walking")).toBe("Button")
 		expect(MarkRules.shows(8, true, "Carrying")).toBe("Button")

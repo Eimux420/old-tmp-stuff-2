@@ -18,6 +18,9 @@ const SIDE, TOP, BOTTOM = 40, 110, 30
 -- foot that is between a phone's buttons at the top right and the one to jump. In a
 -- seat those at the top are gone, and the pedals reach higher.
 const UNSEEN, UNSEEN_IN_SEAT = 0.65, 0.5
+-- A mark never goes farther than this out of the way, as a share of the screen's width.
+-- From there it would lead to another place.
+const FARTHEST = 0.25
 
 --[[
 	Whether a place is beside the screen or behind the camera, so its mark waits at
@@ -44,7 +47,8 @@ local function keepClear(at: Vector2, waitsAt: number, look: Look): Vector2
 	local side = SIDE - look.Size.X / 2
 	local lowest = if look.State == "Sitting" then waitsAt else look.View.Y - BOTTOM
 	local room = Rect.new(side, TOP - look.Size.Y, look.View.X - side, math.max(at.Y, lowest))
-	return KeepClear.find(at - up, look.Size, look.Taken, room) + up
+	local free = KeepClear.find(at - up, look.Size, look.Taken, room) + up
+	return if (free - at).Magnitude > FARTHEST * look.View.X then at else free
 end
 
 --[[
