@@ -12,6 +12,7 @@ const ColdStart = require("@game/ServerScriptService/Modules/Shared/Sim/ColdStar
 const Controls = require("@self/Controls")
 const Drag = require("@self/Drag")
 const EngineClientService = require("../SystemPackage/EngineClientService")
+const FuelRules = require("../SystemPackage/FuelRules")
 const Headlights = require("./Headlights")
 const Heater = require("./Heater")
 const HudClientService = require(
@@ -46,6 +47,10 @@ const REAR_PAUSE = 1
 const DRY_WARNING = "van-dry"
 const DRY = "Out of petrol. Let the van roll to the side"
 const ROLLING = 3
+-- What they read when the lamp of the tank lights up, once for each time at the wheel
+const LOW_WARNING = "van-low"
+const LOW = "Petrol is low. Mirja's shop has a pump"
+const LOW_SECONDS = 6
 
 --[[
 	What a driver needs to start a cold engine: its choke and Start, and the lights
@@ -74,6 +79,7 @@ local lastMoment: Moment? = nil
 local saidArrow: ColdStart.ChokeArrow = "OK"
 local saidEmpty = false
 local isDryWarned = false
+local isLowSaid = false
 -- Somebody who runs to the van still holds Shift when they sit down, and doesn't
 -- mean the choke with it.
 local isShiftFromRunning = false
@@ -183,14 +189,26 @@ local function warnDry(isDry: boolean)
 	end
 	isDryWarned = isDry
 	if isDry then
+		HudClientService:EndWarning(LOW_WARNING)
 		HudClientService:Warn(DRY_WARNING, "PullOver", DRY)
 	else
 		HudClientService:EndWarning(DRY_WARNING)
 	end
 end
 
+local function sayLow(engine: Engine)
+	local isLow = engine.Fuel > 0 and engine.Fuel <= FuelRules.Low
+	if isLow and not isLowSaid and engine.State.Phase == "Running" then
+		isLowSaid = true
+		HudClientService:Warn(LOW_WARNING, "News", LOW, LOW_SECONDS)
+	elseif engine.Fuel > FuelRules.Low then
+		isLowSaid = false
+	end
+end
+
 local function sitDown(engine: Engine)
 	isStartDown = false
+	isLowSaid = false
 	isChokeDragged = false
 	isChokeHeld = false
 	lastMoment = nil
@@ -254,6 +272,7 @@ local function show(engine: Engine, dt: number)
 	}, dt)
 	isStarting(set.IsStarting)
 	warnDry(isEmpty and speed >= ROLLING)
+	sayLow(engine)
 	hasLights(Headlights.isOn(engine.Model))
 	isHeaterHigh(Heater.isHigh(engine.Model))
 
