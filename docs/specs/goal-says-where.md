@@ -42,6 +42,9 @@ on the same farm at the same time.
 
 The page has the size that it had. On a phone a higher one would lie on the buttons while you drive.
 
+On a PC a goal alone stands in larger words now, 29 and not 23 pixels at 1080p. They had one size on every screen, and the
+second line would have been larger than the first on a big monitor.
+
 The ids of the notes stay, and nothing in a save changes.
 
 ## Chosen while the developer slept
