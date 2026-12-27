@@ -11,6 +11,7 @@ and View there, and the thumbs' buttons lay over the dials.
 | Starting the engine | The three lights with their words covered Lights and half of View | Each light shows only its two signs, such as a battery and a tick. The buttons are free |
 | Starting the engine | A long line under the lights ran under the notch | It ends at the edge, on two lines if it has to |
 | Starting the engine | Start covered the speed dial and a part of ENGINE | Start covers only the speed dial, which says 0 while the van stands |
+| In the first seconds | The radio's line touched the big words "PULL CHOKE" | It stands under them |
 | Driving | The steering covered half of the revs, and the brake half of the speed | All four dials are free. Each arrow and pedal is 60 wide, where it was 75 |
 
 - Phones with more room stay as they are. Each light has its word again from 566 units on, and its name too from 704 on.
