@@ -28,13 +28,21 @@ describe("dialPanel", function()
 		return panel[dial].Needle.Rotation
 	end
 
-	-- What stands around a dial, each with where it points
+	-- The numbers of a dial, in the order in which the needle passes them
 	local function numbersOf(dial: string): { string }
-		local numbers: { string } = {}
+		local found: { { Text: string, Turn: number } } = {}
 		for _, piece in panel[dial]:GetChildren() do
 			if piece.Name == "Number" then
-				table.insert(numbers, piece.Text)
+				local right, down = piece.Position.X.Scale - 0.5, piece.Position.Y.Scale - 0.5
+				table.insert(found, { Text = piece.Text, Turn = math.atan2(right, -down) })
 			end
+		end
+		table.sort(found, function(a, b)
+			return a.Turn < b.Turn
+		end)
+		local numbers: { string } = {}
+		for i, number in found do
+			numbers[i] = number.Text
 		end
 		return numbers
 	end
@@ -109,6 +117,16 @@ describe("dialPanel", function()
 			expect(turnOf(dial)).toBeCloseTo(FIRST)
 		end
 		expect(panel.Speed.Gear.Text).toBe("")
+	end)
+
+	it("draws every needle over the numbers and marks", function()
+		for _, dial in DIALS do
+			for _, piece in panel[dial]:GetChildren() do
+				if piece.Name == "Number" or piece.Name == "Mark" then
+					expect(piece.ZIndex).toBeLessThan(panel[dial].Needle.ZIndex)
+				end
+			end
+		end
 	end)
 
 	it("shows the gear that it is given", function()
