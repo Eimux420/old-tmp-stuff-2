@@ -20,8 +20,9 @@ end
 --[[
 	Lays what a farm's save has away from the farm beside the barn door, each
 	thing in a free place of its own. What was in somebody's hands is there
-	already, all of it in the first place, so those get places too. It changes the
-	records, before anything of them is in the world.
+	already, all of it in the first place, so those get places too. What lies inside a
+	piece of furniture comes out of the house as well. It changes the records, before
+	anything of them is in the world.
 ]]
 local function bringHome(records: { PartRecord }, yard: ItemServerService.Yard)
 	local first = yard.Middle:PointToObjectSpace(yard.Return or yard.Middle.Position)
@@ -32,7 +33,8 @@ local function bringHome(records: { PartRecord }, yard: ItemServerService.Yard)
 		if record.at == "ground" then
 			table.insert(coming, record)
 		elseif record.at == "world" and numbers then
-			if flatDistance(first, numbers) < SAME_PLACE then
+			local place = Vector3.new(numbers[1], numbers[2], numbers[3])
+			if flatDistance(first, numbers) < SAME_PLACE or FarmLayout.isInFurniture(place) then
 				table.insert(coming, record)
 			else
 				table.insert(lying, numbers)

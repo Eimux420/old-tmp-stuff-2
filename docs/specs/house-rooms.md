@@ -58,6 +58,10 @@ The floor is at 0.2 and the ceiling at 10.
 - The house stays one room for the weather and for the warmth: one stove warms all of it.
 - `FarmLayout.HouseLamps` has three lamps now, and only the big one throws shadows. The shade of a finished lamp throws none,
   because the ceiling lay in it and looked dark blue.
+- A lamp without shadows shines through the walls. So the light of the two small ones ends at the walls of the house. With
+  more of it, a bright patch lay on the snow outside at night.
+- A save can have a thing in a place where a bed stands now. `bringHome` lays it beside the barn door, where everything goes
+  that was away from the farm. What lies on top of a bed stays there.
 
 ## FURNITURE FOR THE FURNITURE-MAKER
 
@@ -125,7 +129,8 @@ shows a plain stand-in with the same name, size and place.
 
 Specs build the house and measure in it (`buildHouse.spec`): everybody has room to stand where they wake up, also the fifth
 to the eighth player who share a bed. The place beside the stove, where one wakes up after fainting, is free. The front door
-swings to the end. A player fits through both doorways. No bedroom looks into the other. Each room has a lamp.
+swings to the end. A player fits through both doorways. No bedroom looks into the other. Each room has a lamp, and the light
+of the small ones stays off the snow. `bringHome.spec` has a wheel inside a bed and a battery on top of it.
 
 ## A question for the plan
 

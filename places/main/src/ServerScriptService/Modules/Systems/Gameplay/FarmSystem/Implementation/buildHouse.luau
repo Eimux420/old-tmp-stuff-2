@@ -65,9 +65,8 @@ local function buildLamp(model: Model, place: CFrame, lamp: FarmLayout.HouseLamp
 	local light = Instance.new("PointLight")
 	light.Color = BULB
 	light.Range = lamp.Range
-	light.Brightness = 1.3
-	-- Without shadows it shines through the walls. That costs a phone too much for more
-	-- than the big one.
+	light.Brightness = lamp.Brightness
+	-- They cost a phone too much for more than the big one.
 	light.Shadows = lamp.HasShadows == true
 	light.Parent = bulb
 	local finished = Finished.put({

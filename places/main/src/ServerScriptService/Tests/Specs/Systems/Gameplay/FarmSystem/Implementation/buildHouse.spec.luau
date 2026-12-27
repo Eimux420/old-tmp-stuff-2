@@ -198,6 +198,21 @@ describe("The house", function()
 		end
 	end)
 
+	it("keeps the light of the small rooms off the snow", function()
+		build()
+		local half = FarmLayout.HouseSize / 2
+		for _, lamp in named("Lamp") do
+			local light = lamp:FindFirstChildOfClass("PointLight") :: PointLight
+			if not light.Shadows then
+				local at = PLACE:PointToObjectSpace((lamp :: BasePart).Position)
+				local toWall = math.min(half.X - math.abs(at.X), half.Y - math.abs(at.Z))
+				local toSnow = Vector2.new(toWall, at.Y).Magnitude
+				-- The last stud of its range is as good as dark.
+				expect(light.Range - toSnow).toBeLessThan(1)
+			end
+		end
+	end)
+
 	it("lets the light of the finished lamps up to the ceiling", function()
 		build({ "house_lamp" })
 		local shades = named("ShadeHouse")
