@@ -34,3 +34,15 @@ in that place. That counts for every button and dot in the game, not only for th
 2. Put the four wheels on the Kettu, and turn all their nuts tight.
 3. Stand in front of the car's nose. Hold **E** (on a phone, hold the button) until it is full.
 4. The car comes down. The button falls off right there, in front of the car.
+
+## How it was tried
+
+Played on 27 December in Studio by one player. The place of the button was written down in every picture.
+
+- **With the keyboard:** the button stood at 982, 371 on a screen of 1869 by 926. When the car came down it stayed there for four
+  pictures, and fell off from there. The old way would have sent it to 2381, 275, past the right edge.
+- **With a finger on a small phone** the same: it stayed at 360, 179. The old way would have sent it to 903, 106, past the edge.
+- **18 other kinds of buttons** came up on a walk through the village, the house and the barn. All of them followed their thing as
+  before, and none of them stood still by mistake.
+
+Not tried: a real phone, and two players at the car at once.
