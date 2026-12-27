@@ -25,23 +25,14 @@ Normal is what the heater did before, so nobody who forgets it is colder than be
 An engine under 60 °C gives no more, however high the heater is. That is the plan's rule (file 01, section 12.5), and it
 keeps the lesson: warm the engine first.
 
-## One line that is still missing
-
-The cabin's rule knows the heater now (`CabinRules`, `IsHeaterHigh`), but the cabin doesn't tell it yet. That line belongs
-in `SurvivalSystem/Implementation/_CabinSetup.luau`, in `engineOf`, and another chat works in that system tonight:
-
-```lua
-IsHeaterHigh = car:GetAttribute("Heater") == 1,
-```
-
-**Until it is in, the switch moves the slider and the fan, and the cabin stays at 20 °C.**
-
 ## Where it is
 
 - `EngineSystem`'s `Heater` keeps the attribute `Heater` on the van, 0 for normal and 1 for high, and has the control
   `heater`. Only the driver can use it, as with the lights.
+- `SurvivalSystem`'s cabin reads that attribute, and `CabinRules` holds the numbers above.
 - `HeaterSliders` draws the three sliders on the part `HeaterPanel`, which `buildStandInValko` lays over the painted
   heater of the finished van. The plain van has none. No model changed, and nothing was uploaded.
+- When the model of the dashboard changes, `HEATER` in `buildStandInValko` has to follow, or the painted sliders show.
 
 ## Chosen while the developer slept
 
