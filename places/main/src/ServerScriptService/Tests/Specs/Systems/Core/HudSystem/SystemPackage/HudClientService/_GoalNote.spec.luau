@@ -98,6 +98,44 @@ describe("goalNote", function()
 	end)
 end)
 
+describe("a narrow page", function()
+	it("should have two rows that can be read for every goal", function()
+		for _, width in { 73, 112, 150, 164, 300 } do
+			const destroy, page = Vide.root(function()
+				return GoalNote.goalNote({
+					Words = function()
+						return "Food and battery 0 of 2"
+					end,
+					More = nothing,
+					Reading = nothing,
+				}, function()
+					return width
+				end)
+			end)
+			const place = page:FindFirstChild("Place") :: Frame
+			const scale = (place:FindFirstChildOfClass("UIScale") :: UIScale).Scale
+			const words = page:FindFirstChild("Words", true) :: TextLabel
+			const sizes =
+				words:FindFirstChildOfClass("UITextSizeConstraint") :: UITextSizeConstraint
+			const height = words.Size.Y.Scale * place.Size.Y.Offset * scale
+			expect(height).toBeGreaterThanOrEqual(2 * sizes.MinTextSize)
+			expect(sizes.MaxTextSize).toBeGreaterThanOrEqual(sizes.MinTextSize)
+			destroy()
+		end
+	end)
+
+	it("should stay as high as a whole one that can be read, and no higher", function()
+		-- What a phone's bar has room for, above the buttons of a driver
+		const bar = 58
+		for _, scale in { 0.5, 0.56, 0.7, 0.82 } do
+			expect(scale * GoalNote.heightIn(scale)).toBeCloseTo(46)
+			expect(scale * GoalNote.heightIn(scale)).toBeLessThan(bar)
+		end
+		expect(GoalNote.heightIn(1)).toBe(56)
+		expect(GoalNote.heightIn(1.25)).toBe(56)
+	end)
+end)
+
 describe("middleIn", function()
 	it("should be in the middle of a room that is wide enough", function()
 		expect(GoalNote.middleIn(300, 1)).toBe(150)
@@ -131,6 +169,8 @@ describe("tapSize", function()
 		const small, large = GoalNote.tapSize(1, 44), GoalNote.tapSize(2, 44)
 		expect(small.Y).toBeGreaterThan(44)
 		expect(large).toEqual(2 * small)
+		-- A narrow page is higher, and its scrap hangs lower.
+		expect(GoalNote.tapSize(0.5, 44).Y).toBeGreaterThan(0.5 * GoalNote.heightIn(0.5))
 	end)
 end)
 
