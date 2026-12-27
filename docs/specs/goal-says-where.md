@@ -27,7 +27,7 @@ on the same farm at the same time.
 
 - "Eat some bread" is the only new goal. It comes when the stove burns, and it goes when they eat or take a wheel.
 - Two goals never stand on this card together. "Lower the car. Food and battery 0 of 2" was one such line.
-- On the smallest phone (568 x 320) the second line isn't there. It would be 9 pixels high, and nobody can read that.
+- Where the second line would be under 14 pixels high, it isn't there. `goal-beside-the-bread.md` says when that is.
 
 ## How it is built
 

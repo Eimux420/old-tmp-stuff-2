@@ -79,10 +79,23 @@ describe("goalNote", function()
 	end)
 end)
 
+describe("middleIn", function()
+	it("should be in the middle of a room that is wide enough", function()
+		expect(GoalNote.middleIn(300, 1)).toBe(150)
+	end)
+
+	it("should keep a page that is too wide off the bars at the left", function()
+		const narrow = 73
+		const scale = GoalNote.scaleIn(narrow, true, 1)
+		const width = scale * GoalNote.width(true, 1)
+		expect(width).toBeGreaterThan(narrow)
+		expect(GoalNote.middleIn(narrow, scale) - width / 2).toBe(0)
+	end)
+end)
+
 describe("hasRoomForMore", function()
-	it("should be on every phone but the smallest", function()
+	it("should be on every page that is large enough to read it", function()
 		expect(GoalNote.hasRoomForMore(1)).toBe(true)
-		-- An iPhone 7, 667 x 375
 		expect(GoalNote.hasRoomForMore(0.83)).toBe(true)
 		expect(GoalNote.hasRoomForMore(0.5)).toBe(false)
 	end)
@@ -118,27 +131,23 @@ describe("scaleIn", function()
 end)
 
 describe("wordsAt", function()
-	const SMALLEST_PHONE = 0.5
+	-- On the smallest phone, in a seat, while the money shows
+	const SMALLEST = 0.5
 
 	it("should be the whole goal where two rows fit", function()
 		const goal = "Eat something. Light the stove"
 		expect(GoalNote.wordsAt(goal, 1)).toBe(goal)
-		-- An iPhone 7, 667 x 375
 		expect(GoalNote.wordsAt(goal, 0.83)).toBe(goal)
 	end)
 
 	it("should be the first sentence where one row fits", function()
-		expect(GoalNote.wordsAt("Eat something. Light the stove", SMALLEST_PHONE)).toBe(
-			"Eat something."
-		)
-		expect(GoalNote.wordsAt("Lower the car. Wheels 4 of 4", SMALLEST_PHONE)).toBe(
-			"Lower the car."
-		)
+		expect(GoalNote.wordsAt("Eat something. Light the stove", SMALLEST)).toBe("Eat something.")
+		expect(GoalNote.wordsAt("Lower the car. Wheels 4 of 4", SMALLEST)).toBe("Lower the car.")
 	end)
 
 	it("should leave a goal of one sentence alone", function()
 		for _, goal in { "", "Wheels 2 of 4", "Eat something", "Step 1 of 3: Take a wheel" } do
-			expect(GoalNote.wordsAt(goal, SMALLEST_PHONE)).toBe(goal)
+			expect(GoalNote.wordsAt(goal, SMALLEST)).toBe(goal)
 		end
 	end)
 end)

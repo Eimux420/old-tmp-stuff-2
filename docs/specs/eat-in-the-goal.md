@@ -10,9 +10,9 @@ together with the red strip "You are very hungry" and stays after the strip has 
 - `SurvivalServerService.HungerStageChanged` is new. It says when somebody gets hungry, starves, or has eaten. The story
   listens to it, so the line changes in the same second.
 - Everybody gets it, not only new players, because a starving player walks slower and faints soon.
-- The smallest phone (568 x 320) has room for one row of words on the page. Of a goal with two sentences only the first shows
-  there: "Eat something." or "Lower the car.", and not half of the second one. `_GoalNote.wordsAt` decides it.
-  One long sentence, such as the first step for the wheel, is still cut off there after about 20 letters, as before.
+- The smallest phone (568 x 320) has room for one row of words on the page while the money shows in a seat. Of a goal with two
+  sentences only the first shows then: "Eat something." or "Lower the car.", and not half of the second one.
+  `_GoalNote.wordsAt` decides it. Since `goal-beside-the-bread` it has the whole page at all other times.
 
 ## What was tried
 
