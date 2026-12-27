@@ -59,6 +59,17 @@ describe("ButtonPlace.find", function()
 		expect(find(2000, 400, LAPTOP)).toEqual(Vector2.new(1256, 400))
 	end)
 
+	it("can have a place far away for one that is a few pixels narrower", function()
+		-- Measured in the game at 780 x 360, with the eyes straight on a wheel. Under a
+		-- finger the button is that much narrower, so nothing may place it again there.
+		local free = table.clone(PHONE)
+		free.View = Vector2.new(685, 338)
+		free.Corner = Vector2.new(206, 86)
+		local wheel = Vector2.new(342, 116)
+		expect(ButtonPlace.find(wheel, Vector2.new(279, 70), free)).toEqual(Vector2.new(342, 179))
+		expect(ButtonPlace.find(wheel, Vector2.new(267, 70), free)).toEqual(wheel)
+	end)
+
 	it("goes beside that corner on a small phone, which has no room below it", function()
 		expect(find(900, 0)).toEqual(Vector2.new(497, 58 + 10 + 35))
 		expect(find(900, 190)).toEqual(Vector2.new(497, 190))

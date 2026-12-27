@@ -163,6 +163,11 @@ local function place()
 			cross.Visible = isOnScreen
 			cross.Position = UDim2.fromOffset(middle.X, middle.Y)
 		end
+		-- A button stays under the finger that is on it. Pressed, it is a few pixels
+		-- narrower, and a place for that can be far away. Then the tap would miss it.
+		if button.GuiState == Enum.GuiState.Press then
+			continue
+		end
 		if mark.IsBest then
 			button.Visible = middle.Z > 0
 			local over = camera:WorldToViewportPoint(at + LIFT)
