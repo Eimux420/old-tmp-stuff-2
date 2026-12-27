@@ -5,7 +5,7 @@ const Vide = require("@game/ReplicatedStorage/Packages/vide")
 
 const GoalNote = require("./_GoalNote")
 
-const create = Vide.create
+const create, source = Vide.create, Vide.source
 
 --[[
 	The row in Roblox's own bar at the top: the bars at the left, the goal in the
@@ -48,10 +48,10 @@ create("UIListLayout")({
 Module.Places = { Bars = barsPlace, Money = moneyPlace }
 
 --[[
-	Puts the row on the screen, once. goal is the line in the middle, or nil for
-	none, and reading is the note behind it.
+	Puts the row on the screen, once. goal is what stands in the middle.
 ]]
-function Module:Mount(playerGui: Instance, goal: () -> string?, reading: () -> GoalNote.Reading?)
+function Module:Mount(playerGui: Instance, goal: GoalNote.Goal)
+	const room = source(0)
 	Vide.mount(function()
 		return create("ScreenGui")({
 			Name = "HudTop",
@@ -64,7 +64,10 @@ function Module:Mount(playerGui: Instance, goal: () -> string?, reading: () -> G
 				Position = UDim2.fromOffset(LEFT, 0),
 				Size = UDim2.new(1, -LEFT - RIGHT, 1, 0),
 				BackgroundTransparency = 1,
-				GoalNote.goalNote(goal, reading),
+				Vide.changed("AbsoluteSize", function(size: Vector2)
+					room(size.X)
+				end),
+				GoalNote.goalNote(goal, room),
 			} :: any),
 			moneyPlace,
 		} :: any)

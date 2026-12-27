@@ -24,6 +24,7 @@ const STAND = `{FARM}.engine`
 
 local story: NoteRules.Story
 -- Each spec has services of its own, which start empty.
+local BackpackServerService: any
 local FarmServerService: any
 local ItemServerService: any
 local JobServerService: any
@@ -31,6 +32,8 @@ local PartServerService: any
 local ShopServerService: any
 local StoryServerService: any
 local SurvivalServerService: any
+-- What each player has in the backpack
+local food: { any }
 -- What lies in the Kettu's battery place, and whether all in the car is tight
 local battery: any
 local isTight: boolean
@@ -69,6 +72,9 @@ end
 describe("The story's setup", function()
 	beforeEach(function()
 		jest.resetModules()
+		BackpackServerService = require(
+			"@game/ServerScriptService/Modules/Systems/Gameplay/BackpackSystem/SystemPackage/BackpackServerService"
+		)
 		FarmServerService = require(
 			"@game/ServerScriptService/Modules/Systems/Gameplay/FarmSystem/SystemPackage/FarmServerService"
 		)
@@ -103,6 +109,16 @@ describe("The story's setup", function()
 		)
 		for _, player in { OWNER, NEIGHBOUR, GUEST } do
 			plots:Come(player)
+		end
+		food = {}
+		BackpackServerService.GetContents = function()
+			return food
+		end
+		JobServerService.IsPayDue = function()
+			return false
+		end
+		JobServerService.HasDone = function()
+			return false
 		end
 		battery, isTight = nil, false
 		PartServerService.IsTight = function(_, _carUid: string, slot: string): boolean
@@ -272,17 +288,72 @@ describe("The story's setup", function()
 		SurvivalServerService.GetBars = function()
 			return bars
 		end
-		local function lineAt(hunger: number): string?
+		local function linesAt(hunger: number): { string? }
 			bars.Hunger = hunger
 			SurvivalServerService.HungerStageChanged:Fire(owner, Needs.hungerStage(bars))
-			return owner:GetAttribute("StoryLine")
+			return { owner:GetAttribute("StoryLine"), owner:GetAttribute("StoryMore") }
 		end
 
-		expect(lineAt(20)).toBe("Light the stove")
-		expect(lineAt(19)).toBe("Eat something. Light the stove")
+		expect(linesAt(20)).toEqual({ "Light the stove" })
+		expect(linesAt(19)).toEqual({ "Eat something", "Light the stove" })
 		story.note = "wheels"
-		expect(lineAt(19)).toBe("Eat something. Wheels 0 of 4")
-		expect(lineAt(60)).toBe("Step 1 of 3: Take a wheel from the barn wall")
+		expect(linesAt(19)).toEqual({ "Eat something", "Wheels 0 of 4" })
+		expect(linesAt(60)).toEqual({ "Step 1 of 3: Take a wheel from the barn wall" })
+	end)
+
+	it("gives a new player a second line, and one line again once they aren't new", function()
+		local owner = newReader(OWNER.UserId)
+		owner:SetAttribute("IsRookie", true)
+		StoryServerService.Changed:Fire(FARM)
+		local function look(): (string?, string?)
+			SurvivalServerService.HungerStageChanged:Fire(owner, "Fed")
+			return owner:GetAttribute("StoryLine"), owner:GetAttribute("StoryMore")
+		end
+
+		expect({ look() }).toEqual({ "Light the stove", "It is in the house" })
+		story.note = "battery"
+		expect({ look() }).toEqual({ "Battery and seat 0 of 2", "Home is Koivuranta" })
+		owner:SetAttribute("IsRookie", false)
+		expect({ look() }).toEqual({ "Battery and seat 0 of 2" })
+	end)
+
+	it("asks a new player to eat their first bread, until they do", function()
+		local owner = newReader(OWNER.UserId)
+		owner:SetAttribute("IsRookie", true)
+		story.note = "wheels"
+		food = { { id = "rye_bread", left = 4 } }
+		ItemServerService.Moved:Fire()
+		SurvivalServerService.HungerStageChanged:Fire(owner, "Fed")
+		expect(owner:GetAttribute("StoryLine")).toBe("Eat some bread")
+
+		BackpackServerService.Ate:Fire(owner, "coffee_cup")
+		expect(owner:GetAttribute("StoryLine")).toBe("Eat some bread")
+		BackpackServerService.Ate:Fire(owner, "rye_bread")
+		expect(owner:GetAttribute("StoryLine")).toBe("1 of 3: Take a wheel")
+	end)
+
+	it("asks nobody to eat who took a wheel first, or ate on another day", function()
+		local owner, guest = newReader(OWNER.UserId), newReader(GUEST.UserId)
+		story.note = "wheels"
+		local function lineOf(player: any): string?
+			player:SetAttribute("IsRookie", true)
+			SurvivalServerService.HungerStageChanged:Fire(player, "Fed")
+			return player:GetAttribute("StoryLine")
+		end
+
+		food = { { id = "rye_bread", left = 3 } }
+		expect(lineOf(guest)).toBe("1 of 3: Take a wheel")
+
+		food = { { id = "rye_bread", left = 4 } }
+		expect(lineOf(owner)).toBe("Eat some bread")
+		ItemServerService.GetCarried = function(): any
+			return { Record = { t = "wheel_steel" } }
+		end
+		expect(lineOf(owner)).toBe("2 of 3: Put it on")
+		ItemServerService.GetCarried = function()
+			return nil
+		end
+		expect(lineOf(owner)).toBe("1 of 3: Take a wheel")
 	end)
 
 	it("keeps the notes in their order after food and the battery are bought", function()

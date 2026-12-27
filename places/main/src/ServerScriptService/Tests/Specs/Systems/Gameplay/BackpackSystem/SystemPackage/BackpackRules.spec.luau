@@ -47,6 +47,17 @@ describe("BackpackRules", function()
 		expect(answer.No).toBe("Your backpack is full. Eat something first.")
 	end)
 
+	it("tells food from a coffee, and a begun one from a whole one", function()
+		const coffee = { { id = "coffee_cup", left = 1 } }
+		expect(BackpackRules.hasFood({})).toBe(false)
+		expect(BackpackRules.hasFood(coffee)).toBe(false)
+		expect(BackpackRules.hasFood({ coffee[1], { id = "rye_bread", left = 1 } })).toBe(true)
+
+		expect(BackpackRules.isBegun(coffee)).toBe(false)
+		expect(BackpackRules.isBegun({ { id = "rye_bread", left = 4 } })).toBe(false)
+		expect(BackpackRules.isBegun({ coffee[1], { id = "rye_bread", left = 3 } })).toBe(true)
+	end)
+
 	it("says so when there is none left", function()
 		expect(BackpackRules.eat({}, "meat_pie").No).toBe("You have none left.")
 	end)

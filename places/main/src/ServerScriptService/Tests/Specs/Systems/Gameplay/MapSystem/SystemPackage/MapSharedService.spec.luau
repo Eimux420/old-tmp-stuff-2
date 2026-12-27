@@ -86,6 +86,19 @@ describe("the roads of the map", function()
 	end)
 end)
 
+describe("the village", function()
+	it("is along its street, and neither on the way to it nor on a farm", function()
+		const middle = MapCatalog.VillageAlong
+		for _, along in { middle - 200, middle, middle + 200 } do
+			expect(MapSharedService:IsInVillage(above(Roads.at("Loop", along).Place))).toBe(true)
+		end
+		expect(MapSharedService:IsInVillage(above(Roads.at("Loop", 1500).Place))).toBe(false)
+		for _, plot in MapCatalog.Plots do
+			expect(MapSharedService:IsInVillage(above(plot.Middle))).toBe(false)
+		end
+	end)
+end)
+
 describe("the plots of the map", function()
 	it("lets the lane of each farm run from the loop road through its gate", function()
 		for _, plot in MapCatalog.Plots do

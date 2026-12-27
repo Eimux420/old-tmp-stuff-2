@@ -235,8 +235,12 @@ end
 local function watch(player: Player)
 	local function onLine()
 		local line = player:GetAttribute(StorySharedService.LineAttribute)
-		local goal = if typeof(line) == "string" and line ~= "" then line else nil
-		HudClientService:SetGoal(goal or if noteId() then NO_GOAL else nil)
+		local more = player:GetAttribute(StorySharedService.MoreAttribute)
+		if typeof(line) == "string" and line ~= "" then
+			HudClientService:SetGoal(line, if typeof(more) == "string" then more else nil)
+		else
+			HudClientService:SetGoal(if noteId() then NO_GOAL else nil)
+		end
 	end
 	local function onNote()
 		local id = player:GetAttribute(StorySharedService.NoteAttribute)
@@ -245,6 +249,7 @@ local function watch(player: Player)
 	end
 	player:GetAttributeChangedSignal(StorySharedService.NoteAttribute):Connect(onNote)
 	player:GetAttributeChangedSignal(StorySharedService.LineAttribute):Connect(onLine)
+	player:GetAttributeChangedSignal(StorySharedService.MoreAttribute):Connect(onLine)
 	player:GetAttributeChangedSignal(StorySharedService.ReadsAttribute):Connect(function()
 		local paper = player:GetAttribute(StorySharedService.PaperAttribute)
 		setOpen(true, if typeof(paper) == "string" then paper else nil)

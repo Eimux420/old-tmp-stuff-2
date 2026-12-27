@@ -15,6 +15,9 @@ type StoryServerService = typeof(require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/StorySystem/SystemPackage/StoryServerService"
 ))
 
+-- Somebody who has nothing in their hands and isn't new
+const LOOK = { IsStarving = false, IsWheelOnCar = false, IsReadyToLower = false }
+
 local service: StoryServerService
 local story: NoteRules.Story
 local changed: { string }
@@ -46,6 +49,9 @@ describe("StoryServerService", function()
 		service:Tell("farm", "stove", true)
 
 		expect(service:GetLine("farm")).toBe("Wheels 0 of 2")
+		expect(service:GetGoal("farm", LOOK)).toEqual({
+			Words = "Step 1 of 3: Take a wheel from the barn wall",
+		})
 		expect(changed).toEqual({ "farm" })
 	end)
 
@@ -55,6 +61,7 @@ describe("StoryServerService", function()
 		service:Open("other")
 
 		expect(service:GetLine("other")).toBeNil()
+		expect(service:GetGoal("other", LOOK)).toBeNil()
 		expect(service:Thank("other")).toBe(false)
 		expect(changed).toEqual({})
 	end)

@@ -648,7 +648,9 @@ larger ones.
 _Avoid_: pixel (for a size we write)
 
 **Goal**:
-The one short line at the top that says what to do next.
+The one short line at the top that says what to do next. A new player has a second line below it, which
+says where or how. Everybody else has one only while they have to eat or lower the car first: then the
+goal itself stands there.
 _Avoid_: quest, objective, task
 
 **Warning**:
