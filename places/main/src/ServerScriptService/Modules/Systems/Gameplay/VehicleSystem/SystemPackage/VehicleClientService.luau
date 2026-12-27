@@ -16,6 +16,7 @@ const DrivingScreen = require("./DrivingScreen")
 const FriendBodies = require("./FriendBodies")
 const FriendCars = require("./FriendCars")
 const GripCatalog = require("./GripCatalog")
+const HandWay = require("./HandWay")
 const NetClientService = require(
 	"@game/ServerScriptService/Modules/Systems/Core/NetSystem/SystemPackage/NetClientService"
 )
@@ -26,7 +27,6 @@ const SchedulerSharedService = require(
 )
 const Screen = require("@game/ServerScriptService/Modules/Utilities/Screen")
 const ScreenFacts = require("./ScreenFacts")
-const SteeringHands = require("./SteeringHands")
 const StopMeter = require("./StopMeter")
 const TowRope = require("./TowRope")
 const Units = require("./Units")
@@ -118,7 +118,7 @@ local Module = setmetatable({}, VehicleSharedService)
 export type Starter = DrivingScreen.Starter
 export type StarterButton = DrivingScreen.StarterButton
 export type Gas = DrivingScreen.Gas
-export type Thing = SteeringHands.Thing
+export type Thing = HandWay.Thing
 
 local controls: DrivingControls.DrivingControls
 local drive: Drive? = nil

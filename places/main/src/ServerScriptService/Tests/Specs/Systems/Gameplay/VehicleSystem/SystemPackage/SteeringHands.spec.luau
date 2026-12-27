@@ -8,6 +8,9 @@ const expect = JestGlobals.expect
 const it = JestGlobals.it
 
 const FinishedModels = require("@game/ServerScriptService/Tests/Fixtures/FinishedModels")
+const HandWay = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/VehicleSystem/SystemPackage/HandWay"
+)
 const SteeringHands = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/VehicleSystem/SystemPackage/SteeringHands"
 )
@@ -134,7 +137,7 @@ describe("the hands of the van's driver", function()
 end)
 
 describe("the right hand of the van's driver", function()
-	local thing: SteeringHands.Thing
+	local thing: HandWay.Thing
 
 	beforeEach(function()
 		local key = (van.PrimaryPart :: BasePart):FindFirstChild("key") :: Motor6D

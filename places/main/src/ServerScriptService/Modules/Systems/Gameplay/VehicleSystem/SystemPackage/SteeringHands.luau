@@ -7,6 +7,7 @@ const HandPlaces = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/ItemSystem/SystemPackage/HandPlaces"
 )
 
+const HandWay = require("./HandWay")
 const SteeringRim = require("./SteeringRim")
 
 --[[
@@ -29,26 +30,12 @@ const TILT = math.rad(22)
 -- of it are there before it fades out
 const ELBOW = Vector3.new(0.55, -1.75, 0.35)
 const SLEEVE = 0.9
--- Seconds from the wheel to a thing beside it, from there to the next one, or back
-const REACH_SECONDS = 0.16
 -- The fingers point between straight into the dashboard and straight away from the elbow,
 -- and this many times more the second. With less the wrist bends too far.
 const ALONG_ARM = 2
 
 -- A hand, and its elbow from the car's block
 type Holding = { Hand: GlovedHand.GlovedHand, Side: HandPlaces.Side, Elbow: Vector3 }
-
---[[
-	Something beside the wheel that the right hand can hold.
-]]
-export type Thing = {
-	-- What moves it, on the car's block. Its +Z is the way to the driver.
-	Motor: Motor6D,
-	-- How many studs that way the fingers are
-	Out: number,
-	-- How far the hand is rolled to the left from its thumb up, in radians
-	Roll: number,
-}
 
 export type SteeringHands = typeof(setmetatable(
 	{} :: {
@@ -57,13 +44,8 @@ export type SteeringHands = typeof(setmetatable(
 		_IsShown: boolean,
 		-- The right hand in place of the one on the rim, while it is off the wheel
 		_Free: GlovedHand.GlovedHand,
-		-- What it holds or goes to, or nil for the wheel
-		_Thing: Thing?,
-		-- Where the right wrist is and where it left, from the car's block, and how many
-		-- seconds ago that was
-		_Wrist: CFrame,
-		_From: CFrame,
-		_Since: number,
+		-- The way of its wrist
+		_Way: HandWay.HandWay,
 	},
 	Module
 ))
@@ -97,10 +79,7 @@ function Module.new(model: Model, eyes: Vector3, colour: Color3): SteeringHands?
 		_Holding = holding,
 		_IsShown = false,
 		_Free = GlovedHand.new({ Colour = colour, Sleeve = SLEEVE, Pose = "Pinch" }),
-		_Thing = nil,
-		_Wrist = CFrame.identity,
-		_From = CFrame.identity,
-		_Since = REACH_SECONDS,
+		_Way = HandWay.new(),
 	}, Module)
 end
 
@@ -115,13 +94,12 @@ end
 
 -- A hand with this thing between its fingers, from the car's block. It rolls with a thing
 -- that turns.
-local function pinchAt(thing: Thing, elbow: Vector3): CFrame
-	local moved = thing.Motor.Transform
-	local at = thing.Motor.C0 * CFrame.new(moved.Position + thing.Out * Vector3.zAxis)
+local function pinchAt(thing: HandWay.Thing, elbow: Vector3): CFrame
+	local at = thing.Motor.C0.Rotation + HandWay.placeOf(thing, 0)
 	local back = Vector3.zAxis + ALONG_ARM * at:PointToObjectSpace(elbow).Unit
 	return at
 		* CFrame.lookAlong(Vector3.zero, -back)
-		* moved.Rotation
+		* thing.Motor.Transform.Rotation
 		* CFrame.Angles(0, 0, thing.Roll)
 end
 
@@ -131,24 +109,20 @@ end
 	last one.
 ]]
 function Module.Follow(self: SteeringHands, dt: number)
-	local block = self._Rim.Block.CFrame
-	self._Since += dt
-	local ahead = math.max(1 - self._Since / REACH_SECONDS, 0)
+	local block, way = self._Rim.Block.CFrame, self._Way
 	for _, held in self._Holding do
 		local point, toTop = self._Rim:Hold(held.Side, AT)
-		local hand, thing = held.Hand, self._Thing
+		local hand = held.Hand
 		local wrist = holdAt(point, toTop, held.Elbow) * CFrame.new(hand.Wrist)
 		if held.Side == "Right" then
-			local isOff = thing ~= nil or ahead > 0
-			hand:Show(self._IsShown and not isOff)
-			self._Free:Show(self._IsShown and isOff)
-			if thing then
-				wrist = pinchAt(thing, held.Elbow) * CFrame.new(self._Free.Wrist)
+			if way.Thing then
+				wrist = pinchAt(way.Thing, held.Elbow) * CFrame.new(self._Free.Wrist)
 			end
-			-- Quick at first, and slower at the end
-			wrist = wrist:Lerp(self._From, ahead ^ 2)
-			self._Wrist = wrist
-			hand = if isOff then self._Free else hand
+			wrist = way:Go(wrist, dt)
+			local isOn = way:IsOnWheel()
+			hand:Show(self._IsShown and isOn)
+			self._Free:Show(self._IsShown and not isOn)
+			hand = if isOn then hand else self._Free
 		end
 		hand:Place(block * wrist * CFrame.new(-hand.Wrist), block * held.Elbow)
 	end
@@ -157,11 +131,8 @@ end
 --[[
 	Takes the right hand to this thing, or back to the wheel with nil.
 ]]
-function Module.Reach(self: SteeringHands, thing: Thing?)
-	if self._Thing ~= thing then
-		self._Thing = thing
-		self._From, self._Since = self._Wrist, 0
-	end
+function Module.Reach(self: SteeringHands, thing: HandWay.Thing?)
+	self._Way:Reach(thing)
 end
 
 function Module.Show(self: SteeringHands, isShown: boolean)

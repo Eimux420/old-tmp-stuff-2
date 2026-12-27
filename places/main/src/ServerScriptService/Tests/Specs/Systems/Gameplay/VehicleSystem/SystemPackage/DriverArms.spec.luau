@@ -112,15 +112,15 @@ describe("a driver's arms", function()
 		end
 	end)
 
-	it("point each elbow across the wheel, and not out through the door", function()
+	it("point both elbows to the middle of the car, and not out through the door", function()
 		drive()
 
-		for number, out in { -1, 1 } do
-			local elbow = controls()[number].Pole :: Attachment
+		for number, control in controls() do
+			local elbow = control.Pole :: Attachment
 			local way = HERE:PointToObjectSpace(elbow.WorldPosition) - places()[number]
-			expect(way.X * out).toBeLessThan(-3)
+			expect(way.X).toBeGreaterThan(3)
 			-- Roblox keeps to one way to bend the arm for this much, and not further down.
-			local up = math.deg(math.atan2(way.Y, math.abs(way.X)))
+			local up = math.deg(math.atan2(way.Y, way.X))
 			expect(up).toBeGreaterThan(0)
 			expect(up).toBeLessThan(40)
 		end
@@ -168,18 +168,48 @@ describe("a driver's arms", function()
 		local block = van.PrimaryPart :: BasePart
 		local motor = block:FindFirstChild(WheelRig.SteeringWheel) :: Motor6D
 		motor.Transform = CFrame.Angles(0, 0, math.rad(-150))
-		arms:Follow()
+		arms:Follow(0)
 
 		expect(places()[1].Y).toBeGreaterThan(before[1].Y + 0.2)
 		expect(places()[2].Y).toBeLessThan(before[2].Y - 0.05)
+	end)
+
+	it("go to a thing beside the wheel on the right, and back", function()
+		local arms = drive()
+		local before = places()
+		local block = van.PrimaryPart :: BasePart
+		local key = block:FindFirstChild("key") :: Motor6D
+
+		arms:Reach({ Motor = key, Out = 0.1, Roll = 0 })
+		arms:Follow(1)
+		local fingers = HERE:PointToObjectSpace(block.CFrame * key.C0 * Vector3.new(0, 0, 0.1))
+		expect(places()[1]:FuzzyEq(before[1], 1e-3)).toBe(true)
+		-- The hand is as long as that.
+		expect((places()[2] - fingers).Magnitude).toBeCloseTo(0.2, 2)
+
+		arms:Reach(nil)
+		arms:Follow(1)
+		expect(places()[2]:FuzzyEq(before[2], 1e-3)).toBe(true)
+	end)
+
+	it("go to a thing from the wheel, even if nothing has moved yet", function()
+		local arms = drive()
+		local before = places()
+		local block = van.PrimaryPart :: BasePart
+		local key = block:FindFirstChild("key") :: Motor6D
+
+		arms:Reach({ Motor = key, Out = 0.1, Roll = 0 })
+		arms:Follow(0)
+
+		expect(places()[2]:FuzzyEq(before[2], 1e-3)).toBe(true)
 	end)
 
 	it("leave the body as Roblox sat it down when they let go", function()
 		local block = van.PrimaryPart :: BasePart
 		local pieces = #block:GetChildren()
 		local arms = drive()
-		-- For each arm where the hand goes, and where the elbow points
-		expect(#block:GetChildren()).toBe(pieces + 4)
+		-- Where each hand goes, and where both elbows point
+		expect(#block:GetChildren()).toBe(pieces + 3)
 
 		arms:Destroy()
 
