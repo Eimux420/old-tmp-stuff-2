@@ -48,12 +48,20 @@ Everything else about the ice stays as it was: when it grows, how much of the gl
 
 1. Press **Play**, start the van, drive to the house, stop the engine and get out.
 2. Wait three minutes, or put the wheels on. Sit down in the van again. The windscreen is clear.
-3. Press **T** for the test panel, tap **Warm engine**, and start the engine. Stop it, get out, and wait three minutes
-   again. Now there is ice.
+3. Press **T** for the test panel, tap **Warm engine**, and start the engine. Stop it and get out. Wait three minutes
+   again, or tap **Night** on the test panel. Now there is ice.
 4. Start the engine. After a second you read "Ice: turn the heater up".
 5. Press **H**, or tap **Heater**. Stop the engine and get out and in again. With the next start you read "The ice melts
    soon".
 
 ## What was tried
 
-Not played yet. The five checks pass on the PC, and the specs run at GitHub.
+Played in Studio on a PC's screen:
+
+- **Before the engine was ever warm** the glass stayed clear, also when the clock jumped to 23:00 and ran on until 3 in
+  the morning.
+- **After a warm engine**, with the engine off, a jump of the clock brought ice at once.
+- **A start behind ice** said "Ice: turn the heater up" and "It melts once the engine is warm". With the heater up, and
+  after getting in again, it said "The ice melts soon" and "The engine has to get warm first".
+
+Not tried: these words on a small phone.
