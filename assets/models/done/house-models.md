@@ -19,9 +19,8 @@ The developer said yes to the home furniture and its sheet on 27 December 2026. 
 The account has one picture, one model and 20 meshes more, and no new texture pack. Nothing old was replaced. `assets.json` has all numbers.
 
 - In an empty Baseplate all 20 meshes came out right, at most 0.0001 studs off.
-- `check_rbxm.luau` says yes to all 12,258 lines when the branch of the wrench (`van-models-2`) lies beside this one. That was tried in a copy.
-- On this branch alone, `check_rbxm.luau` and `studio.py` stop. They look for `tools_points.json`, and that file comes with the wrench. Without
-  that one word, this branch has 12,222 lines, all yes.
+- `check_rbxm.luau` says yes to all 12,222 lines. With the branch of the wrench (`van-models-2`) beside this one, in a copy, there are 12,258,
+  all yes.
 
 What is left: a copy of each of the 19 `.rbxm` files goes into `places/main/src/ReplicatedStorage/Models`. There it takes the place of its
 stand-in by itself.

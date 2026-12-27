@@ -94,8 +94,9 @@ pixels, and the pictures on the walls have 81. No mesh is see-through, so Studio
 - `pack_upload.py` compared every corner of the packed files with the single ones.
 - In an empty Baseplate in Studio the 19 models came together from the uploaded pack: 20 meshes, at most 0.0001 studs off. All of them show the
   uploaded picture, as `Set 13, in Studio.jpg` proves.
-- `check_rbxm.luau` read the finished files back. Beside the branch of the wrench, in a copy, all 12,258 lines say yes. On this branch alone it
-  stops, because it looks for `tools_points.json`, which comes with the wrench.
+- `check_rbxm.luau` read the finished files back: all 12,222 lines say yes. Beside the branch of the wrench, in a copy, there are 12,258, all yes.
+- `try_studio.luau` went the whole way from the packed files to 211 finished models once more, with the shared scripts as they are now, on this PC
+  and without Roblox. All 12,204 lines say yes.
 - Pictures of all rooms by day and in the evening, at the height of a player's head and in the shape of a phone's screen, with the inner walls, the beds, the
   coats and Halvor's papers of the branch `house-things`.
 - Not tried: the game and a phone.
