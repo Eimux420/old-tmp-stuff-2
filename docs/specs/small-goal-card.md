@@ -7,8 +7,8 @@ Branch `small-goal-card`, from `day-base-38`. Find 11 of the second play (`secon
 In the van on a small phone "Food and battery 0 of 2" ended after "of", and "Pump and gasket 1 of 2" too.
 
 The card is as wide as the room that is left beside the bread. On a phone of 568 x 320 that is 200 pixels, and then the card is
-whole. But a phone with a notch keeps about 45 pixels free on both sides, and there only 112 are left. The money takes as
-much for six seconds. The card shrank as a whole then: it was half as high, too, and its second row had no room.
+whole. But a phone with a notch keeps about 45 pixels free on both sides, and there only 112 are left. The money takes even
+more for six seconds. The card shrank as a whole then: it was half as high, too, and its second row had no room.
 
 ## What the player gets
 
@@ -36,6 +36,25 @@ words for the first wheel are in `GoalRules`.
 |---|---|---|
 | Shorter words, such as "Food, battery 0 of 2"? | No | That mends one goal, and the next long one is cut again |
 | A new picture of a narrow page? | No, the old one drawn narrower | A new picture is an upload, and it looks right |
+
+## How it was tried
+
+In Studio, alone, on 27 December 2026, sitting in the van. The file had this branch, 212, 216 and 218 in it. A test script
+pressed the buttons of the test panel and measured the card, and I looked at the pictures.
+
+| Phone | Room for the card | The card | With the money, for six seconds |
+|---|---|---|---|
+| 568 x 320 with a notch | 111 | 111 x 46, whole words | 19 pixels are left, so the envelope lies over the card |
+| 568 x 320 | 200 | 200 x 56, as before | 75 are left. The card is 100 x 46, and the envelope covers its last 15 pixels |
+| 667 x 375 | 200 | 200 x 56, with the second line | 174 x 49, with the second line |
+| 844 x 390 with a notch | 257 | 200 x 56, with the second line | The same |
+
+- "Food and battery 0 of 2" was whole on all four, and "0 of 2" stood in one row. "Pump and gasket" and "Battery and seat"
+  were tried on the first and the third.
+- On foot the first phone has 200 pixels for the card, and 81 with the money. The words are whole beside the envelope.
+- "1 of 3: Take a wheel in the barn" was tried on the second phone. With the money beside it, the envelope covers the end of
+  "wheel" for six seconds. The other two steps for the wheel are in a spec.
+- The Test button takes about 70 pixels of the bar. Players don't have it, so for them the envelope covers less.
 
 ## Try it
 
