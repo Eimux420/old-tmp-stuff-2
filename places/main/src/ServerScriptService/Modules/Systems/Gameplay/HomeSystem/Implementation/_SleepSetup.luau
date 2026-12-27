@@ -13,11 +13,15 @@ const FarmServerService = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/FarmSystem/SystemPackage/FarmServerService"
 )
 const HomeServerService = require("../SystemPackage/HomeServerService")
+const HouseRules = require("../SystemPackage/HouseRules")
 const HudServerService = require(
 	"@game/ServerScriptService/Modules/Systems/Core/HudSystem/SystemPackage/HudServerService"
 )
 const SchedulerSharedService = require(
 	"@game/ServerScriptService/Modules/Systems/Core/SchedulerSystem/SystemPackage/SchedulerSharedService"
+)
+const SeasonSharedService = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/SeasonSystem/SystemPackage/SeasonSharedService"
 )
 const SleepRules = require("../SystemPackage/SleepRules")
 const SleepSigns = require("./SleepSigns")
@@ -52,9 +56,9 @@ const LIE = 2
 const GET_DARK, STAY_DARK = 1.5, 2.5
 const WARNING = "sleep"
 const NEWS_SECONDS = 8
--- The middle of the bed from the seat, in the mattress, because the button floats over
--- its place. Behind the seat is down.
-const BUTTON = Vector3.new(0, 0.8, 1)
+-- What the button says, and the middle of the bed from the seat, in the mattress, because
+-- the button floats over its place. Behind the seat is down.
+const SLEEP, BUTTON = "Sleep", Vector3.new(0, 0.8, 1)
 
 const sleepers: { [Player]: Sleeper? } = {}
 -- Seconds since the last one lay down
@@ -140,7 +144,7 @@ local function open(farmId: string)
 			UseServerService:Add({
 				Id = useId(farmId, bed),
 				At = button,
-				Text = "Sleep",
+				Text = SLEEP,
 				FarmId = farmId,
 				OnUse = function(player: Player)
 					onUseBed(player, farmId, bed, seat)
@@ -218,7 +222,23 @@ local function countSleepers(): boolean
 	return inBed > 0 and words == nil
 end
 
+-- Says on the beds of every farm whether its stove is out.
+local function showNotes()
+	local moment = ClockServerService:GetMoment()
+	local season: SeasonSharedService.Season = SeasonSharedService:GetSeason()
+	for _, farm in FarmServerService:GetFarms() do
+		local house = HomeServerService:GetHouse(farm.Id)
+		if house then
+			local note = SleepRules.note(moment, season, HouseRules.isBurning(house))
+			for bed in FarmLayout.Beds do
+				UseServerService:SetText(useId(farm.Id, bed), SLEEP, note)
+			end
+		end
+	end
+end
+
 local function update(seconds: number)
+	showNotes()
 	if isNightPassing then
 		return
 	elseif not SleepRules.isBedtime(ClockServerService:GetMoment()) then
