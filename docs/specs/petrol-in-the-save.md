@@ -14,6 +14,10 @@ Nothing in the game writes or reads it yet. `van-petrol` does.
 - The Kettu's petrol has the same key, but in the record of its tank, which is a part (file 01, section 14.2).
 - A farm saved before this has no `fuel`. Its van gets the petrol of a new one.
 - A build from before this takes the number out of a farm that has it, and the rest of the farm stays.
+- **The schema of the saves stays 1.** A new value needs a new schema once players have saves (`save-test.md`), and
+  nobody has one: `main` is still the version from before real saves (`live-save.md`, step 4). So the example farm of
+  schema 1 in the tests got petrol in its van. If a version with real saves is published before this is in it, this
+  needs schema 2 first.
 
 ## For `docs/game-design/`
 
