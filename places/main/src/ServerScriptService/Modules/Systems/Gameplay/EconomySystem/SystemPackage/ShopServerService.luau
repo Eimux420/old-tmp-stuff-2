@@ -22,7 +22,7 @@ export type Goods = {
 	-- As it stands after "Buy", such as "battery"
 	Name: string,
 	Price: number, -- in daler
-	-- The sample on the counter, where the button is
+	-- The sample, where the button is. It is somewhere in the block of the counter.
 	At: BasePart,
 	-- For what goes straight to the buyer, such as food into their backpack. It
 	-- answers why not, or nil when they have it. It takes no spot.
@@ -31,7 +31,7 @@ export type Goods = {
 
 export type Shop = {
 	Id: string,
-	-- The middle of the counter
+	-- The middle of the counter, on its block
 	Counter: Attachment,
 	Goods: { Goods },
 	-- Where something that was sold can stand: the middle of its underside
@@ -62,15 +62,12 @@ const PAUSE = 1
 local shops: { [string]: Shop? } = {}
 local soldAt: { [Player]: number? } = {}
 
--- What went straight to a buyer leaves the button as it was, and their hands free.
--- So within these seconds the shop asks before it sells them another one.
+-- Within these seconds the shop asks before it sells somebody another one of the same.
+-- Food leaves their hands free, and a part can lie at their feet, so the button is there
+-- again at once.
 const ASKS_FOR = 20
--- Studs from which goods can be bought. It is far, so that everything a customer
--- looks at from the counter is in reach. Otherwise the button would go to
--- something else that is a little nearer.
-const REACH = 10
-type Given = { Goods: Goods, At: number, IsAsked: boolean }
-local lastGiven: { [Player]: Given? } = {}
+type Sale = { Goods: Goods, At: number, IsAsked: boolean }
+local lastSale: { [Player]: Sale? } = {}
 
 local function isTaken(shop: Shop, spot: CFrame): boolean
 	local params = OverlapParams.new()
@@ -111,8 +108,23 @@ end
 -- can't be gone.
 local function takeMoney(player: Player, shop: Shop, goods: Goods)
 	assert(EconomyServerService:TryPay(player, goods.Price), "the money was there just now")
-	soldAt[player] = os.clock()
+	local now = os.clock()
+	soldAt[player] = now
+	lastSale[player] = { Goods = goods, At = now, IsAsked = false }
 	Module.Bought:Fire(player, shop.Id, goods.Id)
+end
+
+-- What the shop asks somebody who has just bought one of these, or nil when it can sell
+-- them this one. It asks once for each one.
+local function question(player: Player, goods: Goods): string?
+	local now, last = os.clock(), lastSale[player]
+	if last == nil or last.Goods ~= goods or last.IsAsked or now - last.At >= ASKS_FOR then
+		return nil
+	end
+	last.IsAsked = true
+	-- The pause counts for this answer too, or a double press runs past it.
+	soldAt[player] = now
+	return `You have the {goods.Name}. Press again for another one.`
 end
 
 local function giveTo(
@@ -125,19 +137,11 @@ local function giveTo(
 	if answer.No then
 		return answer
 	end
-	local now, last = os.clock(), lastGiven[player]
-	if last and last.Goods == goods and not last.IsAsked and now - last.At < ASKS_FOR then
-		last.IsAsked = true
-		-- The pause counts for this answer too, or a double press runs past it.
-		soldAt[player] = now
-		return { No = `You have the {goods.Name}. Press again for another one.` }
-	end
-	local no = give(player)
+	local no = question(player, goods) or give(player)
 	if no then
 		return { No = no }
 	end
 	takeMoney(player, shop, goods)
-	lastGiven[player] = { Goods = goods, At = now, IsAsked = false }
 	return {}
 end
 
@@ -154,6 +158,10 @@ local function sell(player: Player, shop: Shop, goods: Goods): ShopRules.Answer
 	end
 	local answer = ShopRules.sell(goods.Price, EconomyServerService:GetCash(player), taken)
 	if answer.Spot then
+		local asks = question(player, goods)
+		if asks then
+			return { No = asks }
+		end
 		-- The thing first: when that fails, the player still has the money.
 		shop.PutOut(player, goods.Id, spots[answer.Spot])
 		takeMoney(player, shop, goods)
@@ -178,6 +186,8 @@ end
 ]]
 function Module:AddShop(shop: Shop)
 	assert(shops[shop.Id] == nil, `[Shop] there is already a shop called {shop.Id}`)
+	local block = shop.Counter.Parent
+	assert(block and block:IsA("BasePart"), `[Shop] the counter of {shop.Id} is on no block`)
 	shops[shop.Id] = shop
 	CollectionService:AddTag(shop.Counter, EconomySharedService.CounterTag)
 	for _, goods in shop.Goods do
@@ -186,7 +196,7 @@ function Module:AddShop(shop: Shop)
 			At = goods.At,
 			Text = `Buy {goods.Name}`,
 			Note = MoneyRules.words(goods.Price),
-			Reach = REACH,
+			StandsOn = block,
 			OnUse = function(player: Player)
 				local answer = sell(player, shop, goods)
 				if answer.No then
@@ -199,7 +209,7 @@ end
 
 function Module:Init()
 	Players.PlayerRemoving:Connect(function(player: Player)
-		soldAt[player], lastGiven[player] = nil, nil
+		soldAt[player], lastSale[player] = nil, nil
 	end)
 end
 

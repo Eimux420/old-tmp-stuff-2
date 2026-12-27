@@ -166,6 +166,31 @@ describe("UseServerService:Interact", function()
 		expect(used).toEqual({ near })
 	end)
 
+	it("reaches everything that stands on one counter from the same place", function()
+		local counter = newPart("Counter", DOOR, workspace)
+		counter.Size = Vector3.new(3, 3, 16)
+		for _, side in { -6, 6 } do
+			service:Add({
+				Id = `goods{side}`,
+				At = newPart("Goods", DOOR + Vector3.new(-1, 2, side), counter),
+				Text = "Buy",
+				StandsOn = counter,
+				OnUse = function(player)
+					table.insert(used, player)
+				end,
+			})
+		end
+		-- At one end of the counter, and 10 and 10.6 studs before its front
+		local near, far = newPlayer(11.4), newPlayer(12.1)
+		for _, player in { near, far } do
+			(player.Character :: any).HumanoidRootPart.Position += Vector3.zAxis * 6
+			service:Interact(player, "goods-6")
+			service:Interact(player, "goods6")
+		end
+
+		expect(used).toEqual({ near, near })
+	end)
+
 	it("knows a use with a longer reach", function()
 		service:Add({
 			Id = "board",
@@ -265,6 +290,20 @@ describe("UseServerService:Add", function()
 
 		expect(jack:GetAttribute("UseHold")).toBe(3)
 		expect(jack:GetAttribute("UseWeight")).toBe(-0.5)
+	end)
+
+	it("wants a thing to be in the block that it stands on", function()
+		local counter = newPart("Counter", DOOR, workspace)
+
+		expect(function()
+			service:Add({
+				Id = "pie",
+				At = newPart("Pie", DOOR, workspace),
+				Text = "Buy",
+				StandsOn = counter,
+				OnUse = function() end,
+			})
+		end).toThrow("not in the block")
 	end)
 
 	it("wants one use for each id and each part, with an id that fits the remote", function()

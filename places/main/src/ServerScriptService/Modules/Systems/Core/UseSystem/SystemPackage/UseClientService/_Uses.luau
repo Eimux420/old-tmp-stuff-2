@@ -51,6 +51,18 @@ local function numberOf(thing: Instance, name: string): number?
 	return if typeof(value) == "number" then value else nil
 end
 
+-- The studs that count against a thing. All that stand on one block count as far away as
+-- the block, so only the look decides between them, also from the end of a long counter.
+local function weightOf(thing: BasePart | Attachment, from: Vector3): number?
+	local weight = numberOf(thing, USE.Weight)
+	local block = UseSharedService.reachedAt(thing)
+	if block == thing then
+		return weight
+	end
+	local toThing = (UseSharedService.positionOf(thing) - from).Magnitude
+	return (weight or 0) + UseSharedService.distanceTo(block, from) - toThing
+end
+
 -- Says for the id of a use whether this player has no need of it now.
 local hidden: { [string]: () -> boolean } = {}
 
@@ -77,7 +89,7 @@ function Module.ofServer(from: Vector3): { Use }
 			continue
 		end
 		local reach = numberOf(thing, USE.Reach) or UseSharedService.Reach
-		if not UseSharedService.isInReach(thing, from, reach) then
+		if not UseSharedService.isInReach(UseSharedService.reachedAt(thing), from, reach) then
 			continue
 		end
 		table.insert(uses, {
@@ -85,7 +97,7 @@ function Module.ofServer(from: Vector3): { Use }
 			Place = thing,
 			Text = text,
 			Note = textOf(thing, USE.Note),
-			Weight = numberOf(thing, USE.Weight),
+			Weight = weightOf(thing, from),
 			WithFullHands = thing:GetAttribute(USE.WithFullHands) == true,
 			Hold = numberOf(thing, USE.Hold),
 			Press = function()
