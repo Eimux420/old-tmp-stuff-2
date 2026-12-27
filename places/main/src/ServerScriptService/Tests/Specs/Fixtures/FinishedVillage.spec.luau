@@ -173,6 +173,55 @@ describe("a finished door", function()
 	end)
 end)
 
+describe("a finished house with a room", function()
+	const ROOMS = { { House = "Shop" }, { House = "House3" }, { House = "House4" } }
+
+	it.each(ROOMS)("keeps the light of the sky out of $House, where nobody feels how", function(row)
+		local house = find(village, row.House)
+		local lid: BasePart = find(house, "LightLid")
+		expect(lid.Transparency).toBe(0)
+		expect(lid.CastShadow).toBe(true)
+		expect(lid:FindFirstChild("OutOfSight")).toBeNil()
+		expect(lid.CanCollide or lid.CanQuery or lid.CanTouch).toBe(false)
+		local light = find(house, "Room"):GetAttribute(SeasonSharedService.RoomLightAttribute)
+		expect(light).toEqual(SeasonSharedService.LampLight)
+	end)
+
+	it.each(ROOMS)("hides that between the ceiling and the roof of $House", function(row)
+		local house = find(village, row.House)
+		local place = placeOf(house)
+		local low, high = cornersOf(find(house, "LightLid"), place)
+		local ceiling = cornersOf(find(house, "Ceiling"), place)
+		expect(low.Y).toBeGreaterThan(ceiling.Y)
+		-- Nearly from wall to wall
+		local left, right = cornersOf(find(house, "Room"), place)
+		for _, gap in { low.X - left.X, right.X - high.X, low.Z - left.Z, right.Z - high.Z } do
+			expect(gap).toBeGreaterThan(0)
+			expect(gap).toBeLessThan(1.1)
+		end
+		local slabs = 0
+		for _, slab in house:GetChildren() do
+			if slab:IsA("BasePart") and slab.Name == "Roof" then
+				slabs += 1
+				for _, x in { low.X, high.X } do
+					for _, z in { low.Z, high.Z } do
+						local corner = place * Vector3.new(x, high.Y, z)
+						local height = slab.CFrame:PointToObjectSpace(corner).Y
+						expect(height).toBeLessThan(slab.Size.Y / 2)
+					end
+				end
+			end
+		end
+		expect(slabs).toBe(2)
+	end)
+
+	it("is one that players can go into, and no other house has a light lid", function()
+		for _, name in { "House1", "House2", "House5", "House6", "Church" } do
+			expect(find(village, name):FindFirstChild("LightLid")).toBeNil()
+		end
+	end)
+end)
+
 describe("the finished village", function()
 	it("puts each house, its colour and its snow over the plain one", function()
 		for number, name in HOUSES do

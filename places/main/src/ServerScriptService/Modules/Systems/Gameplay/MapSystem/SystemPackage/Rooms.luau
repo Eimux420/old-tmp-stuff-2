@@ -35,6 +35,8 @@ local Module = {}
 
 -- How high the floor is above the ground. The step outside is as high.
 Module.FloorHeight = 0.6
+-- How thick the ceiling is. It reaches to the top of the walls.
+Module.CeilingThickness = 0.4
 
 local function buildWalls(model: Model, size: Vector3, colour: Color3, place: CFrame)
 	local function wall(extent: Vector3, middle: Vector3)
@@ -151,13 +153,15 @@ local function buildLamps(model: Model, size: Vector3, place: CFrame)
 	end
 end
 
--- Nobody sees or feels it. It keeps the rain and the snow out.
+-- Nobody sees or feels it. It keeps the rain and the snow out, and says how light it
+-- is in there at night.
 local function fillRoom(model: Model, size: Vector3, place: CFrame)
 	local room = Shapes.box(model, "Room", size, place * CFrame.new(0, size.Y / 2, 0), WHITE)
 	room.Transparency = 1
 	room.CanCollide = false
 	room.CanQuery = false
 	room.CastShadow = false
+	room:SetAttribute(SeasonSharedService.RoomLightAttribute, SeasonSharedService.LampLight)
 	room:AddTag(SeasonSharedService.RoomTag)
 end
 
@@ -183,8 +187,8 @@ function Module.build(
 	Shapes.box(
 		model,
 		"Ceiling",
-		Vector3.new(size.X - 2 * WALL, 0.4, size.Z - 2 * WALL),
-		place * CFrame.new(0, size.Y - 0.2, 0),
+		Vector3.new(size.X - 2 * WALL, Module.CeilingThickness, size.Z - 2 * WALL),
+		place * CFrame.new(0, size.Y - Module.CeilingThickness / 2, 0),
 		PLASTER
 	)
 	return Shapes.box(
