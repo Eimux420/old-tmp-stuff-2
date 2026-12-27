@@ -62,6 +62,22 @@ It comes in three small pull requests, one on top of the other:
 
 In the group **Engine**: **Full jerrycan** and **Empty jerrycan** put one into your hands.
 
+## Tried in Studio
+
+On 27 December, alone, by keys on the PC and by touch on a pretend phone of 568 x 320:
+
+- Mirja sold the can for 30 D. With it in the hands I walked slower, and could not run or jump.
+- 10 litres went into the tank in 4 seconds. A tank with 46 litres took 4, and 6 stayed in the can. Letting go after 2
+  seconds poured nothing.
+- At the pump 6 litres cost 15 D. With 10 D the pump asked first, and sold 4 litres. With 0 D it said what petrol costs.
+- Two cans went into the van and came out again. After "Leave and come back" both were there, one empty and one full.
+- In a van without petrol the line with the jerrycan fits on the smallest phone.
+- Mended after that, and tried by hand in the running game: the can shows its broad side on the shelf, its price card has
+  one line, a full tank or a full can says so in small instead of in red, and the pump's question is short.
+- Not seen yet: those mends in a build of their own, and the new words after buying and after pouring. I only measured
+  that both fit on the smallest phone.
+- Not tried: two players, a real phone, and a gamepad.
+
 ## Chosen while the developer slept
 
 | Question | Chosen | Why |
