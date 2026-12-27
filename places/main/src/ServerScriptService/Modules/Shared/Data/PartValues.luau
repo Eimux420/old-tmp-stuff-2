@@ -257,6 +257,16 @@ const VEHICLE: { VehicleValue } = {
 		IsWhole = true,
 		IsSaved = true,
 	},
+	{
+		-- Of the van. The Kettu's tank is a part, and keeps its own.
+		Key = "fuel",
+		Meaning = "Petrol",
+		Unit = "L",
+		Min = 0,
+		Max = 50,
+		IsWhole = false,
+		IsSaved = true,
+	},
 }
 
 const BY_TYPE: { [string]: { [string]: Value? }? } = {}
