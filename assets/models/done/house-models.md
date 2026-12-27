@@ -2,31 +2,29 @@
 
 ## Where we are
 
-Set 13, the furniture of the house: 19 models, from the kitchen bench to the pennant of the Ice Cup. Painted and checked. Not in Roblox yet.
+Set 13, the furniture of the house: 19 models, from the kitchen bench to the pennant of the Ice Cup. Painted, checked, and in Roblox.
+The 19 finished files are in `assets/models/rbxm`, and they are not in the game yet.
 `docs/specs/house-models.md` says what each model is and where it stands.
 
-## The upload
+## In Roblox
 
-Two files, 1.13 MB together, in `to-roblox-2\furniture-maker\` next to the repo's folder. The developer said yes to the home furniture and its
-sheet on 27 December 2026, and the tester chat uploads them. Nothing is uploaded yet.
+The developer said yes to the home furniture and its sheet on 27 December 2026. The tester chat uploaded both files the same night, from
+`to-roblox-2\furniture-maker\` next to the repo's folder.
 
-| File | Bytes | What it is | In Roblox today |
+| File | Bytes | What it is | Number |
 |---|---|---|---|
-| `farm_home.png` | 937,296 | The paint of all 19 models | Nothing, it is new |
-| `pack_farm_home.glb` | 192,836 | 19 models, 20 meshes | Nothing, it is new |
+| `farm_home.png` | 937,296 | The paint of all 19 models | 132775909316615 |
+| `pack_farm_home.glb` | 192,836 | 19 models, 20 meshes | 125726711097392 |
 
-Afterwards the account has one picture, one model and 20 meshes more, and no new texture pack. Nothing old is replaced.
+The account has one picture, one model and 20 meshes more, and no new texture pack. Nothing old was replaced. `assets.json` has all numbers.
 
-The steps, the picture always before its pack:
+- In an empty Baseplate all 20 meshes came out right, at most 0.0001 studs off.
+- `check_rbxm.luau` says yes to all 12,258 lines when the branch of the wrench (`van-models-2`) lies beside this one. That was tried in a copy.
+- On this branch alone, `check_rbxm.luau` and `studio.py` stop. They look for `tools_points.json`, and that file comes with the wrench. Without
+  that one word, this branch has 12,222 lines, all yes.
 
-1. Upload both files. Their numbers go into `assets.json`: `farm_home` under `pictures`, `pack_farm_home` under `models`.
-2. Add `"home_points"` to `LISTS` in `studio.py` (line 30) and in `check_rbxm.luau` (line 25). `pack_upload.py` has the same list. It works without
-   the word, so there it is only for good order.
-3. `python pack_upload.py <new empty folder>` writes the 19 lines of the furniture into `packs.json`, in 2 seconds. It also gives the band of
-   `marker_pole` another white (`FAF6DC`). The finished pole was saved with `FFE9C4`, so put that one line back.
-4. Go on as in "Getting a model into Roblox", with `studio.py part pack_farm_home`. It must say 20 meshes, at most 0.0002 studs off.
-5. The word, the lines, the numbers and the 19 `.rbxm` files go into one commit. `check_rbxm.luau` says NO to a list without its files.
-6. A copy of each `.rbxm` goes into `places/main/src/ReplicatedStorage/Models`. There it takes the place of its stand-in by itself.
+What is left: a copy of each of the 19 `.rbxm` files goes into `places/main/src/ReplicatedStorage/Models`. There it takes the place of its
+stand-in by itself.
 
 ## The texture sheets
 
@@ -66,4 +64,9 @@ python sheet_home.py <that folder>
 - A painted mug on the table looked like the cup of coffee that one can drink. So nothing stands there that belongs to this set.
 - In a picture from inside a room with three lamps Blender says "Shadow buffer full", and shadows go missing. `shadow_pool_size` 1024 helps.
 - Seen from the front, plus x is on the left. So numbers in a circle, as on the phone, run the other way round.
+- `pack_upload.py` writes `packs.json` anew, and gives the band of `marker_pole` another white (`FAF6DC`). The finished pole was saved with
+  `FFE9C4`, so put that one line back before you commit.
+- Nobody has to type the code that `studio.py part` prints. Lune can put it into a ModuleScript in an `.rbxm` file. `import_rbxm` brings that into
+  Studio, `require` runs it once, and `export_rbxm` saves each model straight into its file. The window was open for three minutes.
+- Studio draws a pale box around the model under the mouse pointer, also in pictures. `Locked` parts get none.
 - `Finished.luau` keeps a mesh rough by its name. A new name on a model of the house shines, unless it is meant to.

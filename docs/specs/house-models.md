@@ -2,8 +2,8 @@
 
 Branch `house-models`, cut from `upload-ready`. Set 13: the furniture of the house on the farm.
 
-**State:** all 19 models are made and painted, and every line of the checker says yes. The developer said yes to the upload of the home
-furniture and its sheet on 27 December 2026, and the tester chat does it. Nothing is in Roblox yet.
+**State:** all 19 models are made, painted and checked. The developer said yes to the upload of the home furniture and its sheet on
+27 December 2026, and both are in Roblox since that night. The 19 finished files are in `assets/models/rbxm`. They are not in the game yet.
 
 The list is the house-builder's: `docs/specs/house-rooms.md` on the branch `house-things`
 ([pull request 161](https://github.com/Eimux420/old-tmp-stuff-2/pull/161)). Its names, sizes and places are the truth. This page says what
@@ -54,10 +54,10 @@ The developer asked why there are four beds, and missed a story. So the things t
 
 ## For the chat that puts it into the game
 
+- **Copy the 19 files.** Each model of the table above has one `.rbxm` file of its name in `assets/models/rbxm`. It goes into
+  `places/main/src/ReplicatedStorage/Models`.
 - **The game's code needs nothing new.** `buildFurniture` puts a model in the place of its stand-in as soon as its file is there, and
   players go on bumping into the same plain blocks.
-- **Three small things come with the upload:** `home_points` in the list `LISTS` of `studio.py` and of `check_rbxm.luau`, the 19 lines in
-  `packs.json` that `pack_upload.py` writes, and the numbers in `assets.json`. `assets/models/done/house-models.md` has the steps.
 - **Mesh names:** `Home`, which `Finished.luau` keeps rough. `Fridge` and `Phone` are not on its list, so they shine a little.
   `GlowDial` in `house_radio` is for the material Neon.
 - **Nobody can take any of it.** The cup and the thermos on the table are models of the shop.
@@ -84,7 +84,7 @@ The developer asked why there are four beds, and missed a story. So the things t
 ## Weight
 
 All pieces, each as often as it stands there: 2,856 triangles in 24 meshes, with one sheet of 1024 x 1024 pixels. A stud has 40 to 42
-pixels, and the pictures on the walls have 81. No mesh is see-through, so Studio makes no texture pack.
+pixels, and the pictures on the walls have 81. No mesh is see-through, so Studio stored no texture pack.
 
 ## Tried, and not tried
 
@@ -92,8 +92,10 @@ pixels, and the pictures on the walls have 81. No mesh is see-through, so Studio
   stand in a wall, in each other, in a doorway, under a curtain or where somebody wakes up. 212 lines, all yes.
 - `check_farm.py` and `check_models.py` still say yes to every line.
 - `pack_upload.py` compared every corner of the packed files with the single ones.
-- `try_studio.luau` played the way from the packed files to the finished models through on this PC, without Roblox. With `home_points` in both
-  lists (tried in a copy) it saves 211 models, and all 12,204 checks say yes. Without it, it stops at `pack_farm_home`.
+- In an empty Baseplate in Studio the 19 models came together from the uploaded pack: 20 meshes, at most 0.0001 studs off. All of them show the
+  uploaded picture, as `Set 13, in Studio.jpg` proves.
+- `check_rbxm.luau` read the finished files back. Beside the branch of the wrench, in a copy, all 12,258 lines say yes. On this branch alone it
+  stops, because it looks for `tools_points.json`, which comes with the wrench.
 - Pictures of all rooms by day and in the evening, at the height of a player's head and in the shape of a phone's screen, with the inner walls, the beds, the
   coats and Halvor's papers of the branch `house-things`.
-- Not tried: Studio, the game and a phone. That needs the upload.
+- Not tried: the game and a phone.
