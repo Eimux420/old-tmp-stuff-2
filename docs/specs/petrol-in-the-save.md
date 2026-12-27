@@ -23,6 +23,11 @@ Nothing in the game writes or reads it yet. `van-petrol` does.
 
 File 01, section 14.2, the table "Values for each vehicle" needs the row above.
 
+## Tried in Studio
+
+On 27 December, alone, together with `van-petrol`: the farm's record held 33.33 for a van with 33.3 litres, and a van that
+fell out of the world came back with the same litres. Not tried: leaving the game and coming back.
+
 ## Chosen while the developer slept
 
 | Question | Chosen | Why |
