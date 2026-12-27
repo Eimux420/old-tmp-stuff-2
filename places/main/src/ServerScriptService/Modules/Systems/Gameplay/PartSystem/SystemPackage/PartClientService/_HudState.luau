@@ -108,6 +108,15 @@ function Module.lockedAnswer(): string
 end
 
 --[[
+	Whether the player has tightened all there is, and only the way back is left. Who
+	opens a tight part wants to loosen it, so that is not done yet.
+]]
+function Module.IsDone(): boolean
+	local bolts = Module.Bolts()
+	return Module.Way() == "Tighten" and bolts > 0 and Module.TightBolts() == bolts
+end
+
+--[[
 	The small line under the name of the part.
 ]]
 function Module.tightWords(): string

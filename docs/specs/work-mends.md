@@ -1,7 +1,7 @@
 # Work mends
 
-Branch `work-mends`, from `day-base-28`. Small things that the tester chat found when it played `day-base-27` on 27 December, and
-one from the ui-designer.
+Branch `work-mends`, from `day-base-28`. Small things that the tester chat found when it played `day-base-27` on 27 December, one
+from the ui-designer, and piece 6 of the plan for new players (`new-player-hints.md`).
 
 ## What changes
 
@@ -10,6 +10,8 @@ one from the ui-designer.
   Your friends see nothing of it.
 - **Tighten all, while it is locked,** said "fit 3: 1 of 3". Now it says "first fit 3 of these", then "first fit 2 more" and
   "first fit 1 more". A press on it says "First fit 2 more of these yourself".
+- **Done with the bolts.** When you have tightened the last one, a red ring is drawn around Back. The close view stays, as you may
+  want to look at your work or loosen a bolt again. On a phone the ring goes from Tighten to Back, so there is only one.
 - **The front doors of houses 3 and 4** don't shine any more. At night the lamp stood in the open door as a big white spot, and
   thin bright lines ran along its panels.
 - **The small wrenches over waiting work** hang over their places on a phone with a notch, too. They were beside them by as much
@@ -33,4 +35,6 @@ one from the ui-designer.
   such as the spark plugs, which are a set of 4.
 - "Fit" is the word on the big button that puts a part on the car, and bolts are "tightened". So nobody should think of 3
   bolts.
+- Everybody sees the ring around Back, and not only new players. It is no lesson. It says that the work is done, as the yellow
+  ticks do.
 - The sign NIGHT BELL at the shop still has no button. Buying at night is a piece of its own.
