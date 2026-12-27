@@ -30,6 +30,16 @@ Everybody sees it, because the server sets it. The driver sees it in the view fr
 - `RearLamps` finds the plates by their names in any car. So the Kettu gets the same lamps as soon as it has parts with
   these names.
 
+## Tried in Studio
+
+On 27 December, alone, with the finished van:
+
+- Standing, driving off, braking, backing up and getting out each showed their own light at once.
+- The first two reds looked almost the same from 20 studs. The tail light is darker now. I tried the new reds on the
+  standing van, one on each side, and they can be told apart from 20 and from 60 studs.
+- By day, with everything off, the van looks as before.
+- Not tried: two players, and a real phone.
+
 ## Chosen while the developer slept
 
 - **A van that stands with its driver is bright red.** The game holds the brake by itself there, so nobody has to press
