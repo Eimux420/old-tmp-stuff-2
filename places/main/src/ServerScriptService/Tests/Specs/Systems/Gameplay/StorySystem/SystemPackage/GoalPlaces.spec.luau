@@ -136,3 +136,24 @@ describe("GoalPlaces.pick", function()
 		end
 	end)
 end)
+
+describe("GoalPlaces.isAtCar", function()
+	-- Over the roof of a car that stands at 100, 200
+	local MARK = Vector3.new(100, 8, 200)
+
+	it("is true while the big button is on the car, whatever its height", function()
+		-- A front hub and the nose of the Kettu, and the back of the van's cargo bay
+		expect(GoalPlaces.isAtCar("Kettu", MARK, Vector3.new(102.4, 1, 195.7))).toBe(true)
+		expect(GoalPlaces.isAtCar("Kettu", MARK, Vector3.new(100, 2, 192.8))).toBe(true)
+		expect(GoalPlaces.isAtCar("Van", MARK, Vector3.new(101.1, 2, 206.4))).toBe(true)
+	end)
+
+	it("is false without a button, and for one on something else", function()
+		expect(GoalPlaces.isAtCar("Kettu", MARK, nil)).toBe(false)
+		expect(GoalPlaces.isAtCar("Van", MARK, Vector3.new(100, 2, 212))).toBe(false)
+	end)
+
+	it("is about the cars only", function()
+		expect(GoalPlaces.isAtCar("Stove", MARK, MARK)).toBe(false)
+	end)
+end)

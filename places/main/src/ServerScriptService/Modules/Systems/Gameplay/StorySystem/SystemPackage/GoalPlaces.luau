@@ -68,6 +68,12 @@ export type Look = {
 	HasToEat: boolean,
 }
 
+-- From the mark over a car to its hubs, its seats, its cargo bay and its nose it is less
+-- than this, in studs over the ground.
+const HALF_CAR = 8
+const CARS: { [Name]: boolean? } = { Kettu = true, Van = true }
+const OVER_GROUND = Vector3.new(1, 0, 1)
+
 -- The notes that send somebody to the village
 const IN_VILLAGE: { [string]: Name? } = { shop = "Shop", letters = "Jobs", parts = "Shop" }
 
@@ -120,6 +126,17 @@ local function onFarm(look: Look): Name?
 		return inBarn(look, nil)
 	end
 	return if needsThere(look) then toVillage(look) else nil
+end
+
+--[[
+	Whether the mark over a car has done its work, because the big button is on that car
+	now. mark and button are places in the world, and button is nil without one.
+]]
+function Module.isAtCar(name: Name, mark: Vector3, button: Vector3?): boolean
+	if button == nil or not CARS[name] then
+		return false
+	end
+	return ((button - mark) * OVER_GROUND).Magnitude <= HALF_CAR
 end
 
 --[[

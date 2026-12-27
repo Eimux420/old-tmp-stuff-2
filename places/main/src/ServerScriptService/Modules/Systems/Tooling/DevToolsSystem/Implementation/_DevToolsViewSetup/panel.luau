@@ -33,6 +33,9 @@ const TEXT_SIZE = 17
 const WIDTH = COLUMNS * COLUMN_WIDTH + (COLUMNS - 1) * Theme.Gap + 2 * Theme.Edge
 -- Over the screens of the game and of the older tests
 const ON_TOP = 50
+-- The button is under Halvor's note. On a small phone the X that closes that one reaches
+-- into Roblox's bar.
+const UNDER_NOTES = 5
 
 local function corner(): UICorner
 	return create("UICorner")({ CornerRadius = Theme.Corner })
@@ -158,7 +161,7 @@ local function mountPanelAsync(props: Props)
 			Name = "TestPanelButton",
 			ScreenInsets = Enum.ScreenInsets.TopbarSafeInsets,
 			ResetOnSpawn = false,
-			DisplayOrder = ON_TOP,
+			DisplayOrder = UNDER_NOTES,
 
 			create("TextButton")({
 				Name = "Toggle",

@@ -99,16 +99,21 @@ local function words(): string
 	return if index then table.concat(NoteCatalog.Notes[index].Lines, "\n") else ""
 end
 
--- The scrap of tape at the corner that closes the card. All of the card does.
+-- The scrap of tape at the corner that closes the card. All of the card does, but half of
+-- the scrap hangs over its edge.
 local function closeScrap(): Instance
-	return create("Frame")({
+	return create("TextButton")({
 		Name = "Close",
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.new(1, -6, 0, 6),
 		Size = UDim2.fromOffset(0, CLOSE_HEIGHT),
 		AutomaticSize = Enum.AutomaticSize.X,
+		AutoButtonColor = false,
 		BackgroundTransparency = 1,
 		Rotation = CLOSE_TURN,
+		Selectable = false,
+		Text = "",
+		Activated = closeByPress,
 		Tape.tape({
 			Kind = function()
 				return "Cream" :: Tape.Kind

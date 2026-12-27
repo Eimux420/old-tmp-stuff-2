@@ -73,6 +73,21 @@ describe("NoteCard.lines", function()
 	end)
 end)
 
+describe("NoteCard.givesWay", function()
+	it("leaves the place on the car free on a phone", function()
+		expect(NoteCard.givesWay(true, true, false)).toBe(true)
+	end)
+
+	it("stays on the way there, and on a large screen", function()
+		expect(NoteCard.givesWay(false, true, false)).toBe(false)
+		expect(NoteCard.givesWay(true, false, false)).toBe(false)
+	end)
+
+	it("stays when it is the tag of a broken part", function()
+		expect(NoteCard.givesWay(true, true, true)).toBe(false)
+	end)
+end)
+
 describe("NoteCard.placeIn", function()
 	it("ends left of the middle on phones", function()
 		for _, view in { Vector2.new(568, 320), Vector2.new(685, 338), Vector2.new(800, 360) } do

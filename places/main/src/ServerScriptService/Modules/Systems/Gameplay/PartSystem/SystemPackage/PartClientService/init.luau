@@ -234,6 +234,7 @@ end
 
 local function showCarrying(carPart: PartWorld.CarPart, cars: { PartWorld.Car }, from: Vector3)
 	local offer = Offers.carrying(carPart, cars, from)
+	HudState.IsAtPlace(offer ~= nil and offer.Kind == "Fits")
 	if offer == nil or offer.Look == "Refused" or not offer.Place:IsA("Attachment") then
 		Ghost:Hide()
 	else

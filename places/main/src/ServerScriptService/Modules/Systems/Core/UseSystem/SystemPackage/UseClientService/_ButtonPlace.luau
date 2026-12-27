@@ -20,6 +20,8 @@ export type Free = {
 	-- From the bottom right corner, for the buttons under a thumb. None without
 	-- touch.
 	Thumbs: Vector2,
+	-- Whether the strip for putting down is there, in the middle of the lower edge
+	HasDrop: boolean?,
 	-- What there is to read at the left, from the edge on
 	Cards: { Rect },
 	-- The page with the goal, at the top
@@ -53,9 +55,10 @@ local function put(at: Vector2, size: Vector2, free: Free, from: number): Vector
 		elseif beside >= left then
 			-- A small phone has no room between that corner and the jump button.
 			x = beside
-		elseif free.View.Y - free.Edge - under >= size.Y then
-			-- Something wide is open there. Between the thumbs there is room under it.
-			top, bottom = under, free.View.Y - free.Edge
+		elseif free.View.Y - (if free.HasDrop then free.Edge else 0) - under >= size.Y then
+			-- Something wide is open there. Between the thumbs there is room under it. On the
+			-- smallest phone the button needs a part of the edge for that.
+			top, bottom = under, math.max(free.View.Y - free.Edge, under + size.Y)
 			x = keepInside(x, left, right - free.Edge - free.Thumbs.X)
 		end
 	end

@@ -42,6 +42,8 @@ Module.Fits = source(0)
 Module.CardOf = source("")
 -- Whether that one is broken.
 Module.IsCardBroken = source(false)
+-- Whether it goes right here, so the big button says "Fit".
+Module.IsAtPlace = source(false)
 -- How much of its second the Tighten all button has been held, from 0 to 1.
 Module.AllHeld = source(0)
 Module.IsTighteningAll = source(false)
