@@ -13,6 +13,7 @@ export type Name =
 	"Needs" -- the thermometer and the slice of bread at the left edge
 	| "Card" -- something to read beside them
 	| "UseButton" -- the one button, over its thing
+	| "Goal" -- the page with what to do next, at the top
 	| "Bag" -- the button that opens the bag, in the top right corner
 	| "View" -- the one beside it, for the view from outside
 	| "Run" -- on a touch screen, what is under the two thumbs
