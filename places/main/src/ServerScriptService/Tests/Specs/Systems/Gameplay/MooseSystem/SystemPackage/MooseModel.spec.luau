@@ -74,6 +74,16 @@ describe("MooseModel", function()
 		expect(PLACE:ToObjectSpace(find("Body").CFrame).LookVector.X).toBeCloseTo(0, 3)
 	end)
 
+	it("shines while headlights show it, and leaves nothing of that behind", function()
+		moose:SetLight(1)
+		local shine = moose.Model:FindFirstChildOfClass("Highlight") :: Highlight
+		local clear = shine.FillTransparency
+		moose:SetLight(0.4)
+		expect(shine.FillTransparency).toBeGreaterThan(clear)
+		moose:SetLight(0)
+		expect(moose.Model:FindFirstChildOfClass("Highlight")).toBeNil()
+	end)
+
 	it("lets only its wall stop anything", function()
 		for _, part in moose.Model:GetChildren() do
 			local base = part :: BasePart

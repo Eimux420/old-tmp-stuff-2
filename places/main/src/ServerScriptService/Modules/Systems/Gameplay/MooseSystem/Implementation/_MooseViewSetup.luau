@@ -10,6 +10,7 @@ const MooseTest = require("./MooseTest")
 const SchedulerSharedService = require(
 	"@game/ServerScriptService/Modules/Systems/Core/SchedulerSystem/SystemPackage/SchedulerSharedService"
 )
+const getLampLight = require("./getLampLight")
 
 const LOOKS_A_SECOND = 60
 -- How much of the gap to its real place it closes in a second. The news that it
@@ -88,7 +89,9 @@ local function show(state: MooseSharedService.State, dt: number)
 			Time = now,
 		})
 		local inForest = math.abs(own.Off) - (MooseCatalog.Start - FADE)
-		own.Moose:SetFade(math.clamp(inForest / FADE, 0, 1))
+		local fade = math.clamp(inForest / FADE, 0, 1)
+		own.Moose:SetFade(fade)
+		own.Moose:SetLight((1 - fade) * getLampLight(ground.Position))
 	end
 end
 
