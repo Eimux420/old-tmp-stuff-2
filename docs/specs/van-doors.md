@@ -52,4 +52,15 @@ At the start of the game you sit in the van already, so no door opens then.
 
 ## What was tried
 
-Not played yet.
+Played in Studio on 27 December, by one player: in and out many times at both front doors, E pressed twice quickly, the
+wooden box, and getting out of the van while it rolls.
+
+- Getting in: the door starts at once, you sit after less than half a second, and it is shut 1.3 seconds after the
+  press.
+- Getting out: you are outside at once. The door swings open in front of you and is shut after 1.7 seconds.
+- You hear it open once and shut once, each time. From the wooden box no door opens.
+- On the rolling van the door and its glass stay on their hinges.
+- **The first try showed the door swinging through the arm of whoever got out.** Since then you stand further back, and
+  it swings past you. At most your hand touches it for a moment while it shuts.
+
+Not tried: a second player who watches and listens, a phone, and a controller.
