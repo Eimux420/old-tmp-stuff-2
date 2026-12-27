@@ -36,6 +36,8 @@ const HIGH = 0.35
 -- these where its side is no more than INWARDS from the side of its box.
 const WIDEST = 1.35
 const NEAR, INWARDS = { 0.3, 0, -0.3, 0.6, -0.6 }, 0.25
+-- A place one stud further ahead has to be this much further out to be the better one.
+const AHEAD_COSTS = 0.3
 -- A side that is turned further away than this is only an edge or a hole.
 const STRAIGHT = 0.5
 
@@ -195,7 +197,8 @@ local function atSide(thing: Model, body: CFrame, out: number): Place
 		local hit = workspace:Spherecast(from, BALL, way, params)
 		if hit then
 			local point = body:PointToObjectSpace(hit.Position)
-			if best == nil or (point.X - best.Point.X) * out > 0 then
+			local more = if best then point - best.Point else nil
+			if more == nil or more.X * out + more.Z * AHEAD_COSTS > 0 then
 				local into = -body:VectorToObjectSpace(hit.Normal)
 				into = if into:Dot(inwards) > STRAIGHT then into else inwards
 				best = { Point = point, Into = into, On = "Side" }
@@ -266,15 +269,21 @@ end
 
 --[[
 	How far a thing has to move for an arm to reach its place on it. It comes nearer
-	first, as far as there is room before the body, and then up.
+	first, as far as there is room before the body, and then the short way to the
+	shoulder: a little up, and what is behind it goes a little into the belly.
 ]]
 function Module.comeCloser(reach: Reach, room: number): Vector3
 	local way = reach.Hand - reach.Shoulder
 	local length = reach.Length * BENT
 	local far = math.sqrt(math.max(0, length ^ 2 - way.X ^ 2 - way.Y ^ 2))
 	local nearer = math.clamp(-way.Z - far, 0, math.max(0, room))
-	local down = math.sqrt(math.max(0, length ^ 2 - way.X ^ 2 - (way.Z + nearer) ^ 2))
-	return Vector3.new(0, math.max(0, -way.Y - down), nearer)
+	local rest = Vector3.new(0, way.Y, way.Z + nearer)
+	local short = rest.Magnitude - math.sqrt(math.max(0, length ^ 2 - way.X ^ 2))
+	-- A Vector3 keeps fewer digits than a number.
+	if short < 0.001 then
+		return Vector3.new(0, 0, nearer)
+	end
+	return Vector3.new(0, 0, nearer) - rest.Unit * short
 end
 
 --[[
