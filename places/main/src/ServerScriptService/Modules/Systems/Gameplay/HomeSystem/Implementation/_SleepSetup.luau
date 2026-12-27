@@ -225,6 +225,7 @@ local function update(seconds: number)
 		return
 	elseif not SleepRules.isBedtime(ClockServerService:GetMoment()) then
 		-- The morning came by itself, while somebody was still awake.
+		calm = 0
 		for player, sleeper in sleepers :: { [Player]: Sleeper } do
 			forget(player)
 			task.spawn(getUpAsync, player, sleeper)
