@@ -22,6 +22,8 @@ export type Memory = {
 	-- When its pay comes, in Unix time, once the work is done. It is in the save
 	-- so that somebody who leaves before that still gets it.
 	due: number?,
+	-- How much of the day's work is done, for a job that is paid piece by piece
+	did: number?,
 }
 
 const JOB = Jobs.ById.starter

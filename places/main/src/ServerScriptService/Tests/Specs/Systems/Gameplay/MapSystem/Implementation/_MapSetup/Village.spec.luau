@@ -59,6 +59,32 @@ describe("Village.build", function()
 		end
 	end)
 
+	it("has a rack for logs at the side wall of the shop, beside its back door", function()
+		local floor = (village:FindFirstChild("Shop") :: Model).PrimaryPart :: BasePart
+		local bed = (village:FindFirstChild("LogRack") :: Model).PrimaryPart :: BasePart
+		local leaf = village:FindFirstChild("BackDoor", true) :: BasePart
+		local wall = floor.Size.X / 2
+		for _, part in { bed, leaf } do
+			-- Along the wall, and outside it, on the side of the petrol pump
+			local at = floor.CFrame:PointToObjectSpace(part.Position)
+			expect(at.X).toBeLessThan(-wall)
+			expect(at.X).toBeGreaterThan(-wall - 3)
+			expect(math.abs(at.Z)).toBeLessThan(floor.Size.Z / 2)
+			-- They look away from the shop.
+			expect(part.CFrame.LookVector:Dot(-floor.CFrame.RightVector)).toBeCloseTo(1)
+		end
+		expect((bed.Position - leaf.Position).Magnitude).toBeLessThan(12)
+	end)
+
+	it("has a trodden way from the car park to the rack", function()
+		local bed = (village:FindFirstChild("LogRack") :: Model).PrimaryPart :: BasePart
+		for studs = 1, 16, 3 do
+			for _, across in { -4, 0, 4 } do
+				expect(groundAt(bed.CFrame * Vector3.new(across, 0, -studs))).toBe("Lane")
+			end
+		end
+	end)
+
 	it("has a petrol pump beside the street, which looks at it", function()
 		local pump = village:FindFirstChild("PetrolPump") :: Model
 		local foot = pump:GetPivot()

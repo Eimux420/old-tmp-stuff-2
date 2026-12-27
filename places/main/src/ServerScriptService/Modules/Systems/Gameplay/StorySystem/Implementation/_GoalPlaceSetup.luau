@@ -22,6 +22,9 @@ const ItemServerService = require(
 const JobServerService = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/JobSystem/SystemPackage/JobServerService"
 )
+const LogsServerService = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/JobSystem/SystemPackage/LogsServerService"
+)
 const MapCatalog =
 	require("@game/ServerScriptService/Modules/Systems/Gameplay/MapSystem/SystemPackage/MapCatalog")
 const MapSharedService = require(
@@ -276,6 +279,7 @@ local function lookOf(player: Player, farm: Farm): GoalPlaces.Look?
 		IsReadyToLower = FarmServerService:IsReadyToLower(farm.Id),
 		IsVanHere = isVanHere(farm, body.Position),
 		Letters = lettersOf(player),
+		BringsLogs = LogsServerService:GetBrought(player) ~= nil,
 		Starves = starves(player),
 		HasToEat = hasToEat(player, story.note),
 	}

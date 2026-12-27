@@ -22,6 +22,7 @@ const Vide = require("@game/ReplicatedStorage/Packages/vide")
 
 const JobClientService = require("../SystemPackage/JobClientService")
 const JobSharedService = require("../SystemPackage/JobSharedService")
+const LogsClientService = require("../SystemPackage/LogsClientService")
 const MarkRules = require("../SystemPackage/MarkRules")
 
 const create, source = Vide.create, Vide.source
@@ -66,7 +67,7 @@ type Mailbox = {
 local mailboxes: { [number]: Mailbox } = {}
 -- Where all the marks are
 const marks = create("ScreenGui")({
-	Name = "LetterMarks",
+	Name = JobSharedService.LetterMarks,
 	DisplayOrder = ORDER_IN_SEAT,
 	ResetOnSpawn = false,
 	-- The space WorldToViewportPoint answers in
@@ -336,10 +337,11 @@ local function look()
 end
 
 function Module:Start()
-	-- Whoever has the letters can't take them again.
+	-- Whoever has the letters can't take them again. That there are no more today, the
+	-- board says only to somebody who has no logs to bring either.
 	UseClientService:HideWhen(JobSharedService.BoardUse, function()
 		local left = JobClientService.Left()
-		return left ~= nil and #left > 0
+		return (left ~= nil and #left > 0) or LogsClientService:HasOnlyLogs()
 	end)
 	task.spawn(function()
 		local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui")

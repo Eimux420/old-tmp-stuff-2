@@ -30,7 +30,7 @@ describe("Jobs", function()
 		expect(shares).toEqual({ 200, 150, 133, 125 })
 	end)
 
-	it("lists the 9 jobs, each once", function()
+	it("lists the 10 jobs, each once", function()
 		local ids = {}
 		local unfound = {}
 		for _, job in Jobs.List do
@@ -45,6 +45,7 @@ describe("Jobs", function()
 			"errands",
 			"firewood",
 			"fishing",
+			"logs",
 			"mail",
 			"neighbours",
 			"scrap",
@@ -70,6 +71,9 @@ describe("Jobs", function()
 		expect(span(routes)).toEqual(payOf("snow"))
 
 		expect({ Jobs.Mail.Late, Jobs.Mail.OnTime }).toEqual(payOf("mail"))
+
+		local allLogs = Jobs.Logs.Count * Jobs.Logs.PayEach
+		expect({ allLogs, allLogs }).toEqual(payOf("logs"))
 
 		local calls = {}
 		for _, call in Jobs.Towing.Calls do

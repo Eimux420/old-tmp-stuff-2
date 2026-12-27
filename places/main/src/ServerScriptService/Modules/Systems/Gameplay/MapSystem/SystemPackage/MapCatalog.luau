@@ -166,6 +166,10 @@ Module.ClosedRoads = {
 	{ Name = "SandvikLane", Road = "Loop", Along = 3800, Side = -1 },
 } :: { ClosedRoad }
 
+-- The logs for Mirja's shop (docs/specs/firewood-job.md): at the edge of the forest, on
+-- the way from the farms to the village, and halfway between two pairs of marker poles
+Module.Woodpile = { Road = "Loop", Along = 800, Side = 1 }
+
 export type Area = { Middle: Vector2, Radius: Vector2 }
 
 -- Lake Valkea

@@ -24,6 +24,7 @@ local function pick(note: string, spot: GoalPlaces.Spot, changes: { [string]: an
 		IsReadyToLower = false,
 		IsVanHere = true,
 		Letters = "OnBoard",
+		BringsLogs = false,
 		Starves = "No",
 		HasToEat = false,
 	}
@@ -92,6 +93,17 @@ describe("GoalPlaces.pick", function()
 		expect(pick("letters", "Shop")).toBe("Jobs")
 		expect(pick("letters", "Village", { Letters = "WithThem" })).toBe("None")
 		expect(pick("letters", "Yard", { Letters = "WithThem" })).toBe("None")
+	end)
+
+	it("leaves the village to the marks of the logs, and leads on at home", function()
+		expect(pick("parts", "Village", { BringsLogs = true })).toBe("None")
+		expect(pick("parts", "Village", { BringsLogs = true, Holds = "OtherPart" })).toBe("None")
+		expect(pick("parts", "Yard", { BringsLogs = true })).toBe("Van")
+		expect(pick("battery", "Yard", { BringsLogs = true })).toBe("Barn")
+		-- But food comes first.
+		local starves = { BringsLogs = true, Holds = "OtherPart", Starves = "WithoutFood" }
+		expect(pick("parts", "Village", starves)).toBe("Shop")
+		expect(pick("parts", "Shop", starves)).toBe("None")
 	end)
 
 	it("doesn't lead to an empty job board", function()

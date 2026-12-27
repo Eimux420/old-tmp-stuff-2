@@ -20,6 +20,9 @@ const Roads =
 const Roadside = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/MapSystem/Implementation/_MapSetup/_Roadside"
 )
+const Woodpile = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/MapSystem/Implementation/_MapSetup/_Woodpile"
+)
 const Yards = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/MapSystem/Implementation/_MapSetup/_Yards"
 )
@@ -74,7 +77,7 @@ describe("The finished roadside", function()
 		end
 	end)
 
-	it("goes on along the loop road without a gap, except at the lanes", function()
+	it("goes on along the loop road without a gap, except at the lanes and the woodpile", function()
 		local loop = {}
 		for _, bank in banks() do
 			local spot = Roads.find(flat(bank.Position), 6)
@@ -96,10 +99,18 @@ describe("The finished roadside", function()
 					local junction = Directions.getJunction(plot.Lane)
 					isAtLane = isAtLane or math.abs(along - junction) < 40
 				end
-				if not isAtLane then
+				local pile = MapCatalog.Woodpile
+				local isAtPile = side == pile.Side and math.abs(along - pile.Along) < 30
+				if not (isAtLane or isAtPile) then
 					expect(nearest).toBeLessThan(14)
 				end
 			end
+		end
+	end)
+
+	it("leaves the way to the woodpile open", function()
+		for _, bank in banks() do
+			expect(Woodpile.covers(flat(bank.Position))).toBe(false)
 		end
 	end)
 

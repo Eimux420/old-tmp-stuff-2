@@ -71,7 +71,10 @@ Module.Notes = {
 	{
 		Id = "parts",
 		Place = "JobBoard",
-		Lines = { "The engine lacks an oil pump and a gasket. Mirja has both." },
+		Lines = {
+			"The engine lacks an oil pump and a gasket. Mirja has both.",
+			"Mirja also pays for logs. Ask at her board.",
+		},
 		Goal = "Pump and gasket",
 		Facts = { Module.bought("oilpump"), Module.bought("headgasket") },
 	},

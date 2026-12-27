@@ -192,6 +192,19 @@ _Avoid_: shipping, mail time
 The box beside the stove with the farm's logs, full again every morning.
 _Avoid_: log pile, wood storage
 
+**Woodpile**:
+The pile of logs for Mirja's shop, beside the loop road at the edge of the forest. Whoever has the job takes them
+there one by one. A farm will have one of its own in the woodshed, which is always "the farm's woodpile".
+_Avoid_: log pile, wood stack
+
+**Back door**:
+The door in the side wall of Mirja's shop, towards the petrol pump. Nobody goes through it.
+_Avoid_: side door, delivery door
+
+**Log rack**:
+The rack beside the back door for the logs that people bring to Mirja. It is empty again every morning.
+_Avoid_: shelf, log stand
+
 ### People
 
 **Halvor**:
@@ -684,7 +697,8 @@ _Avoid_: hint, tutorial
 
 **Place mark**:
 The yellow strip with a word over the place where a new player goes next, such as "House". The mailboxes
-of the letters have the same mark with an envelope, and they are for everybody.
+of the letters have the same mark with an envelope, and they are for everybody. So have the woodpile and the
+log rack for whoever brings logs.
 _Avoid_: waypoint, marker, hint
 
 **Pointer**:
@@ -783,6 +797,11 @@ _Avoid_: quest, mission, task
 Every new player's first job: one letter for each of the village's six mailboxes. The job board has
 new ones every in-game morning.
 _Avoid_: tutorial, first quest
+
+**Logs job**:
+The second job on the job board, once a player has done the letters: 8 logs a day from the woodpile to the log rack,
+and 10 D for each.
+_Avoid_: firewood job (Ritva's orders, which come later), wood quest
 
 **Crew pay**:
 The pay rule for jobs done together: each extra helper adds 50% to the total, split equally.

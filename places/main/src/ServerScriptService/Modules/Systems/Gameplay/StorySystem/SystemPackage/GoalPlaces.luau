@@ -62,6 +62,8 @@ export type Look = {
 	-- Where the letters are for them. Gone means until the next morning, and also while
 	-- the pay is on its way.
 	Letters: "OnBoard" | "WithThem" | "Gone",
+	-- Whether they bring logs to the shop. Those have marks of their own there.
+	BringsLogs: boolean,
 	-- Whether they are starving, and if so, whether they have food in their bag
 	Starves: "No" | "WithFood" | "WithoutFood",
 	-- Whether they should eat first. On foot the pointer shows them their bag (FirstSteps).
@@ -82,6 +84,10 @@ local function needsThere(look: Look): Name?
 end
 
 local function inVillage(look: Look): Name?
+	if look.BringsLogs then
+		-- The logs have marks of their own there, but food comes first.
+		return if look.Starves == "WithoutFood" and look.Spot ~= "Shop" then "Shop" else nil
+	end
 	-- What they bought goes along in the van.
 	if look.Holds ~= "Nothing" and look.IsVanHere then
 		return "Van"

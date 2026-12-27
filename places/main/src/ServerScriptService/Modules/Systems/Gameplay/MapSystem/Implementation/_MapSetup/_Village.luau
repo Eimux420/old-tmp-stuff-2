@@ -1,5 +1,6 @@
 --!strict
 
+const BackDoor = require("./_BackDoor")
 const FinishedBody = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/ItemSystem/SystemPackage/FinishedBody"
 )
@@ -54,6 +55,13 @@ const SHOP: Place & { House: Houses.House } = {
 const COUNTER = Vector3.new(16, 3.2, 3)
 -- Studs from the middle of the shop to the back
 const COUNTER_BACK = 6
+-- The back door is in the side wall that looks at the petrol pump, so many studs behind the
+-- middle of that wall
+const BACK_DOOR_BACK = 4
+-- The trodden snow in front of it: along the wall, and away from it. It reaches to the car
+-- park, so its middle is nearer to the street than the door.
+const BACK_ROOM = Vector2.new(26, 20)
+const BACK_ROOM_ASIDE = 5
 -- Beside the shop's door
 const JOB_BOARD = { West = 28, Side = RIGHT, Off = 34 }
 -- Past the shop, at the edge of the street and near a street lamp. Behind it is a car
@@ -153,8 +161,9 @@ const LAMP_HEIGHT = 15
 const LAMP_RANGE = 46
 
 --[[
-	The village street of Frostvik in plain shapes: the shop with the job board, the
-	petrol pump, the church, six houses with their mailboxes, and the street lamps.
+	The village street of Frostvik in plain shapes: the shop with its back door and the
+	job board, the petrol pump, the church, six houses with their mailboxes, and the street
+	lamps.
 ]]
 local Module = {}
 
@@ -182,6 +191,12 @@ for _, place in HOUSES do
 	tread(place)
 end
 Ground.tread(beside(CAR_PARK), CAR_PARK_SIZE)
+
+-- On the ground at the foot of the wall, and it looks away from the shop
+const AT_BACK_DOOR = beside(SHOP)
+	* CFrame.new(-SHOP.House.Size.X / 2, 0, BACK_DOOR_BACK)
+	* CFrame.Angles(0, math.pi / 2, 0)
+Ground.tread(AT_BACK_DOOR * CFrame.new(BACK_ROOM_ASIDE, 0, -BACK_ROOM.Y / 2), BACK_ROOM)
 
 -- An empty counter. The shop's own system puts things on it, at the attachment
 -- in the middle of its top, which looks at the customer.
@@ -456,6 +471,7 @@ end
 function Module.build(parent: Instance)
 	local village = Shapes.folder(parent, "Village")
 	buildShop(village)
+	BackDoor.build(village, AT_BACK_DOOR)
 	buildJobBoard(village)
 	PetrolPump.build(village, beside(PETROL_PUMP))
 	buildChurch(village)

@@ -5,6 +5,7 @@ const Ground = require("./_Ground")
 const Land = require("./_Land")
 const Rocks = require("./_Rocks")
 const Trees = require("../../SystemPackage/Trees")
+const Woodpile = require("./_Woodpile")
 
 const SEED = 1995
 const SPACING = 36
@@ -36,6 +37,7 @@ local function plant(tile: Land.Tile, random: Random): { Trees.Tree }
 				and distance > FREE
 				and not ClosedRoads.covers(place)
 				and not Rocks.covers(place)
+				and not Woodpile.covers(place)
 			then
 				table.insert(trees, {
 					Place = CFrame.new(place.X, height - 0.6, place.Y)

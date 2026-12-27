@@ -1,11 +1,5 @@
 --!strict
 
-const ClockRules = require(
-	"@game/ServerScriptService/Modules/Systems/Gameplay/ClockSystem/SystemPackage/ClockRules"
-)
-const ClockSharedService = require(
-	"@game/ServerScriptService/Modules/Systems/Gameplay/ClockSystem/SystemPackage/ClockSharedService"
-)
 const EconomyServerService = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/EconomySystem/SystemPackage/EconomyServerService"
 )
@@ -30,6 +24,7 @@ const UseServerService = require(
 	"@game/ServerScriptService/Modules/Systems/Core/UseSystem/SystemPackage/UseServerService"
 )
 
+const JobDays = require("./JobDays")
 const JobSharedService = require("./JobSharedService")
 const LettersRules = require("./LettersRules")
 
@@ -37,25 +32,22 @@ const LettersRules = require("./LettersRules")
 export type Memories = { [string]: LettersRules.Memory }
 
 --[[
-	The jobs of each player. The server alone knows which letters they still
-	have, checks that they stand at the mailbox, and pays. Every now is a Unix
-	time in seconds.
+	The jobs of each player, and the letters. The server alone knows which letters
+	they still have, checks that they stand at the mailbox, and pays. The logs have a
+	service of their own, LogsServerService. Every now is a Unix time in seconds.
 ]]
 local Module = {}
 
--- With the player, the job's id and the pay, once a job is paid
+-- With the player, the job's id and the pay, whenever somebody is paid. That is once for
+-- all the letters, and once for each log.
 Module.Paid = Signal.new() :: Signal.Signal<Player, string, number>
 
--- The hour at which the board has new letters
-const MORNING = 7
 -- Studs that a player can have moved since their device asked
 const SLACK = 3
 
 type Person = {
 	Round: LettersRules.Round?,
-	-- The moment on this server's clock when the letters are back. The save has
-	-- the same in real time, for another server. This one also counts when the
-	-- clock jumps ahead.
+	-- The moment on this server's clock when the letters are back (JobDays)
 	Morning: number?,
 }
 
@@ -78,21 +70,6 @@ local function send(player: Player, left: { number }?, seconds: number?)
 	NetServerService:Send("Delta", player, JobSharedService.LettersMessage, left, seconds)
 end
 
-local function areBack(person: Person, memory: LettersRules.Memory?, now: number): boolean
-	local morning = person.Morning
-	return LettersRules.areBack(memory, now)
-		or (morning ~= nil and ClockSharedService:GetMoment() >= morning)
-end
-
--- What the clock shows when the board has new letters. On another server than
--- the one that paid them it can be another hour than the morning.
-local function hourWhenBack(person: Person, memory: LettersRules.Memory?, now: number): string
-	local wait = if memory then memory.back - now else 0
-	local moment = person.Morning or ClockRules.after(ClockSharedService:GetMoment(), wait)
-	local reading = ClockRules.read(moment)
-	return string.format("%02d:%02d", reading.Hour, reading.Minute)
-end
-
 -- Pays a player whose letters are all posted, once the shortest time is over.
 local function settle(player: Player, person: Person, now: number)
 	local id, pay = JobSharedService.Letters, LettersRules.Pay
@@ -101,9 +78,7 @@ local function settle(player: Player, person: Person, now: number)
 	if memories == nil or memory == nil or LettersRules.secondsToPay(memory, now) ~= 0 then
 		return
 	end
-	local moment = ClockSharedService:GetMoment()
-	local morning = ClockRules.nextTime(moment, MORNING)
-	local untilMorning = ClockRules.secondsBetween(moment, morning)
+	local morning, untilMorning = JobDays.nextMorning()
 	person.Morning = morning
 	memories[id] = LettersRules.paid(memory, now, untilMorning)
 	EconomyServerService:Earn(player, pay)
@@ -125,6 +100,14 @@ end
 ]]
 function Module:AddMailbox(house: number, position: Vector3)
 	mailboxes[house] = position
+end
+
+--[[
+	What a player's save remembers of their jobs, by the job's id, or nil while it isn't
+	open. It is the save itself, so what somebody changes in it is kept.
+]]
+function Module:GetMemories(player: Player): Memories?
+	return memoriesOf(player)
 end
 
 --[[
@@ -150,7 +133,7 @@ function Module:AreOnBoard(player: Player, now: number): boolean
 	if person.Round or (memory and memory.due) then
 		return false
 	end
-	return areBack(person, memory, now)
+	return JobDays.areBack(memory, person.Morning, now)
 end
 
 --[[
@@ -193,8 +176,8 @@ function Module:TakeLetters(player: Player, now: number)
 		)
 	elseif memory and memory.due then
 		HudServerService:Refuse(player, "Your pay comes in a moment")
-	elseif not areBack(person, memory, now) then
-		local hour = hourWhenBack(person, memory, now)
+	elseif not JobDays.areBack(memory, person.Morning, now) then
+		local hour = JobDays.hourWhenBack(memory, person.Morning, now)
 		HudServerService:Refuse(player, `No more letters today. New ones come at {hour}`)
 	else
 		local new = LettersRules.take(now)
@@ -244,15 +227,32 @@ function Module:AddPlayer(player: Player, now: number)
 end
 
 --[[
-	Puts the letters back on the board for a player, as on a new morning. It is
-	for the test panel.
+	Puts the letters and the logs back on the board for a player, as on a new morning.
+	It is for the test panel.
 ]]
 function Module:BringBack(player: Player)
 	local memories = memoriesOf(player)
-	local memory = memories and memories[JobSharedService.Letters]
-	if memory then
-		memory.back = 0
+	for _, id in { JobSharedService.Letters, JobSharedService.Logs } do
+		local memory = memories and memories[id]
+		if memory then
+			memory.back = 0
+		end
 	end
+end
+
+--[[
+	Pays a player for the letters as if they had posted them all. It is for the test panel.
+]]
+function Module:FinishLetters(player: Player, now: number)
+	local memories = memoriesOf(player)
+	if memories == nil then
+		return
+	end
+	local person, id = personOf(player), JobSharedService.Letters
+	local round: LettersRules.Round = { TakenAt = now - LettersRules.MinSeconds, Left = {} }
+	person.Round = nil
+	memories[id] = LettersRules.finish(memories[id], round)
+	settle(player, person, now)
 end
 
 --[[
