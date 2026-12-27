@@ -14,8 +14,8 @@ type Follower = EngineClientService.Follower
 -- Where the fingers are on each thing, and how the hand is rolled: beside the key, and
 -- over the knob
 const HELD: { [HandRules.Name]: { Out: number, Roll: number } } = {
-	key = { Out = 0.17, Roll = math.rad(20) },
-	choke_knob = { Out = 0.1, Roll = math.rad(50) },
+	key = { Out = 0.13, Roll = math.rad(20) },
+	choke_knob = { Out = 0.15, Roll = math.rad(50) },
 }
 
 local Module = {}

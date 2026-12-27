@@ -71,16 +71,16 @@ const SHAPES: { [Pose]: Shape } = {
 	-- Around something small, which is in the middle between the thumb and the fingers
 	Pinch = {
 		Finger = {
-			Vector3.new(0.2, 0, 0.24),
-			Vector3.new(0.25, 0, 0.08),
-			Vector3.new(0.2, 0, -0.05),
-			Vector3.new(0.12, 0, -0.1),
+			Vector3.new(0.18, 0, 0.24),
+			Vector3.new(0.22, 0, 0.08),
+			Vector3.new(0.17, 0, -0.05),
+			Vector3.new(0.09, 0, -0.1),
 		},
 		Lengths = { 1, 1, 0.95, 0.82 },
 		Thumb = {
-			Vector3.new(0.08, 0.2, 0.3),
-			Vector3.new(-0.08, 0.18, 0.17),
-			Vector3.new(-0.13, 0.08, 0.02),
+			Vector3.new(0.06, 0.2, 0.3),
+			Vector3.new(-0.09, 0.17, 0.17),
+			Vector3.new(-0.1, 0.06, 0.02),
 		},
 		PalmSize = Vector3.new(0.15, 0.42, 0.3),
 		Palm = Vector3.new(0.17, 0, 0.38),
