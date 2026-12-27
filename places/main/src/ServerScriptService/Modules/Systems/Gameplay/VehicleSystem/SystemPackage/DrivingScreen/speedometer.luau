@@ -9,6 +9,7 @@ const Sheet = require("@game/ServerScriptService/Modules/Shared/Look/Sheet")
 const Tape = require("@game/ServerScriptService/Modules/Shared/Look/Tape")
 const Theme = require("@game/ServerScriptService/Modules/Shared/Theme")
 const VehicleTypes = require("../VehicleTypes")
+const nameGear = require("../nameGear")
 
 -- With the gearbox by hand, the screen says when to shift: at these parts of
 -- the engine's highest rpm.
@@ -25,19 +26,14 @@ const TAPE_WIDTH, TAPE_TURN = 18, 4
 const ROOMY_SCALE = 1.35
 
 export type Props = {
+	-- Whether the display is there. The strips of tape over it come without it, too.
+	IsShown: () -> boolean,
 	Readings: () -> VehicleTypes.Readings,
 	LastStop: () -> number?,
 	-- With them it tells the last stop, too.
 	HasTestTools: () -> boolean,
 	HasAutomaticGearbox: () -> boolean,
 }
-
-local function nameGear(gear: number): string
-	if gear == 0 then
-		return "N"
-	end
-	return if gear < 0 then "R" else tostring(gear)
-end
 
 local function getShiftHint(readings: VehicleTypes.Readings): string
 	if not readings.IsEngineRunning then
@@ -123,36 +119,14 @@ local function holdingTape(side: number): Frame
 	} :: any)
 end
 
---[[
-	The car's speed, gear and engine speed on a small display that somebody has
-	taped under the dials, how far the car needed to stop, and when to shift by
-	hand.
-]]
-local function speedometer(props: Props): Frame
-	local function getHint(): string
-		-- On a phone the buttons for the gears say enough.
-		local hasRoom = props.HasTestTools() or not ScreenFacts.isTouch()
-		if props.HasAutomaticGearbox() or not hasRoom then
-			return ""
-		end
-		return getShiftHint(props.Readings())
-	end
-
+-- The display with the two pieces of tape that hold it
+local function display(props: Props): Frame
 	return create("Frame")({
-		Name = "Speedometer",
-		AnchorPoint = Vector2.new(0.5, 1),
-		-- As low as it can be, off the dials
-		Position = function()
-			return UDim2.new(0.5, 0, 1, ScreenFacts.getStripBelow() - 4)
-		end,
-		Size = UDim2.fromOffset(SIZE.X, SIZE.Y),
+		Name = "Body",
+		Size = UDim2.fromScale(1, 1),
 		BackgroundTransparency = 1,
+		Visible = props.IsShown,
 
-		create("UIScale")({
-			Scale = function()
-				return if ScreenFacts.isTouch() or ScreenFacts.isNarrow() then 1 else ROOMY_SCALE
-			end,
-		}),
 		create("ImageLabel")({
 			Name = "Display",
 			Position = UDim2.fromOffset(
@@ -227,6 +201,40 @@ local function speedometer(props: Props): Frame
 				BorderSizePixel = 0,
 			}),
 		}),
+	} :: any)
+end
+
+--[[
+	The car's speed, gear and engine speed on a small display that somebody has
+	taped under the dials, how far the car needed to stop, and when to shift by
+	hand.
+]]
+local function speedometer(props: Props): Frame
+	local function getHint(): string
+		-- On a phone the buttons for the gears say enough.
+		local hasRoom = props.HasTestTools() or not ScreenFacts.isTouch()
+		if props.HasAutomaticGearbox() or not hasRoom then
+			return ""
+		end
+		return getShiftHint(props.Readings())
+	end
+
+	return create("Frame")({
+		Name = "Speedometer",
+		AnchorPoint = Vector2.new(0.5, 1),
+		-- As low as it can be, off the dials
+		Position = function()
+			return UDim2.new(0.5, 0, 1, ScreenFacts.getStripBelow() - 4)
+		end,
+		Size = UDim2.fromOffset(SIZE.X, SIZE.Y),
+		BackgroundTransparency = 1,
+
+		create("UIScale")({
+			Scale = function()
+				return if ScreenFacts.isTouch() or ScreenFacts.isNarrow() then 1 else ROOMY_SCALE
+			end,
+		}),
+		display(props),
 		create("Frame")({
 			Name = "Strips",
 			AnchorPoint = Vector2.new(0.5, 1),

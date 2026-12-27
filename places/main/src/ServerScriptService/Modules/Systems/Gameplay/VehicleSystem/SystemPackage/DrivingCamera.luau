@@ -263,6 +263,10 @@ function Module.Shake(self: DrivingCamera, tilt: number)
 	self._Shake = tilt
 end
 
+function Module.GetView(self: DrivingCamera): View
+	return self._View
+end
+
 function Module.SwitchView(self: DrivingCamera)
 	self._View = if self._View == "Seat" then "Chase" else "Seat"
 	self._Yaw, self._Pitch = 0, 0
