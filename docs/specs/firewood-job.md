@@ -98,3 +98,14 @@ The logs and the back door use two finished models that are in the game already:
 5. Drive back to the shop and stop at the petrol pump. Take out a log, carry it to the yellow mark at the back door, and
    press **E** on **Put log on the rack**. You have 10 D more, and the log lies there.
 6. Press **T** and **New letters**. The board has letters and logs again.
+
+## How it was tried
+
+On 27 December in Studio, from the board to the eighth log: with keys at 1920 x 1080, and with taps on phones of 568 x 320,
+667 x 375 and 844 x 390.
+
+- 8 logs took the money from 380 D to 460 D. The logs lay on the rack, and the mark counted along.
+- 07:00 came after the third log. The other five still counted, and then the board had new ones at once.
+- At night the lamp over the back door lights the rack.
+- With letters and logs at once no mark lay on another one, on foot and in the van. On the farm there was none for the logs.
+- Not tried: two players at once, a real phone and a gamepad. The specs cover the logs of friends.
