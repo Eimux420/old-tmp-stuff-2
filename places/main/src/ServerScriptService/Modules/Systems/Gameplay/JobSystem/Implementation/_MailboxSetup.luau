@@ -8,6 +8,7 @@ const SchedulerSharedService = require(
 	"@game/ServerScriptService/Modules/Systems/Core/SchedulerSystem/SystemPackage/SchedulerSharedService"
 )
 const Screen = require("@game/ServerScriptService/Modules/Utilities/Screen")
+const ScreenThings = require("@game/ServerScriptService/Modules/Shared/Look/ScreenThings")
 const StateRules =
 	require("@game/ServerScriptService/Modules/Systems/Core/UseSystem/SystemPackage/StateRules")
 const Tape = require("@game/ServerScriptService/Modules/Shared/Look/Tape")
@@ -33,7 +34,6 @@ local Module = {}
 
 const LOOKS_A_SECOND = 5
 const OFFER = "Letters"
-const NAME = "LetterMarks"
 -- The mark and its point in units, and how many studs it is over the middle of
 -- a mailbox
 const MARK, POINT = 40, 8
@@ -46,8 +46,10 @@ const TAKEN_SECONDS = 6
 -- Between the gauges on both sides of a phone and the ones below
 const GET_OUT_DOWN = 106
 const ORDER = 5
--- In a seat the marks stay behind the gauges and pedals.
+-- In a seat the notes stay behind the gauges and pedals, and the marks do always.
 const ORDER_IN_SEAT = -1
+const KEPT_OFF: { ScreenThings.Name } =
+	{ "Needs", "Card", "UseButton", "Bag", "View", "Run", "Jump", "Stick" }
 
 type Shows = "Button" | "Mark" | "GetOut"
 
@@ -63,6 +65,14 @@ type Mailbox = {
 
 -- By the number of the house
 local mailboxes: { [number]: Mailbox } = {}
+-- Where all the marks are
+const marks = create("ScreenGui")({
+	Name = "LetterMarks",
+	DisplayOrder = ORDER_IN_SEAT,
+	ResetOnSpawn = false,
+	-- The space WorldToViewportPoint answers in
+	ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets,
+}) :: ScreenGui
 const waitSeconds = source(0)
 -- How many letters somebody has just got, or 0 once they have read it
 const taken = source(0)
@@ -105,7 +115,7 @@ local function yellow(): number
 	return 1
 end
 
-local function mark(house: number, mailbox: Mailbox): Instance
+local function newMark(house: number, mailbox: Mailbox): Instance
 	return create("Frame")({
 		Name = `Letter{house}`,
 		AnchorPoint = Vector2.new(0.5, 1),
@@ -145,18 +155,6 @@ local function mark(house: number, mailbox: Mailbox): Instance
 	} :: any)
 end
 
-local function screenOf(name: string, insets: Enum.ScreenInsets, content: any): Instance
-	return create("ScreenGui")({
-		Name = name,
-		DisplayOrder = function()
-			return if isInSeat() then ORDER_IN_SEAT else ORDER
-		end,
-		ResetOnSpawn = false,
-		ScreenInsets = insets,
-		content,
-	} :: any)
-end
-
 type NoteSpec = {
 	Name: string,
 	Down: number,
@@ -165,7 +163,13 @@ type NoteSpec = {
 }
 
 local function note(spec: NoteSpec): Instance
-	return screenOf(spec.Name, Enum.ScreenInsets.CoreUISafeInsets, {
+	return create("ScreenGui")({
+		Name = spec.Name,
+		DisplayOrder = function()
+			return if isInSeat() then ORDER_IN_SEAT else ORDER
+		end,
+		ResetOnSpawn = false,
+		ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets,
 		create("UIScale")({ Scale = Screen.scale }),
 		TapeNote.tapeNote({
 			Name = "Note",
@@ -173,7 +177,7 @@ local function note(spec: NoteSpec): Instance
 			Text = spec.Text,
 			IsShown = spec.IsShown,
 		}),
-	})
+	} :: any)
 end
 
 -- For who has just got letters. The board looks as it did before, and the marks
@@ -221,7 +225,7 @@ local function getOutNote(): Instance
 	})
 end
 
-local function addMailbox(at: Instance, playerGui: Instance)
+local function addMailbox(at: Instance)
 	local house = at:GetAttribute(JobSharedService.HouseAttribute)
 	if not at:IsA("Attachment") or typeof(house) ~= "number" then
 		return
@@ -234,8 +238,8 @@ local function addMailbox(at: Instance, playerGui: Instance)
 	}
 	mailboxes[house] = mailbox
 	Vide.mount(function()
-		return screenOf(`{NAME}{house}`, Enum.ScreenInsets.None, mark(house, mailbox))
-	end, playerGui)
+		return newMark(house, mailbox)
+	end, marks)
 end
 
 -- Marks that wait at the same edge would lie on top of each other, so only the
@@ -260,15 +264,20 @@ local function follow()
 		return
 	end
 	local camera = workspace.CurrentCamera
-	local state: StateRules.State = UseClientService:GetState()
+	local markLook: MarkRules.Look = {
+		View = camera.ViewportSize,
+		State = UseClientService:GetState(),
+		Size = Vector2.new(MARK, MARK + POINT) * Screen.scale(),
+		Taken = ScreenThings.find(KEPT_OFF, marks),
+	}
 	local left: { Mailbox }, right: { Mailbox } = {}, {}
 	for house, mailbox in mailboxes do
 		if isWaiting(house) then
 			local top = mailbox.At.WorldPosition + Vector3.yAxis * ABOVE
 			local isRight = camera.CFrame:PointToObjectSpace(top).X > 0
 			local point = camera:WorldToViewportPoint(top)
-			mailbox.Place(MarkRules.place(point, isRight, camera.ViewportSize, state))
-			if MarkRules.isUnseen(point, camera.ViewportSize) then
+			mailbox.Place(MarkRules.place(point, isRight, markLook))
+			if MarkRules.isUnseen(point, markLook.View) then
 				table.insert(if isRight then right else left, mailbox)
 			else
 				mailbox.IsBehind(false)
@@ -335,12 +344,10 @@ function Module:Start()
 	end)
 	task.spawn(function()
 		local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
-		CollectionService:GetInstanceAddedSignal(JobSharedService.MailboxTag)
-			:Connect(function(at: Instance)
-				addMailbox(at, playerGui)
-			end)
+		marks.Parent = playerGui
+		CollectionService:GetInstanceAddedSignal(JobSharedService.MailboxTag):Connect(addMailbox)
 		for _, at in CollectionService:GetTagged(JobSharedService.MailboxTag) do
-			addMailbox(at, playerGui)
+			addMailbox(at)
 		end
 		Vide.mount(takenNote, playerGui)
 		Vide.mount(payNote, playerGui)
