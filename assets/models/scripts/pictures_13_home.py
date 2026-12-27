@@ -16,7 +16,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import bmesh
 import bpy
-from mathutils import Vector
+from mathutils import Matrix, Vector
 
 from pictures import Stage, dress, painted, place, plain, put
 from pictures_01_kettu import UPLOAD
@@ -31,10 +31,15 @@ SQUARE, PHONE, ABOVE = (760, 620), (1600, 740), (1600, 1130)
 # What hangs on a wall reaches from its zero point to minus z.
 HUNG = ("kitchen_shelf", "house_phone", "photo_crew", "photo_kettu", "ice_cup_pennant", "calendar_1995")
 
-# The inner walls, the beds and the lamps, typed in from `FarmLayout.luau` of the branch house-rooms
+# The inner walls, the beds, the lamps and what else stands there, typed in from `FarmLayout.luau` of the branch house-things
 DOORWAYS, HALF, DOORWAY_TOP = (-6.4, 5.7), 2.2, 7.6
 BEDS = (-6.4, 0, 5.7, 11.4)
 LAMPS = ((-6.5, 0, 1500), (12.8, -8.9, 420), (12.8, 5.5, 620))
+THERE = (("stove", place(-15, FLOOR, 11)), ("woodbox", place(-8, FLOOR, 12)), ("home", place()), ("jackets", place(-6, FLOOR, -12.95, 180)), ("shop_mat", place(0, FLOOR, -11.9)),
+         ("coffee_cup", place(-11.5, FLOOR + 2.6, -8.7)), ("thermos", place(-12.4, FLOOR + 2.6, -8.9)))
+# Halvor's papers: where, how wide and high, his words in lines, and how high a line is
+PAPERS = ((place(6.05, FLOOR + 5.7, 1.45, 90), 2.8, 2.6, "Four beds. In 1979\nmy whole race crew\nslept here. The Kettu\nneeds a crew again.\nHalvor", 0.36),
+          (place(19.2, FLOOR + 4.7, -6.4, 90), 2.2, 1.4, "The quiet room\nis yours.\nHalvor", 0.33))
 # The two strips of `farm_house` around the rooms: from which height, the first row and how many rows. Each is 5 studs high and 20 long.
 STRIPS = ((FLOOR, 204, 192), (FLOOR + 5, 404, 182))
 
@@ -45,7 +50,7 @@ VIEWS = {
     "table": ((-5.0, 6.4, -3.0), (-15.0, 2.5, -10.4), 62, 1, ""),
     "sofa": ((-6.4, 5.6, -3.4), (6.0, 4.1, 0.7), 60, 1, ""),
     "door": ((-4.4, 5.8, 2.4), (-0.9, 4.0, -14.2), 68, 1, ""),
-    "owner": ((7.0, 6.4, -4.2), (15.2, 2.9, -12.0), 82, 1, ""),
+    "owner": ((6.9, 6.5, -4.4), (16.0, 3.0, -10.6), 84, 1, ""),
     "friends": ((7.2, 6.5, 13.6), (15.2, 2.2, 1.6), 80, -1, ""),
     "wall": ((17.6, 5.8, 7.4), (6.4, 4.0, 5.4), 82, 1, ""),
     "above": ((0.0, 52.0, -27.0), (0.0, 0.0, -0.4), 45, 1, "above"),
@@ -92,6 +97,22 @@ def add_walls(files, top):
     dress(make_mesh("Boards", boards, None, "board"), plain("#EEECE4", 0.8))
 
 
+def add_papers():
+    """The game writes on them by itself (`buildPapers.luau`). Here a hand of Windows stands in for the one of Roblox."""
+    path = "C:/Windows/Fonts/Inkfree.ttf"
+    for number, (where, wide, high, text, size) in enumerate(PAPERS):
+        put(dress(make_mesh(f"Paper {number}", [box("paper", (-wide / 2, -high / 2, -0.1), (wide / 2, high / 2, 0), "paper")], None, "paper"), plain("#F0E8D0", 0.9)), where)
+        words = bpy.data.curves.new(f"Words {number}", "FONT")
+        words.body, words.size, words.align_x, words.align_y = text, size, "CENTER", "CENTER"
+        if os.path.exists(path):
+            words.font = bpy.data.fonts.load(path, check_existing=True)
+        thing = bpy.data.objects.new(words.name, words)
+        bpy.context.scene.collection.objects.link(thing)
+        words.materials.append(plain("#262C48", 0.9))
+        # Whoever reads it has minus x on the right.
+        thing.matrix_world = AXES.to_4x4() @ where @ Matrix.Translation((0, 0, -0.105)) @ Matrix.Rotation(math.pi, 4, "Y")
+
+
 def without_roof(things):
     """Only the inner sides of the house stay, and of those not the ceiling. So from above one looks into the rooms, through the walls
     that are nearer."""
@@ -117,8 +138,9 @@ def add_rooms(house, files, special):
         without_roof(shell)
     house.add("house_door", place(-2.2, FLOOR, -14.6))
     add_walls(house, FLOOR + 5 if open_above else CEILING)
-    for name, where in (("stove", place(-15, FLOOR, 11)), ("woodbox", place(-8, FLOOR, 12)), ("home", place()), ("jackets", place(-6, FLOOR, -12.8, 180))):
+    for name, where in THERE:
         house.add(name, where)
+    add_papers()
     for z, blanket in zip(BEDS, BLANKETS):
         house.add("bed", place(15.5, FLOOR, z, 90), blanket)
     for k in range(10):

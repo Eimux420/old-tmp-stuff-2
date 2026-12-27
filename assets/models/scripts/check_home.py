@@ -2,8 +2,8 @@
 
 bash blender.sh -b --factory-startup -P check_home.py -- [another folder than ../upload]
 
-The numbers are in `wanted_home.json`, typed in from the list in docs/specs/house-rooms.md, never from the scripts that build the
-models. The beds, the stove, the woodbox, the curtains and the big rug come from ../upload.
+The numbers are in `wanted_home.json`, typed in from the list in docs/specs/house-rooms.md and from `FarmLayout.luau`, never from the
+scripts that build the models. What stands in the house already, from the beds to the coats, comes from ../upload.
 """
 
 import sys
@@ -89,6 +89,8 @@ def main():
             put.append((name, ours, tree(triangles, matrix), [matrix @ p for t in triangles for p in t]))
     # What hangs or stands at an inner wall touches it with its back, so the walls are a hair thinner here.
     walls = [([v + 0.01 for v in one], [v - 0.01 for v in two]) for one, two in wanted["walls"]]
+    # Halvor's two papers hang on the walls too.
+    walls += wanted["papers"]
     for number, (name, ours, one, corners) in enumerate(put):
         if not ours:
             continue
@@ -96,7 +98,7 @@ def main():
         say(out <= 0.001, f"{name} is inside of the house {round(out, 3) if out > 0 else ''}")
         others = [other for k, (other, _, two, _) in enumerate(put) if k != number and "small_rug" not in (name, other) and one.overlap(two)]
         cut = any(reaches(one, corners, wall) for wall in walls)
-        say(not others and not cut, f"{name} stands free {others or ''}{' but not of an inner wall' if cut else ''}")
+        say(not others and not cut, f"{name} stands free {others or ''}{' but not of a wall or a paper' if cut else ''}")
     for what, room in wanted["free"].items():
         there = sorted({name for name, _, one, corners in put if name not in ("small_rug", "home") and reaches(one, corners, room)})
         say(not there, f"free: {what} {there or ''}")
@@ -105,8 +107,9 @@ def main():
     total = sum(len(models[name].all) * len(spots) for name, spots in wanted["places"].items())
     say(total <= wanted["together"], f"triangles of all the furniture, each as often as it stands there: {total} of {wanted['together']}")
     for name, under in wanted["on"].items():
-        spot, foot = wanted["places"][name][0], wanted["places"][under][0]
-        say(abs(spot[1] - foot[1] - models[under].box()[1][1]) < 0.01, f"{name} stands on top of the {under}")
+        x, y, z, _ = (wanted["places"].get(name) or wanted["standing"][name])[0]
+        hit = tree(models[under].all, place(*wanted["places"][under][0])).ray_cast(Vector((x, y + 0.6, z)), Vector((0, -1, 0)), 3)[0]
+        say(hit and abs(hit.y - y) < 0.03, f"{name} stands on the {under}, which is at {round(hit.y, 3) if hit else None} there, wanted {y}")
     print(f"  meshes in the house: {sum(len(models[name].meshes) * len(spots) for name, spots in wanted['places'].items())}")
     print("Every line says yes" if not check_farm.bad else f"{check_farm.bad} lines say no")
 
