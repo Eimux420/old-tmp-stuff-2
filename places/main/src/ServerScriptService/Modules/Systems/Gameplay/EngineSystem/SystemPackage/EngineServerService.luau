@@ -13,6 +13,7 @@ const SchedulerSharedService = require(
 const CrankDice = require("./CrankDice")
 const EngineRevs = require("./EngineRevs")
 const EngineSharedService = require("./EngineSharedService")
+const FuelRules = require("./FuelRules")
 const RevReport = require("./RevReport")
 const Signal = require("@game/ServerScriptService/Modules/Utilities/Signal")
 
@@ -39,6 +40,8 @@ export type Engine = {
 	Report: RevReport.Report?,
 	-- The battery never falls below this charge, from 0 to 100.
 	LeastCharge: number,
+	-- Litres of petrol in the tank
+	Fuel: number,
 }
 
 --[[
@@ -54,6 +57,7 @@ Module.Caught = Signal.new() :: Signal.Signal<Engine>
 
 const engines: { [string]: Engine? } = {}
 const controls: { [string]: Control? } = {}
+local readSpeed: ((model: Model) -> number)? = nil
 
 local function rpmOf(engine: Engine): number
 	if engine.State.Phase ~= "Running" then
@@ -78,6 +82,7 @@ end
 local function publish(engine: Engine)
 	Module:WriteState(engine.Model, engine.State, engine.Throttle, heardRpmOf(engine))
 	Module:WriteSeed(engine.Model, engine.Dice.Seed)
+	Module:WriteFuel(engine.Model, engine.Fuel)
 end
 
 -- Brings an engine up to this moment. Every change of its controls does so
@@ -88,7 +93,12 @@ local function advance(engine: Engine)
 	local dt = math.min(now - engine.SteppedAt, LONGEST_STEP)
 	engine.SteppedAt = now
 	local wasRunning = engine.State.Phase == "Running"
-	engine.State = ColdStart.step(
+	if wasRunning then
+		local speed = if readSpeed then readSpeed(engine.Model) else 0
+		engine.Fuel = FuelRules.burn(engine.Fuel, speed * dt, dt)
+	end
+	engine.State = FuelRules.step(
+		engine.Fuel,
 		engine.State,
 		{ IsStartHeld = engine.IsStartHeld, Throttle = engine.Throttle, Rpm = rpmOf(engine) },
 		engine.Setup,
@@ -144,6 +154,14 @@ function Module:RegisterControl(name: string, control: Control)
 end
 
 --[[
+	Tells how fast the model of an engine moves, in m/s, because an engine burns more
+	petrol on the road.
+]]
+function Module:SetSpeedReader(reader: (model: Model) -> number)
+	readSpeed = reader
+end
+
+--[[
 	Puts an engine in a model that has a Uid, with the seat its driver sits in.
 	From then on the driver's CarControl messages reach it, and its state is on
 	the model.
@@ -173,6 +191,7 @@ function Module:Add(
 		SteppedAt = os.clock(),
 		Report = nil,
 		LeastCharge = 0,
+		Fuel = FuelRules.New,
 	}
 	engines[uid] = engine
 	seat:GetPropertyChangedSignal("Occupant"):Connect(function()
@@ -210,6 +229,19 @@ function Module:SetAir(engine: Engine, air: number)
 		engine.Setup.Air = air
 		Module:WriteSetup(engine.Model, engine.Setup)
 	end
+end
+
+-- Sets how many litres of petrol are in the tank of an engine.
+function Module:SetFuel(engine: Engine, litres: number)
+	advance(engine)
+	engine.Fuel = math.clamp(litres, 0, FuelRules.Tank)
+	publish(engine)
+end
+
+-- The engine in this model, or nil for a model without one.
+function Module:Find(model: Model): Engine?
+	local engine = engines[Module:GetUid(model)]
+	return if engine and engine.Model == model then engine else nil
 end
 
 -- Every engine in the world.

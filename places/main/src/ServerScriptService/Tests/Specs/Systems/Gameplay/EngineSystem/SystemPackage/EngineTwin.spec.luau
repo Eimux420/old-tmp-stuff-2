@@ -25,6 +25,7 @@ const SETUP: ColdStart.Setup = {
 }
 const HOLD: ColdStart.Input = { IsStartHeld = true, Throttle = 0, Rpm = 0 }
 const LET_GO: ColdStart.Input = { IsStartHeld = false, Throttle = 0, Rpm = 850 }
+const FUEL = 25
 const FRAME = 1 / 60
 
 local function never(_chance: number): boolean
@@ -51,7 +52,7 @@ local function stepFor(
 	roll: ColdStart.Roll
 ): Twin
 	for _ = 1, math.round(seconds / FRAME) do
-		twin = EngineTwin.step(twin, server, input, SETUP, FRAME, roll)
+		twin = EngineTwin.step(twin, server, FUEL, input, SETUP, FRAME, roll)
 	end
 	return twin
 end
@@ -72,6 +73,7 @@ describe("EngineTwin", function()
 					twin = EngineTwin.step(
 						twin,
 						server,
+						FUEL,
 						HOLD,
 						SETUP,
 						FRAME,
@@ -100,6 +102,12 @@ describe("EngineTwin", function()
 		expect(twin.State.Phase).toBe("Stalled")
 	end)
 
+	it("stalls at once when the tank is empty", function()
+		local server = runningEngine()
+		local twin = EngineTwin.step(EngineTwin.new(server), server, 0, LET_GO, SETUP, FRAME, never)
+		expect(twin.State.Phase).toBe("Stalled")
+	end)
+
 	it("joins the server's engine while Start is still held", function()
 		local twin = stepFor(EngineTwin.new(coldEngine()), runningEngine(), HOLD, 2, never)
 		expect(twin.State.Phase).toBe("Running")
@@ -110,7 +118,7 @@ describe("EngineTwin", function()
 		local twin = EngineTwin.new(coldEngine())
 		local stops = 0
 		for _ = 1, math.round(2 / FRAME) do
-			twin = EngineTwin.step(twin, server, LET_GO, SETUP, FRAME, never)
+			twin = EngineTwin.step(twin, server, FUEL, LET_GO, SETUP, FRAME, never)
 			stops += if twin.HasToStop then 1 else 0
 		end
 		expect(stops).toBe(1)

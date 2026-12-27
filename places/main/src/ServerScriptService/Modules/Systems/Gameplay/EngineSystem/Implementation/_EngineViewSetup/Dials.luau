@@ -44,11 +44,11 @@ local function getSpeed(model: Model): number
 end
 
 --[[
-	Draws the van's dials on a part: revs, speed, the engine's temperature and
-	three warning lamps. The needles only move with the ignition on.
+	Draws the van's dials on a part: revs, speed, the petrol in the tank, the
+	engine's temperature and three warning lamps.
 ]]
 function Module.new(panel: BasePart): Dials
-	local rpm, speed, temperature = source(0), source(0), source(0)
+	local rpm, speed, temperature, fuel = source(0), source(0), source(0), source(0)
 	local gear = source("")
 	local isOn, isCharging, isChokeOut = source(false), source(false), source(false)
 	local brightness = source(1)
@@ -70,6 +70,7 @@ function Module.new(panel: BasePart): Dials
 				Speed = speed,
 				Gear = gear,
 				Temperature = temperature,
+				Fuel = fuel,
 				IsCharging = isCharging,
 				IsChokeOut = isChokeOut,
 			}),
@@ -86,6 +87,7 @@ function Module.new(panel: BasePart): Dials
 			rpm(math.round(engine.Rpm / 10) * 10)
 			speed(math.round(getSpeed(engine.Model)))
 			temperature(math.round(state.Temperature))
+			fuel(engine.Fuel)
 			-- Only the driver's device works out the gearbox.
 			gear(if engine.IsDriven then nameGear(VehicleClientService:GetGear()) else "")
 			isOn(EngineClientService:IsIgnitionOn(engine))
