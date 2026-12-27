@@ -63,6 +63,10 @@ Module.Tanks = {
 	["Last drops"] = 0.1,
 } :: { [string]: number? }
 
+-- Takes the nearest van and the developer to the petrol pump.
+Module.PumpCommand = "Pump"
+Module.ToPump = "Van to the pump"
+
 -- On an engine's model while a developer tries the first start with it, which
 -- they had long ago
 Module.FirstStartAttribute = "TriesFirstStart"

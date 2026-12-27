@@ -7,6 +7,7 @@ const Ground = require("./_Ground")
 const Houses = require("../../SystemPackage/Houses")
 const MapCatalog = require("../../SystemPackage/MapCatalog")
 const MapSharedService = require("../../SystemPackage/MapSharedService")
+const PetrolPump = require("./_PetrolPump")
 const Roads = require("../../SystemPackage/Roads")
 const Rooms = require("../../SystemPackage/Rooms")
 const Shapes = require("../../SystemPackage/Shapes")
@@ -55,6 +56,11 @@ const COUNTER = Vector3.new(16, 3.2, 3)
 const COUNTER_BACK = 6
 -- Beside the shop's door
 const JOB_BOARD = { West = 28, Side = RIGHT, Off = 34 }
+-- Past the shop, at the edge of the street and near a street lamp. Behind it is a car
+-- park of flat snow.
+const PETROL_PUMP = { West = -70, Side = RIGHT, Off = 21 }
+const CAR_PARK = { West = -72, Side = RIGHT, Off = 30 }
+const CAR_PARK_SIZE = Vector2.new(48, 32)
 const CHURCH = { West = 214, Side = RIGHT, Off = 84 }
 
 -- In the order of the numbers on their mailboxes
@@ -147,8 +153,8 @@ const LAMP_HEIGHT = 15
 const LAMP_RANGE = 46
 
 --[[
-	The village street of Frostvik in plain shapes: the shop with the job board,
-	the church, six houses with their mailboxes, and the street lamps.
+	The village street of Frostvik in plain shapes: the shop with the job board, the
+	petrol pump, the church, six houses with their mailboxes, and the street lamps.
 ]]
 local Module = {}
 
@@ -175,6 +181,7 @@ tread(SHOP)
 for _, place in HOUSES do
 	tread(place)
 end
+Ground.tread(beside(CAR_PARK), CAR_PARK_SIZE)
 
 -- An empty counter. The shop's own system puts things on it, at the attachment
 -- in the middle of its top, which looks at the customer.
@@ -450,6 +457,7 @@ function Module.build(parent: Instance)
 	local village = Shapes.folder(parent, "Village")
 	buildShop(village)
 	buildJobBoard(village)
+	PetrolPump.build(village, beside(PETROL_PUMP))
 	buildChurch(village)
 	for number, place in HOUSES do
 		Houses.build(village, `House{number}`, place.House, beside(place))

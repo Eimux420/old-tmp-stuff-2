@@ -11,11 +11,19 @@ const Ground = require(
 const GroundCatalog = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/SeasonSystem/SystemPackage/GroundCatalog"
 )
+const Roads =
+	require("@game/ServerScriptService/Modules/Systems/Gameplay/MapSystem/SystemPackage/Roads")
 const Village = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/MapSystem/Implementation/_MapSetup/_Village"
 )
 
 const FLAT = Vector3.new(1, 0, 1)
+
+local function groundAt(place: Vector3): string?
+	local _, slot = Ground.read(Vector2.new(place.X, place.Z))
+	local ground = GroundCatalog.getBySlot(slot)
+	return if ground then ground.Id else nil
+end
 
 -- One for all specs, because each of its doors can only be there once.
 const map = Instance.new("Folder")
@@ -45,10 +53,31 @@ describe("Village.build", function()
 			for across = -0.5, 0.5, 0.1 do
 				for back = -0.5, 0.5, 0.1 do
 					local place = floor.CFrame * (floor.Size * Vector3.new(across, 0, back))
-					local _, slot = Ground.read(Vector2.new(place.X, place.Z))
-					local ground = GroundCatalog.getBySlot(slot)
-					expect(ground and ground.Id).toBe("Lane")
+					expect(groundAt(place)).toBe("Lane")
 				end
+			end
+		end
+	end)
+
+	it("has a petrol pump beside the street, which looks at it", function()
+		local pump = village:FindFirstChild("PetrolPump") :: Model
+		local foot = pump:GetPivot()
+		local place = Vector2.new(foot.X, foot.Z)
+		local street = Roads.find(place, 10)
+		assert(street, "the street is near")
+
+		-- Its foot is half as deep as this.
+		expect(street.Off - street.Piece.Width / 2).toBeGreaterThan(3)
+		local toStreet = street.Place - place
+		expect(foot.LookVector:Dot(Vector3.new(toStreet.X, 0, toStreet.Y).Unit)).toBeCloseTo(1)
+	end)
+
+	it("has flat snow around the pump, where a van can stand", function()
+		local pump = village:FindFirstChild("PetrolPump") :: Model
+		for _, across in { -16, 0, 16 } do
+			for _, back in { -4, 8, 20 } do
+				local place = pump:GetPivot() * Vector3.new(across, 0, back)
+				expect(groundAt(place)).toBe("Lane")
 			end
 		end
 	end)
