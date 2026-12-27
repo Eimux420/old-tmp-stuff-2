@@ -39,7 +39,7 @@ Lessons from the research: My Summer Car's bars are slow (thirst reaches the red
 
 - Each server has one clock, owned by the server. It sends the time and speed only when they change and when a player joins, and clients work out the time in between. The fast night runs for everyone on the server at once.
 - Bars drain by real time, so the fast night only makes the coldest hours pass sooner. Temperature, light, shop hours and people's timetables follow in-game time.
-- Sleep never skips time, because 8 players share the clock. It restores energy instead (4.5).
+- Sleep skips the night only when everybody on the server is in bed, because 8 players share the clock (4.5). It also restores energy.
 - A new server starts at 07:30 on day 1, a Monday of winter, with Snowfall. A private server goes on where it stopped (file 06, section 2.7). In the first-hour script (main plan, section 6) the falling snow is a local effect for the new player, and the radio reads out the real server temperature.
 
 ### 2.2 Light through the day
@@ -194,7 +194,7 @@ Each stage plays one short sound and shows a body cue that crewmates can see (se
 
 ### 4.4 Joining
 
-- A brand-new player starts in the van with full bars, as the first-hour script says (main plan, section 6).
+- A brand-new player starts in the van with 75% hunger and one rye bread in the bag, so the first warning comes early. The other bars are full (in Phase 1 warmth is about half full, file 07).
 - A returning player wakes in their farm's bed with energy and warmth at 100% and hunger and thirst at 60% or more, because time passed while they were away. The house starts at 8 °C with the stove out, so lighting it is the first job of every session. Hardcore keeps bars exactly as saved.
 
 ### 4.5 Sleep and naps
@@ -204,6 +204,7 @@ Each stage plays one short sound and shows a body cue that crewmates can see (se
 | Bed: tap "Sleep" | +1.33% a second, empty to full in 75 s | 100% | A room at 10 °C or more. 0 to 10 °C: half speed. Below 0 °C: "Too cold to sleep" |
 | Sofa, car seat or sleeping bag: tap "Nap" | +25% over 30 s | 80% | A car seat needs a cabin at 0 °C or more |
 
+- Phase 1 has sleep without energy and naps. From 18:00 to 06:00 you can lie down on any free bed of your own farm. When everybody on the server is in bed, also when you are alone, the night passes to 06:00. The stove burns on, and the room cools once it is out. Warmth follows the room, and hunger drops half as fast. By day the bed says "Too early to sleep. Come back after 18:00." Below 0 °C it says "Too cold to sleep. Light the stove."
 - A full sleep takes 75 seconds, a typical evening sleep from 40% takes 45 seconds, and a nap 30 seconds. Sauna glow makes sleep 25% faster.
 - The sleeper sees a cosy view of the room, a filling energy ring and a "Tap to wake" button. A storm warning or a crewmate's KO wakes you, and a crewmate can tap "Wake up" on you.
 - Coffee gives +20% energy at once and stops the energy drain for 4 minutes.
@@ -245,7 +246,7 @@ Damp (wetness 0.4) divides these times by 1.8, and soaked by 3.
 |---|---|
 | Outdoors | Air - wind chill |
 | Under a roof outdoors: porch, bus shelter, fishing hut with no stove | Air + 3, wind chill ×0.3 |
-| Car cabin | Cabin air from file 01 (section 12.5), no wind. With the engine off, it starts at air + 3 and falls to air. A warm heater gives 20 °C in the van and 24 °C in the Kettu |
+| Car cabin | Cabin air from file 01 (section 12.5), no wind. With the engine off, it starts at air + 3 and falls to air. A warm heater gives 20 °C in the van (24 °C on high) and 24 °C in the Kettu |
 | Car with no windscreen, or the kick-sled | Outdoors, with half the vehicle's speed (m/s) added to the wind. A missing door halves the heater instead (file 01) |
 | Barn | Barn air (7.3) |
 | House room | Room temperature (7.1) |
