@@ -535,6 +535,10 @@ _Avoid_: start screen, engine menu
 The controls on the driver's screen while the engine runs or the van rolls: steering, brake and gas.
 _Avoid_: drive screen
 
+**Key list**:
+The tape at the bottom right that tells a new driver the keys that stand on no button, until they have driven a while.
+_Avoid_: controls list, hints
+
 **Start helper**:
 The three lights that show the driver how the battery, the choke and the petrol are.
 _Avoid_: hints, start lights
