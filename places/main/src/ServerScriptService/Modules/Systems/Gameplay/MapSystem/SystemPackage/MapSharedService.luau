@@ -34,6 +34,8 @@ local Module = {}
 Module.StreetLampTag = "StreetLamp"
 -- A petrol pump. The system that sells there finds it by this.
 Module.PetrolPumpTag = "PetrolPump"
+-- The sign that warns of a moose. Headlights make it shine.
+Module.MooseSignTag = "MooseSign"
 -- The pane of a window that is lit from dusk on, and what it looks like by day
 Module.WindowTag = "LitWindow"
 Module.DarkGlass = Color3.fromRGB(92, 108, 124)

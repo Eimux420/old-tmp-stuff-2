@@ -21,7 +21,7 @@ home, 27 until the battery is in, and 33 to the first morning.
 | 4 | The first drive to the village is behind ice, and the moose comes out of the white | Medium | coder-a, mended |
 | 5 | On a small phone the ice hint asks "Windows frozen?" and doesn't say what helps | Small | coder-a, mended |
 | 6 | "You are hungry" comes back every 4 minutes, although you eat | Small | coder-c |
-| 7 | At night the lights don't show the moose, so you drive into it | Small | nobody yet |
+| 7 | At night the lights don't show the moose, so you drive into it | Small | coder-a, mended |
 | 8 | At home with the battery in your hands the yellow mark says "Van" | Small | coder-c |
 | 9 | From beside the van, the light before its lamps is a stair of white squares | Small | coder-a, mended |
 | 10 | You sleep without a fire and wake up freezing | Small | house-builder |
@@ -101,8 +101,7 @@ This is why the van fell from 71 to 2 km/h between the two signs: it ran into th
 farm's first drive to the shop. By day and with clear glass a driver sees it 4 to 5 seconds before. At night the lamps
 light neither the moose nor the sign, and it is a dark shape 2 seconds before the van is there.
 
-**A cure:** eyes that shine in the lights of a car, and a sign that shines a little. `MooseSystem` stands in nobody's
-line of the board's table.
+**Mended** in `moose-in-the-lamps` (pull request 211): the moose and its signs catch the headlights now.
 
 ### 8. The mark says "Van" at home
 
