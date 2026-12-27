@@ -495,7 +495,7 @@ A lost step comes off a random bolt of the part. A part that reaches 0% while th
 | Engine oil | 3.5 L | Winter oil 5W-30, 45 D per 4 L. Summer oil 20W-50, 30 D per 4 L. Oil filter 15 D | Never, but thickens in the cold (section 7) | Below 2 L: oil light, engine wear × 3. Empty: the engine seizes after 60 s. Summer oil: slow cold cranking. Dirty (dirt above 70%): wear × 2 |
 | Coolant | 5 L | Ready mix (half antifreeze) 40 D per 5 L. Plain water: free at any tap | Ready mix -38 °C, plain water 0 °C, mixes in between: freeze point = -76 °C × antifreeze share | Below 3 L: overheats. Frozen: section 6.2 |
 | Brake fluid | 0.5 L | 15 D per 0.5 L | Never | Below 80%: soft pedal, brake light, fails the Road Check. Empty: no foot brake |
-| Petrol | Kettu 40 L, van 50 L | 2.5 D per litre (file 03). Diesel for Tuisku 2.2 D | Never | Below 5 L: fuel light. Empty: the engine stops |
+| Petrol | Kettu 40 L, van 50 L | 2.5 D per litre (file 03). Diesel for Tuisku 2.2 D | Never | Below 5 L in the Kettu, 6 L in the van: fuel light. Empty: the engine stops and does not start again |
 | Washer fluid | 2 L | Winter mix 12 D per 2 L. Plain water free | Winter mix -20 °C, water 0 °C | Frozen: the pump hums, nothing sprays, no damage |
 | Gear oil | Filled at the factory in the gearbox and rear axle | 25 D per litre, only needed after a leak | Never | Low after a hard underside hit: whine, gearbox and axle wear × 3 |
 
@@ -789,7 +789,7 @@ Dashboard:
 | Temperature gauge | Shows Te; red above 110 °C |
 | Brake light | Brake fluid below 80%, or the handbrake on |
 | Choke lamp | Choke above 0 |
-| Fuel gauge and light | Petrol level; light below 5 L |
+| Fuel gauge and light | Petrol level; light below 5 L (the van's dial TANK: 6 L) |
 
 ### 8.7 Halvor's "won't start" checklist
 
@@ -1067,10 +1067,10 @@ While stuck, each second the car has this chance to break free:
 
 ### 12.4 Frost and the scraper
 
-- Frost forms on the windscreen after 2 in-game hours parked outside at -2 °C or colder, or after 1 in-game hour in snowfall (file 02).
+- Frost forms on the windscreen of a car that is parked outside at -2 °C or colder. In the first in-game hour nothing shows, and in the second the frost grows to its full 60%. Snowfall does not make it faster in Phase 1, because there it always snows a little.
 - It shows as a frost overlay round the screen edges, covering up to 60% of the view in every camera, so third person cannot skip it.
-- Scraping: hold Scrape at the windscreen for 8 s alone, or 4 s with two players.
-- Once the heater is warm (12.5), it clears the frost in about 60 s, starting from the bottom edge.
+- Scraping (not built yet): hold Scrape at the windscreen for 8 s alone, or 4 s with two players.
+- Once the heater is warm (12.5), it clears the frost in about 60 s, or 30 s with the heater on high, starting from the bottom edge.
 
 ### 12.5 Heater and cabin air
 
@@ -1084,13 +1084,14 @@ File 02 uses this cabin air for everyone inside, with no wind.
 | No windscreen, or no cabin (kick-sled, snowmobile) | No cabin: outdoors, with half the vehicle's speed in m/s added to the wind (file 02) |
 
 - Cabin air rises by 10% of the gap every real second and falls by 1%. So a warm heater reaches its value in about 20 s. After the engine stops, a cold car goes from air + 3 °C to outside air in about 4 minutes, and a warm Kettu at -20 °C drops below 0 °C in about 80 s.
+- The van's heater has a switch (H), normal or high. On high the van's warm value is 24 °C, and the cabin air rises by 20% of the gap every second. An engine below 60 °C gives no more on high.
 - The heater is warm when the engine runs, the heater is fitted and plugged in, and Te is 60 °C or more. Until then, file 02 counts the car as outdoors for freezing food and drink.
 - From Te 30 °C the fan already blows lukewarm air. This is only a sound and a vent effect.
 
 | Vehicle | Warm value | Te rise, idling and driving (°C per real second) | Heater warm after a cold start at -20 °C (idling, driving) | At -30 °C | After a night on the block heater at -20 °C |
 |---|---|---|---|---|---|
 | Kettu | 24 °C | 0.5, 1.0 | 160 s, 80 s | 180 s, 90 s | 90 s, 45 s |
-| Valko van | 20 °C | 0.4, 0.8 | 200 s, 100 s | 225 s, 113 s | 113 s, 56 s |
+| Valko van | 20 °C, 24 °C on high | 0.4, 0.8 | 200 s, 100 s | 225 s, 113 s | 113 s, 56 s |
 | Tuisku | 12 °C | 0.25, 0.5 | 320 s, 160 s | 360 s, 180 s | Has no block heater |
 | Plow truck | 22 °C | 0.4, 0.8 | Kept in the heated depot, so it starts at 40 °C: 50 s, 25 s | Same | |
 
@@ -1367,7 +1368,8 @@ Values for each vehicle, not each part:
 | `cab` | Cabin air | °C | -40 to 30 | No; worked out from `te` and the weather |
 | `odo` | Odometer | km | 0 to 99,999 | Yes |
 | `stk` | Sticker days left, counted down only while the farm is loaded (section 10) | in-game days | 0 to 35, 0 means none | Yes |
-| `frost` | Frost on the windscreen | % | 0 to 100 | Yes |
+| `fuel` | Petrol in the van's tank (the Kettu's is in `tank_40`) | L | 0 to 50 | Yes |
+| `frost` | Frost on the windscreen | % | 0 to 60 | Not in Phase 1: a farm starts with clear glass |
 | `sunk` | Waiting for Bengt | | 0 or 1 | Yes |
 | `blk` | Stands on its blocks, until the wheels are on and the car is let down | | 0 or 1 | Yes |
 | Choke, wetness W, crank timer, stuck timer, ice timer | Live values | | | No |
@@ -1413,7 +1415,7 @@ File 04 drives every vehicle but the kick-sled with one raycast chassis. Spring 
 | Tyres (section 12.1) | Old summer tyres on arrival; winter tyres (75 D each) before the Road Check | Winter, tread 40% | Chains | Studded | Studded | Studded | Own grip, below |
 | Fuel tank, use | 40 L, 0.8 L per km | 50 L, 1.1 L per km | 60 L diesel, 1.5 L per km | Village | None | None | 20 L, 1.5 L per km |
 | Idle fuel | 0.1 L per real minute | 0.12 | 0.15 | | | | 0.05 |
-| Cabin warm value (12.5) | 24 °C | 20 °C | 12 °C | 22 °C | | | Outdoors |
+| Cabin warm value (12.5) | 24 °C | 20 °C, 24 °C on high | 12 °C | 22 °C | | | Outdoors |
 | Gets stuck in road snow (12.2) | Yes | Yes | No | No | Stays on plowed roads | No | No |
 
 AI racers use the Kettu's numbers for their class: the stock, Modified or Open build at the best legal tune, on studded tyres (race studs in Open). The snowmobile does not use the tyre table. Its grip is packed snow 0.60, fresh snow 0.60, slush 0.40, ice 0.30 and dry asphalt 0.30, where it also scrapes and slows to 20 km/h.
@@ -1453,7 +1455,7 @@ Other vehicles' part types: the van and Tuisku use the Kettu's `battery_std`, `p
 | Road snow | Drag at levels 1, 2, 3 | 0.03, 0.08, 0.15 of weight | 12.2 |
 | Stuck | Base, each pusher, each dug wheel, chains | 0.05, 0.15, 0.15, 0.20 per second | 12.2 |
 | Towing | Rope length, snap speed | 18 studs, 40 km/h | 12.3 |
-| Heater | Warm at; Kettu, van | Te 60 °C; 24 °C, 20 °C | 12.5 |
+| Heater | Warm at; Kettu, van | Te 60 °C; 24 °C, 20 °C (24 °C on high) | 12.5 |
 | Ice | Capacity; crack, break | 2 × cm² × ice strength; 2 s, then 3 s | 12.8 |
 | Water | Carried electrical parts | -15% condition | 12.8 |
 

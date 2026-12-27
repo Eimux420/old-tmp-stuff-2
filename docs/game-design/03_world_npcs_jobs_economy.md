@@ -321,7 +321,7 @@ Interaction points are tagged objects, one manager per tag (file 04):
 |---|---|---|
 | Counter | 10 | Shop, café, garage, post office, Nyberg's office, scrapyard, sawmill, Greta's hut, Eino's hut, Pekka's depot |
 | JobBoard, Phone | 1; 11 | Board outside Mirja's. Phones in the 8 farmhouses, the harbour box, Northpoint and Greta's hut |
-| FuelPump, BlockHeaterPost | 4; 26 | 2 petrol, 1 diesel, the Northpoint drum. 10 village posts and 2 per farm |
+| PetrolPump, BlockHeaterPost | 4; 26 | 2 petrol (Phase 1 has one, beside Mirja's shop), 1 diesel, the Northpoint drum. 10 village posts and 2 per farm |
 | BusStop | 15 | Section 11.2 |
 | Mailbox, Woodbox, Driveway | 40; 24; 60 | Job pools (section 6) |
 | DitchPoint, MooseCrossing, PoliceSite | 12; 8; 4 | Along the loop |
@@ -684,9 +684,9 @@ The currency is the daler (D), never sold for Robux (file 00). Car parts, tools,
 
 | Item | Price (D) | Notes |
 |---|---|---|
-| Petrol | 2.5 a litre | Village pumps, any hour |
+| Petrol | 2.5 a litre | Village pumps, any hour. One button, "Fill up", fills the tank |
 | Diesel | 2.2 a litre | Tuisku |
-| Jerry can, 20 L, empty | 40 | Mirja's |
+| Jerry can, 20 L, empty | 40 | Mirja's. In Phase 1 a full one with 10 L is coming instead |
 | Northpoint fuel drum | Free | 10 L per player per in-game day |
 | Bus | 10 | Free from the Health Centre after a KO |
 | Land tow by Bengt | 150 | He arrives in about 1 minute and takes the car and crew to your farm or Oskari's. The Tow Truck product (29 Robux) and the Starter Pack's 2 tow calls do the same at no daler cost, because they were paid with Robux |
@@ -935,7 +935,7 @@ Notes appear in the barn at 05:00 and in Halvor's notebook, in file 01's build o
 
 | # | Halvor's note | Goal |
 |---|---|---|
-| 1 | "Light the stove. The Kettu is in the barn." | Stove lit |
+| 1 | "Light the stove and eat. There is bread in your bag. The Kettu is the orange car in the barn." | Stove lit |
 | 2 | "Start with the wheels." | 4 wheels bolted on |
 | 3 | "You need food and a battery. Mirja's shop, in the village." | Food and a battery bought |
 | 4 | "Mirja has work on her board. Take something small." | Starter job done |
