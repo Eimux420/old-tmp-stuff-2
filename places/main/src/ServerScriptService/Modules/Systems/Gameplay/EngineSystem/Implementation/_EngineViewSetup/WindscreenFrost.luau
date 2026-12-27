@@ -114,6 +114,8 @@ local function onGlass(pane: BasePart, cover: () -> number): Instance
 		SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud,
 		PixelsPerStud = PIXELS_PER_STUD,
 		LightInfluence = 1,
+		-- A finger or a mouse that looks around starts on it.
+		Active = false,
 		ResetOnSpawn = false,
 		ice(SEAT_EYES, SEAT_WIDE, 1, soft(cover), Color3.new(1, 1, 1)),
 	} :: any)

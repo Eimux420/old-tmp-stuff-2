@@ -8,7 +8,8 @@ Branch `windscreen-frost`, on top of `day-base-26`. Number 3 of the board's next
   the ice on the glass, with a clear part before the driver and one before the passenger.
 - A warm engine melts it from the bottom edge up in a minute. With the heater turned up it takes half a minute.
 - From behind the van (the key V) thinner ice lies round the screen, so that view is no way round it.
-- A driver who sits down behind a frozen windscreen reads once: "Windows frozen? Warm the engine and turn the heater up".
+- A driver who sits down behind a frozen windscreen reads once: "Windows frozen? Warm the engine and turn the heater
+  up".
 - The first drive is always clear.
 
 ## The rule
