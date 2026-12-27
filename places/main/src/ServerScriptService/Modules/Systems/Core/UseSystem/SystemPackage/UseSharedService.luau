@@ -102,6 +102,14 @@ function Module.positionOf(place: BasePart | Attachment): Vector3
 end
 
 --[[
+	Whether the thing that a use is at still stands in the world. An attachment that was
+	taken away still says where it is, and that is at the middle of the map.
+]]
+function Module.isInWorld(place: BasePart | Attachment): boolean
+	return place:IsDescendantOf(workspace)
+end
+
+--[[
 	Whether a use is at most this many studs from a player's middle. A part
 	counts from its nearest side, so a barn door works from as far away as a
 	small one.

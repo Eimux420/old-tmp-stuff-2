@@ -157,6 +157,11 @@ local function place()
 			continue
 		end
 		local mark, button, cross = current.Mark(), current.Button, current.Cross
+		-- What it was on is gone, and the next look takes the button away, a tenth of a
+		-- second later at most. Until then it stays, or it would fly across the screen.
+		if not UseSharedService.isInWorld(mark.Use.Place) then
+			continue
+		end
 		local at = UseSharedService.positionOf(mark.Use.Place)
 		local middle, isOnScreen = camera:WorldToViewportPoint(at)
 		if cross then
