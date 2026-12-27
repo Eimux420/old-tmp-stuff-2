@@ -7,6 +7,7 @@ const SchedulerSharedService = require(
 )
 
 const DriverArms = require("./DriverArms")
+const HandWay = require("./HandWay")
 const VehicleSharedService = require("./VehicleSharedService")
 
 --[[
@@ -37,9 +38,20 @@ local function look()
 	debug.profileend()
 end
 
-local function follow()
+local function follow(dt: number)
 	for _, driver: DriverArms.DriverArms in driversOf :: { [Model]: DriverArms.DriverArms } do
-		driver:Follow()
+		driver:Follow(dt)
+	end
+end
+
+--[[
+	Takes the right hand of whoever drives this car to something beside the steering wheel,
+	or back to the wheel with nil.
+]]
+function Module:Reach(model: Model, thing: HandWay.Thing?)
+	local driver = driversOf[model]
+	if driver then
+		driver:Reach(thing)
 	end
 end
 

@@ -168,10 +168,28 @@ describe("a driver's arms", function()
 		local block = van.PrimaryPart :: BasePart
 		local motor = block:FindFirstChild(WheelRig.SteeringWheel) :: Motor6D
 		motor.Transform = CFrame.Angles(0, 0, math.rad(-150))
-		arms:Follow()
+		arms:Follow(0)
 
 		expect(places()[1].Y).toBeGreaterThan(before[1].Y + 0.2)
 		expect(places()[2].Y).toBeLessThan(before[2].Y - 0.05)
+	end)
+
+	it("go to a thing beside the wheel on the right, and back", function()
+		local arms = drive()
+		local before = places()
+		local block = van.PrimaryPart :: BasePart
+		local key = block:FindFirstChild("key") :: Motor6D
+
+		arms:Reach({ Motor = key, Out = 0.1, Roll = 0 })
+		arms:Follow(1)
+		local fingers = HERE:PointToObjectSpace(block.CFrame * key.C0 * Vector3.new(0, 0, 0.1))
+		expect(places()[1]:FuzzyEq(before[1], 1e-3)).toBe(true)
+		-- The hand is as long as that.
+		expect((places()[2] - fingers).Magnitude).toBeCloseTo(0.2, 2)
+
+		arms:Reach(nil)
+		arms:Follow(1)
+		expect(places()[2]:FuzzyEq(before[2], 1e-3)).toBe(true)
 	end)
 
 	it("leave the body as Roblox sat it down when they let go", function()

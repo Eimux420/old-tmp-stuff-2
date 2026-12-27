@@ -1,5 +1,8 @@
 --!strict
 
+const DriverArmsClientService = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/VehicleSystem/SystemPackage/DriverArmsClientService"
+)
 const Screen = require("@game/ServerScriptService/Modules/Utilities/Screen")
 const VehicleClientService = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/VehicleSystem/SystemPackage/VehicleClientService"
@@ -29,30 +32,41 @@ local function findThing(model: Model, name: HandRules.Name): VehicleClientServi
 end
 
 --[[
-	Takes the driver's right hand off the steering wheel to the key and the choke's knob.
-	Only the driver sees that.
+	Takes the driver's right hand off the steering wheel to the key and the choke's knob: the
+	glove that they see themselves, and the arm that everybody else sees.
 ]]
 function Module.new(engine: Engine): Follower
 	local doing = HandRules.newDoing()
 	local things: { [HandRules.Name]: VehicleClientService.Thing? } = {}
+	local choke = engine.State.Choke
+
+	local function listen()
+		local state, now = engine.State, os.clock()
+		if state.Phase == "Cranking" or state.Phase == "Clicking" then
+			doing.KeyHeld = now
+		end
+		if engine.IsDriven then
+			doing.ChokeMoved = engine.ChokeMovedAt or doing.ChokeMoved
+		elseif HandRules.isPull(choke, state.Choke) then
+			doing.ChokeMoved = now
+		end
+		choke = state.Choke
+	end
+
+	local function getThing(): VehicleClientService.Thing?
+		local name: HandRules.Name? = HandRules.thingAt(doing, os.clock())
+		if name and not things[name] then
+			things[name] = findThing(engine.Model, name)
+		end
+		return if name then things[name] else nil
+	end
 
 	return {
 		Step = function()
-			if not engine.IsDriven then
-				return
-			end
-			local phase, now = engine.State.Phase, os.clock()
-			if phase == "Cranking" or phase == "Clicking" then
-				doing.KeyHeld = now
-			end
-			doing.ChokeMoved = engine.ChokeMovedAt or doing.ChokeMoved
-			local name: HandRules.Name? = if Screen.isCalm()
-				then nil
-				else HandRules.thingAt(doing, now)
-			if name and not things[name] then
-				things[name] = findThing(engine.Model, name)
-			end
-			VehicleClientService:Reach(engine.Model, if name then things[name] else nil)
+			listen()
+			local thing = getThing()
+			DriverArmsClientService:Reach(engine.Model, thing)
+			VehicleClientService:Reach(engine.Model, if Screen.isCalm() then nil else thing)
 		end,
 		Happen = function(moment: EngineClientService.Moment)
 			if moment == "Crank" or moment == "Click" or moment == "SwitchOff" then

@@ -7,14 +7,15 @@ const BodyArms =
 const HandPlaces = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/ItemSystem/SystemPackage/HandPlaces"
 )
+const HandWay = require("./HandWay")
 const SteeringRim = require("./SteeringRim")
 const VehicleSharedService = require("./VehicleSharedService")
 
 --[[
-	The body of somebody who drives, with both hands on the steering wheel, as it looks
-	from outside. A Roblox body sits with its hands in its lap, and its arms are too short
-	for the wheel. So it leans forwards, and it sits as far at the front of the seat as its
-	arms need. All of that happens on this device only.
+	The body of somebody who drives, as it looks from outside: with both hands on the
+	steering wheel, or the right one on a thing beside it. A Roblox body sits with its hands
+	in its lap, and its arms are too short for the wheel. So it leans forwards, and it sits as
+	far at the front of the seat as its arms need. All of that happens on this device only.
 ]]
 local Module = {}
 Module.__index = Module
@@ -34,6 +35,8 @@ const INWARDS = 0.35
 -- points to the other side. Left alone, the elbow at the door goes out through it. One
 -- that points down jumps between two ways to bend while the wheel turns.
 const ELBOW = Vector3.new(4, 2.3, 0.6)
+-- From the fingers, which hold a thing beside the wheel, to the middle of the hand
+const FINGERS = 0.2
 
 type Holding = { Side: HandPlaces.Side, Point: Attachment }
 
@@ -45,6 +48,8 @@ export type DriverArms = typeof(setmetatable(
 		_Weld: Weld,
 		_Held: CFrame, -- the C0 that it had
 		_Holding: { Holding },
+		-- The way of the right hand
+		_Way: HandWay.HandWay,
 		_Made: { Instance },
 	},
 	Module
@@ -125,6 +130,7 @@ function Module.new(model: Model): DriverArms?
 		_Weld = weld,
 		_Held = weld.C0,
 		_Holding = holding,
+		_Way = HandWay.new(),
 		_Made = made,
 	}, Module)
 	TweenService:Create(weld, BodyArms.Reaching, { C0 = self.Sits }):Play()
@@ -144,11 +150,27 @@ function Module.IsThere(self: DriverArms): boolean
 	return self._Weld:IsDescendantOf(workspace)
 end
 
--- Takes the hands along with the wheel.
-function Module.Follow(self: DriverArms)
+--[[
+	Takes the hands along with the wheel, and the right one a bit further on its way to a
+	thing beside it. dt is the seconds since the last time.
+]]
+function Module.Follow(self: DriverArms, dt: number)
 	for _, held in self._Holding do
-		held.Point.Position = self._Rim:Hold(held.Side, AT)
+		local place = self._Rim:Hold(held.Side, AT)
+		if held.Side == "Right" then
+			local thing = self._Way.Thing
+			local to = if thing then HandWay.placeOf(thing, FINGERS) else place
+			place = self._Way:Go(CFrame.new(to), dt).Position
+		end
+		held.Point.Position = place
 	end
+end
+
+--[[
+	Takes the right hand to this thing, or back to the wheel with nil.
+]]
+function Module.Reach(self: DriverArms, thing: HandWay.Thing?)
+	self._Way:Reach(thing)
 end
 
 function Module.Destroy(self: DriverArms)
