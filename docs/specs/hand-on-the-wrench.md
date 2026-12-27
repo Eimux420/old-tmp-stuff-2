@@ -15,7 +15,7 @@ the wrench turned a bolt by itself.
 ## How
 
 - Your body stands beside the car in Work mode, and the camera is close to the bolts. Your real arm can't reach there, so the
-  hand is a thing of its own: `_WorkHand` in `PartClientService`, made of plain parts.
+  hand is a thing of its own: the glove that also carries the parts (`GlovedHand` in `ItemSystem`), closed around a handle.
 - Each tool says where its handle is (`HANDLES` in `_HandTool`). The fist goes around that place. The way to the elbow says
   how the fist is turned, so it never flips while the handle goes once round.
 - The hand is only on the screens of those who are in Work mode there. The server knows nothing of it.

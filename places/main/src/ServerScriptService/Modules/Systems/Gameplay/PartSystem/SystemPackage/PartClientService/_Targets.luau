@@ -3,6 +3,9 @@
 const GuiService = game:GetService("GuiService")
 const Players = game:GetService("Players")
 
+const ItemSharedService = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/ItemSystem/SystemPackage/ItemSharedService"
+)
 const Screen = require("@game/ServerScriptService/Modules/Utilities/Screen")
 
 const BoltRing = require("./_BoltRing")
@@ -152,7 +155,7 @@ local function showTurners()
 			target.Turner = turner
 			if turner then
 				target.ToolLevel = Turning:LevelOf(target.Bolt, os.clock())
-				target.Ring:ShowOwner(turner.DisplayName, PartSharedService:CrewColour(turner))
+				target.Ring:ShowOwner(turner.DisplayName, ItemSharedService:CrewColour(turner))
 			else
 				target.Ring:ShowOwner(nil, nil)
 			end
@@ -279,7 +282,7 @@ local function placeTools(now: number, dt: number)
 	local ownKey = findOwnTool(now)
 	for _, target in targets do
 		local toolId = toolOn(target, ownKey)
-		local colour = PartSharedService:CrewColour(target.Turner or localPlayer)
+		local colour = ItemSharedService:CrewColour(target.Turner or localPlayer)
 		local tool = target.Tool
 		if tool and (tool.ToolId ~= toolId or tool.Colour ~= colour) then
 			tool:Destroy()

@@ -1,5 +1,7 @@
 --!strict
 
+const ItemSharedService = require("./ItemSharedService")
+
 --[[
 	Finds out from a thing itself where two hands hold it, and where it has to be for
 	the arms to reach it and the eyes to look over it. So a new part needs no numbers.
@@ -10,37 +12,76 @@ local Module = {}
 
 export type Side = "Left" | "Right"
 
+export type Place = {
+	-- On the thing, or in the middle of a bar
+	Point: Vector3,
+	-- From there into the thing
+	Into: Vector3,
+	-- At its own side, on the side that looks to the body, around a bar there, or on the
+	-- inner side of a thing that hangs beside the body
+	On: "Side" | "Front" | "Bar" | "Beside",
+}
+
 export type Reach = {
-	Place: Vector3, -- of the middle of the hand
+	Hand: Vector3, -- where the middle of the hand goes
 	Shoulder: Vector3,
 	Length: number, -- of the arm, up to the middle of the hand
 }
 
--- How far apart the hands go at most, from the middle of the body. A thing that is
--- wider is held from below.
+-- How high on a thing the hands are, as a share of half its size
+const HIGH = 0.35
+
+-- A thing that goes no further to the side than this is held at its sides. The hands
+-- are this much nearer than its middle, as shares of half its size: at the first of
+-- these where its side is no more than INWARDS from the side of its box.
 const WIDEST = 1.35
-const BELOW = 0.8
--- With its lower edge under this, the arms don't get below a wide thing. Then the hands
--- lie flat on the side of it that looks to the body, this high and this far apart.
-const LOWEST_EDGE = -0.8
-const FLAT_HEIGHT, FLAT_ASIDE = -0.35, 0.85
--- How high on its side a thing is held, and how much nearer than its middle, as a
--- share of half its size
-const HIGH, NEAR = 0.35, 0.3
--- How far the palms turn up at a side and below, and the fingers outwards on a flat
--- side, in radians
-const TURNED, TURNED_UP, SPREAD = math.rad(25), math.rad(90), math.rad(20)
--- Studs that a ray starts outside the thing
-const OUTSIDE = 1
+const NEAR, INWARDS = { 0.3, 0, -0.3, 0.6, -0.6 }, 0.25
+-- A side that is turned further away than this is only an edge or a hole.
+const STRAIGHT = 0.5
+
+-- On a wider one the hands are this far from its middle: the first of these where it
+-- has something to hold. The eyes see a hand that is ahead, so there another one is
+-- better that is this much nearer to the middle of the thing. What is no thicker than
+-- BAR is a bar.
+const ASIDE = { 0.8, 1.1, 1.4, 0.5 }
+const BETTER = 0.5
+const BAR = 0.35
+-- Two spots over each other belong together with no more than this between them.
+const FLAT = 0.2
+
+-- A thing whose inner side is further out than this hangs beside the body. One arm
+-- holds it this high and this far ahead, and the eyes see a hand further ahead.
+const BESIDE = 1.2
+const BESIDE_HEIGHT, BESIDE_AHEAD, BESIDE_SEEN = -0.3, -0.4, -1.9
+
+const AHEAD = Vector3.new(0, 0, -1)
+
+-- What feels for the thing: a ball with this radius, so that it finds a thin pipe too,
+-- from this far outside. It looks from the bottom to the top in steps of this height.
+const BALL, OUTSIDE, STEP = 0.05, 1, 0.1
+
 -- An arm that holds something is never quite straight.
 const BENT = 0.94
+-- How near the middle of the body a thing may come, and how wide the belly is
+const BELLY, BELLY_WIDTH = 0.65, 1.8
 
--- How far under the middle of the picture the top of a thing is, in first person
+-- How far under the middle of the picture the far edge of a thing is, in first person
 const UNDER = math.rad(20)
 -- Steeper than this it goes no further, or it would jump over the head.
 const STEEPEST = math.rad(70)
 -- The most a thing goes down and up for that, in studs
 const LOWEST, HIGHEST = -1, 1.5
+
+local function only(thing: Model): RaycastParams
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Include
+	params.FilterDescendantsInstances = { thing }
+	return params
+end
+
+local function isBeside(middle: Vector3, half: Vector3): boolean
+	return math.abs(middle.X) - half.X > BESIDE
+end
 
 --[[
 	The middle of the box around a thing, and half the size of it along the axes of the
@@ -55,90 +96,208 @@ function Module.boxOf(thing: Model, body: CFrame): (Vector3, Vector3)
 	return body:PointToObjectSpace(box.Position), half
 end
 
--- Where a ray from this place meets the thing, or where the box around it ends.
-local function touch(
-	thing: Model,
-	body: CFrame,
-	from: Vector3,
-	way: Vector3,
-	edge: Vector3
-): Vector3
-	local params = RaycastParams.new()
-	params.FilterType = Enum.RaycastFilterType.Include
-	params.FilterDescendantsInstances = { thing }
-	local hit =
-		workspace:Raycast(body:PointToWorldSpace(from), body:VectorToWorldSpace(way), params)
-	return if hit then body:PointToObjectSpace(hit.Position) else edge
+-- Where the thing itself says that the right hand goes, from the middle of its box
+local function saidBy(thing: Model): Vector3?
+	local said = thing:GetAttribute(ItemSharedService.HandsAt)
+	return if typeof(said) == "Vector3" then said else nil
 end
 
 --[[
-	Where the hand of one side goes, and how it is turned, with its palm against the
-	thing. hand is the size of that hand.
+	How many studs a thing can come nearer to the belly. What reaches past the sides of
+	the body doesn't count.
 ]]
-function Module.find(thing: Model, body: CFrame, hand: Vector3, side: Side): CFrame
+function Module.roomBefore(thing: Model, body: CFrame): number
+	local middle, half = Module.boxOf(thing, body)
+	local said = saidBy(thing)
+	if said then
+		return math.max(0, -(middle.Z + said.Z) - BELLY)
+	end
+	local belt = Vector3.new(BELLY_WIDTH, half.Y * 2, 0.05)
+	-- From behind the body, as a cast doesn't see what it starts in
+	local from = body * CFrame.new(0, middle.Y, OUTSIDE)
+	local way = body.LookVector * (half.Z - middle.Z + OUTSIDE)
+	local hit = workspace:Blockcast(from, belt, way, only(thing))
+	local near = if hit then hit.Distance - OUTSIDE else -(middle.Z + half.Z)
+	return math.max(0, near - BELLY)
+end
+
+-- How near the thing comes at this place along the body's X: the Z of it for each step
+-- from its bottom up, where there is anything
+local function feel(thing: Model, body: CFrame, x: number): { [number]: number }
+	local middle, half = Module.boxOf(thing, body)
+	local start = middle.Z + half.Z + OUTSIDE
+	local way = body.LookVector * (OUTSIDE + 2 * half.Z)
+	local params = only(thing)
+	local found: { [number]: number } = {}
+	for step = 0, math.ceil(2 * half.Y / STEP) do
+		local from = Vector3.new(x, middle.Y - half.Y + step * STEP, start)
+		local hit = workspace:Spherecast(body:PointToWorldSpace(from), BALL, way, params)
+		if hit then
+			found[step] = body:PointToObjectSpace(hit.Position).Z
+		end
+	end
+	return found
+end
+
+-- What there is to hold at this place along the body's X, as high as the hand should be
+-- or as near to that as anything is
+local function holdAt(thing: Model, body: CFrame, x: number, height: number): Place?
+	local middle, half = Module.boxOf(thing, body)
+	local bottom = middle.Y - half.Y
+	local found = feel(thing, body, x)
+	local best: number? = nil
+	for step in found do
+		local off = math.abs(bottom + step * STEP - height)
+		if best == nil or off < math.abs(bottom + best * STEP - height) then
+			best = step
+		end
+	end
+	if best == nil then
+		return nil
+	end
+	local low, high = best, best
+	while found[low - 1] and math.abs(found[low - 1] - found[low]) < FLAT do
+		low -= 1
+	end
+	while found[high + 1] and math.abs(found[high + 1] - found[high]) < FLAT do
+		high += 1
+	end
+	local thick = (high - low) * STEP
+	if thick <= BAR then
+		local z = found[math.round((low + high) / 2)] - thick / 2
+		local point = Vector3.new(x, bottom + (low + high) / 2 * STEP, z)
+		return { Point = point, Into = AHEAD, On = "Bar" }
+	end
+	return { Point = Vector3.new(x, bottom + best * STEP, found[best]), Into = AHEAD, On = "Front" }
+end
+
+-- The place on the side of a wide thing that looks to the body
+local function onNearSide(thing: Model, body: CFrame, out: number, isSeen: boolean): Place
+	local middle, half = Module.boxOf(thing, body)
+	local height = middle.Y + half.Y * HIGH
+	local best: Place? = nil
+	for _, aside in ASIDE do
+		local place = holdAt(thing, body, middle.X + out * aside, height)
+		if place and best == nil then
+			best = place
+		elseif place and best then
+			local off = math.abs(place.Point.Z - middle.Z)
+			best = if off < math.abs(best.Point.Z - middle.Z) - BETTER then place else best
+		end
+		if best and not isSeen then
+			break
+		end
+	end
+	local point = Vector3.new(middle.X + out * ASIDE[1], height, middle.Z + half.Z)
+	return best or { Point = point, Into = AHEAD, On = "Front" }
+end
+
+-- The place on the side of a thing that both arms reach around
+local function atSide(thing: Model, body: CFrame, out: number): Place
+	local middle, half = Module.boxOf(thing, body)
+	local inwards = Vector3.new(-out, 0, 0)
+	local way = body:VectorToWorldSpace(inwards) * (OUTSIDE + 2 * half.X)
+	local params = only(thing)
+	local best: Place? = nil
+	for _, nearer in NEAR do
+		local flank = middle + half * Vector3.new(out, HIGH, nearer)
+		local from = body:PointToWorldSpace(flank - inwards * OUTSIDE)
+		local hit = workspace:Spherecast(from, BALL, way, params)
+		if hit then
+			local point = body:PointToObjectSpace(hit.Position)
+			if best == nil or (point.X - best.Point.X) * out > 0 then
+				local into = -body:VectorToObjectSpace(hit.Normal)
+				into = if into:Dot(inwards) > STRAIGHT then into else inwards
+				best = { Point = point, Into = into, On = "Side" }
+			end
+			if (flank.X - point.X) * out < INWARDS then
+				break
+			end
+		end
+	end
+	local flank = middle + half * Vector3.new(out, HIGH, NEAR[1])
+	return best or { Point = flank, Into = inwards, On = "Side" }
+end
+
+--[[
+	Where the hand of one side goes, or nil for the hand that has nothing to hold of a
+	thing beside the body. With isSeen it is a place that the player's own eyes see.
+	A thing can say it itself in the attributes HandsAt and HandsOnBar.
+]]
+function Module.find(thing: Model, body: CFrame, side: Side, isSeen: boolean): Place?
 	local out = if side == "Right" then 1 else -1
 	local middle, half = Module.boxOf(thing, body)
-	local depth, bottom = middle.Z + half.Z * NEAR, middle.Y - half.Y
-	local flank = middle.X + out * half.X
-
-	if math.abs(flank) <= WIDEST then
-		-- From the side, with the fingers forwards
-		local edge = Vector3.new(flank, middle.Y + half.Y * HIGH, depth)
-		local from = edge + Vector3.new(out * OUTSIDE, 0, 0)
-		local way = Vector3.new(-out * (OUTSIDE + 2 * half.X), 0, 0)
-		return CFrame.new(touch(thing, body, from, way, edge) + Vector3.new(out * hand.X / 2, 0, 0))
-			* CFrame.Angles(math.pi / 2, 0, 0)
-			* CFrame.Angles(0, -out * TURNED, 0)
+	local said = saidBy(thing)
+	if said then
+		return {
+			Point = middle + said * Vector3.new(out, 1, 1),
+			Into = AHEAD,
+			On = if thing:GetAttribute(ItemSharedService.HandsOnBar) then "Bar" else "Front",
+		}
+	end
+	if isBeside(middle, half) then
+		if middle.X * out < 0 then
+			return nil
+		end
+		local ahead = if isSeen then BESIDE_SEEN else BESIDE_AHEAD
+		return {
+			Point = Vector3.new(
+				middle.X - out * half.X,
+				math.clamp(BESIDE_HEIGHT, middle.Y - half.Y, middle.Y + half.Y),
+				math.clamp(ahead, middle.Z - half.Z, middle.Z + half.Z)
+			),
+			Into = Vector3.new(out, 0, 0),
+			On = "Beside",
+		}
 	end
 
-	if bottom >= LOWEST_EDGE then
-		-- From below, with the fingers forwards and the palms up
-		local edge = Vector3.new(out * BELOW, bottom, depth)
-		local from = edge - Vector3.new(0, OUTSIDE, 0)
-		local way = Vector3.new(0, OUTSIDE + 2 * half.Y, 0)
-		return CFrame.new(touch(thing, body, from, way, edge) - Vector3.new(0, hand.X / 2, 0))
-			* CFrame.Angles(math.pi / 2, 0, 0)
-			* CFrame.Angles(0, -out * TURNED_UP, 0)
+	if math.abs(middle.X + out * half.X) > WIDEST then
+		return onNearSide(thing, body, out, isSeen)
 	end
-
-	-- Flat on the side that looks to the body, with the fingers up
-	local height = math.clamp(FLAT_HEIGHT, bottom, middle.Y + half.Y)
-	local edge = Vector3.new(out * FLAT_ASIDE, height, middle.Z + half.Z)
-	local from = edge + Vector3.new(0, 0, OUTSIDE)
-	local way = Vector3.new(0, 0, -OUTSIDE - 2 * half.Z)
-	local fingersUp = CFrame.fromMatrix(
-		Vector3.zero,
-		Vector3.new(0, 0, out),
-		-Vector3.yAxis,
-		Vector3.new(out, 0, 0)
-	)
-	return CFrame.new(touch(thing, body, from, way, edge) + Vector3.new(0, 0, hand.X / 2))
-		* CFrame.Angles(0, 0, -out * SPREAD)
-		* fingersUp
+	return atSide(thing, body, out)
 end
 
 --[[
-	How far a thing has to move for an arm to reach its place on it, when it should be
-	raised this much. It comes nearer first, as far as there is room before the body,
-	and then up.
+	How a hand is turned that lies on a place with its palm. -Z goes along the fingers,
+	which point this way as far as the thing lets them, and +Y to the thumb. The back of
+	a right hand is at +X, and that of a left one at -X.
 ]]
-function Module.comeCloser(reach: Reach, raised: number, room: number): Vector3
-	local way = reach.Place + Vector3.new(0, raised, 0) - reach.Shoulder
+function Module.lay(place: Place, side: Side, fingers: Vector3): CFrame
+	local right = if side == "Right" then -place.Into else place.Into
+	local back = right * fingers:Dot(right) - fingers
+	if back.Magnitude < 0.001 then
+		-- They would go straight into it, so any way along it will do.
+		back = right:Cross(if math.abs(right.Y) < 0.9 then Vector3.yAxis else Vector3.xAxis)
+	end
+	back = back.Unit
+	return CFrame.fromMatrix(place.Point, right, back:Cross(right), back)
+end
+
+--[[
+	How far a thing has to move for an arm to reach its place on it. It comes nearer
+	first, as far as there is room before the body, and then up.
+]]
+function Module.comeCloser(reach: Reach, room: number): Vector3
+	local way = reach.Hand - reach.Shoulder
 	local length = reach.Length * BENT
 	local far = math.sqrt(math.max(0, length ^ 2 - way.X ^ 2 - way.Y ^ 2))
 	local nearer = math.clamp(-way.Z - far, 0, math.max(0, room))
 	local down = math.sqrt(math.max(0, length ^ 2 - way.X ^ 2 - (way.Z + nearer) ^ 2))
-	return Vector3.new(0, raised + math.max(0, -way.Y - down), nearer)
+	return Vector3.new(0, math.max(0, -way.Y - down), nearer)
 end
 
 --[[
 	How many studs higher a thing has to be for its top to stay at the lower edge of
 	the picture in first person. eye is how high the eyes are, and pitch how far they
-	look up, in radians. middle and half are of boxOf.
+	look up, in radians. middle and half are of boxOf. What hangs beside the body stays
+	where it is.
 ]]
 function Module.lift(middle: Vector3, half: Vector3, eye: number, pitch: number): number
+	if isBeside(middle, half) then
+		return 0
+	end
 	local angle = math.clamp(pitch - UNDER, -STEEPEST, STEEPEST)
-	local top = eye - middle.Z * math.tan(angle)
+	local top = eye + (half.Z - middle.Z) * math.tan(angle)
 	return math.clamp(top - (middle.Y + half.Y), LOWEST, HIGHEST)
 end
 

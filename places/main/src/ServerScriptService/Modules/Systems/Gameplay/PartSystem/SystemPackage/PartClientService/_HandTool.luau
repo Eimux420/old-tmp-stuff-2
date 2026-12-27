@@ -1,9 +1,10 @@
 --!strict
 
 const Bolting = require("@game/ServerScriptService/Modules/Shared/Sim/Bolting")
+const GlovedHand = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/ItemSystem/SystemPackage/GlovedHand"
+)
 const Models = require("@game/ServerScriptService/Modules/Shared/Models")
-
-const WorkHand = require("./_WorkHand")
 
 --[[
 	The tool on a bolt that is being turned, and the hand that holds it. Its handle
@@ -41,6 +42,8 @@ const HANDLES: { [string]: Vector3? } = {
 	socket_set = Vector3.new(0, 0.74, -0.56),
 	ratchet = Vector3.new(0, 0.8, -0.35),
 }
+-- Studs of the sleeve before it fades out. A longer one hides the car.
+const SLEEVE = 0.34
 
 const WRENCH: { Piece } = {
 	{
@@ -153,7 +156,7 @@ export type HandTool = typeof(setmetatable(
 		ToolId: string,
 		Colour: Color3, -- of the sleeve
 		Model: Model,
-		Hand: WorkHand.WorkHand,
+		Hand: GlovedHand.GlovedHand,
 		-- Of the model and of the middle of its handle, from the head of a bolt
 		Pivot: CFrame,
 		Handle: CFrame,
@@ -208,11 +211,13 @@ function Module.new(toolId: string, colour: Color3): HandTool
 	end
 	model.Parent = workspace
 	local lean = LEAN[toolId] or CFrame.identity
+	local hand = GlovedHand.new({ Colour = colour, Sleeve = SLEEVE, Pose = "Round" })
+	hand:Show(true)
 	return setmetatable({
 		ToolId = toolId,
 		Colour = colour,
 		Model = model,
-		Hand = WorkHand.new(colour),
+		Hand = hand,
 		Pivot = lean * zeroOf(model):Inverse(),
 		Handle = lean * CFrame.new(HANDLES[toolId] or Vector3.zero),
 	}, Module)
@@ -228,7 +233,8 @@ function Module.Place(self: HandTool, point: Attachment, level: number, arm: Vec
 	local bolt = point.WorldCFrame * turned
 	self.Model:PivotTo(bolt * self.Pivot)
 	local handle = bolt * self.Handle
-	self.Hand:Place(handle.Position, -handle.UpVector, arm)
+	local fist = CFrame.new(handle.Position) * GlovedHand.turnOf(-handle.UpVector, arm)
+	self.Hand:Place(fist, fist * self.Hand.Wrist + arm)
 end
 
 function Module.Destroy(self: HandTool)
