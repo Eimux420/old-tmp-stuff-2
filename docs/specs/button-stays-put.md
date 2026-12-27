@@ -35,6 +35,14 @@ With a mouse, a key or a gamepad nothing changes: the key E presses the button w
 - The button still gets smaller under a finger. That is a good sign, and only the jump was wrong.
 - A small branch of its own. The fault is in the game as it is now, and it has nothing to do with the other pieces.
 
+## How it was tried
+
+Played on 27 December in Studio by one player, on a phone (Samsung Galaxy A16, on its side).
+
+- **Before:** with the eyes straight on the front left wheel, none of eleven taps on "Work on wheel, front left" did anything.
+- **After:** five taps at the same place, and the bolts opened five times. "Work on broken battery" opened three times out of three.
+- 29 presses with small turns of the head between them: the button didn't move under the finger once.
+
 ## Try it
 
 1. Open the place in Studio and press **Play**. In the device list at the top choose a phone, for example
