@@ -26,6 +26,8 @@ arrow to the side where they have to turn.
 - **One at a time,** and never together with the marks of the letters.
 - **None on the road.** The road signs say Village, and a straight line would lead through the forest.
 - **None in Work mode, while they read, or when they have fainted.** It takes no taps, and it is behind gauges and buttons.
+- **The first wheel's mark waits while they should eat.** Then the pointer of `pen-pointer` shows them their bag. It comes when
+  they have eaten, or at once when they take a wheel.
 
 ## The files
 
