@@ -76,8 +76,20 @@ end)
 describe("NoteCard.placeIn", function()
 	it("ends left of the middle on phones", function()
 		for _, view in { Vector2.new(568, 320), Vector2.new(685, 338), Vector2.new(800, 360) } do
-			local left, scale = NoteCard.placeIn(view, true)
-			expect(left + scale * Page.Size.X).toBeLessThan(view.X / 2)
+			local corner, scale = NoteCard.placeIn(view, true)
+			expect(corner.X + scale * Page.Size.X).toBeLessThan(view.X / 2)
+		end
+	end)
+
+	it("leaves the button for the notes and the strip for putting down free on phones", function()
+		-- Measured in the game. The first is under Roblox's bar with its red ring, and the
+		-- second is that high over the lower edge.
+		local BAR, NOTES, STRIP = 58, 30, 76
+		-- The first one is 568 x 320 with a notch.
+		for _, view in { Vector2.new(473, 298), Vector2.new(685, 338), Vector2.new(800, 360) } do
+			local corner, scale = NoteCard.placeIn(view, true)
+			expect(corner.Y).toBeGreaterThan(NOTES)
+			expect(corner.Y + scale * Page.Size.Y).toBeLessThan(view.Y - BAR - STRIP)
 		end
 	end)
 

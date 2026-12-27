@@ -29,6 +29,9 @@ local Module = {}
 const SCALE, WRITING = 1.1, 16
 -- On a phone it is smaller, but not so small that nobody can read it.
 const LEAST_SCALE = 0.75
+-- On a phone the goal's page is over it, and the button for the notes hangs from
+-- that page, this far under Roblox's bar.
+const UNDER_NOTES = 34
 -- Under the big button of UseSystem, which floats over the thing in the middle
 const UNDER_BUTTON = 2
 const TURN = -1.5
@@ -67,16 +70,18 @@ local function linesNow(): { string }?
 end
 
 --[[
-	Where the card starts on a view of this size in units, and how large it is. It
-	stands beside the thermometer and the bread, and ends left of the middle.
+	Where the card's top left corner is on a view of this size in units, under
+	Roblox's bar, and how large it is. It stands beside the thermometer and the bread,
+	and ends left of the middle.
 ]]
-function Module.placeIn(view: Vector2, isTouch: boolean): (number, number)
+function Module.placeIn(view: Vector2, isTouch: boolean): (Vector2, number)
 	const left = Theme.NeedsWidth * NeedLooks.scale(view.Y, isTouch)
+	const top = if Screen.isPhoneSize(view) then UNDER_NOTES else Theme.Edge
 	const room = view.X / 2 - Theme.Gap - left
-	return left, math.clamp(room / Page.Size.X, LEAST_SCALE, SCALE)
+	return Vector2.new(left, top), math.clamp(room / Page.Size.X, LEAST_SCALE, SCALE)
 end
 
-local function placeNow(): (number, number)
+local function placeNow(): (Vector2, number)
 	return Module.placeIn(Screen.view() / Screen.scale(), Screen.isTouch())
 end
 
@@ -84,8 +89,8 @@ local function card(): Instance
 	return create("Frame")({
 		Name = "HalvorsCard",
 		Position = function()
-			const left = placeNow()
-			return UDim2.fromOffset(left, Theme.Edge)
+			const corner = placeNow()
+			return UDim2.fromOffset(corner.X, corner.Y)
 		end,
 		Size = function()
 			const _, scale = placeNow()

@@ -13,8 +13,11 @@ The plan of the car (file 01, section 2) has the cure: every broken part has a p
 - **Halvor's paper tag.** Who takes a broken part into their hands reads it on his page at the top left, with a red cross beside the
   name: "Broken battery. Left flat in the cold. It froze and cracked. Buy a new one at Mirja's shop." It comes every time, and
   not only until the first fit.
-- **The word "broken"** stands wherever the name of such a part stands: "Fit broken battery" on the big button, "Drop broken
-  battery" on the strip, and "Broken battery, all tight" over the bolts. It stood only on "Pick up broken battery".
+- **The word "broken"** stands wherever the name of such a part stands: "Fit broken battery" and "Work on broken battery" on the
+  big button, "Drop broken battery" on the strip, and "Broken battery, all tight" over the bolts. It stood only on "Pick up
+  broken battery".
+- **On a phone the page is 24 pixels lower**, so it doesn't lie on the small button that opens Halvor's notes. That button hangs
+  from the goal's page, and it is there for the other parts, too.
 - **A spot with a broken part in it** says "Take the old one out first" to whoever brings a whole one, and the small wrench on
   tape stands over it. "This spot is taken" is for a whole part that sits there.
 - **The page of the new one** says where it goes, as for every new part. Before, the broken one had used that page up. A broken

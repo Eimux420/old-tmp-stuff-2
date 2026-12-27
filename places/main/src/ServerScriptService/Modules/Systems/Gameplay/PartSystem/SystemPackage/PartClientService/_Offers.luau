@@ -100,7 +100,7 @@ function Module.onFoot(
 			and not car.IsHeld(slotId)
 			and not car.IsCovered(slotId)
 		if slotId and isFree then
-			local slotName = string.lower(PartSharedService:SlotName(slotId))
+			local slotName = string.lower(PartSharedService:SlotName(slotId, carPart.IsBroken))
 			table.insert(
 				offers,
 				if carPart.Bolts == ""

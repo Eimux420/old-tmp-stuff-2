@@ -75,6 +75,21 @@ local function textFrom(partType: string, car: PartWorld.Car, studs: number): st
 	return if offer then offer.Text else nil
 end
 
+describe("Offers.onFoot", function()
+	it("says that the part on the car is broken", function()
+		local carPart = newPart("battery_std")
+		carPart.CarUid, carPart.SlotId, carPart.Bolts = "a.kettu", "battery", "888"
+		local function text(): string?
+			local offer = Offers.onFoot({ carPart }, { newCar("battery") }, HERE)[1]
+			return if offer then offer.Text else nil
+		end
+		expect(text()).toBe("Work on battery")
+
+		carPart.IsBroken = true
+		expect(text()).toBe("Work on broken battery")
+	end)
+end)
+
 describe("Offers.carrying", function()
 	it("fits the battery and the seat a step before the car is in the way", function()
 		expect(textFrom("battery_std", newCar("battery"), 6.8)).toBe("Fit battery")
