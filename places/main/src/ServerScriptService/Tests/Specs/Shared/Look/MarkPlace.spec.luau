@@ -50,7 +50,7 @@ describe("MarkPlace", function()
 
 	it("waits higher in a seat, over the pedals", function()
 		local at = find(Vector3.new(2000, 0, 50), true, { IsInSeat = true })
-		expect(at).toEqual(Vector2.new(760, 180))
+		expect(at).toEqual(Vector2.new(760, 200))
 	end)
 
 	it("keeps all of a wide one on the screen", function()
@@ -60,10 +60,19 @@ describe("MarkPlace", function()
 		expect(find(Vector3.new(5, 200, 50), false, wide).X).toBe(100)
 	end)
 
-	it("waits beside the thermometer, and not on it or under a thumb", function()
-		local needs = Rect.new(10, 64, 122, 252)
-		local at = find(Vector3.new(-2000, 0, 50), false, { Taken = { needs } })
-		expect(at).toEqual(Vector2.new(122 + 20, 260))
+	it("waits under the thermometer, and not on it or under a thumb", function()
+		local needs, stick = Rect.new(10, 64, 122, 252), Rect.new(32, 302, 102, 372)
+		local at = find(Vector3.new(-2000, 0, 50), false, { Taken = { needs, stick } })
+		expect(at).toEqual(Vector2.new(40, 252 + 48))
+		-- On a smaller phone the stick begins higher.
+		stick = Rect.new(32, 290, 102, 360)
+		at = find(Vector3.new(-2000, 0, 50), false, { Taken = { needs, stick } })
+		expect(at).toEqual(Vector2.new(102 + 20, 252 + 48))
+	end)
+
+	it("doesn't go down onto the pedals in a seat", function()
+		local case: Case = { IsInSeat = true, Taken = { Rect.new(10, 100, 122, 220) } }
+		expect(find(Vector3.new(-2000, 0, 50), false, case)).toEqual(Vector2.new(122 + 20, 200))
 	end)
 
 	it("hangs under the page with the goal, and not behind it", function()

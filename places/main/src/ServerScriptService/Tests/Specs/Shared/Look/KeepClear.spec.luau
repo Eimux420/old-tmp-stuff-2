@@ -35,9 +35,18 @@ describe("KeepClear.find", function()
 	end)
 
 	it("doesn't go from one thing onto another", function()
-		local card = Rect.new(122, 64, 290, 180)
+		local card = Rect.new(122, 64, 290, 230)
 		local at = KeepClear.find(Vector2.new(40, 120), SIZE, { NEEDS, card }, ROOM)
 		expect(at).toEqual(Vector2.new(290 + 20, 120))
+	end)
+
+	it("goes into the corner between two things", function()
+		-- The smallest phone, with the card of a wheel open beside the thermometer
+		local needs, card = Rect.new(7, 62, 88, 194), Rect.new(88, 68, 257, 177)
+		local stick = Rect.new(29, 226, 103, 300)
+		local room = Rect.new(20, 62, 453, 289)
+		local at = KeepClear.find(Vector2.new(40, 183), SIZE, { needs, card, stick }, room)
+		expect(at).toEqual(Vector2.new(88 + 20, 177 + 24))
 	end)
 
 	it("stays where it is when nothing is free", function()
