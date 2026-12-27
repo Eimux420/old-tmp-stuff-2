@@ -16,8 +16,8 @@ local function problemWith(name: string, value: any): string?
 end
 
 describe("WarmthDrawer", function()
-	it("starts a new player half warm, fed and without any time played", function()
-		expect(WarmthDrawer.Blank()).toEqual({ warmth = 55, hunger = 100, played = 0 })
+	it("starts a new player half warm, a little hungry and without any time played", function()
+		expect(WarmthDrawer.Blank()).toEqual({ warmth = 55, hunger = 75, played = 0 })
 	end)
 
 	it("takes everything a player's bars can be", function()
