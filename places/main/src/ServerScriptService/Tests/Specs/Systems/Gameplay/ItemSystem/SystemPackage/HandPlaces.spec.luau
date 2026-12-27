@@ -152,7 +152,8 @@ describe("how near a thing comes", function()
 	it("keeps the thing in reach, however far down the player looks", function()
 		for raised = -1, 1.5, 0.05 do
 			local way = HandPlaces.comeCloser(REACH, raised, ROOM)
-			expect(way.Y).toBeGreaterThanOrEqual(raised)
+			-- A Vector3 keeps fewer digits than a number.
+			expect(way.Y).toBeGreaterThan(raised - 0.001)
 			expect(distance(way)).toBeLessThan(REACH.Length)
 		end
 	end)
