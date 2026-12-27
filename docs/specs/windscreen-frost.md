@@ -35,8 +35,8 @@ The hours come from the clock, so a night's sleep freezes the glass over in one 
 - `WindscreenFrost` draws them on `FrostPane`, an unseen part right behind the glass that `buildStandInValko` makes. The
   dials, the choke and the key stand before it, so they are as easy to read as ever.
 - The patches are a puff of smoke that every device has. No picture was made, and nothing was uploaded.
-- The ice is as bright as the sky behind it, white by day and blue at night. The colour follows the light outside, because
-  in the light inside the van the ice looked like dirt.
+- The ice is as bright as the sky behind it, white by day and blue at night. In the light inside the van it looked like
+  dirt.
 - The player's own frost looks different: blue needles from the edges of the screen.
 
 ## Chosen while the developer slept
