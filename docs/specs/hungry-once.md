@@ -30,11 +30,26 @@ It is all in `SurvivalSystem/SystemPackage/HungerWarnings`. Each step has a numb
 | Only once in a whole game? | No, again after they have eaten well | Somebody who ate a lot forgets it over 6 minutes, and it costs 12 seconds |
 | The second tape as well? | Yes | It had the same fault, 20 % lower |
 
+## How it was tried
+
+In Studio, alone, on a PC on 27 December 2026, with the buttons of the test panel and a real **B**.
+
+| What was done | What the red tape said |
+|---|---|
+| Hunger 100%, then 30% | You are hungry |
+| One slice of bread | Nothing |
+| Hunger 30% again | Nothing |
+| Hunger 100%, then 30% | You are hungry |
+| Hunger 100%, then 15% | You are very hungry |
+| One slice, which brings 24 % | Nothing for 18 seconds |
+
+Not tried: a whole day of play. A spec counts the minutes instead: three slices, 216 seconds each, and no tape.
+
 ## Try it
 
-1. Press Play and get out of the van with **E**. Press **T** and then **Hunger 30%**. The red tape says "You are hungry". If it
+1. Press Play and get out of the van with **X**. Press **T** and then **Hunger 30%**. The red tape says "You are hungry". If it
    doesn't, press **New player on, off** once.
-2. Press **B** and click on the bread. The tape goes.
+2. Press **B**. You eat a slice of the bread in your bag, and the tape goes.
 3. Press **T** and **Hunger 30%** again. The tape doesn't come back, because you know it.
 4. Press **Hunger 100%** and then **Hunger 30%**. Now it comes again.
-5. Press **Hunger 100%** and then **Hunger 15%**, and eat a slice. "You are hungry" does not come after "You are very hungry".
+5. Press **Hunger 100%** and then **Hunger 15%**, and press **B** once. "You are hungry" does not come after "You are very hungry".
