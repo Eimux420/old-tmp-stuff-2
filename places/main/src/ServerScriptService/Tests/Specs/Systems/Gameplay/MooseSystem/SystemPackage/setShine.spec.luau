@@ -16,8 +16,8 @@ const LOOK: setShine.Look = {
 	Colour = Color3.new(1, 1, 1),
 	Brightness = 4,
 	Range = 30,
-	Before = 16,
-	Up = 7,
+	Lamp = Vector3.new(6, 12, 16),
+	Aim = 5,
 }
 
 describe("setShine", function()
@@ -41,16 +41,18 @@ describe("setShine", function()
 		thing:Destroy()
 	end)
 
-	it("puts a lamp between the car and the thing, however near the car is", function()
-		for _, distance in { 300, 40, 12 } do
-			setShine(thing, 1, PLACE.Position + Vector3.new(distance, 2, 0), LOOK)
+	it("puts a lamp on the side of the car, and it looks at the thing", function()
+		for _, toCar in { Vector3.xAxis, Vector3.zAxis, -Vector3.xAxis } do
+			setShine(thing, 1, PLACE.Position + 100 * toCar + Vector3.new(0, 3, 0), LOOK)
 			local lamp = (getLight() :: SpotLight).Parent :: Attachment
-			local way = lamp.WorldPosition - PLACE.Position
-			expect(way.X).toBeGreaterThan(0)
-			expect(way.X).toBeLessThan(distance / 2)
-			expect(way.X).toBeLessThanOrEqual(LOOK.Before + 0.01)
-			expect(way.Y).toBeCloseTo(LOOK.Up, 2)
-			expect(lamp.WorldCFrame.LookVector.X).toBeCloseTo(-1, 3)
+			local off = lamp.WorldPosition - PLACE.Position
+			expect(off:Dot(toCar)).toBeCloseTo(LOOK.Lamp.Z, 2)
+			expect(off:Dot(-toCar:Cross(Vector3.yAxis))).toBeCloseTo(LOOK.Lamp.X, 2)
+			expect(off.Y).toBeCloseTo(LOOK.Lamp.Y, 2)
+			local aim = PLACE.Position + Vector3.new(0, LOOK.Aim, 0)
+			local ahead = lamp.WorldCFrame:PointToObjectSpace(aim)
+			expect(Vector2.new(ahead.X, ahead.Y).Magnitude).toBeLessThan(0.01)
+			expect(ahead.Z).toBeLessThan(0)
 		end
 	end)
 

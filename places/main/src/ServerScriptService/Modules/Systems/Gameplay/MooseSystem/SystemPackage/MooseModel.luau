@@ -24,9 +24,9 @@ const LOOKS = 0.25
 const SHINE: setShine.Look = {
 	Colour = Color3.fromRGB(214, 176, 128),
 	Brightness = 3.5,
-	Range = 30,
-	Before = 16,
-	Up = 7,
+	Range = 34,
+	Lamp = Vector3.new(14, 7, 14),
+	Aim = 5,
 }
 
 -- Half a step later than the others

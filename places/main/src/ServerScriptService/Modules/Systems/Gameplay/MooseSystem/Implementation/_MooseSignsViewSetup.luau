@@ -14,10 +14,10 @@ const setShine = require("../SystemPackage/setShine")
 const LOOKS_A_SECOND = 15
 const LOOK: setShine.Look = {
 	Colour = Color3.fromRGB(255, 226, 110),
-	Brightness = 2,
-	Range = 16,
-	Before = 7,
-	Up = 7,
+	Brightness = 2.5,
+	Range = 18,
+	Lamp = Vector3.new(0, 14, 6),
+	Aim = 7,
 }
 
 --[[

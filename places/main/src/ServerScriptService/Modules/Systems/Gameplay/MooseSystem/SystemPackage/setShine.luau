@@ -6,9 +6,12 @@ export type Look = {
 	-- How bright the lamp is, and how many studs it reaches
 	Brightness: number,
 	Range: number,
-	-- Where the lamp stands: studs before the thing, and above the ground
-	Before: number,
-	Up: number,
+	-- Where the lamp stands, as the driver sees it: studs to the right of the thing,
+	-- above the ground and before the thing. On the driver's own line every flat side
+	-- would shine back at them like a mirror.
+	Lamp: Vector3,
+	-- How far above the ground it looks
+	Aim: number,
 }
 
 const NAME = "LampShine"
@@ -17,8 +20,6 @@ const LAMP_COLOUR = Color3.fromRGB(255, 236, 200)
 const LAMP_ANGLE = 100
 -- More of the colour than this hides the fur, and the picture on a sign.
 const COVER = 0.2
--- Studs from the middle of a car to its nose, about. The lamp stands before it.
-const NOSE = 8
 const FLAT = Vector3.new(1, 0, 1)
 
 local function hang(bearer: BasePart, thing: Model, look: Look): Attachment
@@ -44,8 +45,8 @@ end
 	Shows on this device how well the headlights of the car at from light a thing on
 	the ground: from 0, as it is, to 1. The car's own light doesn't reach that far, and
 	on a phone it comes too late at speed (docs/specs/lamps-at-speed.md). So a small
-	lamp stands still before the thing, on the side of the car. The thin colour is
-	there for a device that leaves out small lamps.
+	lamp stands still before the thing, on the car's side. The thin colour is there
+	for a device that leaves out small lamps.
 ]]
 local function setShine(thing: Model, share: number, from: Vector3, look: Look)
 	local bearer = thing.PrimaryPart or thing:FindFirstChildWhichIsA("BasePart", true)
@@ -63,10 +64,8 @@ local function setShine(thing: Model, share: number, from: Vector3, look: Look)
 
 	local lamp = old or hang(bearer, thing, look)
 	local place = thing:GetPivot().Position
-	local way = (place - from) * FLAT
-	local before = math.clamp((way.Magnitude - NOSE) / 2, 1, look.Before)
-	local middle = place + Vector3.new(0, look.Up, 0)
-	lamp.WorldCFrame = CFrame.lookAlong(middle - before * way.Unit, way.Unit)
+	local seen = CFrame.lookAlong(place, (place - from) * FLAT)
+	lamp.WorldCFrame = CFrame.lookAt(seen * look.Lamp, place + Vector3.new(0, look.Aim, 0))
 	local light = lamp:FindFirstChildOfClass("SpotLight") :: SpotLight
 	light.Brightness = look.Brightness * share
 	local cover = lamp:FindFirstChildOfClass("Highlight") :: Highlight

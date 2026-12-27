@@ -82,7 +82,7 @@ describe("MooseModel", function()
 			moose:SetLight(1, car)
 			local light = moose.Model:FindFirstChildWhichIsA("SpotLight", true) :: SpotLight
 			local lamp = light.Parent :: Attachment
-			expect((lamp.WorldPosition - place.Position).Magnitude).toBeLessThan(20)
+			expect((lamp.WorldPosition - place.Position).Magnitude).toBeLessThan(25)
 			expect(lamp.WorldPosition.Z).toBeGreaterThan(place.Position.Z + 5)
 		end
 		moose:SetLight(0, PLACE.Position)
