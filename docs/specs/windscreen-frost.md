@@ -8,9 +8,9 @@ Branch `windscreen-frost`, on top of `day-base-28`. Number 3 of the board's next
   the ice on the glass, with a clear part before the driver and one before the passenger.
 - A warm engine melts it from the bottom edge up in a minute. With the heater turned up it takes half a minute.
 - From behind the van (the key V) thinner ice lies round the screen, so that view is no way round it.
-- A driver who sits down behind a frozen windscreen reads once: "Windows frozen? Warm the engine and turn the heater
-  up".
-- The first drive is always clear.
+- A driver who starts the engine behind a frozen windscreen reads once: "Ice: turn the heater up. It melts once the
+  engine is warm."
+- The first drive is always clear, and so is the first way to the village ([frost-mends](frost-mends.md)).
 
 ## The rule
 
@@ -29,7 +29,8 @@ The hours come from the clock, so a night's sleep freezes the glass over in one 
 ## How it works
 
 - `_CabinSetup` looks once a second and writes `WindscreenFrost` on the van: how much of the glass is covered, from 0 to
-  0.6 in hundredths. A van gets its number when its engine first runs, so a new one stays clear until then.
+  0.6 in hundredths. A van gets its number when its engine is warm for the first time, so a new one stays clear until
+  then.
 - `FrostPatches` says where the ice lies. It is 132 soft patches, and each one is there once more of the glass is
   covered than its own share. So one number gives the whole picture, the same for everybody.
 - `WindscreenFrost` draws them on `FrostPane`, an unseen part right behind the glass that `buildStandInValko` makes. The
@@ -64,7 +65,7 @@ The hours come from the clock, so a night's sleep freezes the glass over in one 
 3. Press **V** to look from behind, and **V** again.
 4. Tap **Warm engine** on the panel, close it, and start the engine. The ice melts from the bottom up in a minute.
 5. Do it again and press **H** for the heater. It takes half a minute.
-6. Without the panel: stop the engine, get out, and wait two and a half minutes. Then sit down again.
+6. Without the panel: once the engine is warm, stop it, get out, and wait two and a half minutes. Then sit down again.
 
 ## What was tried
 
@@ -79,7 +80,8 @@ Played in Studio on 27 December, by one player.
 - **Every view:** the driver, the passenger, the box in the back, and from behind the van, by day and at night with the
   lights on. The driver and the passenger both see the road through their clear part.
 - **A small phone (568 x 320):** the same, and the hint fits.
-- **The hint** comes once each time the driver sits down, and not again when the glass freezes while they sit.
+- **The hint** comes once each time the driver sits down, and not again when the glass freezes while they sit. Its
+  words and its moment are new since [frost-mends](frost-mends.md).
 - **Looking around** with the right mouse button works over the ice, and the ice doesn't take a finger's touch.
 - No script errors.
 

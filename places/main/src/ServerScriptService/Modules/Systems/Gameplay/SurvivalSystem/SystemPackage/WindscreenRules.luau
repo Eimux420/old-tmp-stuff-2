@@ -6,6 +6,11 @@
 	What is kept of a windscreen is how many in-game hours it has stood in the
 	frost. In the first one the glass is still too warm, so a short stop does
 	nothing. In the second one the frost grows until it is as thick as it gets.
+
+	Before its engine is warm for the first time, a car has no hours, and its glass
+	stays clear however long it stands. A new player starts it for the short way to
+	the house, and works on the farm for a while. Their first way to the village
+	should not be behind ice.
 ]]
 local Module = {}
 
@@ -39,17 +44,20 @@ const HEATER_WARM_AT = 60
 const CLEARS_IN, CLEARS_IN_HIGH = 60, 30
 
 --[[
-	The hours of a windscreen after some time. Nobody's glass freezes over while
-	they sit behind it.
+	The hours of a windscreen after some time, or nil for a car whose engine was never
+	warm. Nobody's glass freezes over while they sit behind it.
 ]]
 function Module.step(
-	hours: number,
+	hours: number?,
 	air: number,
 	engine: Engine,
 	isEmpty: boolean,
 	passed: Passed
-): number
-	if engine.IsRunning and engine.Temperature >= HEATER_WARM_AT then
+): number?
+	const isWarm = engine.IsRunning and engine.Temperature >= HEATER_WARM_AT
+	if hours == nil then
+		return if isWarm then 0 else nil
+	elseif isWarm then
 		local seconds = if engine.IsHeaterHigh then CLEARS_IN_HIGH else CLEARS_IN
 		return math.max(hours - passed.Seconds / seconds, 0)
 	elseif air > THAWS_ABOVE then
