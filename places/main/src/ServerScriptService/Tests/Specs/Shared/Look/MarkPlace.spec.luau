@@ -86,4 +86,10 @@ describe("MarkPlace", function()
 		expect(find(Vector3.new(700, 250, 50), true, case)).toEqual(Vector2.new(700, 220))
 		expect(find(Vector3.new(2000, 0, 50), true, case)).toEqual(Vector2.new(760, 220))
 	end)
+
+	it("stays behind the buttons rather than leading to another place", function()
+		-- The right side of the smallest phone is full of them.
+		local case: Case = { Taken = { Rect.new(500, 100, 770, 390) } }
+		expect(find(Vector3.new(2000, 0, 50), true, case)).toEqual(Vector2.new(760, 260))
+	end)
 end)

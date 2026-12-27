@@ -8,7 +8,8 @@ const it = JestGlobals.it
 const Pointer = require("@game/ServerScriptService/Modules/Shared/Look/Pointer")
 const Vide = require("@game/ReplicatedStorage/Packages/vide")
 
--- One around a thing. Its screen is nowhere, so the words have no room there.
+-- One with a ring that is wider than it is high. Its screen is nowhere, so the words have
+-- no room there.
 local function newPointer(thing: () -> Rect?): (Instance, () -> ())
 	const destroy, made = Vide.root(function()
 		return Pointer.pointer({
@@ -19,8 +20,8 @@ local function newPointer(thing: () -> Rect?): (Instance, () -> ())
 			Taken = function()
 				return {}
 			end,
-			Ring = function(): number?
-				return 12
+			Ring = function(): Vector2?
+				return Vector2.new(16, 5)
 			end,
 		})
 	end)
@@ -57,6 +58,9 @@ describe("Pointer.pointer", function()
 		thing(Rect.new(100, 40, 160, 100))
 		expect(isVisible(made, "Drawn")).toBe(false)
 		expect(isVisible(made, "Around")).toBe(true)
+		const size = (made:FindFirstChild("Around") :: Frame).Size
+		expect(size.X.Offset).toBeGreaterThan(size.Y.Offset)
+		expect(size.Y.Offset).toBeGreaterThan(60)
 		destroy()
 	end)
 end)

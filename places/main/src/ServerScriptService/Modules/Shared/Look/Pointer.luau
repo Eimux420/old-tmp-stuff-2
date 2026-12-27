@@ -30,8 +30,9 @@ export type Spec = {
 	Thing: () -> Rect?,
 	-- What the tape must not lie on
 	Taken: () -> { Rect },
-	-- How far outside the thing its ring is, in units, or nil for a thing without one
-	Ring: () -> number?,
+	-- How far outside the thing its ring is, across and down in units, or nil for a thing
+	-- without one
+	Ring: () -> Vector2?,
 }
 
 -- In units
@@ -113,7 +114,7 @@ function Module.pointer(spec: Spec): Instance
 	-- The thing with the room for its ring
 	const around = Vide.derive(function(): Rect?
 		local thing = spec.Thing()
-		local more = Vector2.one * (spec.Ring() or 0) * Screen.scale()
+		local more = (spec.Ring() or Vector2.zero) * Screen.scale()
 		return if thing then Rect.new(thing.Min - more, thing.Max + more) else nil
 	end)
 	local side: PointerPlace.Side? = nil

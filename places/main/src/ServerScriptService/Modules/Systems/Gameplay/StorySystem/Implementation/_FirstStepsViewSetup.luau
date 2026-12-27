@@ -39,9 +39,9 @@ const THINGS: { [FirstSteps.Step]: ScreenThings.Name } = {
 	Bag = "Bag",
 	Food = "Food",
 }
--- How far outside it the red ring goes. The one of the food leaves the number of its
--- slices free, and a yellow mark is a sign itself.
-const RINGS: { [FirstSteps.Step]: number? } = { Bag = 0, Food = 12 }
+-- How far outside it the red ring goes. The one of the food passes between the number of
+-- its slices and the bag's title, and a yellow mark is a sign itself.
+const RINGS: { [FirstSteps.Step]: Vector2? } = { Bag = Vector2.zero, Food = Vector2.new(16, 5) }
 const KEPT_OFF: { ScreenThings.Name } =
 	{ "Needs", "Card", "Goal", "UseButton", "PlaceMark", "Bag", "View", "Run", "Jump", "Stick" }
 
