@@ -9,8 +9,8 @@ something, and only a stove".
 | Step | Branch | What | State |
 |---|---|---|---|
 | 1 | `house-rooms` | Inner walls with wallpaper, two bedrooms, the beds in them, a lamp in each room | built |
-| 2 | `house-things` | Furniture, coats, a mat, two papers from Halvor. Stand-ins for what has no model yet | built |
-| 3 | `house-models` (the furniture-maker) | The models of the list below, and their upload after the developer's yes | open |
+| 2 | `house-things` | Furniture, coats, a mat, two papers from Halvor | built |
+| 3 | `house-models` (the furniture-maker) | The models of the list below, and their upload after the developer's yes | built |
 
 ## The rooms
 
@@ -70,11 +70,11 @@ The floor is at 0.2 and the ceiling at 10.
 - Each solid piece is one plain block, and players bump into that block, with its finished model and without it. So nothing
   about walking changes on the day a model comes. The block of a table, a desk and a sofa ends where one stands on it, so
   nobody floats over it, and things that somebody drops there lie on it.
-- A piece without a model has a stand-in out of a few coloured boxes (`FurnitureStandIns`). As soon as the model lies in
-  `ReplicatedStorage/Models`, it takes the place by itself. When all are there, that file can go.
-- The kitchen table borrows two tables of Mirja's café until its own model is there: together they have four chairs too.
-- The finished pieces add about 2,100 triangles to a house: two lamps 552, the coats 532, two café tables 600, the
-  thermos 256, the cup 172, the mat 12. The whole farm had about 8,200 before, and Roblox's limit in view is 500,000.
+- A piece without a model shows its plain block. All of them have one now, so the stand-ins out of coloured boxes that
+  stood here before are gone.
+- What older models brought adds about 1,500 triangles to a house: two lamps 552, the coats 532, the thermos 256, the cup
+  172, the mat 12. The list below adds 2,900 at the most. The whole farm had about 8,200 before, and Roblox's limit in view
+  is 500,000.
 - `buildPapers` hangs two papers of Halvor. They hang there for good and belong to no goal, so they are not in the story's
   list of notes, and no save knows about them.
 
@@ -87,7 +87,7 @@ The floor is at 0.2 and the ceiling at 10.
 
 One model for each line, in this order of importance: whoever stops early has made the ones that matter most. Each one
 shows up in the game by itself, as soon as a file with its name lies in `ReplicatedStorage/Models`. Until then the game
-shows a plain stand-in with the same name, size and place.
+shows a plain wooden block with the same name, size and place.
 
 - **Size** is width (x), height (y) and depth (z) in studs. Nothing may stick out of it, because the game puts one plain,
   solid block of this size there, and players bump into that block.
@@ -135,7 +135,7 @@ shows a plain stand-in with the same name, size and place.
 - **An inner door frame** is not on the list. The game builds plain white boards. If they look poor in Studio, it comes on the
   list as number 20.
 - Used as they are, no new model needed: `bed`, `stove`, `woodbox`, `home` (curtains and rug), `house_lamp`, `jackets`,
-  `shop_mat`, and until `kitchen_table` is there also `cafe_table` with `coffee_cup` and `thermos`.
+  `shop_mat`, `coffee_cup` and `thermos`.
 
 ## Chosen while the developer slept
 
@@ -158,8 +158,8 @@ swings to the end. A player fits through both doorways. No bedroom looks into th
 of the small ones stays off the snow. `bringHome.spec` has a wheel inside a bed and a battery on top of it.
 
 The same specs look at the furniture: no piece stands in a wall or in another one, everything that hangs has a wall behind
-all four corners, a stand-in is no bigger than its place, and the house is as hard with finished models as without them. One
-measures the real files: a model that sticks out of its place fails. `FarmLayout.spec` knows what is inside a solid piece.
+all four corners, and the house is as hard with finished models as without them. One measures the real files: a model that
+is missing or sticks out of its place fails. `FarmLayout.spec` knows what is inside a solid piece.
 
 Played in Studio on 27 December 2026, both steps together:
 

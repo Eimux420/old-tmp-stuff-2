@@ -287,7 +287,7 @@ end
 
 --[[
 	Adds a stand-in for the model of every piece of furniture in the house: one box, as big
-	as its place. They are no part of build, because the real files aren't all made yet.
+	as its place.
 ]]
 function Module.addFurniture(folder: Folder)
 	for _, piece in FarmLayout.Furniture do
