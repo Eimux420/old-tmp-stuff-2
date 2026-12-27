@@ -45,20 +45,28 @@ and the whole van 5,420 of 5,500. Nothing on the outside changed.
 
 ## 3. The painted dials (finding V2, the picture below the game's own dials)
 
-The game draws moving dials over the painted ones, and the right one is a speedometer since `van-speed-dial` (pull request 156).
-The paint still showed the old temperature dial there. A player would have seen it jump. So the paint has the new face now:
+The game draws its own moving dials over the painted ones as soon as a van has loaded. On the branch `van-speed-dial` (pull
+request 156, not merged yet) the right one becomes a speedometer. The paint still showed a temperature dial there, so a player
+would have seen it jump. The paint has the new face now:
 
 - Left the revs, right KM/H from 0 to 140, and between them a small gauge ENGINE from a blue C to a red H. The three lights
   IGNITION, BATTERY and CHOKE stand below it. All needles rest.
-- Every place and size comes from `dialPanel.luau`, as shares of the panel. A change there has to be made here too, in `DIALS`
-  and `LIGHTS` of `paint_van.py`.
-- Only the picture `van_inside.png` changed. No mesh and no place on the sheet moved, so `van_inside.glb` is the same file.
+- Every place and size comes from that branch's `dialPanel.luau` (commit 9b92c95), as shares of the panel. A change there has to
+  be made here too, in `DIALS` and `LIGHTS` of `paint_van.py`.
+- Only the picture `van_inside.png` changed, and on it only the mesh `Gauges`. No place on the sheet moved, so `van_inside.glb`
+  is the same file.
+- The picture and that branch can come into the game in any order. The game's dials cover the paint, so until both are in, a
+  player sees at most another face for a moment.
 
 ## 4. The upload
 
-Five files wait for the developer's yes: `body_van.png`, `pack_body_van.glb`, `van_inside.png`, `tools.png` and `pack_tools.glb`,
-1.26 MB together. The list with sizes, and what it changes in the finished models, is in `assets/models/done/van-models-2.md`.
-After the upload `van_body`, `van_inside` and `wrench` are saved from Studio and copied into the game. No code changes for it.
+Five files go up: `body_van.png`, `pack_body_van.glb`, `van_inside.png`, `tools.png` and `pack_tools.glb`, 1.26 MB together.
+The developer said yes to them on 27 December 2026, and the tester chat uploads them. The list with sizes, and what it changes
+in the finished models, is in `assets/models/done/van-models-2.md`. After the upload `van_body`, `van_inside` and `wrench` are
+saved from Studio and copied into the game. No code of the game changes for it.
+
+The two scripts for that step know the lists of points by name. So `tools_points` has to go into `LISTS` in `studio.py` and in
+`check_rbxm.luau` first. Both scripts are shared, so this branch leaves them as they are.
 
 ## Chosen while the developer slept
 
@@ -79,4 +87,7 @@ After the upload `van_body`, `van_inside` and `wrench` are saved from Studio and
 - The van's old and new pictures were laid over each other: outside the cab nothing changed.
 - `pack_upload.py` compared every corner of the packed files with the single ones, and `check_rbxm.luau` still says yes to the
   finished models that are in the game now.
-- Not tried: Studio, the game and a phone. That needs the upload, and the upload needs the developer's yes.
+- `try_studio.luau` played the way from the packed files to the finished models through on this PC, without Roblox. As the shared
+  scripts are now, it stops at the wrench. With `tools_points` in both lists (tried in a copy) it saves all 193 models, and all
+  11,516 checks say yes.
+- Not tried: Studio, the game and a phone. That needs the upload.
