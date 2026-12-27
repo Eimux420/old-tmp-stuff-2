@@ -324,7 +324,8 @@ describe("SurvivalServerService", function()
 		survival:Sleep(anna, table.create(600, 22))
 		expect(warmth()).toBe(100)
 		expect(screen.warmth).toBe(100)
-		expect(screen.hunger).toBe(84)
+		-- A new player comes with 75.
+		expect(screen.hunger).toBe(75 - 16)
 	end)
 
 	it("lets nobody faint in their sleep, and leaves a low bar as it was", function()

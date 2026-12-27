@@ -45,3 +45,16 @@ Nothing in a save has a new shape. Somebody who played before gets no bread, and
 2. Press **B**, or tap **Bag**. A rye bread with four slices is in there.
 3. Look at the slice of bread at the left. It has one bite. Click on the bread in the bag: the slice is whole again.
 4. Drive to the house and read the note beside the door.
+
+## How it was tried
+
+In Studio, alone, on 27 December, in one build with day-base-29 and my other pieces, on a PC and on a phone of 568 x 320.
+
+- Every fresh start had one rye bread in the bag ("Bag 1 of 8"), 75 % hunger and a slice with one bite.
+- One click on the bread: 73 to 85 %. The slice was whole again, three slices were left, and the goal went from "Eat some
+  bread" to "1 of 3: Take a wheel".
+- Halvor's longer note fits on the paper beside the door, and on the card that opens, on the PC and on the phone.
+
+The spec of the sleeper, which came with day-base-28, counted from 100 % hunger. It counts from 75 % now.
+
+Not tried: a farm that was saved before this, because Studio starts every test as a new player. A second player neither.
