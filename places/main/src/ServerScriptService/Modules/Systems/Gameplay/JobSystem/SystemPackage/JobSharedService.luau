@@ -14,6 +14,9 @@ Module.BoardUse = "job-board"
 -- that still wait, or nil without letters, and then the seconds until the pay
 -- comes, once all are posted. Only that player gets it.
 Module.LettersMessage = "letters"
+-- What the clock shows when the board has letters for this player again, or nil while they
+-- find or do some work
+Module.BoardMessage = "board"
 
 -- A mark at each mailbox, with the number of its house in the attribute. It is
 -- in the Terrain, so every device has it, however far away the mailbox is.

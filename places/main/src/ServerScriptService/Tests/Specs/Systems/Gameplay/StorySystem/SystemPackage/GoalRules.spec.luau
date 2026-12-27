@@ -37,8 +37,8 @@ local function at(id: string, facts: { string }?): NoteRules.Story
 	return story
 end
 
--- A new player who stands on their farm with empty hands and an empty bag, but for
--- these changes
+-- A new player who stands on their farm with empty hands, an empty bag and the money of
+-- the first day, but for these changes
 local function newPlayer(changes: { [string]: any }?): GoalRules.Look
 	const situation: { [string]: any } = {
 		IsSitting = false,
@@ -48,6 +48,7 @@ local function newPlayer(changes: { [string]: any }?): GoalRules.Look
 		HasFirstBread = false,
 		IsPayDue = false,
 		HasDoneLetters = false,
+		Cash = 300,
 	}
 	const look: { [string]: any } = {
 		IsStarving = false,
@@ -209,10 +210,62 @@ describe("the goal card of a new player", function()
 		expect(moreOf(letters, { Place = "Village", Holds = "battery_std" })).toBe(
 			"Load the battery first"
 		)
-		expect(moreOf(letters, { Holds = "battery_std" })).toBe("Take them at the board")
+		expect(moreOf(letters, { Holds = "battery_std" })).toBe("Fit the battery first")
+		expect(moreOf(letters, { Place = "Away", Holds = "battery_std" })).toBe(
+			"Take them at the board"
+		)
 		expect(moreOf(letters, { Letters = 6 })).toBe("6 letters left")
 		expect(moreOf(letters, { Letters = 1 })).toBe("1 letter left")
 		expect(moreOf(letters, { IsPayDue = true })).toBe("Your pay comes soon")
+	end)
+
+	it("should put the battery in their hands before the next errand", function()
+		for _, note in { at("shop"), at("parts") } do
+			-- Also before they earn the money for it.
+			for _, cash in { 0, 300 } do
+				const holds = { Holds = "battery_std", Cash = cash }
+				expect(moreOf(note, holds)).toBe("Fit the battery first")
+				holds.Place = "Village"
+				expect(moreOf(note, holds)).toBe("Load the battery first")
+			end
+		end
+		expect(moreOf(at("shop"), { Holds = "oilpump" })).toBe("Buy them in the village")
+	end)
+
+	it("should say how to earn what they lack", function()
+		const parts = at("parts")
+		expect(moreOf(parts, { Cash = 185 })).toBe("At Mirja's shop, 185 D")
+		expect(moreOf(parts, { Cash = 178 })).toBe("Earn 7 D at the board")
+		expect(moreOf(parts, { Cash = 178, Place = "Village" })).toBe("Earn 7 D at the board")
+		expect(moreOf(parts, { Cash = 178, Letters = 6 })).toBe("Post 6 letters")
+		expect(moreOf(parts, { Cash = 178, Letters = 1 })).toBe("Post 1 letter")
+		expect(moreOf(parts, { Cash = 178, IsPayDue = true })).toBe("Your pay comes soon")
+		expect(moreOf(at("shop"), { Cash = 0 })).toBe("Earn 126 D at the board")
+		-- With enough money the work can wait.
+		expect(moreOf(parts, { Cash = 185, NextWork = "07:00" })).toBe("At Mirja's shop, 185 D")
+	end)
+
+	it("should say what to do until the morning when there is no work", function()
+		const parts = at("parts")
+		-- The gasket costs 45 D and the pump 140 D.
+		expect(moreOf(parts, { Cash = 178, NextWork = "07:00" })).toBe("Buy one of them today")
+		expect(moreOf(parts, { Cash = 45, NextWork = "07:00" })).toBe("Buy one of them today")
+		expect(moreOf(parts, { Cash = 44, NextWork = "07:00" })).toBe("New jobs come at 07:00")
+		const pump = at("parts", { NoteCatalog.bought("headgasket") })
+		expect(moreOf(pump, { Cash = 133, NextWork = "07:00" })).toBe("New jobs come at 07:00")
+	end)
+
+	it("should say how to earn the food when they starve without the money", function()
+		const story = at("wheels")
+		const starves = { IsStarving = true, Cash = 5 }
+		expect(goalOf(story, newPlayer(starves))).toEqual({
+			Words = "Eat something",
+			More = "Earn 1 D at the board",
+		})
+		expect(moreOf(story, { IsStarving = true, Cash = 6 })).toBe("Buy it in the village")
+		expect(moreOf(story, { IsStarving = true, Cash = 0, HasFood = true })).toBe(
+			"It is in your bag"
+		)
 	end)
 
 	it("should not send somebody to the board who did the letters on another farm", function()
@@ -247,6 +300,13 @@ describe("the goal card of a new player", function()
 						{ Holds = "wheel_steel" },
 						{ IsWheelOnCar = true },
 						{ Letters = 6 },
+						{ Holds = "battery_std" },
+						{ Cash = 0 },
+						{ Cash = 0, Letters = 6 },
+						{ Cash = 0, IsPayDue = true },
+						{ Cash = 0, NextWork = "07:00" },
+						{ Cash = 139, NextWork = "07:00" },
+						{ Cash = 0, IsStarving = true },
 					} :: { { [string]: any } }
 				do
 					changes.Place = place
@@ -255,5 +315,33 @@ describe("the goal card of a new player", function()
 				end
 			end
 		end
+	end)
+end)
+
+describe("GoalRules.canPay", function()
+	it("should count what the note asks to buy and nobody bought yet", function()
+		-- The battery costs 120 D, and the cheapest food 6 D.
+		expect(GoalRules.canPay(at("shop"), 126, false)).toBe("All")
+		expect(GoalRules.canPay(at("shop"), 125, false)).toBe("One")
+		expect(GoalRules.canPay(at("shop"), 5, false)).toBe("Nothing")
+		const food = at("shop", { NoteCatalog.Food })
+		expect(GoalRules.canPay(food, 120, false)).toBe("All")
+		expect(GoalRules.canPay(food, 119, false)).toBe("Nothing")
+		const pump = at("parts", { NoteCatalog.bought("oilpump") })
+		expect(GoalRules.canPay(pump, 45, false)).toBe("All")
+		expect(GoalRules.canPay(pump, 44, false)).toBe("Nothing")
+	end)
+
+	it("should ask for no money where nothing has to be bought", function()
+		for _, id in { "stove", "wheels", "letters", "engine", "battery", "supper" } do
+			expect({ id, GoalRules.canPay(at(id), 0, false) }).toEqual({ id, "All" })
+		end
+	end)
+
+	it("should ask only for the cheapest food when that is what they need", function()
+		expect(GoalRules.canPay(at("parts"), 5, true)).toBe("Nothing")
+		expect(GoalRules.canPay(at("parts"), 6, true)).toBe("All")
+		-- Also when somebody already bought some for the note
+		expect(GoalRules.canPay(at("shop", { NoteCatalog.Food }), 5, true)).toBe("Nothing")
 	end)
 end)
