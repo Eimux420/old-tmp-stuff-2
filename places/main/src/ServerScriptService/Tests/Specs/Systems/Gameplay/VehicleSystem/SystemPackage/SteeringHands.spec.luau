@@ -115,7 +115,7 @@ describe("the hands of the van's driver", function()
 
 		-- As WheelRig turns it, with the front wheels all the way over
 		motor.Transform = CFrame.Angles(0, 0, math.rad(-150))
-		hands:Follow()
+		hands:Follow(0)
 
 		expect(gloves()[1].Position.Y).toBeGreaterThan(left + 0.03)
 		expect(gloves()[2].Position.Y).toBeLessThan(right - 0.2)
@@ -130,6 +130,67 @@ describe("the hands of the van's driver", function()
 			local thumb = HERE:VectorToObjectSpace(glove.CFrame.UpVector)
 			expect(thumb.X * out).toBeLessThan(-0.5)
 		end
+	end)
+end)
+
+describe("the right hand of the van's driver", function()
+	local thing: SteeringHands.Thing
+
+	beforeEach(function()
+		local key = (van.PrimaryPart :: BasePart):FindFirstChild("key") :: Motor6D
+		thing = { Motor = key, Out = 0.2, Roll = 0 }
+		hands:Show(true)
+	end)
+
+	-- Where the thing is that the hand goes to
+	local function thingNow(): Vector3
+		local block = van.PrimaryPart :: BasePart
+		return block.CFrame * thing.Motor.C0 * thing.Motor.Transform * Vector3.new(0, 0, thing.Out)
+	end
+
+	it("goes to a thing beside the wheel and back, and the left one stays", function()
+		local left, right = gloves()[1].Position, gloves()[2].Position
+
+		hands:Reach(thing)
+		hands:Follow(0.04)
+		local onItsWay = gloves()[2].Position
+		expect((onItsWay - right).Magnitude).toBeGreaterThan(0.1)
+		expect((onItsWay - thingNow()).Magnitude).toBeGreaterThan(0.1)
+
+		hands:Follow(1)
+		expect(#gloves()).toBe(2)
+		expect(gloves()[2].Position:FuzzyEq(thingNow(), 1e-3)).toBe(true)
+		expect(gloves()[1].Position:FuzzyEq(left, 1e-3)).toBe(true)
+
+		hands:Reach(nil)
+		hands:Follow(1)
+		expect(#gloves()).toBe(2)
+		expect(gloves()[2].Position:FuzzyEq(right, 1e-3)).toBe(true)
+	end)
+
+	it("goes along with a thing that slides, and turns with one that turns", function()
+		hands:Reach(thing)
+		hands:Follow(1)
+		local thumb = HERE:VectorToObjectSpace(gloves()[2].CFrame.UpVector)
+
+		-- Out towards the driver, and to the right
+		thing.Motor.Transform = CFrame.new(0, 0, 0.3) * CFrame.Angles(0, 0, -1)
+		hands:Follow(0.01)
+
+		expect(gloves()[2].Position:FuzzyEq(thingNow(), 1e-3)).toBe(true)
+		local turned = HERE:VectorToObjectSpace(gloves()[2].CFrame.UpVector)
+		expect(turned.X).toBeGreaterThan(thumb.X + 0.5)
+	end)
+
+	it("is hidden with the other one, wherever it is", function()
+		hands:Reach(thing)
+		hands:Follow(1)
+
+		hands:Show(false)
+		expect(#gloves()).toBe(0)
+
+		hands:Show(true)
+		expect(#gloves()).toBe(2)
 	end)
 end)
 

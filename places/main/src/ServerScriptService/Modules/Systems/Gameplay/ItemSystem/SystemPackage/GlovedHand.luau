@@ -14,7 +14,7 @@ const KNITTED = Color3.fromRGB(58, 56, 54)
 -- A right hand, in studs: -Z goes along the fingers, +Y to the thumb, and the back of
 -- the hand is at +X. A left hand is the same with X turned around.
 
-export type Pose = "Round" | "Flat"
+export type Pose = "Round" | "Flat" | "Pinch"
 
 type Shape = {
 	-- Each finger goes through these points, from its knuckle to its tip.
@@ -67,6 +67,25 @@ const SHAPES: { [Pose]: Shape } = {
 		Palm = Vector3.new(0.085, 0, 0.11),
 		Heel = Vector3.new(0.1, 0, 0.28),
 		Wrist = Vector3.new(0.1, 0, 0.46),
+	},
+	-- Around something small, which is in the middle between the thumb and the fingers
+	Pinch = {
+		Finger = {
+			Vector3.new(0.18, 0, 0.24),
+			Vector3.new(0.22, 0, 0.08),
+			Vector3.new(0.17, 0, -0.05),
+			Vector3.new(0.09, 0, -0.1),
+		},
+		Lengths = { 1, 1, 0.95, 0.82 },
+		Thumb = {
+			Vector3.new(0.06, 0.2, 0.3),
+			Vector3.new(-0.09, 0.17, 0.17),
+			Vector3.new(-0.1, 0.06, 0.02),
+		},
+		PalmSize = Vector3.new(0.15, 0.42, 0.3),
+		Palm = Vector3.new(0.17, 0, 0.38),
+		Heel = Vector3.new(0.13, 0, 0.55),
+		Wrist = Vector3.new(0.1, 0, 0.72),
 	},
 }
 

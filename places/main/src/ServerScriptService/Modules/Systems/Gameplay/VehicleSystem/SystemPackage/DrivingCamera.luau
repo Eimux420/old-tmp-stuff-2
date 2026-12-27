@@ -176,7 +176,7 @@ local function update(self: DrivingCamera, dt: number)
 	camera.CFrame = if isSeat then getSeatFrame(self) else getChaseFrame(self, dt)
 	camera.Focus = self._Seat.CFrame
 	if isSeat and self._Hands then
-		self._Hands:Follow()
+		self._Hands:Follow(dt)
 	end
 end
 
@@ -281,6 +281,13 @@ end
 -- the seat shows it.
 function Module.Shake(self: DrivingCamera, tilt: number)
 	self._Shake = tilt
+end
+
+-- Takes the driver's right hand off the steering wheel to this thing, until the next call.
+function Module.Reach(self: DrivingCamera, thing: SteeringHands.Thing?)
+	if self._Hands then
+		self._Hands:Reach(thing)
+	end
 end
 
 function Module.GetView(self: DrivingCamera): View

@@ -85,6 +85,28 @@ describe("a gloved hand", function()
 		local mirrored = middleOf(right) * Vector3.new(-1, 1, 1)
 		expect(middleOf(left):FuzzyEq(mirrored, 0.001)).toBe(true)
 	end)
+
+	it("pinches a small thing between its thumb and its fingers", function()
+		local hand = newHand("Pinch")
+		-- How far each side's nearest joint is from the middle of the thing
+		local thumb, fingers = math.huge, math.huge
+		for _, piece in hand.Glove:GetChildren() do
+			if piece:IsA("Part") and piece.Shape == Enum.PartType.Ball then
+				local at = hand.Glove.CFrame:PointToObjectSpace(piece.Position)
+				local gap = at.Magnitude - piece.Size.X / 2
+				if at.X < 0 then
+					thumb = math.min(thumb, gap)
+				else
+					fingers = math.min(fingers, gap)
+				end
+			end
+		end
+
+		for _, gap in { thumb, fingers } do
+			expect(gap).toBeGreaterThan(0.05)
+			expect(gap).toBeLessThan(0.15)
+		end
+	end)
 end)
 
 describe("a hand around a handle", function()
