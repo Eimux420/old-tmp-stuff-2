@@ -42,4 +42,17 @@ In the game all of it is 1.00 further back. When the file changes, `Data.json` o
 
 ## What was tried
 
-Not played yet.
+Played in Studio on 27 December, by one player.
+
+- From the side, the back of the seat stands at the rear edge of the door's window.
+- From the driver's seat the dials, the key and the choke look as before. The engine started, and the van drove a bend
+  each way.
+- The button is right at both front doors and behind the van. In front of the nose "Drive" still comes, up to 2.5 studs
+  before the bumper.
+- From the wooden box you look out through the windscreen, over the front seats.
+
+Not tried: a friend in front of you while you sit on the box, a phone, and a controller.
+
+Seen on the way and left alone: from outside, the driver's left arm and foot stick out through the shut door. The seat
+is as near to the door as before, and the body is wider than the room there. A pose with both hands on the steering
+wheel would solve it.
