@@ -75,6 +75,7 @@ describe("the finished farm", function()
 		function(_: any, build: any)
 			local grey = listHard(buildWith(build))
 			local models = FarmModels.build()
+			FarmModels.addFurniture(models)
 			models.Parent = ReplicatedStorage
 			table.insert(made, models)
 
