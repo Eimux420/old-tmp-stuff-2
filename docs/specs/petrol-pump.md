@@ -38,6 +38,18 @@ Branch `petrol-pump`, on top of `van-petrol`. The van burns petrol now, so there
 In the group **Engine** there is a new button **Van to the pump**. It takes the nearest van, with nobody in it, and you to
 the pump.
 
+## Tried in Studio
+
+On 27 December, alone, by keys on the PC and by touch on a pretend phone:
+
+- 44.1 litres cost 110 D. The numbers on the pump ran up, and the money went from 300 D to 190 D.
+- A full tank, no money, too little money and a van that is too far away each had their own line.
+- The pump, its numbers and the high sign can be read by day and at night.
+- On a phone of 568 x 320 a long line lies over a part of the button. A tap goes through it.
+- Mended: the hose was 10 studs long, and the middle of the lane is 11 away. And the pump's question stayed on the screen
+  after the answer.
+- Not tried: two players, a real phone, and a gamepad.
+
 ## Chosen while the developer slept
 
 | Question | Chosen | Why |
