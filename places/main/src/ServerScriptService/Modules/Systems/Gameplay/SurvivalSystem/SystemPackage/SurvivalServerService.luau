@@ -67,6 +67,9 @@ type Person = {
 }
 
 const STARTER_CLOTHES = 8
+-- How fast a sleeper gets hungry, and the bar below which nothing falls in their sleep
+const ASLEEP_HUNGER = 0.5
+const LEAST_ASLEEP = 20
 -- The reason of the slow-down
 const NEEDS = "Needs"
 -- Who says that a player is down
@@ -151,19 +154,29 @@ local function useBuffs(person: Person, seconds: number): { Needs.Buff }
 	return list
 end
 
-local function step(player: Player, person: Person, contents: Contents, seconds: number)
-	local body = player.Character and player.Character.PrimaryPart
-	if body == nil or person.IsOut then
-		return
-	end
-	local situation: Needs.Situation = {
-		Exposure = exposureOf(player, body.Position),
+-- What a player meets for so many seconds in air of this warmth.
+local function situationIn(
+	air: number,
+	person: Person,
+	contents: Contents,
+	seconds: number
+): Needs.Situation
+	return {
+		Exposure = air,
 		ClothingWarmth = STARTER_CLOTHES,
 		IsRookie = isRookie(contents),
 		Buffs = useBuffs(person, seconds),
 		ColdPercent = LiveConfigServerService:GetNumber("ColdPercent"),
 		HungerPercent = LiveConfigServerService:GetNumber("HungerPercent"),
 	}
+end
+
+local function step(player: Player, person: Person, contents: Contents, seconds: number)
+	local body = player.Character and player.Character.PrimaryPart
+	if body == nil or person.IsOut then
+		return
+	end
+	local situation = situationIn(exposureOf(player, body.Position), person, contents, seconds)
 	local change = Needs.warmthChange(person.Bars, situation)
 	local bars = Needs.step(person.Bars, situation, seconds)
 	contents.played += seconds
@@ -242,6 +255,29 @@ function Module:WakeUp(player: Player)
 		setBars(player, person, contents, Needs.afterFainting(person.Bars))
 		send(player, person, SurvivalSharedService.FaintMessage, SurvivalSharedService.Awake)
 	end
+end
+
+--[[
+	Moves a player's bars at once through a time that they slept. airs is how warm it was
+	around them, in °C, second by second. Nobody faints in their sleep: a bar stops at 20,
+	and one that was lower before stays as it was.
+]]
+function Module:Sleep(player: Player, airs: { number })
+	local person, contents = people[player], contentsOf(player)
+	if person == nil or contents == nil or person.IsOut then
+		return
+	end
+	local bars = person.Bars
+	local leastWarmth = math.min(bars.Warmth, LEAST_ASLEEP)
+	local leastHunger = math.min(bars.Hunger, LEAST_ASLEEP)
+	for _, air in airs do
+		local situation = situationIn(air, person, contents, 1)
+		situation.HungerPercent = (situation.HungerPercent or 100) * ASLEEP_HUNGER
+		bars = Needs.step(bars, situation, 1)
+		bars.Warmth = math.max(bars.Warmth, leastWarmth)
+		bars.Hunger = math.max(bars.Hunger, leastHunger)
+	end
+	setBars(player, person, contents, bars)
 end
 
 --[[

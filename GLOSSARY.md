@@ -148,6 +148,14 @@ From 15:30 to 17:00 in winter, when it gets dark and the street lamps go on. Daw
 08:30, and the lamps go off at its end.
 _Avoid_: evening, sunset
 
+**Bedtime**:
+From 18:00 to 06:00, when a player can lie down in a bed.
+_Avoid_: evening, night (the lamps and the night clock have hours of their own)
+
+**Sleeper**:
+A player who lies in a bed, also while they wait for the others. Once everybody on the server does, the night goes by at once.
+_Avoid_: AFK player
+
 **Test panel**:
 The panel behind the button "Test" at the top right, with buttons to try the game. Only the developer
 can open it.

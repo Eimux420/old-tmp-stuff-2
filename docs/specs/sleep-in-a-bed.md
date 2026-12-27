@@ -7,11 +7,12 @@ story that I have something".
 
 1. It is evening, 18:00 or later. The player goes to a bed and taps **Sleep** (E, or the button on a phone).
 2. They lie down on it. Alone on the server, the screen gets dark after two seconds.
-3. The dark screen says the time and the day: "06:00, Tuesday".
+3. The dark screen shows the time and the day, and the clock on it runs on to "06:00, Tuesday".
 4. They stand at the foot of their bed and look into the room, as when they come back to their farm. The woodbox is full.
 
 With other players on the server the night waits for all of them. The one in bed reads "1 of 2 in bed. The night goes by
-when everybody sleeps." and "Jump to get up." Jumping, or E once more, gets them up.
+when everybody sleeps. Jump to get up." A jump gets them up, with the jump button on a phone too. The others read "Anna is in
+bed. The night goes by when everybody sleeps." When the morning comes by itself, everybody in bed gets up.
 
 ## When a bed says no
 
@@ -40,17 +41,22 @@ The night takes as many seconds as it would have taken awake: 300 from 22:00, 60
 
 | File | What |
 |---|---|
-| `HomeSystem/SystemPackage/SleepRules.luau`, new | When one may sleep, and what a night does to a house and to a body. No Roblox in it |
+| `HomeSystem/SystemPackage/SleepRules.luau`, new | When one may sleep and until when, and the words. No Roblox in it |
 | `HomeSystem/SystemPackage/HomeServerService.luau` | `PassTime`: moves every house through the night and gives the air of each |
 | `HomeSystem/Implementation/_SleepSetup.luau`, new | The button at each bed, who lies where, and the night when all are in bed |
 | `HomeSystem/Implementation/SleepSigns.luau`, new | The names of the two attributes on a player that their device reads |
-| `HomeSystem/Implementation/_SleepViewSetup.luau`, new | The lying body, the line for the one who waits, and the dark screen |
+| `HomeSystem/Implementation/_SleepViewSetup.luau`, new | The lying body and the dark screen |
+| `HomeSystem/Implementation/BedPlaces.luau`, new | Where one lies in a bed, and where one stands who gets up from it |
+| `HomeSystem/Implementation/WakeLook.luau` and `_WakeLookSetup.luau` | The camera also turns when somebody lies down, and when they get up |
 | `SurvivalSystem/SystemPackage/SurvivalServerService.luau` | `Sleep`: moves the bars of one player through the night. Only this service changes them |
-| `ArrivalSystem/Implementation/_ArrivalSetup.luau`, new `placeAtBed.luau` | The place at the foot of a bed, for coming home and for waking up |
+| `ArrivalSystem/Implementation/_ArrivalSetup.luau` | It takes the place at the foot of a bed from `BedPlaces`, so coming home and waking up end at the same one |
 
 - Each bed gets a hidden `Seat` on its mattress. Roblox's own way of sitting then does the rest: jumping gets up on every
   device, and everybody sees who lies there. It can't be touched, so nobody lies down by jumping on a bed.
-- The server writes two attributes on the player, and the device follows them. So there is no new remote.
+- The seat bends the knees. The sleeper's own device plays Roblox's standing pose over that, so they lie flat, and everybody
+  sees it.
+- The server writes two attributes on the player, and the device follows them. The lines go through `HudServerService`. So
+  there is no new remote.
 - Nothing is saved.
 
 ## Chosen while the developer slept
@@ -65,7 +71,7 @@ The night takes as many seconds as it would have taken awake: 300 from 22:00, 60
 
 ## How it is tested
 
-Specs: `SleepRules.spec` (hours, cold, the fire that ends in the night, hunger, nobody faints), `HomeServerService.spec` (the
-night of two farms) and `SurvivalServerService.spec` (the bars of one player).
+Specs: `SleepRules.spec` (hours, the next morning, the words), `HomeServerService.spec` (the night of two farms, with a fire
+that goes out in it) and `SurvivalServerService.spec` (hunger, warmth, and that nobody faints in their sleep).
 
 Not in this piece: energy, naps on the sofa or in the car, a storm that wakes somebody, and an engine that cools overnight.
