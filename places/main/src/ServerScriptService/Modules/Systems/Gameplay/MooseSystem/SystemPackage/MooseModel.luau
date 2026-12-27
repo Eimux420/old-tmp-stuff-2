@@ -2,6 +2,7 @@
 
 const MooseCatalog = require("./MooseCatalog")
 const Models = require("@game/ServerScriptService/Modules/Shared/Models")
+const setShine = require("./setShine")
 
 type Joint = MooseCatalog.Joint
 type Turns = { [Joint]: CFrame? }
@@ -19,6 +20,15 @@ const SHAKES = 2.5
 -- A head that looks along the road, first one way and then the other
 const LOOK = math.rad(32)
 const LOOKS = 0.25
+-- What headlights make of its dark coat
+const SHINE: setShine.Look = {
+	Colour = Color3.fromRGB(214, 176, 128),
+	FarCover = 0.6,
+	Brightness = 3.5,
+	Range = 34,
+	Lamp = Vector3.new(14, 7, 14),
+	Aim = 5,
+}
 
 -- Half a step later than the others
 const LEGS = {
@@ -75,7 +85,10 @@ local function buildPlain(): Model
 		end
 		part.Parent = model
 	end
-	model.WorldPivot = CFrame.identity
+	-- As on the finished model, its place on the ground goes along with the body.
+	local body = model:FindFirstChild("Body") :: BasePart
+	body.PivotOffset = body.CFrame:Inverse()
+	model.PrimaryPart = body
 	return model
 end
 
@@ -168,6 +181,11 @@ function Module.SetFade(self: MooseModel, fade: number)
 		piece.Part.LocalTransparencyModifier = fade
 	end
 	self._Wall.CanCollide = fade < 1
+end
+
+-- How well headlights show it, from 0 for not at all to 1, and where their car is
+function Module.SetLight(self: MooseModel, share: number, from: Vector3)
+	setShine(self.Model, share, from, SHINE)
 end
 
 function Module.Destroy(self: MooseModel)

@@ -4,6 +4,7 @@ const Directions = require("../../SystemPackage/Directions")
 const Finished = require("@game/ServerScriptService/Modules/Shared/Finished")
 const Ground = require("./_Ground")
 const MapCatalog = require("../../SystemPackage/MapCatalog")
+const MapSharedService = require("../../SystemPackage/MapSharedService")
 const Models = require("@game/ServerScriptService/Modules/Shared/Models")
 const Roads = require("../../SystemPackage/Roads")
 const Shapes = require("../../SystemPackage/Shapes")
@@ -219,6 +220,7 @@ local function buildMooseSigns(parent: Instance)
 				end
 			end
 			sign:PivotTo(CFrame.lookAlong(place, look))
+			sign:AddTag(MapSharedService.MooseSignTag)
 			sign.Parent = parent
 		end
 	end

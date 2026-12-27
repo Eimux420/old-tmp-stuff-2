@@ -74,6 +74,21 @@ describe("MooseModel", function()
 		expect(PLACE:ToObjectSpace(find("Body").CFrame).LookVector.X).toBeCloseTo(0, 3)
 	end)
 
+	it("stands in the light of a car wherever it walks, until the car is gone", function()
+		local look = { Walked = 0, Pace = 0, IsShaking = false, Time = 0 }
+		for _, place in { PLACE, PLACE * CFrame.new(0, 0, -60) } do
+			local car = place.Position + Vector3.new(0, 0, 100)
+			moose:Pose(place, look)
+			moose:SetLight(1, car)
+			local light = moose.Model:FindFirstChildWhichIsA("SpotLight", true) :: SpotLight
+			local lamp = light.Parent :: Attachment
+			expect((lamp.WorldPosition - place.Position).Magnitude).toBeLessThan(25)
+			expect(lamp.WorldPosition.Z).toBeGreaterThan(place.Position.Z + 5)
+		end
+		moose:SetLight(0, PLACE.Position)
+		expect(moose.Model:FindFirstChildWhichIsA("SpotLight", true)).toBeNil()
+	end)
+
 	it("lets only its wall stop anything", function()
 		for _, part in moose.Model:GetChildren() do
 			local base = part :: BasePart
