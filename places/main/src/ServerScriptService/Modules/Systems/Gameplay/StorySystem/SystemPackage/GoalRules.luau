@@ -39,6 +39,8 @@ export type Situation = {
 	Letters: number?,
 	-- Whether all are posted, and the pay is on its way
 	IsPayDue: boolean,
+	-- Whether they were ever paid for letters, here or on another farm
+	HasDoneLetters: boolean,
 }
 
 export type Look = {
@@ -51,7 +53,7 @@ export type Look = {
 	Situation: Situation?,
 }
 
-type More = (situation: Situation, look: Look, story: Story, left: number) -> string
+type More = (situation: Situation, look: Look, story: Story, left: number) -> string?
 
 -- The types of the parts that the card asks to carry
 Module.Wheel = "wheel_steel"
@@ -102,14 +104,17 @@ const MORE: { [string]: More? } = {
 	shop = function(situation: Situation, _look: Look, _story: Story, left: number): string
 		return whereToBuy(situation, left)
 	end,
-	letters = function(situation: Situation, look: Look): string
+	letters = function(situation: Situation, look: Look): string?
 		local letters = situation.Letters
 		if look.Holds == BATTERY and situation.Place == "Village" then
 			return "Load the battery first"
 		elseif letters then
 			return if letters == 1 then "1 letter left" else `{letters} letters left`
+		elseif situation.IsPayDue then
+			return "Your pay comes soon"
 		end
-		return if situation.IsPayDue then "Your pay comes soon" else "Take them at the board"
+		-- Who did it before knows the board, and may have to wait for new letters.
+		return if situation.HasDoneLetters then nil else "Take them at the board"
 	end,
 	parts = function(_situation: Situation, _look: Look, story: Story): string
 		return `{AT_SHOP}, {MoneyRules.words(priceLeft(story))}`
@@ -146,7 +151,8 @@ local function forNewPlayer(
 		return { Words = EAT, More = where }
 	end
 	local step = NoteRules.lessonStep(story, built, look.Holds == Module.Wheel, look.IsWheelOnCar)
-	if step == 1 and situation.HasFirstBread then
+	-- In a seat there is no bag.
+	if step == 1 and situation.HasFirstBread and not situation.IsSitting then
 		return { Words = "Eat some bread", More = IN_BAG }
 	elseif step then
 		local lesson = FIRST_LESSON[step]
