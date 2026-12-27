@@ -27,6 +27,11 @@ the petrol pump, and it said the same with a full tank.
   no longer hides the dalers. On the smallest phone, 568 x 320, it still does: it is 70 pixels high there, and it has to stay
   over the button for jumping. That is one more reason to leave it away once the tank is full.
 
+## Tried
+
+The five checks pass, and the specs cover the van beside the pump and the words. Nobody has seen the button in Studio yet.
+Where it stands on the screen is worked out, not looked at.
+
 ## Chosen while the developer slept
 
 | Question | Chosen | Why |
