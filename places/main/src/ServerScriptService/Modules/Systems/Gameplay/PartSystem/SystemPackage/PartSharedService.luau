@@ -66,6 +66,10 @@ local whyBroken: { [string]: string? } = {}
 local whyOther = ""
 local slowness: Slowness? = nil
 
+local function withState(name: string, isBroken: boolean?): string
+	return if isBroken then `Broken {string.lower(name)}` else name
+end
+
 --[[
 	Sets which slots of a car are worked on together, such as a wheel's and
 	that of the corner it sits on.
@@ -219,12 +223,9 @@ function Module:CrewColour(player: Player): Color3
 	return CREW_COLOURS[(index - 1) % #CREW_COLOURS + 1]
 end
 
-local function withState(name: string, isBroken: boolean?): string
-	return if isBroken then `Broken {string.lower(name)}` else name
-end
-
 --[[
-	A part's short name: "Wheel" for "Wheel (steel rim and tyre)", or "Broken wheel".
+	A part's short name: "Wheel" for "Wheel (steel rim and tyre)".
+	A broken one is a "Broken wheel".
 ]]
 function Module:PartName(partType: string, isBroken: boolean?): string
 	return withState(ItemSharedService:NameOf(partType), isBroken)
