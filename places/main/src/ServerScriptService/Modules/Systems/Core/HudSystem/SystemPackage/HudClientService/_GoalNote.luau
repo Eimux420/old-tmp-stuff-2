@@ -64,13 +64,31 @@ const PRESSED_SCALE = 0.96
 const SCRAP_HEIGHT, SCRAP_TURN, SIGN = 30, 4, 20
 -- How far it reaches past the page at the right, and lies on it at the bottom
 const SCRAP_RIGHT, SCRAP_OVER = 6, 5
+-- On a phone it hangs at the left end, this far inside. On a small one the bag's button
+-- and the food reach under the page from the right.
+const SCRAP_LEFT = 6
+
+--[[
+	How wide a whole page is, in pixels.
+]]
+function Module.width(isPhone: boolean, scale: number): number
+	return SIZE.X * (if isPhone then 1 else SCALE * scale)
+end
 
 --[[
 	How large the page is in a bar with this much room for it, in pixels.
 ]]
 function Module.scaleIn(room: number, isPhone: boolean, scale: number): number
-	local wanted = if isPhone then 1 else SCALE * scale
-	return math.clamp(room / SIZE.X, LEAST_SCALE, wanted)
+	return math.clamp(room, LEAST_SCALE * SIZE.X, Module.width(isPhone, scale)) / SIZE.X
+end
+
+--[[
+	Where the middle of a page at this scale is in its room, in pixels from the left.
+	One that is wider than its room reaches past the right end, because the bars are at
+	the left.
+]]
+function Module.middleIn(room: number, scale: number): number
+	return math.max(room, SIZE.X * scale) / 2
 end
 
 --[[
@@ -93,8 +111,14 @@ end
 local function scrap(reading: Reading): Instance
 	return create("Frame")({
 		Name = "Open",
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, SCRAP_RIGHT, 1, -SCRAP_OVER),
+		AnchorPoint = function()
+			return if Screen.isPhone() then Vector2.zero else Vector2.new(1, 0)
+		end,
+		Position = function()
+			return if Screen.isPhone()
+				then UDim2.new(0, SCRAP_LEFT, 1, -SCRAP_OVER)
+				else UDim2.new(1, SCRAP_RIGHT, 1, -SCRAP_OVER)
+		end,
 		Size = UDim2.fromOffset(0, SCRAP_HEIGHT),
 		AutomaticSize = Enum.AutomaticSize.X,
 		BackgroundTransparency = 1,
@@ -175,8 +199,8 @@ local function wholePage(words: () -> string, scale: () -> number): Instance
 end
 
 --[[
-	A component. It hangs from the top of its parent, in the middle. room is how wide
-	that is, in pixels.
+	A component. It hangs from the top of its parent, in the middle if it fits. room is
+	how wide that is, in pixels.
 ]]
 function Module.goalNote(goal: Goal, room: () -> number): Instance
 	const reading = goal.Reading
@@ -220,6 +244,13 @@ function Module.goalNote(goal: Goal, room: () -> number): Instance
 	local function pageScale(): number
 		return Module.scaleIn(room(), Screen.isPhone(), Screen.scale())
 	end
+	local function place(): UDim2
+		return UDim2.fromOffset(Module.middleIn(room(), pageScale()), 0)
+	end
+	-- From where it grows, across. On a phone that is away from the bars.
+	local function grows(): number
+		return if Screen.isPhone() then 0 else 0.5
+	end
 	-- The second line, where there is one and room for it
 	local function moreNow(): string?
 		return if Module.hasRoomForMore(pageScale()) then goal.More() else nil
@@ -238,7 +269,7 @@ function Module.goalNote(goal: Goal, room: () -> number): Instance
 		create("Frame")({
 			Name = "Place",
 			AnchorPoint = Vector2.new(0.5, 0),
-			Position = UDim2.fromScale(0.5, 0),
+			Position = place,
 			Size = UDim2.fromOffset(SIZE.X, SIZE.Y),
 			BackgroundTransparency = 1,
 			create("UIScale")({
@@ -248,8 +279,12 @@ function Module.goalNote(goal: Goal, room: () -> number): Instance
 			}),
 			create("Frame")({
 				Name = "Note",
-				AnchorPoint = Vector2.new(0.5, 0),
-				Position = UDim2.fromScale(0.5, 0),
+				AnchorPoint = function()
+					return Vector2.new(grows(), 0)
+				end,
+				Position = function()
+					return UDim2.fromScale(grows(), 0)
+				end,
 				Size = UDim2.fromScale(1, 1),
 				BackgroundTransparency = 1,
 				Rotation = TURN,
@@ -286,7 +321,7 @@ function Module.goalNote(goal: Goal, room: () -> number): Instance
 		create("TextButton")({
 			Name = "Tap",
 			AnchorPoint = Vector2.new(0.5, 0),
-			Position = UDim2.fromScale(0.5, 0),
+			Position = place,
 			Size = function()
 				const size = Module.tapSize(pageScale(), Theme.Finger * Screen.scale())
 				return UDim2.fromOffset(size.X, size.Y)

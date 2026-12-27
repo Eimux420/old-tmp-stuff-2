@@ -1,5 +1,6 @@
 --!strict
 
+const Screen = require("@game/ServerScriptService/Modules/Utilities/Screen")
 const Theme = require("@game/ServerScriptService/Modules/Shared/Theme")
 const Vide = require("@game/ReplicatedStorage/Packages/vide")
 
@@ -46,12 +47,45 @@ create("UIListLayout")({
 	Parent = barsPlace,
 })
 Module.Places = { Bars = barsPlace, Money = moneyPlace }
+-- Whether something stands in that place now
+Module.IsTaken = { Bars = source(false), Money = source(false) }
+
+--[[
+	Where the room for the goal starts in a bar this wide, and how wide it is. That is
+	between the bars and the money. On a small phone a page of this width doesn't fit
+	there, and then the place of what isn't there now belongs to the room, too. The page
+	stands at the left end of it, because the buttons below the bar are at the right.
+]]
+function Module.roomFor(
+	page: number,
+	bar: number,
+	hasBars: boolean,
+	hasMoney: boolean
+): (number, number)
+	const isNarrow = bar - LEFT - RIGHT < page
+	const left = if isNarrow and not hasBars then Theme.Edge else LEFT
+	const right = if isNarrow and not hasMoney then RIGHT - MONEY_WIDTH - Theme.Gap else RIGHT
+	const width = bar - left - right
+	return left, if isNarrow then math.min(width, page) else width
+end
 
 --[[
 	Puts the row on the screen, once. goal is what stands in the middle.
 ]]
 function Module:Mount(playerGui: Instance, goal: GoalNote.Goal)
-	const room = source(0)
+	const bar = source(0)
+	local function middle(): (number, number)
+		return Module.roomFor(
+			GoalNote.width(Screen.isPhone(), Screen.scale()),
+			bar(),
+			Module.IsTaken.Bars(),
+			Module.IsTaken.Money()
+		)
+	end
+	local function room(): number
+		const _, width = middle()
+		return width
+	end
 	Vide.mount(function()
 		return create("ScreenGui")({
 			Name = "HudTop",
@@ -60,14 +94,24 @@ function Module:Mount(playerGui: Instance, goal: GoalNote.Goal)
 			DisplayOrder = 1,
 			barsPlace,
 			create("Frame")({
-				Name = "Middle",
-				Position = UDim2.fromOffset(LEFT, 0),
-				Size = UDim2.new(1, -LEFT - RIGHT, 1, 0),
+				Name = "Row",
+				Size = UDim2.fromScale(1, 1),
 				BackgroundTransparency = 1,
 				Vide.changed("AbsoluteSize", function(size: Vector2)
-					room(size.X)
+					bar(size.X)
 				end),
-				GoalNote.goalNote(goal, room),
+				create("Frame")({
+					Name = "Middle",
+					Position = function()
+						const left = middle()
+						return UDim2.fromOffset(left, 0)
+					end,
+					Size = function()
+						return UDim2.new(0, room(), 1, 0)
+					end,
+					BackgroundTransparency = 1,
+					GoalNote.goalNote(goal, room),
+				} :: any),
 			} :: any),
 			moneyPlace,
 		} :: any)

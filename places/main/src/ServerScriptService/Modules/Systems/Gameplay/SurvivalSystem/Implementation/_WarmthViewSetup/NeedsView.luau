@@ -39,8 +39,10 @@ local function isShown(value: () -> number?): () -> boolean
 	end
 end
 
--- Both sets ask this, so exactly one of them shows.
-local function isLarge(state: StateRules.State): boolean
+--[[
+	Whether the large ones show, and not the small ones. Exactly one of the two does.
+]]
+function Module.isLarge(state: StateRules.State): boolean
 	local height = (Screen.view().Y - Screen.topBar()) / Screen.scale()
 	return NeedLooks.isLarge(state, Screen.isTouch(), height)
 end
@@ -190,7 +192,7 @@ function Module.large(state: () -> StateRules.State, stage: () -> Needs.WarmthSt
 		ResetOnSpawn = false,
 		DisplayOrder = 1,
 		Enabled = function()
-			return isLarge(state())
+			return Module.isLarge(state())
 		end,
 		create("UIScale")({
 			Scale = function()
@@ -230,7 +232,7 @@ function Module.small(state: () -> StateRules.State, stage: () -> Needs.WarmthSt
 		Size = UDim2.fromScale(1, 1),
 		BackgroundTransparency = 1,
 		Visible = function()
-			return not isLarge(state())
+			return not Module.isLarge(state())
 		end,
 		create("Frame")({
 			Name = "Warmth",

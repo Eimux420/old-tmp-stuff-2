@@ -102,14 +102,16 @@ local function smallWords(): string
 	return if hasChange() then `now {MoneyRules.words(cash() or 0)}` else ""
 end
 
+local function isShown(): boolean
+	return cash() ~= nil and (isFresh() or isNear())
+end
+
 local function view(): Instance
 	return create("Frame")({
 		Name = "Cash",
 		Size = UDim2.fromScale(1, 1),
 		BackgroundTransparency = 1,
-		Visible = function()
-			return cash() ~= nil and (isFresh() or isNear())
-		end,
+		Visible = isShown,
 		create("Frame")({
 			Name = "Envelope",
 			AnchorPoint = Vector2.new(0.5, 0.5),
@@ -144,7 +146,7 @@ function Module:Init()
 end
 
 function Module:Start()
-	HudClientService:Fill("Money", view)
+	HudClientService:Fill("Money", view, isShown)
 	SchedulerSharedService:Every("MoneyView", LOOKS_A_SECOND, look)
 end
 

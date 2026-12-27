@@ -40,6 +40,13 @@ const WIDEST = 420
 const MAIN_SIZE, REST_SIZE = 23, 19
 -- Room for the torn ends
 const SIDE, ABOVE = 22, 9
+-- The height below Roblox's bar, in units, that two lines need in a car. On a lower phone
+-- they would lie on the choke and on Start. One line fits between, on a slim strip, and
+-- a little left of the middle it is off the handbrake too.
+const LEAST_IN_CAR, ABOVE_ONE, LEFT_WITH_ONE = 285, 5, 24
+-- More than any phone has. The second line about hunger is so long that it lies on the
+-- handbrake of every phone, and the goal says there what to do.
+const LEAST_FOR_HUNGER = 400
 
 -- Without an icon it is an exclamation mark.
 type Look = { Tape: Tape.Kind, Icon: Icon.Name? }
@@ -97,6 +104,18 @@ local function line(spec: LineSpec): Instance
 end
 
 --[[
+	Whether both lines have room on a screen of this height, which is counted below
+	Roblox's bar and in units. The first one says what is wrong. News keeps the second
+	one everywhere, because nothing else in the game tells it.
+]]
+function Module.hasRoomForBoth(place: Place, kind: WarningRules.Kind, height: number): boolean
+	if place ~= "InCar" or kind == "News" then
+		return true
+	end
+	return height >= if kind == "Hunger" then LEAST_FOR_HUNGER else LEAST_IN_CAR
+end
+
+--[[
 	Puts it on the screen, once. warning is the one to show, or nil for none.
 ]]
 function Module:Mount(playerGui: Instance, warning: () -> WarningRules.Warning?, place: () -> Place)
@@ -110,6 +129,14 @@ function Module:Mount(playerGui: Instance, warning: () -> WarningRules.Warning?,
 	end
 	local function colour(): Color3
 		return Tape.wordsOn(look().Tape)
+	end
+	local function hasBoth(): boolean
+		local now = warning()
+		const height = (Screen.view().Y - Screen.topBar()) / Screen.scale()
+		return now == nil or Module.hasRoomForBoth(place(), now.Kind, height)
+	end
+	local function above(): UDim
+		return UDim.new(0, if hasBoth() then ABOVE else ABOVE_ONE)
 	end
 	local width = Vide.source(WIDEST + BESIDE)
 	local function room(): number
@@ -135,8 +162,8 @@ function Module:Mount(playerGui: Instance, warning: () -> WarningRules.Warning?,
 				AutomaticSize = Enum.AutomaticSize.XY,
 				BackgroundTransparency = 1,
 				create("UIPadding")({
-					PaddingTop = UDim.new(0, ABOVE),
-					PaddingBottom = UDim.new(0, ABOVE),
+					PaddingTop = above,
+					PaddingBottom = above,
 					PaddingLeft = UDim.new(0, SIDE),
 					PaddingRight = UDim.new(0, SIDE),
 				}),
@@ -195,7 +222,7 @@ function Module:Mount(playerGui: Instance, warning: () -> WarningRules.Warning?,
 						Colour = colour,
 						Room = room,
 						Text = function()
-							return words().Rest
+							return if hasBoth() then words().Rest else nil
 						end,
 					}),
 				} :: any),
@@ -232,8 +259,11 @@ function Module:Mount(playerGui: Instance, warning: () -> WarningRules.Warning?,
 					end
 					return UDim2.new(UDim.new(0, 0), down)
 				end,
-				-- As wide as the screen, or Roblox would wrap the words at half of it.
-				Size = UDim2.fromScale(1, 0),
+				-- As wide as the screen, or Roblox would wrap the words at half of it. The strip
+				-- stands in its middle.
+				Size = function()
+					return UDim2.new(1, if hasBoth() then 0 else -2 * LEFT_WITH_ONE, 0, 0)
+				end,
 				AutomaticSize = Enum.AutomaticSize.Y,
 				BackgroundTransparency = 1,
 				Vide.changed("AbsoluteSize", function(size: Vector2)

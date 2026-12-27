@@ -71,13 +71,22 @@ end
 
 --[[
 	Draws in a fixed place, which fits what build gives back: as wide as that
-	place, and as high as Theme.Finger. Returns what takes it away again.
+	place, and as high as Theme.Finger. What comes and goes there needs isShown, which
+	says whether it is there now: on a small phone the goal takes its place meanwhile.
+	Returns what takes it away again.
 ]]
-function Module:Fill(place: Top.Place, build: () -> Instance): () -> ()
+function Module:Fill(place: Top.Place, build: () -> Instance, isShown: (() -> boolean)?): () -> ()
+	const isTaken = Top.IsTaken[place]
 	return Vide.mount(function()
 		local content = build()
 		-- Unmounting alone would leave it on the screen.
 		Vide.cleanup(content)
+		Vide.effect(function()
+			isTaken(isShown == nil or isShown())
+		end)
+		Vide.cleanup(function()
+			isTaken(false)
+		end)
 		return content
 	end, Top.Places[place])
 end
