@@ -64,9 +64,9 @@ const PRESSED_SCALE = 0.96
 const SCRAP_HEIGHT, SCRAP_TURN, SIGN = 30, 4, 20
 -- How far it reaches past the page at the right, and lies on it at the bottom
 const SCRAP_RIGHT, SCRAP_OVER = 6, 5
--- On the smallest phone a button begins under the page's right end, so on phones the
--- scrap hangs this far inside.
-const SCRAP_INSIDE = 36
+-- On a phone it hangs at the left end, this far inside. On a small one the bag's button
+-- and the food reach under the page from the right.
+const SCRAP_LEFT = 6
 
 --[[
 	How wide a whole page is, in pixels.
@@ -111,10 +111,13 @@ end
 local function scrap(reading: Reading): Instance
 	return create("Frame")({
 		Name = "Open",
-		AnchorPoint = Vector2.new(1, 0),
+		AnchorPoint = function()
+			return if Screen.isPhone() then Vector2.zero else Vector2.new(1, 0)
+		end,
 		Position = function()
-			const right = if Screen.isPhone() then -SCRAP_INSIDE else SCRAP_RIGHT
-			return UDim2.new(1, right, 1, -SCRAP_OVER)
+			return if Screen.isPhone()
+				then UDim2.new(0, SCRAP_LEFT, 1, -SCRAP_OVER)
+				else UDim2.new(1, SCRAP_RIGHT, 1, -SCRAP_OVER)
 		end,
 		Size = UDim2.fromOffset(0, SCRAP_HEIGHT),
 		AutomaticSize = Enum.AutomaticSize.X,
