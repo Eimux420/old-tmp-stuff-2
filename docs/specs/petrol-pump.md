@@ -15,8 +15,8 @@ Branch `petrol-pump`, on top of `van-petrol`. The van burns petrol now, so there
 
 ## The rules
 
-- The pump fills the nearest vehicle with an engine that is within 10 studs of it, which is about 3 metres of hose. It
-  has to be one that this player may use.
+- The pump fills the nearest vehicle with an engine that is within 14 studs of it, which is about 4 metres of hose. So
+  it reaches a van in the middle of the lane beside it. It has to be one that this player may use.
 - A litre costs 2.5 D (file 03, section 8.1). Money is in whole dalers, so the sum is rounded, and it is at least 1 D.
   A tank that takes less than half a litre is full.
 - From the first 25 litres to a full tank it is 63 D. A trip from the farm Koivuranta to the shop and back costs about 9 D.
