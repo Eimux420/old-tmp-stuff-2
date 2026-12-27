@@ -5,6 +5,9 @@ const describe = JestGlobals.describe
 const expect = JestGlobals.expect
 const it = JestGlobals.it
 
+const TextService = game:GetService("TextService")
+
+const Theme = require("@game/ServerScriptService/Modules/Shared/Theme")
 const Vide = require("@game/ReplicatedStorage/Packages/vide")
 
 const GoalNote = require(
@@ -98,6 +101,69 @@ describe("goalNote", function()
 	end)
 end)
 
+describe("a narrow page", function()
+	it("should show every goal in full, also the longest ones", function()
+		const goals = {
+			"Food and battery 0 of 2",
+			"Battery and seat 0 of 2",
+			"1 of 3: Take a wheel in the barn",
+			"2 of 3: Put it on the Kettu",
+			"3 of 3: Work on its four bolts",
+		}
+		for _, width in { 73, 112, 150, 164, 300 } do
+			for _, goal in goals do
+				const destroy, page = Vide.root(function()
+					return GoalNote.goalNote({
+						Words = function()
+							return goal
+						end,
+						More = nothing,
+						Reading = nothing,
+					}, function()
+						return width
+					end)
+				end)
+				const place = page:FindFirstChild("Place") :: Frame
+				const scale = (place:FindFirstChildOfClass("UIScale") :: UIScale).Scale
+				const words = page:FindFirstChild("Words", true) :: TextLabel
+				const sizes =
+					words:FindFirstChildOfClass("UITextSizeConstraint") :: UITextSizeConstraint
+				const space = Vector2.new(
+					(place.Size.X.Offset + words.Size.X.Offset) * scale,
+					words.Size.Y.Scale * place.Size.Y.Offset * scale
+				)
+				const needs = TextService:GetTextSize(
+					words.Text,
+					sizes.MinTextSize,
+					Theme.Hand,
+					Vector2.new(space.X, math.huge)
+				)
+				expect(needs.X).toBeGreaterThan(0)
+				expect(needs.X).toBeLessThanOrEqual(space.X)
+				expect(needs.Y).toBeLessThanOrEqual(space.Y)
+				expect(sizes.MaxTextSize).toBeGreaterThanOrEqual(sizes.MinTextSize)
+				destroy()
+			end
+		end
+	end)
+
+	it("should keep a count in one row", function()
+		expect(GoalNote.inRows("Food and battery 0 of 2")).toBe("Food and battery 0\u{A0}of\u{A0}2")
+		expect(GoalNote.inRows("Get out of the van")).toBe("Get out of the van")
+	end)
+
+	it("should stay as high as a whole one that can be read, and no higher", function()
+		-- What a phone's bar has room for, above the buttons of a driver
+		const bar = 58
+		for _, scale in { 0.5, 0.56, 0.7, 0.82 } do
+			expect(scale * GoalNote.heightIn(scale)).toBeCloseTo(46)
+			expect(scale * GoalNote.heightIn(scale)).toBeLessThan(bar)
+		end
+		expect(GoalNote.heightIn(1)).toBe(56)
+		expect(GoalNote.heightIn(1.25)).toBe(56)
+	end)
+end)
+
 describe("middleIn", function()
 	it("should be in the middle of a room that is wide enough", function()
 		expect(GoalNote.middleIn(300, 1)).toBe(150)
@@ -131,6 +197,8 @@ describe("tapSize", function()
 		const small, large = GoalNote.tapSize(1, 44), GoalNote.tapSize(2, 44)
 		expect(small.Y).toBeGreaterThan(44)
 		expect(large).toEqual(2 * small)
+		-- A narrow page is higher, and its scrap hangs lower.
+		expect(GoalNote.tapSize(0.5, 44).Y).toBeGreaterThan(0.5 * GoalNote.heightIn(0.5))
 	end)
 end)
 
