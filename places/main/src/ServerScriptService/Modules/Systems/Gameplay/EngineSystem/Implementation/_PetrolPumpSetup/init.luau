@@ -36,9 +36,13 @@ local Module = {}
 
 const PRICE = Prices.Fees.Petrol
 const NOTE = `{PRICE} D a litre`
--- Studs from a pump to the nearest side of a vehicle: about 3 metres
-const HOSE = 10
+-- Studs from a pump to the nearest side of a vehicle: about 4 metres. It reaches one that
+-- stands in the middle of the lane beside it.
+const HOSE = 14
 const NUMBERS_HZ = 10
+-- What the pump asks and what it sold share one warning, so an answered question goes.
+const WARNING = "petrol-pump"
+const QUESTION_SECONDS = 6
 const NEWS_SECONDS = 5
 -- Seconds in which another press is a yes to what the pump asked. The pause keeps a
 -- double press from answering a question that nobody has read yet.
@@ -74,7 +78,7 @@ local function hasSaidYes(player: Player, question: string): boolean
 	local since = now - (askedAt[player] or -math.huge)
 	if since > ASKS_FOR then
 		askedAt[player] = now
-		HudServerService:Refuse(player, question)
+		HudServerService:Warn(player, WARNING, "Refusal", question, QUESTION_SECONDS)
 		return false
 	elseif since < PAUSE then
 		return false
@@ -99,7 +103,7 @@ local function fillUp(player: Player, body: BasePart, display: Display.Display)
 		EngineServerService:SetFuel(engine, engine.Fuel + answer.Litres)
 		Display.run(display, answer.Litres, answer.Cost)
 		local words = PumpRules.describe(answer)
-		HudServerService:Warn(player, "petrol-pump", "News", words, NEWS_SECONDS)
+		HudServerService:Warn(player, WARNING, "News", words, NEWS_SECONDS)
 	end
 end
 
