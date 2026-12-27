@@ -1,6 +1,8 @@
 --!strict
 
 const JestGlobals = require("@game/ServerScriptService/Tests/Packages/JestGlobals")
+const afterEach = JestGlobals.afterEach
+const beforeEach = JestGlobals.beforeEach
 const describe = JestGlobals.describe
 const expect = JestGlobals.expect
 const it = JestGlobals.it
@@ -50,6 +52,44 @@ describe("UseSharedService.positionOf", function()
 		attachment.Position = Vector3.new(1, 9, 0)
 		attachment.Parent = part
 		expect(UseSharedService.positionOf(attachment)).toEqual(Vector3.new(41, 14, -60))
+	end)
+end)
+
+describe("UseSharedService.isInWorld", function()
+	local part: Part
+	local attachment: Attachment
+
+	beforeEach(function()
+		part = Instance.new("Part")
+		part.Anchored = true
+		part.CFrame = PLACE
+		attachment = Instance.new("Attachment")
+		attachment.Position = Vector3.new(1, 9, 0)
+		attachment.Parent = part
+		part.Parent = workspace
+	end)
+
+	afterEach(function()
+		part:Destroy()
+	end)
+
+	it("is true for what stands in the world", function()
+		expect(UseSharedService.isInWorld(part)).toBe(true)
+		expect(UseSharedService.isInWorld(attachment)).toBe(true)
+	end)
+
+	it("is false for a point that was taken off its part", function()
+		attachment.Parent = nil
+
+		expect(UseSharedService.isInWorld(attachment)).toBe(false)
+		-- This is why it matters: the point is near the middle of the map now.
+		expect(UseSharedService.positionOf(attachment)).toEqual(Vector3.new(1, 9, 0))
+	end)
+
+	it("is false for a point whose part left the world with it", function()
+		part.Parent = nil
+
+		expect(UseSharedService.isInWorld(attachment)).toBe(false)
 	end)
 end)
 
