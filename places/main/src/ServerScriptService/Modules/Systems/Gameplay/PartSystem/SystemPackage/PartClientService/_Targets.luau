@@ -48,6 +48,12 @@ const EDGE_TOP, EDGE_BOTTOM, EDGE_SIDE = 88, 40, 146
 -- How fast another player's tool follows their steps.
 const CREW_FOLLOW = 14
 
+-- The way from the hand on a tool to this player's elbow, as they see it: to the right,
+-- down and nearer.
+const OWN_ARM = Vector3.new(1, -0.8, 0.9)
+-- Another player's arm comes from their shoulder, seen from the middle of their body.
+const SHOULDER = Vector3.new(1, 0.6, 0)
+
 export type Target = {
 	Bolt: Turning.Bolt,
 	Point: Attachment,
@@ -264,12 +270,21 @@ local function toolOn(target: Target, ownKey: string?): string?
 	return if target.Bolt.Key == ownKey then HudState.Tool() else nil
 end
 
+local function armOf(target: Target): Vector3
+	local character = if target.Turner then target.Turner.Character else nil
+	local body = if character then character.PrimaryPart else nil
+	return if body
+		then body.CFrame * SHOULDER - target.Point.WorldPosition
+		else workspace.CurrentCamera.CFrame:VectorToWorldSpace(OWN_ARM)
+end
+
 local function placeTools(now: number, dt: number)
 	local ownKey = findOwnTool(now)
 	for _, target in targets do
 		local toolId = toolOn(target, ownKey)
+		local colour = ItemSharedService:CrewColour(target.Turner or localPlayer)
 		local tool = target.Tool
-		if tool and tool.ToolId ~= toolId then
+		if tool and (tool.ToolId ~= toolId or tool.Colour ~= colour) then
 			tool:Destroy()
 			tool = nil
 		end
@@ -280,8 +295,8 @@ local function placeTools(now: number, dt: number)
 				level = math.lerp(target.ToolLevel, level, 1 - math.exp(-CREW_FOLLOW * dt))
 			end
 			target.ToolLevel = level
-			local shown: HandTool.HandTool = tool or HandTool.new(toolId)
-			shown:Place(target.Point, headLevel(level))
+			local shown: HandTool.HandTool = tool or HandTool.new(toolId, colour)
+			shown:Place(target.Point, headLevel(level), armOf(target))
 			tool = shown
 		end
 		target.Tool = tool
@@ -295,6 +310,7 @@ function Module:SetUp(rings: Frame, lines: Frame, newHandlers: Handlers)
 	ringLayer = rings
 	lineLayer = lines
 	handlers = newHandlers
+	task.spawn(HandTool.load)
 end
 
 --[[
