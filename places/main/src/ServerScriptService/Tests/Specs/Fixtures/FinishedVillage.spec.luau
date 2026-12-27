@@ -225,8 +225,8 @@ describe("a finished house with a room", function()
 				expect(isCovered(house, overCeiling)).toBe(true)
 			end
 		end
-		local eyes = place * Vector3.new(0, 6, 0)
-		expect(SeasonSharedService:GetRoomLight(eyes)).toEqual(SeasonSharedService.LampLight)
+		local light = find(house, "Room"):GetAttribute(SeasonSharedService.RoomLightAttribute)
+		expect(light).toEqual(SeasonSharedService.LampLight)
 	end)
 
 	-- One window of each pair, as big as the hole in the model maker's file
