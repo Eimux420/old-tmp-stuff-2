@@ -23,6 +23,7 @@ const JobServerService = require(
 const JobSharedService = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/JobSystem/SystemPackage/JobSharedService"
 )
+const Needs = require("@game/ServerScriptService/Modules/Shared/Sim/Needs")
 const NoteCatalog = require("../SystemPackage/NoteCatalog")
 const NotePapers = require("./NotePapers")
 const NoteRules = require("../SystemPackage/NoteRules")
@@ -42,6 +43,9 @@ const StoryDrawer = require("../SystemPackage/StoryDrawer")
 const StoryServerService = require("../SystemPackage/StoryServerService")
 const StorySharedService = require("../SystemPackage/StorySharedService")
 const StoryTest = require("./StoryTest")
+const SurvivalServerService = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/SurvivalSystem/SystemPackage/SurvivalServerService"
+)
 const ThankYou = require("../SystemPackage/ThankYou")
 const ThingId = require("@game/ServerScriptService/Modules/Shared/ThingId")
 const hasPower =
@@ -115,14 +119,23 @@ local function isWheelOnCar(farmId: string): boolean
 	return false
 end
 
+local function isStarving(player: Player): boolean
+	local bars = SurvivalServerService:GetBars(player)
+	return bars ~= nil and Needs.hungerStage(bars) == "Starving"
+end
+
 local function getLine(player: Player, farmId: string): string?
+	local line = StoryServerService:GetLine(farmId)
+	-- First food, and then the wheel. All of it together is too long for the page.
+	if isStarving(player) then
+		return if line then `Eat something. {line}` else "Eat something"
+	end
 	local item = ItemServerService:GetCarried(player)
 	local isHolding = item ~= nil and item.Record.t == WHEEL_TYPE
 	local lesson = StoryServerService:GetLesson(farmId, isHolding, isWheelOnCar(farmId))
 	if lesson then
 		return lesson
 	end
-	local line = StoryServerService:GetLine(farmId)
 	-- No note asks for it, and nothing else on the screen says it.
 	if FarmServerService:IsReadyToLower(farmId) then
 		return if line then `Lower the car. {line}` else "Lower the car"
@@ -245,6 +258,7 @@ function Module:Init()
 	FarmServerService.ReadyToLowerChanged:Connect(tellEverybody)
 	PartServerService.SlotChanged:Connect(onSlotChanged)
 	ItemServerService.Moved:Connect(tellEverybody)
+	SurvivalServerService.HungerStageChanged:Connect(tellPlayer)
 	StoryServerService.Changed:Connect(show)
 	HomeServerService.StoveLit:Connect(function(farmId: string)
 		StoryServerService:Tell(farmId, NoteCatalog.Stove, true)
