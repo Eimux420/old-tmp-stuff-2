@@ -43,3 +43,23 @@ nothing telling me to eat."
 | What goes first, the cold or hunger? | The cold, as before | It is quicker, and its text is over after 8 seconds |
 | "Bag" or "backpack"? | Bag | The button on the screen says Bag |
 | Does the last text go away by itself? | No | It is two minutes at most, and it is the last chance |
+| Where do the long texts go on a small phone? | On foot above Run and the jump button. In the van and in Work mode they stay where every warning is | There is no free place there. They take no taps, so a button under them still works |
+
+## What was tried
+
+In Studio on 27 December. The test panel set the hunger.
+
+- In the van at 30%, 15% and 1%: the first two stay for 12 seconds. The last one takes over at once and stays until the
+  faint, 19 seconds later. At home no text is left.
+- On foot with the cold at the same time: "You are freezing" for 8 seconds, then the text about hunger for its full 12. One
+  that the cold cuts off in the middle starts again and stays for its full 12 seconds, too.
+- Somebody who isn't new reads nothing at 30%, and the text at 15%.
+- Rye bread from the bag ends the last text at once.
+- "Your farm is not being saved" makes room for 12 seconds and comes back.
+- On foot with a small phone (568 x 320), every text ends above Run and the jump button. The bag opens in front of the last
+  text, and a tap on the bread eats it.
+- In the van with the same phone, the two long texts lie over half of the handbrake button and the edge of the choke. A tap
+  on the covered half still pulls the handbrake, and the choke still moves.
+- In Work mode with the same phone, they lie over half of Tighten and Loosen. A script set Work mode here, without a part.
+
+Not tried: a real phone, a gamepad, two players at once, and hunger that falls by itself from 40% to a faint.
