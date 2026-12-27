@@ -14,8 +14,10 @@ On the smallest phone (568 x 320) two things in the van lay on others:
 - The card never lies on the thermometer or on the bread.
 - On a small phone it is a whole card now, with both lines, in a seat and on foot. Before, it was half as large and cut the
   end off "Food and battery 0 of 2".
-- In a car on the smallest phone the red tape has one line, "You are hungry", in letters as large as before. It stands between
-  the choke and Start and touches neither. On foot, and on every larger phone, it has both lines.
+- In a car on a phone the red tape about hunger has one line, "You are hungry", in letters as large as before. It stands
+  between the choke, Start and the handbrake and touches none of them. Its second line lay on the handbrake of every phone,
+  and the card says there what to do. The other warnings lose their second line only on the smallest phone. On foot and on a
+  PC all of them have both.
 
 The money is there for six seconds after it changes, and at Mirja's counter. The bars are at the top only in a seat and in
 Work mode. So the room of both is empty most of the time, and the card takes it.
@@ -36,7 +38,7 @@ Phones of 695 pixels and more have room for everything. There only the scrap cha
 | `HudClientService/_Top` | `roomFor` gives the card its room. `IsTaken` knows whether something stands in the two places |
 | `HudClientService:Fill(place, build, isShown)` | `isShown` is new, for what comes and goes: the bars and the money say when they are there |
 | `HudClientService/_GoalNote` | `middleIn` keeps a card that is too wide off the bars. On a phone a new goal grows to the right, away from the bread, and the scrap hangs at the left end |
-| `HudClientService/_WarningView` | `hasRoomForBoth` says whether the tape has its second line |
+| `HudClientService/_WarningView` | `hasRoomForBoth` says whether the tape has its second line. With one line it stands 24 pixels left of the middle, off the handbrake |
 
 ## Chosen while the developer slept
 
@@ -58,4 +60,26 @@ Studio's list has no phone as small as 568 x 320. The iPhone 7 is the smallest o
    **iPhone 7**.
 2. Press Play. You sit in the van. The card stands beside the slice of bread and touches nothing.
 3. Tap **Test**, then **+ 100 D** under **Money**. The envelope comes, and the card makes room for it.
-4. Tap **Test**, then **Hunger 15%**. The red tape touches neither the choke nor Start. It has two lines on this phone.
+4. Tap **Test**, then **Hunger 15%**. The red tape says "You are very hungry" and touches neither the choke nor Start.
+5. Start the engine and do step 4 again. The tape stands beside the handbrake.
+
+## How it was tried
+
+In Studio, alone, on 27 December, in one build with day-base-29 and my other pieces, with a program that reads the places of
+everything on the screen. Counted in pixels from the left, on 568 x 320:
+
+| Where | The card | Beside it |
+|---|---|---|
+| In a seat | 274 to 474 | The bread ends at 264, the Test button begins at 485 |
+| In a seat, with the money | 274 to 374 | The envelope begins at 356 and lies on the card's right end |
+| On foot | 174 to 374, the note's sign 181 to 230 | Bag begins at 383, the food button at 349 |
+| On foot and at Mirja's counter, with the money | 174 to 349 | The envelope begins at 355 |
+| On foot, with a notch | The note's sign 181 to 234 | Bag begins at 289 |
+
+- The longest tape, "You are about to faint", stood from 125 to 395 in the seat. The choke ends at 108, the handbrake begins
+  at 395, and Start is lower down. On 667 x 375 and 844 x 390 it was free, too.
+- In a seat a finger on Lights and View reaches them, although the card's place for a finger hangs over them. It is switched
+  off there.
+- On foot a tap on the card opened the note.
+
+Not tried: a real phone.

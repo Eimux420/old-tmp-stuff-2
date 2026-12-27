@@ -1,5 +1,7 @@
 --!strict
 
+const WindscreenRules = require("../SystemPackage/WindscreenRules")
+
 --[[
 	The commands of the test panel's warmth and hunger buttons, for both sides.
 ]]
@@ -11,4 +13,10 @@ return {
 	HungerLevels = { 100, 30, 15, 1 },
 	-- Makes a new player one who knows the game, and the other way round
 	RookieCommand = "NewPlayer",
+	-- Freezes or clears the windscreen of every van. Its argument is one of the names.
+	WindscreenCommand = "Windscreen",
+	Windscreens = {
+		{ Name = "Frozen", Hours = WindscreenRules.Longest },
+		{ Name = "Clear", Hours = 0 },
+	},
 }

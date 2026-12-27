@@ -97,20 +97,46 @@ function Module:AddLog(player: Player, farmId: string): string?
 	return answer.No
 end
 
+-- outside is how warm the air is there, in °C.
+local function step(outside: number, seconds: number)
+	for farmId, home in homes :: { [string]: Home } do
+		local doors = home.Doors
+		setHouse(farmId, home, HouseRules.step(home.House, outside, doors.IsHouseOpen(), seconds))
+		home.Barn = BarnRules.step(home.Barn, outside, doors.IsBarnOpen(), seconds)
+	end
+end
+
 --[[
 	Moves every farm by so many seconds.
 ]]
 function Module:Update(seconds: number)
-	local outside = ClockSharedService:GetAir()
+	step(ClockSharedService:GetAir(), seconds)
 	local mornings = countMornings()
-	local isMorning = mornings > morning
-	morning = mornings
-	for farmId, home in homes :: { [string]: Home } do
-		local doors = home.Doors
-		local house = HouseRules.step(home.House, outside, doors.IsHouseOpen(), seconds)
-		setHouse(farmId, home, if isMorning then HouseRules.refill(house) else house)
-		home.Barn = BarnRules.step(home.Barn, outside, doors.IsBarnOpen(), seconds)
+	if mornings > morning then
+		for farmId, home in homes :: { [string]: Home } do
+			setHouse(farmId, home, HouseRules.refill(home.House))
+		end
 	end
+	morning = mornings
+end
+
+--[[
+	Moves every farm at once from one moment to another, such as through a night that
+	everybody slept. It answers how warm each house was, in °C, second by second. The new
+	logs come with the next Update, once the clock shows the morning.
+]]
+function Module:PassTime(from: number, to: number): { [string]: { number } }
+	local airs: { [string]: { number } } = {}
+	for farmId in homes do
+		airs[farmId] = {}
+	end
+	for second = 1, ClockRules.secondsBetween(from, to) // 1 do
+		step(ClockRules.airAt(ClockRules.after(from, second)), 1)
+		for farmId, home in homes :: { [string]: Home } do
+			table.insert(airs[farmId], home.House.Air)
+		end
+	end
+	return airs
 end
 
 function Module:Init()

@@ -1,5 +1,6 @@
 --!strict
 
+const ItemSharedService = require("../SystemPackage/ItemSharedService")
 const Models = require("@game/ServerScriptService/Modules/Shared/Models")
 const PartShapes = require("../SystemPackage/PartShapes")
 const Parts = require("@game/ServerScriptService/Modules/Shared/Data/Parts")
@@ -50,6 +51,17 @@ const LOOKS: { [string]: Look? } = {
 		Color = Color3.fromRGB(206, 104, 40),
 		Lies = FLAT,
 	},
+}
+
+-- Where the hands go on parts whose shape doesn't say it, such as lamps with nothing
+-- between them, or drums on a thin rod. See ItemSharedService.
+type Hands = { At: Vector3, IsBar: boolean? }
+const HANDS: { [string]: Hands? } = {
+	headlights = { At = Vector3.new(1.6, 0.1, 0.2) },
+	rearlights = { At = Vector3.new(1.6, 0, 0.1) },
+	axle_rear = { At = Vector3.new(0.8, 0, 0), IsBar = true },
+	brakes_rear = { At = Vector3.new(0.8, 0, 0), IsBar = true },
+	fuellines = { At = Vector3.new(0.8, -0.65, 0), IsBar = true },
 }
 
 -- A part without a look of its own is a cube. This many studs for the cube
@@ -161,6 +173,11 @@ function Module.build(id: string, slotId: string?): Model
 	local lies = if SHAPED[id] then SHAPED_LIES[id] elseif look then look.Lies else nil
 	if lies then
 		model:SetAttribute("Lies", lies)
+	end
+	local hands = HANDS[id]
+	if hands then
+		model:SetAttribute(ItemSharedService.HandsAt, hands.At)
+		model:SetAttribute(ItemSharedService.HandsOnBar, hands.IsBar)
 	end
 	return model
 end
