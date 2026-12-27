@@ -18,9 +18,15 @@ export type Name =
 	| "Bag" -- the button that opens the bag, in the top right corner
 	| "Food" -- in the open bag, the first one that is against hunger
 	| "View" -- the one beside it, for the view from outside
+	| "Drop" -- the strip that puts down what they carry, at the bottom
 	| "Run" -- on a touch screen, what is under the two thumbs
 	| "Jump"
 	| "Stick"
+	| "SeatButtons" -- in a seat, the row at the top right
+	| "Handbrake"
+	| "Choke" -- while the engine is being started, its lever at the left
+	| "StartHelp" -- the lights and the words beside that
+	| "Start"
 
 -- By name
 const things: { [string]: GuiObject? } = {}

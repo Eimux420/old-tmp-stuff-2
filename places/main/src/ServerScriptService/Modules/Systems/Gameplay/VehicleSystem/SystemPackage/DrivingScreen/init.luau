@@ -23,6 +23,7 @@ const KeyHint =
 const ScreenFacts = require("./ScreenFacts")
 const PedalPad = require("@self/PedalPad")
 const RowPlace = require("@self/RowPlace")
+const ScreenThings = require("@game/ServerScriptService/Modules/Shared/Look/ScreenThings")
 const VehicleTypes = require("./VehicleTypes")
 const keyList = require("@self/keyList")
 const setupPanel = require("@self/setupPanel")
@@ -116,16 +117,11 @@ type RowSpec = {
 -- The buttons at the top right.
 local function topRow(spec: RowSpec): Frame
 	local size = source(Vector2.zero)
-	effect(function()
-		if spec.IsShown() then
-			spec.OnSize(size())
-		end
-	end)
-	return create("Frame")({
+	local row = create("Frame")({
 		Name = "TopButtons",
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.new(1, -RowPlace.Right, 0, RowPlace.Top),
-		Size = UDim2.fromOffset(600, 72),
+		AutomaticSize = Enum.AutomaticSize.XY,
 		BackgroundTransparency = 1,
 
 		create("UIListLayout")({
@@ -138,7 +134,14 @@ local function topRow(spec: RowSpec): Frame
 			end),
 		} :: any),
 		spec.Buttons,
-	})
+	}) :: Frame
+	effect(function()
+		if spec.IsShown() then
+			spec.OnSize(size())
+			ScreenThings.add("SeatButtons", row)
+		end
+	end)
+	return row
 end
 
 local function topButtons(

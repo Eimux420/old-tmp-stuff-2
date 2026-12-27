@@ -344,7 +344,7 @@ local function dropWords(): string
 end
 
 local function dropButton(handlers: Handlers): Instance
-	return TapeButton.tapeButton({
+	const button = TapeButton.tapeButton({
 		Name = "Drop",
 		Order = 1,
 		Size = function()
@@ -362,6 +362,8 @@ local function dropButton(handlers: Handlers): Instance
 		end,
 		Tap = handlers.Drop,
 	})
+	ScreenThings.add("Drop", button :: GuiObject)
+	return button
 end
 
 type NoteSpec = {
