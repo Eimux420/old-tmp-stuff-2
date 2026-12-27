@@ -64,8 +64,10 @@ const BENT = 0.94
 -- How near the middle of the body a thing may come, and how wide the belly is
 const BELLY, BELLY_WIDTH = 0.65, 1.8
 
--- How far under the middle of the picture the far edge of a thing is, in first person
+-- How far under the middle of the picture a thing begins, in first person
 const UNDER = math.rad(20)
+-- At how many depths its top is felt for that
+const DEPTHS = 7
 -- Steeper than this it goes no further, or it would jump over the head.
 const STEEPEST = math.rad(70)
 -- The most a thing goes down and up for that, in studs
@@ -287,18 +289,48 @@ function Module.comeCloser(reach: Reach, room: number): Vector3
 end
 
 --[[
-	How many studs higher a thing has to be for its top to stay at the lower edge of
-	the picture in first person. eye is how high the eyes are, and pitch how far they
-	look up, in radians. middle and half are of boxOf. What hangs beside the body stays
-	where it is.
+	The top of a thing at some depths: X is how far ahead of the body, and Y how high.
+	A thing that hangs beside the body has none, as nobody looks over it.
 ]]
-function Module.lift(middle: Vector3, half: Vector3, eye: number, pitch: number): number
+function Module.topOf(thing: Model, body: CFrame): { Vector2 }
+	local middle, half = Module.boxOf(thing, body)
+	local tops: { Vector2 } = {}
 	if isBeside(middle, half) then
+		return tops
+	end
+	local params = only(thing)
+	local deep = 2 * half.Z / DEPTHS
+	local over = middle.Y + half.Y + OUTSIDE
+	for depth = 1, DEPTHS do
+		local z = middle.Z + half.Z - (depth - 0.5) * deep
+		local hit = workspace:Blockcast(
+			body * CFrame.new(middle.X, over, z),
+			Vector3.new(2 * half.X, 0.05, deep),
+			-body.UpVector * (OUTSIDE + 2 * half.Y),
+			params
+		)
+		if hit then
+			table.insert(tops, Vector2.new(deep / 2 - z, over - hit.Distance))
+		end
+	end
+	return tops
+end
+
+--[[
+	How many studs higher a thing has to be to begin at the lower edge of the picture in
+	first person. eye is how high the eyes are, and pitch how far they look up, in
+	radians. tops are of topOf, and the thing is this much nearer than there.
+]]
+function Module.lift(tops: { Vector2 }, nearer: number, eye: number, pitch: number): number
+	if #tops == 0 then
 		return 0
 	end
-	local angle = math.clamp(pitch - UNDER, -STEEPEST, STEEPEST)
-	local top = eye + (half.Z - middle.Z) * math.tan(angle)
-	return math.clamp(top - (middle.Y + half.Y), LOWEST, HIGHEST)
+	local slope = math.tan(math.clamp(pitch - UNDER, -STEEPEST, STEEPEST))
+	local up = HIGHEST
+	for _, top in tops do
+		up = math.min(up, eye + (top.X - nearer) * slope - top.Y)
+	end
+	return math.max(up, LOWEST)
 end
 
 return Module
