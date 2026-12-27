@@ -11,6 +11,7 @@ the petrol pump, and it said the same with a full tank.
 | Its tank is full | None. So nothing lies on the numbers while they run up |
 | No van is near enough | **Fill up**, and in small "bring the van closer" |
 | With a jerrycan in the hands | **Fill the jerrycan**, as before |
+| With anything else in the hands | None, as before. You put it down first |
 
 - The button hangs under the numbers now.
 - A press without a van says why in red. That line is shorter now, too: "Bring the van closer".
@@ -27,16 +28,25 @@ the petrol pump, and it said the same with a full tank.
   no longer hides the dalers. On the smallest phone, 568 x 320, it still does: it is 70 pixels high there, and it has to stay
   over the button for jumping. That is one more reason to leave it away once the tank is full.
 
-## Tried
+## Tried in Studio
 
-The five checks pass, and the specs cover the van beside the pump and the words. Nobody has seen the button in Studio yet.
-Where it stands on the screen is worked out, not looked at.
+On 27 December, alone, by keys on the PC and by touch on a pretend phone of 568 x 320 with a notch:
+
+- On the PC the button hangs free under the numbers, from 3, from 5 and from 7 studs away.
+- "Fill up, 24 L for 60 D": after the press the button went away, the numbers ran up to 24.0 and 60, and the tank was full.
+- With 10 D the pump asked first and sold 4 litres at the second press. Its question stands between the numbers and the
+  button.
+- With the van 40 studs away it said "bring the van closer", and a press said the same in red.
+- With an empty can in the hands it said "Fill the jerrycan, 10 L for 25 D", and after that "it is full".
+- On the phone the button still lies on the dalers until you press it, as worked out above. With a full tank it is gone,
+  and all the numbers can be read.
+- Not tried: two players, a real phone, and a gamepad.
 
 ## Chosen while the developer slept
 
 | Question | Chosen | Why |
 |---|---|---|
-| Leave the button away with a full tank? | Yes | You see the numbers run up on every screen, and a line at the top says what you got |
+| Leave the button away with a full tank? | Yes | You see the numbers run up on every screen, and a line says what you got |
 | And with a full jerrycan? | No, it says "it is full" | Without it the pump would ask you to put the can down, with a red cross |
 | Move the button or the numbers? | The button | The numbers are where a real pump has them, and the finished pump will have them there too |
 
