@@ -1,5 +1,6 @@
 --!strict
 
+const CarDoors = require("../SystemPackage/CarDoors")
 const Chassis = require("@game/ServerScriptService/Modules/Shared/Sim/Chassis")
 const FinishedBody = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/ItemSystem/SystemPackage/FinishedBody"
@@ -340,14 +341,29 @@ function Module.HangMover(
 	model: Model,
 	mesh: string,
 	at: CFrame
-): BasePart
-	local piece = FinishedBody.free(model, mesh)
+): Motor6D
 	local motor = Instance.new("Motor6D")
 	motor.Name = name
 	motor.Part0 = self.Block
-	hang(self, motor, piece, at)
+	hang(self, motor, FinishedBody.free(model, mesh), at)
 	motor.Parent = self.Block
-	return piece
+	return motor
+end
+
+--[[
+	The same for a door that swings by itself (CarDoors), at the model's point with
+	this name. Its glass goes with it. Both stay in the model, with the rest of what
+	a player sees of the body.
+]]
+function Module.HangDoor(self: CarBuilder, name: string, model: Model, mesh: string, glass: string)
+	local hinges = FinishedBody.pointOf(model, name).Position
+	local pane = FinishedBody.free(model, glass)
+	local motor = self:HangMover(name, model, mesh, CFrame.new(hinges))
+	local door = motor.Part1 :: BasePart
+	join(pane, door)
+	door.Parent = model
+	pane.Parent = model
+	motor:AddTag(CarDoors.Tag)
 end
 
 --[[

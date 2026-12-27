@@ -8,6 +8,9 @@ const expect = JestGlobals.expect
 const it = JestGlobals.it
 const jest = JestGlobals.jest
 
+const CarDoors = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/VehicleSystem/SystemPackage/CarDoors"
+)
 const TowRope = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/VehicleSystem/SystemPackage/TowRope"
 )
@@ -51,6 +54,68 @@ describe("VehicleServerService", function()
 
 	afterEach(function()
 		folder:Destroy()
+	end)
+
+	-- A car whose driver gets in through a door
+	local function addCarWithDoor(): (Seat, Motor6D)
+		local car = buildStandInKettu()
+		local seat = car:FindFirstChild("DriverSeat") :: Seat
+		local door = Instance.new("Motor6D")
+		door.Name = "door_l"
+		door.Parent = car.PrimaryPart
+		seat:SetAttribute("SeatDoor", door.Name)
+		car:PivotTo(CFrame.new(PLACE))
+		car.Parent = folder
+		service:HoldCars()
+		service:AddCar(car)
+		return seat, door
+	end
+
+	-- Presses the seat's button for somebody beside it. A table stands in for the
+	-- player, as specs cannot make a real one.
+	local function getIn(seat: Seat): Humanoid
+		const uses = require(
+			"@game/ServerScriptService/Modules/Systems/Core/UseSystem/SystemPackage/UseServerService"
+		)
+		local character = Instance.new("Model")
+		local body = Instance.new("Part")
+		body.Name = "HumanoidRootPart"
+		body.Position = seat.Position + Vector3.new(-4, 1, 0)
+		body.Parent = character
+		character.PrimaryPart = body
+		local humanoid = Instance.new("Humanoid")
+		humanoid.Parent = character
+		character.Parent = folder
+		local player = { Character = character } :: any
+		uses:Interact(player, seat:GetAttribute("UseId") :: string)
+		return humanoid
+	end
+
+	it("opens a seat's door before somebody sits down, and again when they get out", function()
+		local seat, door = addCarWithDoor()
+
+		local humanoid = getIn(seat)
+		expect(CarDoors.isOpen(door)).toBe(true)
+		expect(seat.Occupant).toBeNil()
+
+		task.wait(0.5)
+		expect(seat.Occupant).toBe(humanoid)
+		task.wait(0.4)
+		expect(CarDoors.isOpen(door)).toBe(false)
+
+		local hold = seat:FindFirstChild("SeatWeld") :: Instance
+		hold:Destroy()
+		task.wait(0.2)
+		expect(CarDoors.isOpen(door)).toBe(true)
+	end)
+
+	it("seats nobody who fell while the door opened", function()
+		local seat = addCarWithDoor()
+
+		getIn(seat).Health = 0
+		task.wait(0.5)
+
+		expect(seat.Occupant).toBeNil()
 	end)
 
 	it("sets a car down at another place, with what is fixed to it", function()

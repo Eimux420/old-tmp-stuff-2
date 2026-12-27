@@ -109,6 +109,22 @@ describe("buildStandInValko", function()
 		})
 	end)
 
+	it("names the door beside each seat, and none for the box", function()
+		local doors: { [string]: string } = {}
+		for _, child in van:GetChildren() do
+			if child:IsA("Seat") then
+				doors[child.Name] = (child:GetAttribute("SeatDoor") or "none") :: string
+			end
+		end
+
+		expect(doors).toEqual({
+			DriverSeat = "door_l",
+			MiddleSeat = "door_r",
+			PassengerSeat = "door_r",
+			CargoSeat = "none",
+		})
+	end)
+
 	it("has four cargo places on the floor of the back, clear of each other and the box", function()
 		local box = (van:FindFirstChild("CargoSeat") :: Seat).Position
 		local places = {}
