@@ -203,12 +203,6 @@ describe("the goal card of a new player", function()
 		expect(moreOf(at("parts", { NoteCatalog.bought("oilpump") }))).toBe("At Mirja's shop, 45 D")
 	end)
 
-	it("should count the logs while they earn the money for the parts", function()
-		expect(moreOf(at("parts"), { Logs = 0 })).toBe("0 of 8 logs brought")
-		expect(moreOf(at("parts"), { Logs = 3, Place = "Village" })).toBe("3 of 8 logs brought")
-		expect(moreOf(at("shop"), { Logs = 3 })).toBe("Buy them in the village")
-	end)
-
 	it("should count the letters, after the battery is out of the hands", function()
 		const letters = at("letters")
 		expect(moreOf(letters)).toBe("Take them at the board")
@@ -253,7 +247,6 @@ describe("the goal card of a new player", function()
 						{ Holds = "wheel_steel" },
 						{ IsWheelOnCar = true },
 						{ Letters = 6 },
-						{ Logs = 7 },
 					} :: { { [string]: any } }
 				do
 					changes.Place = place

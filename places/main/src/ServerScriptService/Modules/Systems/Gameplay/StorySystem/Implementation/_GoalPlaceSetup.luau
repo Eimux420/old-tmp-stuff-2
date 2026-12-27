@@ -215,9 +215,8 @@ local function holds(player: Player): "Nothing" | "Wheel" | "OtherPart"
 	return if item.Record.t == WHEEL_TYPE then "Wheel" else "OtherPart"
 end
 
--- The logs for the shop have marks of their own too, so they count as letters here.
 local function lettersOf(player: Player): "OnBoard" | "WithThem" | "Gone"
-	if JobServerService:GetLetters(player) or LogsServerService:GetBrought(player) then
+	if JobServerService:GetLetters(player) then
 		return "WithThem"
 	end
 	return if JobServerService:AreOnBoard(player, os.time()) then "OnBoard" else "Gone"
@@ -280,6 +279,7 @@ local function lookOf(player: Player, farm: Farm): GoalPlaces.Look?
 		IsReadyToLower = FarmServerService:IsReadyToLower(farm.Id),
 		IsVanHere = isVanHere(farm, body.Position),
 		Letters = lettersOf(player),
+		BringsLogs = LogsServerService:GetBrought(player) ~= nil,
 		Starves = starves(player),
 		HasToEat = hasToEat(player, story.note),
 	}
