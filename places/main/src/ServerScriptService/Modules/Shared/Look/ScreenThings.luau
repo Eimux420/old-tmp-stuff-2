@@ -14,7 +14,9 @@ export type Name =
 	| "Card" -- something to read beside them
 	| "UseButton" -- the one button, over its thing
 	| "Goal" -- the page with what to do next, at the top
+	| "PlaceMark" -- the yellow mark over the place where a new player goes next
 	| "Bag" -- the button that opens the bag, in the top right corner
+	| "Food" -- in the open bag, the first one that is against hunger
 	| "View" -- the one beside it, for the view from outside
 	| "Run" -- on a touch screen, what is under the two thumbs
 	| "Jump"

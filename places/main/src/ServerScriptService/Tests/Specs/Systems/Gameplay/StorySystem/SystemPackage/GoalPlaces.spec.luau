@@ -25,6 +25,7 @@ local function pick(note: string, spot: GoalPlaces.Spot, changes: { [string]: an
 		IsVanHere = true,
 		Letters = "OnBoard",
 		Starves = "No",
+		HasToEat = false,
 	}
 	if changes then
 		for name, value in changes do
@@ -46,6 +47,16 @@ describe("GoalPlaces.pick", function()
 		expect(pick("wheels", "Barn")).toBe("Wheels")
 		expect(pick("wheels", "Barn", { Holds = "Wheel" })).toBe("Kettu")
 		expect(pick("wheels", "Yard", { Holds = "Wheel" })).toBe("Barn")
+	end)
+
+	it("waits with the first wheel until they ate, or took one anyway", function()
+		expect(pick("wheels", "House", { HasToEat = true })).toBe("None")
+		expect(pick("wheels", "Barn", { HasToEat = true, Holds = "Wheel" })).toBe("Kettu")
+		-- In a seat there is no bag, and the card asks for the wheel.
+		expect(pick("wheels", "Yard", { HasToEat = true, IsInSeat = true })).toBe("Barn")
+		-- Nowhere else
+		expect(pick("stove", "Yard", { HasToEat = true })).toBe("House")
+		expect(pick("letters", "Village", { HasToEat = true })).toBe("Jobs")
 	end)
 
 	it("leaves them alone with the bolts and the other wheels", function()

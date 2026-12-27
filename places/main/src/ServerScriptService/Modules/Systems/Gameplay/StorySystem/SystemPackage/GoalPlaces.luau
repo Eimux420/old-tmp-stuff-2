@@ -64,6 +64,8 @@ export type Look = {
 	Letters: "OnBoard" | "WithThem" | "Gone",
 	-- Whether they are starving, and if so, whether they have food in their bag
 	Starves: "No" | "WithFood" | "WithoutFood",
+	-- Whether they should eat first. On foot the pointer shows them their bag (FirstSteps).
+	HasToEat: boolean,
 }
 
 -- The notes that send somebody to the village
@@ -110,6 +112,8 @@ local function onFarm(look: Look): Name?
 			return nil
 		elseif look.Holds == "Wheel" then
 			return inBarn(look, "Kettu")
+		elseif look.HasToEat and not look.IsInSeat then
+			return nil
 		end
 		return if look.Wheel == "None" then inBarn(look, "Wheels") else nil
 	elseif look.Note == "battery" then
