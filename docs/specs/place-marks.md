@@ -41,6 +41,7 @@ arrow to the side where they have to turn.
 | `Shared/Look/MarkPlace` | Where a mark stands on the screen. It is the half of `JobSystem/MarkRules` that the letters and the places share, moved with its spec |
 | `JobSystem/SystemPackage/JobServerService` | One new question, `AreOnBoard`: whether the board has the letters for this player now |
 | `HudSystem/.../HudClientService/_GoalNote` | One line: the card says where it lies, so that no mark ends up behind it |
+| `UseSystem/.../UseClientService/_Button`, `_ButtonPlace` | A button high up on the screen goes under the card and not over it (coder-b's) |
 
 All files in `StorySystem` are new. `_StorySetup`, `NoteRules` and `NoteCatalog` stay as they are, and the rule reads only the
 note's id, never the words of the goal line.
@@ -56,4 +57,21 @@ note's id, never the words of the goal line.
 
 ## What was tried
 
-Not tried in Studio yet. The rule's spec has every row of the table.
+Played in Studio on 27 December, in one file with the pull requests 173, 181, 182, 187 and 188: on a PC (1869 x 926), on a
+phone with a notch (844 x 390) and on the smallest one (568 x 320, with a notch).
+
+| Mark | Seen |
+|---|---|
+| House, from the van at the start and on foot; Stove inside | Yes, on all three screens. In the seat it stands clear of the signs for starting |
+| Barn, Wheels, and Kettu with a wheel in the hands | Yes |
+| Kettu over her nose, to lower her | Yes. I told the farm by hand that she is ready |
+| Van on the farm, Village at the gate, Mirja's shop by day and by night, Jobs | Yes, on the PC, and the shop on both phones |
+| The letters in the bag | Their own marks show, and mine is gone. After the last letter there is none until the pay is there |
+| Van in the village, with a part in the hands | Yes, with a wheel |
+| Starving at 15 % | With food in the bag no mark, only the card. Without food: Village, Mirja's shop, and Van on the farm |
+
+The first play showed three things that are mended here: the mark Kettu never came, because she isn't among the cars that
+drive; over her nose it hung too high; and the button "Light the stove" lay on the sign of Halvor's note.
+
+I jumped from place to place with the test buttons and never drove the whole way. The marks at Battery and seat, and the ones
+for a friend beside a new player, are covered by the spec alone.

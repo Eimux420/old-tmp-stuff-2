@@ -18,7 +18,8 @@ Two things that lay on each other on a phone, found when I played the first half
 
 A mark goes to the nearest place that is free, also into the corner between two things. On foot that can be further down,
 because the stick and the buttons Run and Jump are among the things that it keeps off. In a seat it never goes down, because
-the pedals are there. Where nothing is free it stays, behind the button.
+the pedals are there. Where nothing is free within a quarter of the screen's width it stays, behind the button. From farther
+away it would lead to another place.
 
 ## The files
 
@@ -46,4 +47,19 @@ stand too far to the left by as much as the letters did. I didn't change them, b
 
 ## What was tried
 
-Not tried in Studio yet. The specs of both rules are written.
+Played in Studio on 27 December, in one file with the pull requests 178, 181, 182, 187 and 188: on a PC (1869 x 926), on a
+phone with a notch (844 x 390) and on the smallest one (568 x 320, with a notch).
+
+| Where | What I saw |
+|---|---|
+| Beside the van with six letters, looking ahead, back and at its door | No mark on the gauges, Bag, View, Run, Jump or the stick. On the smallest phone one stands with its left edge behind Drive |
+| In the van's seat | The marks at the edges wait at half the height, over the pedals |
+| At the house door | Open stands beside the bread, on all three screens |
+| With the card of a wheel open | The mark is under the card or beside it |
+
+The first play showed two things that are mended here: a mark on the foot of the thermometer when a card was open, and marks
+hidden behind View. A mark that went to the middle of the smallest phone, though its mailbox was to the right, brought the
+limit of a quarter of the screen. The limit was tried in the open window, with the same lines put into its scripts.
+
+Still open: while the van starts on the smallest phone, marks look out from behind the red tape "Pull choke" and the choke
+lever. That screen is coder-d's (188). A line with `ScreenThings.add` for each of its things would settle it.
