@@ -112,13 +112,19 @@ local function addCar(uid: string, position: Vector3, builtIn: { string }): Part
 	return root
 end
 
-local function addPart(uid: string, partType: string, at: string, bolts: string?): Model
+local function addPart(
+	uid: string,
+	partType: string,
+	at: string,
+	bolts: string?,
+	condition: number?
+): Model
 	local part, root = newModel("Body", NEAR_CAR)
 	addPoint(root, "Mount", Vector3.new(0, 0, 0.5))
 	for bolt = 1, FitRules.boltCount(partType) do
 		addPoint(root, `Bolt{bolt}`, Vector3.zero)
 	end
-	service:AddPart({ u = uid, t = partType, at = at, b = bolts, c = 100 }, part)
+	service:AddPart({ u = uid, t = partType, at = at, b = bolts, c = condition or 100 }, part)
 	-- The service makes a folder for its parts.
 	table.insert(made, part.Parent :: Instance)
 	return part
@@ -139,9 +145,9 @@ local function addLooseWheel(uid: string): Model
 end
 
 -- A car that has nothing but a front left wheel on its corner.
-local function addFittedWheel(bolts: string): Model
+local function addFittedWheel(bolts: string, condition: number?): Model
 	addCar("v1", CAR, { "corner_fl" })
-	return addPart("w1", "wheel_steel", "car:v1:wheel_fl", bolts)
+	return addPart("w1", "wheel_steel", "car:v1:wheel_fl", bolts, condition)
 end
 
 -- A table that stands in for a player, as specs cannot make a real one. The
@@ -649,6 +655,16 @@ describe("PartServerService Know-how of a part from a save", function()
 		pass(2.5)
 
 		expect(PartSharedService:FitsOf(alice, "wheel_steel")).toBe(1)
+	end)
+
+	it("counts nothing for a broken one", function()
+		addFittedWheel("8880", 0)
+		local alice = addPlayer(NEAR_CAR)
+
+		turn(alice, 4, TIGHTEN)
+		pass(2.5)
+
+		expect(PartSharedService:FitsOf(alice, "wheel_steel")).toBe(0)
 	end)
 
 	it("counts nothing for one that was tight already", function()

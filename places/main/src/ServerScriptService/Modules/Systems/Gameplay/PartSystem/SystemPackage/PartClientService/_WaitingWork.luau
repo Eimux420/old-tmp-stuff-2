@@ -8,8 +8,9 @@ const PartConfig = require("../PartConfig")
 const PartWorld = require("./_PartWorld")
 
 --[[
-	Where work waits near the player: a part whose bolts are not tight, and an
-	empty place that takes its part right now.
+	Where work waits near the player: a part whose bolts are not tight, an empty
+	place that takes its part right now, and a broken part where the whole one in
+	their hands goes.
 ]]
 local Module = {}
 
@@ -20,7 +21,7 @@ const APART = 1.5
 export type Place = {
 	Key: string, -- stays the same while it is the same place
 	Point: Attachment,
-	IsLoose: boolean, -- it has its part, but not all bolts are tight
+	IsLoose: boolean, -- it has a part that is not tight, or that has to come out
 }
 
 local function partIn(
@@ -46,21 +47,28 @@ local function isNearOne(places: { Place }, point: Attachment): boolean
 end
 
 -- With a part in the hands only its own places count.
-local function takesPart(slotId: string, car: PartWorld.Car, carriedType: string?): boolean
+local function takesPart(slotId: string, car: PartWorld.Car, carried: PartWorld.CarPart?): boolean
 	local slot = Parts.Slots[slotId]
-	local partType = carriedType or if slot then slot.Factory else nil
+	local partType = if carried then carried.Type elseif slot then slot.Factory else nil
 	return partType ~= nil and FitRules.check(partType, slotId, car.IsFilled) == "Fits"
+end
+
+local function hasOldOne(slotId: string, car: PartWorld.Car, carried: PartWorld.CarPart?): boolean
+	return carried ~= nil
+		and not carried.IsBroken
+		and car.HasBroken(slotId)
+		and FitRules.check(carried.Type, slotId, car.IsFilled) == "Taken"
 end
 
 --[[
 	The places that get a mark. Loose parts come first, as they are what the
-	player has begun. carriedType is the part in their hands.
+	player has begun. carried is the part in their hands.
 ]]
 function Module.find(
 	carParts: { PartWorld.CarPart },
 	cars: { PartWorld.Car },
 	from: Vector3,
-	carriedType: string?
+	carried: PartWorld.CarPart?
 ): { Place }
 	local loose: { Place }, empty: { Place } = {}, {}
 	for _, car in cars do
@@ -70,9 +78,10 @@ function Module.find(
 			end
 			local key = `{car.Uid}:{point.Name}`
 			local carPart = partIn(carParts, car.Uid, point.Name)
-			if carPart and carriedType == nil and Bolting.score(carPart.Bolts) < 1 then
+			local isLoose = carPart ~= nil and carried == nil and Bolting.score(carPart.Bolts) < 1
+			if isLoose or hasOldOne(point.Name, car, carried) then
 				table.insert(loose, { Key = key, Point = point, IsLoose = true })
-			elseif carPart == nil and takesPart(point.Name, car, carriedType) then
+			elseif carPart == nil and takesPart(point.Name, car, carried) then
 				table.insert(empty, { Key = key, Point = point, IsLoose = false })
 			end
 		end

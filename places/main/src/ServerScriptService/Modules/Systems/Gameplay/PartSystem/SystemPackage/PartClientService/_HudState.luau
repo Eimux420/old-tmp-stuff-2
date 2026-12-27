@@ -40,6 +40,8 @@ Module.CanLiftOff = source(false)
 Module.Fits = source(0)
 -- The kind of part the card is about, or nothing for no card.
 Module.CardOf = source("")
+-- Whether that one is broken.
+Module.IsCardBroken = source(false)
 -- How much of its second the Tighten all button has been held, from 0 to 1.
 Module.AllHeld = source(0)
 Module.IsTighteningAll = source(false)

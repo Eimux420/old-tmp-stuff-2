@@ -43,6 +43,9 @@ local function newCar(slotId: string, isCovered: boolean?): PartWorld.Car
 		IsFilled = function()
 			return false
 		end,
+		HasBroken = function()
+			return false
+		end,
 		IsHeld = function()
 			return false
 		end,
@@ -62,6 +65,7 @@ local function newPart(partType: string): PartWorld.CarPart
 		Root = newRoot(),
 		At = "hands:1",
 		Bolts = "",
+		IsBroken = false,
 	}
 end
 
@@ -80,6 +84,25 @@ describe("Offers.carrying", function()
 
 	it("lets the player open the door before the seat goes in", function()
 		expect(textFrom("seat_front", newCar("seat_d", true), 6)).toBeNil()
+	end)
+
+	it("says what is broken, in the hands and on the car", function()
+		local car, old, new = newCar("battery"), newPart("battery_std"), newPart("battery_std")
+		old.IsBroken = true
+		local function textFor(carPart: PartWorld.CarPart): string?
+			local offer = Offers.carrying(carPart, { car }, HERE)
+			return if offer then offer.Text else nil
+		end
+		expect(textFor(old)).toBe("Fit broken battery")
+
+		car.IsFilled = function()
+			return true
+		end
+		expect(textFor(new)).toBe("This spot is taken")
+
+		car.HasBroken = car.IsFilled
+		expect(textFor(new)).toBe("Take the old one out first")
+		expect(textFor(old)).toBe("This spot is taken")
 	end)
 
 	it("counts for a spot where the part goes, against a door beside it", function()

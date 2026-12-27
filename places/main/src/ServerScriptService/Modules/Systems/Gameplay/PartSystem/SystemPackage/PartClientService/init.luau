@@ -282,7 +282,7 @@ local function showWork(carPart: PartWorld.CarPart)
 		end
 	end
 	workPart = carPart
-	HudState.Title(PartSharedService:SlotName(carPart.SlotId or ""))
+	HudState.Title(PartSharedService:SlotName(carPart.SlotId or "", carPart.IsBroken))
 	HudState.Score(score)
 	HudState.Bolts(#carPart.Bolts)
 	HudState.TightBolts(tightCount(carPart.Bolts))
@@ -340,11 +340,11 @@ local function showMarks(
 	carParts: { PartWorld.CarPart },
 	cars: { PartWorld.Car },
 	from: Vector3,
-	carriedType: string?
+	carried: PartWorld.CarPart?
 )
 	local mode = HudState.Mode()
 	local isLooking = mode == "OnFoot" or mode == "Carrying"
-	WorkMarks:Show(if isLooking then WaitingWork.find(carParts, cars, from, carriedType) else {})
+	WorkMarks:Show(if isLooking then WaitingWork.find(carParts, cars, from, carried) else {})
 end
 
 local function lookFrom(from: Vector3)
@@ -358,7 +358,8 @@ local function lookFrom(from: Vector3)
 	end
 	carriedUid = if carried then carried.Uid else nil
 	HudState.CardOf(if carried then carried.Type else "")
-	showMarks(carParts, cars, from, if carried then carried.Type else nil)
+	HudState.IsCardBroken(carried ~= nil and carried.IsBroken)
+	showMarks(carParts, cars, from, carried)
 
 	if WorkMode:IsOpen() then
 		updateWork(carParts, cars, from)
@@ -369,7 +370,7 @@ local function lookFrom(from: Vector3)
 	if WorkMode:IsOpen() then
 		return
 	elseif carried then
-		HudState.Title(PartSharedService:PartName(carried.Type))
+		HudState.Title(PartSharedService:PartName(carried.Type, carried.IsBroken))
 		showCarrying(carried, cars, from)
 	else
 		Ghost:Hide()

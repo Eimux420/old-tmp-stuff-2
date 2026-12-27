@@ -5,6 +5,9 @@ const describe = JestGlobals.describe
 const expect = JestGlobals.expect
 const it = JestGlobals.it
 
+const ItemSharedService = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/ItemSystem/SystemPackage/ItemSharedService"
+)
 const Page = require("@game/ServerScriptService/Modules/Shared/Look/Page")
 const NoteCard = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/PartSystem/SystemPackage/PartClientService/_NoteCard"
@@ -13,9 +16,14 @@ const PartSetup = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/PartSystem/Implementation/_PartSetup"
 )
 const Parts = require("@game/ServerScriptService/Modules/Shared/Data/Parts")
+const PartSharedService = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/PartSystem/SystemPackage/PartSharedService"
+)
 const PlainEngine = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/ItemSystem/Implementation/PlainEngine"
 )
+const StartKit =
+	require("@game/ServerScriptService/Modules/Systems/Gameplay/FarmSystem/Implementation/StartKit")
 
 PartSetup:Init()
 
@@ -35,6 +43,26 @@ describe("NoteCard.lines", function()
 	it("is gone after the first fit, and never there for other things", function()
 		expect(NoteCard.lines("oilpan", 1)).toBeNil()
 		expect(NoteCard.lines("firewood", 0)).toBeNil()
+	end)
+
+	it("is the paper tag of a broken part, however often they fitted one", function()
+		local why = "Worn out. Not needed yet."
+		expect(NoteCard.lines("plugs", 0, true)).toEqual({ why })
+		expect(NoteCard.lines("plugs", 3, true)).toEqual({ why })
+	end)
+
+	it("knows why each broken part that lies in the barn is broken", function()
+		local other = PartSharedService:WhyBroken("no such part")
+		local count = 0
+		for _, thing in StartKit.getThings("a", "a.kettu", CFrame.identity) do
+			local isOnCar = typeof(thing.At) == "string" and string.find(thing.At, "^car:") ~= nil
+			local state = ItemSharedService:StateOf(thing.Condition :: number)
+			if state == "broken" and not isOnCar then
+				count += 1
+				expect(NoteCard.lines(thing.Type, 0, true)).never.toEqual({ other })
+			end
+		end
+		expect(count).toBeGreaterThan(5)
 	end)
 
 	it("knows every part that has a place on the engine", function()

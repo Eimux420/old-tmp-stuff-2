@@ -5,6 +5,7 @@ const Players = game:GetService("Players")
 const NeedLooks = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/SurvivalSystem/SystemPackage/NeedLooks"
 )
+const Icon = require("@game/ServerScriptService/Modules/Shared/Look/Icon")
 const Page = require("@game/ServerScriptService/Modules/Shared/Look/Page")
 const Screen = require("@game/ServerScriptService/Modules/Utilities/Screen")
 const Theme = require("@game/ServerScriptService/Modules/Shared/Theme")
@@ -18,7 +19,8 @@ const create = Vide.create
 
 --[[
 	Halvor's card for a part in the hands that the player has never fitted
-	(file 01, section 5.4): where it goes, what goes first, and its bolts.
+	(file 01, section 5.4): where it goes, what goes first, and its bolts. For a
+	broken part it is the paper tag that he hung on it, and there every time.
 ]]
 local Module = {}
 
@@ -30,12 +32,17 @@ const LEAST_SCALE = 0.75
 -- Under the big button of UseSystem, which floats over the thing in the middle
 const UNDER_BUTTON = 2
 const TURN = -1.5
+-- The cross for a broken part stands in the margin, beside the name.
+const CROSS, CROSS_AT = 22, UDim2.fromOffset(9, 18)
 
 --[[
 	The lines on the card, or nil when there is none for this kind of part.
 	fits is how often the player has fitted one.
 ]]
-function Module.lines(partType: string, fits: number): { string }?
+function Module.lines(partType: string, fits: number, isBroken: boolean?): { string }?
+	if isBroken then
+		return { PartSharedService:WhyBroken(partType) }
+	end
 	local advice = PartSharedService:AdviceOn(partType)
 	if advice == nil or fits > 0 then
 		return nil
@@ -55,7 +62,8 @@ local function linesNow(): { string }?
 	if HudState.Mode() ~= "Carrying" or partType == "" then
 		return nil
 	end
-	return Module.lines(partType, PartSharedService:FitsOf(Players.LocalPlayer, partType))
+	local fits = PartSharedService:FitsOf(Players.LocalPlayer, partType)
+	return Module.lines(partType, fits, HudState.IsCardBroken())
 end
 
 --[[
@@ -107,12 +115,30 @@ local function card(): Instance
 				Font = Theme.Marker,
 				Text = function()
 					local partType = HudState.CardOf()
-					return if partType == "" then "" else PartSharedService:PartName(partType)
+					return if partType == ""
+						then ""
+						else PartSharedService:PartName(partType, HudState.IsCardBroken())
 				end,
 				TextColor3 = Theme.PenBlue,
 				TextScaled = true,
 				TextXAlignment = Enum.TextXAlignment.Left,
 				create("UITextSizeConstraint")({ MaxTextSize = 17 }),
+			} :: any),
+			create("Frame")({
+				Name = "Broken",
+				Position = CROSS_AT,
+				Size = UDim2.fromOffset(CROSS, CROSS),
+				BackgroundTransparency = 1,
+				Visible = HudState.IsCardBroken,
+				Icon.icon({
+					Icon = function()
+						return "Cross"
+					end,
+					Colour = function()
+						return Theme.RedPen
+					end,
+					Size = CROSS,
+				}),
 			} :: any),
 			Page.writing(function()
 				return table.concat(linesNow() or {}, " ")

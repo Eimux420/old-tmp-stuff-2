@@ -10,6 +10,9 @@ const HudServerService = require(
 const ItemServerService = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/ItemSystem/SystemPackage/ItemServerService"
 )
+const ItemSharedService = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/ItemSystem/SystemPackage/ItemSharedService"
+)
 const NetServerService = require(
 	"@game/ServerScriptService/Modules/Systems/Core/NetSystem/SystemPackage/NetServerService"
 )
@@ -94,6 +97,10 @@ local function countFit(carPart: CarPart.CarPart)
 	end
 	carPart.Helpers = nil
 	local record = carPart.Item.Record
+	if ItemSharedService:StateOf(record.c) == "broken" then
+		-- Or the first whole one would come without Halvor's card.
+		return
+	end
 	for player in helpers do
 		KnowHow:Count(player, record.t, record.u)
 	end
