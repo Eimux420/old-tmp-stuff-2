@@ -53,8 +53,12 @@ const LIE = 2
 const GET_DARK, STAY_DARK = 1.5, 2.5
 const WARNING = "sleep"
 const NEWS_SECONDS = 8
--- The button floats over the middle of the bed. Ahead of the seat is up.
-const BUTTON = Vector3.new(0, 0.8, -0.6)
+-- The middle of the bed from the seat, in the mattress, because the button floats over
+-- its place. Behind the seat is down.
+const BUTTON = Vector3.new(0, 0.8, 1)
+-- How far up a sleeper looks for each stud into the room, or the blanket fills half of
+-- what they see
+const LOOK_UP = 0.15
 
 const sleepers: { [Player]: Sleeper? } = {}
 -- Seconds since the last one lay down
@@ -80,7 +84,8 @@ end
 
 local function lieDown(player: Player, sleeper: Sleeper, humanoid: Humanoid)
 	sleepers[player] = sleeper
-	player:SetAttribute(WakeLook.Attribute, sleeper.Seat.CFrame.UpVector * -1)
+	local look = LOOK_UP * Vector3.yAxis - sleeper.Seat.CFrame.UpVector
+	player:SetAttribute(WakeLook.Attribute, look.Unit)
 	player:SetAttribute(SleepSigns.InBed, true)
 	sleeper.Seat:Sit(humanoid)
 	for _, other in Players:GetPlayers() do

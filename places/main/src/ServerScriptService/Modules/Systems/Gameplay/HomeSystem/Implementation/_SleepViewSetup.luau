@@ -21,8 +21,9 @@ const create, source, spring = Vide.create, Vide.source, Vide.spring
 local Module = {}
 
 -- Seconds until the screen is dark or clear again, and that the clock runs
-const FADE, RUN = 1, 1.5
+const FADE, RUN = 1, 1
 const NIGHT = Color3.fromRGB(12, 14, 20)
+const IN_THE_HEAD = 0.5
 
 -- The moment that the clock on the dark screen runs to
 const moment = source(0)
@@ -70,7 +71,7 @@ local function buildScreen(): Instance
 			TextTransparency = function()
 				return 1 - dark()
 			end,
-			TextSize = 36,
+			TextSize = 48,
 		}),
 	} :: any)
 end
@@ -93,6 +94,23 @@ local function lieFlat(character: Model): AnimationTrack?
 	return track
 end
 
+-- Lays somebody down and shows what their own eyes see: from behind, the wall would be
+-- in the way. Answers what ends both.
+local function lieDown(player: Player, character: Model): () -> ()
+	local track = lieFlat(character)
+	local mode, nearest = player.CameraMode, player.CameraMinZoomDistance
+	player.CameraMinZoomDistance = IN_THE_HEAD
+	player.CameraMode = Enum.CameraMode.LockFirstPerson
+	return function()
+		player.CameraMode = mode
+		player.CameraMinZoomDistance = nearest
+		if track then
+			track:Stop()
+			track:Destroy()
+		end
+	end
+end
+
 function Module:Start()
 	local player = Players.LocalPlayer
 	Vide.mount(buildScreen, player:WaitForChild("PlayerGui"))
@@ -103,16 +121,15 @@ function Module:Start()
 		moment(ClockSharedService:GetMoment())
 	end)
 
-	local track: AnimationTrack? = nil
+	local getUp: (() -> ())? = nil
 	player:GetAttributeChangedSignal(SleepSigns.InBed):Connect(function()
-		if track then
-			track:Stop()
-			track:Destroy()
-			track = nil
+		if getUp then
+			getUp()
+			getUp = nil
 		end
 		local character = player.Character
 		if character and player:GetAttribute(SleepSigns.InBed) then
-			track = lieFlat(character)
+			getUp = lieDown(player, character)
 		end
 	end)
 end

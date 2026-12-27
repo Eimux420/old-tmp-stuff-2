@@ -6,7 +6,8 @@ story that I have something".
 ## What the player does
 
 1. It is evening, 18:00 or later. The player goes to a bed and taps **Sleep** (E, or the button on a phone).
-2. They lie down on it. Alone on the server, the screen gets dark after two seconds.
+2. They lie down on it and look into the room through their own eyes, also when they walk with the view from behind. Alone on
+   the server, the screen gets dark after two seconds.
 3. The dark screen shows the time and the day, and the clock on it runs on to "06:00, Tuesday".
 4. They stand at the foot of their bed and look into the room, as when they come back to their farm. The woodbox is full.
 
