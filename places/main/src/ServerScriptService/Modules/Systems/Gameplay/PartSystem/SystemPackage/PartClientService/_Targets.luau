@@ -282,7 +282,7 @@ local function placeTools(now: number, dt: number)
 	local ownKey = findOwnTool(now)
 	for _, target in targets do
 		local toolId = toolOn(target, ownKey)
-		local colour = PartSharedService:CrewColour(target.Turner or localPlayer)
+		local colour = ItemSharedService:CrewColour(target.Turner or localPlayer)
 		local tool = target.Tool
 		if tool and (tool.ToolId ~= toolId or tool.Colour ~= colour) then
 			tool:Destroy()

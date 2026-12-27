@@ -164,7 +164,7 @@ describe("HandTool", function()
 		local wrench = hold("wrench")
 		for level = 0, 8, 0.5 do
 			wrench:Place(bolt, level, ARM)
-			local fist, handle = wrench.Hand.Fist:GetPivot(), handleOf(wrench)
+			local fist, handle = wrench.Hand.Glove.CFrame, handleOf(wrench)
 			expect((fist.Position - handle.Position).Magnitude).toBeLessThan(0.001)
 			expect((-fist.UpVector):FuzzyEq(handle.CFrame.UpVector, 0.001)).toBe(true)
 		end
