@@ -21,8 +21,16 @@ local MESH = { Anchored = false, CanTouch = true, CastShadow = true }
 local BELONGS =
 	{ MeshPart = true, SurfaceAppearance = true, WeldConstraint = true, Attachment = true }
 
-local LISTS =
-	{ "points", "farm_points", "land_points", "road_points", "shop_points", "village_points" }
+local LISTS = {
+	"points",
+	"farm_points",
+	"land_points",
+	"road_points",
+	"shop_points",
+	"village_points",
+	"tools_points",
+	"home_points",
+}
 -- These move in their joints, so nothing holds their meshes together.
 local JOINTED = { mirja = true, moose = true }
 
