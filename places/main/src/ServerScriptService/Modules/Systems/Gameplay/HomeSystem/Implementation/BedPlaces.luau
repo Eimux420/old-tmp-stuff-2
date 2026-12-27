@@ -16,7 +16,7 @@ local Module = {}
 type Farm = FarmServerService.Farm
 
 -- From the middle of a bed, on the floor, to the middle of somebody who stands at its
--- foot and looks into the room
+-- foot
 const STANDING = CFrame.new(0, 3, -5.2)
 -- Studs between two players who stand at the same bed
 const BESIDE = 2.5
@@ -36,12 +36,36 @@ local function findBed(farm: Farm, bed: number): CFrame?
 end
 
 --[[
-	before says how many others stand there already. Whoever comes next stands one step
-	farther into the room.
+	The way from a spot in the house to the nearest doorway between its rooms. Both count
+	from the house.
+]]
+function Module.wayOut(spot: Vector3): Vector3
+	local nearest: Vector3? = nil
+	for _, wall in FarmLayout.InnerWalls do
+		for _, doorway in wall.Doorways do
+			local way = wall.Middle * Vector3.new(doorway, spot.Y, 0) - spot
+			if nearest == nil or way.Magnitude < nearest.Magnitude then
+				nearest = way
+			end
+		end
+	end
+	assert(nearest, "The rooms of the house have a doorway")
+	return nearest
+end
+
+--[[
+	Whoever stands there looks to the doorway, and not at a wall. before says how many
+	others stand there already: the next one stands one step farther into the room.
 ]]
 function Module.standing(farm: Farm, bed: number, before: number): CFrame?
 	local at = findBed(farm, bed)
-	return if at then at * STANDING * CFrame.new(0, 0, -BESIDE * before) else nil
+	if at == nil then
+		return nil
+	end
+	local spot = (at * STANDING * CFrame.new(0, 0, -BESIDE * before)).Position
+	local house = farm.Frame * FarmLayout.House
+	local way = Module.wayOut(house:PointToObjectSpace(spot))
+	return CFrame.lookAlong(spot, house:VectorToWorldSpace(way))
 end
 
 --[[

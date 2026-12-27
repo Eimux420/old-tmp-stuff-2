@@ -56,9 +56,6 @@ const NEWS_SECONDS = 8
 -- The middle of the bed from the seat, in the mattress, because the button floats over
 -- its place. Behind the seat is down.
 const BUTTON = Vector3.new(0, 0.8, 1)
--- How far up a sleeper looks for each stud into the room, or the blanket fills half of
--- what they see
-const LOOK_UP = 0.15
 
 const sleepers: { [Player]: Sleeper? } = {}
 -- Seconds since the last one lay down
@@ -84,8 +81,7 @@ end
 
 local function lieDown(player: Player, sleeper: Sleeper, humanoid: Humanoid)
 	sleepers[player] = sleeper
-	local look = LOOK_UP * Vector3.yAxis - sleeper.Seat.CFrame.UpVector
-	player:SetAttribute(WakeLook.Attribute, look.Unit)
+	player:SetAttribute(WakeLook.Attribute, -sleeper.Seat.CFrame.UpVector)
 	player:SetAttribute(SleepSigns.InBed, true)
 	sleeper.Seat:Sit(humanoid)
 	for _, other in Players:GetPlayers() do
@@ -112,7 +108,7 @@ end
 
 -- Roblox's own way of sitting holds a sleeper. So a jump gets them up on every device,
 -- and everybody sees them lie there. Nobody lies down by walking into it.
-local function addSeat(house: Model, at: CFrame): Seat
+local function addSeat(house: Model, at: CFrame, getUpAt: CFrame): Seat
 	local seat = Instance.new("Seat")
 	seat.Name = "SleepingPlace"
 	seat.Size = Vector3.new(1.4, 0.2, 1.4)
@@ -122,6 +118,7 @@ local function addSeat(house: Model, at: CFrame): Seat
 	seat.CanCollide = false
 	seat.CanTouch = false
 	seat.CanQuery = false
+	seat:SetAttribute(SleepSigns.GetUpAt, getUpAt)
 	seat.Parent = house
 	seat:GetPropertyChangedSignal("Occupant"):Connect(function()
 		for player, sleeper in sleepers :: { [Player]: Sleeper } do
@@ -137,8 +134,9 @@ local function open(farmId: string)
 	local farm, house = FarmServerService:GetFarm(farmId), FarmServerService:Find(farmId, "House")
 	for bed in FarmLayout.Beds do
 		local at = if farm then BedPlaces.lying(farm, bed) else nil
-		if house and at then
-			local seat = addSeat(house, at)
+		local getUpAt = if farm then BedPlaces.standing(farm, bed, 0) else nil
+		if house and at and getUpAt then
+			local seat = addSeat(house, at, getUpAt)
 			local button = Instance.new("Attachment")
 			button.Name = "Sleep"
 			button.Position = BUTTON
