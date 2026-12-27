@@ -25,3 +25,17 @@ now a gearbox lay in your hands like a picture: it was fast to your view and wei
 - Small movements: at most 12 degrees and a tenth of a stud, for the heaviest parts. More of it makes some people feel sick.
 - Only the part moves, never the camera.
 - Not on friends' screens yet. There the part is far away, and nobody would see it.
+
+## How it was tried
+
+Played on 27 December in Studio, by one player, with a quick turn of 100 degrees in 0.3 seconds:
+
+| Part | Stays behind | Swings over | Still again after |
+|---|---|---|---|
+| Wheel | 5 degrees | 0.6 degrees | 0.6 s |
+| Door | 9 degrees | 1.1 degrees | 0.8 s |
+| Gearbox | 11 degrees | 1.4 degrees | 0.9 s |
+
+- The hands stay on the part in all of that, to a hundredth of a stud.
+- Walking with a wheel: it dips by 0.05 studs, two and a half times a second.
+- Not tried: **Reduce motion** in Roblox's settings, two players at once, a real phone.
