@@ -43,7 +43,8 @@ Branch `hunger-food`, on top of `warmth-fixes`. Order 6 of Phase 1 (`docs/game-d
 - **Food needs empty hands too.** With a battery just bought in the hands, the button jumped to the bread above it, and
   the third press on E bought that. Found while playing.
 - **The button says Food.** "Backpack" and its key don't fit on a button of this width.
-- **The list closes in a seat and in Work mode.** On foot it stands at the side, and you can walk and eat.
+- **The list closes in a seat and in Work mode.** On foot it stands at the side, and you can walk and eat. A hungry player
+  eats in a seat with the food button (`one-tap-to-eat.md`).
 - **Below 20% a warning says why you are slow.** The bowl pulses from 40% on, or stands still for somebody who asked their
   device for less motion. Since `hunger-warning.md` there are three warnings, and the last one stays until you eat.
 - **The buffs of a pie and a coffee aren't in the save.** They last six minutes at most.

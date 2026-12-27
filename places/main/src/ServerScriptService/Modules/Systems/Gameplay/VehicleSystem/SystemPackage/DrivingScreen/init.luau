@@ -6,8 +6,10 @@ const RunService = game:GetService("RunService")
 const Vide = require("@game/ReplicatedStorage/Packages/vide")
 Vide.strict = RunService:IsStudio()
 
+const changed = Vide.changed
 const cleanup = Vide.cleanup
 const create = Vide.create
+const effect = Vide.effect
 const mount = Vide.mount
 const show = Vide.show
 const source = Vide.source
@@ -20,6 +22,7 @@ const KeyHint =
 	require("@game/ServerScriptService/Modules/Systems/Core/UseSystem/SystemPackage/KeyHint")
 const ScreenFacts = require("./ScreenFacts")
 const PedalPad = require("@self/PedalPad")
+const RowPlace = require("@self/RowPlace")
 const VehicleTypes = require("./VehicleTypes")
 const keyList = require("@self/keyList")
 const setupPanel = require("@self/setupPanel")
@@ -92,6 +95,8 @@ export type Props = {
 	IsLearning: () -> boolean,
 	-- Whether the grips, the setup and the last stop show, for testing the driving
 	HasTestTools: () -> boolean,
+	-- Hears how large the row of buttons on the screen is, in units
+	OnRowSize: (size: Vector2) -> (),
 	Starter: Starter?,
 }
 
@@ -101,28 +106,46 @@ export type Props = {
 ]]
 local Module = {}
 
+type RowSpec = {
+	Buttons: { TextButton },
+	-- Whether its screen is the one that shows
+	IsShown: () -> boolean,
+	OnSize: (size: Vector2) -> (),
+}
+
 -- The buttons at the top right.
-local function topRow(buttons: { TextButton }): Frame
+local function topRow(spec: RowSpec): Frame
+	local size = source(Vector2.zero)
+	effect(function()
+		if spec.IsShown() then
+			spec.OnSize(size())
+		end
+	end)
 	return create("Frame")({
 		Name = "TopButtons",
 		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -16, 0, 4),
+		Position = UDim2.new(1, -RowPlace.Right, 0, RowPlace.Top),
 		Size = UDim2.fromOffset(600, 72),
 		BackgroundTransparency = 1,
 
 		create("UIListLayout")({
 			FillDirection = Enum.FillDirection.Horizontal,
 			HorizontalAlignment = Enum.HorizontalAlignment.Right,
-			Padding = UDim.new(0, 4),
+			Padding = UDim.new(0, RowPlace.Gap),
 			SortOrder = Enum.SortOrder.LayoutOrder,
-		}),
-		buttons,
+			changed("AbsoluteContentSize", function(pixels: Vector2)
+				size(pixels / ScreenFacts.uiScale())
+			end),
+		} :: any),
+		spec.Buttons,
 	})
 end
 
 local function topButtons(
 	props: {
 		Controls: DrivingControls.DrivingControls,
+		IsShown: () -> boolean,
+		OnRowSize: (size: Vector2) -> (),
 		HasSetupButton: () -> boolean,
 		OnSetup: () -> (),
 		-- Whether the driver drives, and doesn't start the engine
@@ -199,7 +222,7 @@ local function topButtons(
 			})
 		)
 	end
-	return topRow(buttons)
+	return topRow({ Buttons = buttons, IsShown = props.IsShown, OnSize = props.OnRowSize })
 end
 
 local function drivingScreen(props: Props): ScreenGui
@@ -272,6 +295,8 @@ local function drivingScreen(props: Props): ScreenGui
 		end),
 		topButtons({
 			Controls = props.Controls,
+			IsShown = props.IsDriving,
+			OnRowSize = props.OnRowSize,
 			HasSetupButton = function()
 				return isMoving() and hasTestTools() and not isSetupFixed()
 			end,
@@ -354,7 +379,11 @@ local function ridingScreen(props: Props): ScreenGui
 		ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets,
 
 		create("UIScale")({ Scale = ScreenFacts.uiScale }),
-		topRow({ view, leave }),
+		topRow({
+			Buttons = { view, leave },
+			IsShown = props.IsRiding,
+			OnSize = props.OnRowSize,
+		}),
 	})
 end
 

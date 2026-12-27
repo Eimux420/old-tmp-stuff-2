@@ -1,10 +1,7 @@
 --!strict
 
-const TweenService = game:GetService("TweenService")
-
 const BackpackClientService = require("../../SystemPackage/BackpackClientService")
 const BackpackRules = require("../../SystemPackage/BackpackRules")
-const BackpackSharedService = require("../../SystemPackage/BackpackSharedService")
 const BackpackLayout = require("../../SystemPackage/BackpackLayout")
 const FoodCatalog = require("../../SystemPackage/FoodCatalog")
 const ModelPicture = require("@game/ServerScriptService/Modules/Shared/Look/ModelPicture")
@@ -12,10 +9,10 @@ const PenRing = require("@game/ServerScriptService/Modules/Shared/Look/PenRing")
 const Tape = require("@game/ServerScriptService/Modules/Shared/Look/Tape")
 const Theme = require("@game/ServerScriptService/Modules/Shared/Theme")
 const Vide = require("@game/ReplicatedStorage/Packages/vide")
+const eaten = require("./eaten")
 
 const create, source = Vide.create, Vide.source
 
-const EATEN = TweenInfo.new(BackpackSharedService.EatSeconds, Enum.EasingStyle.Linear)
 const PICTURE = 72
 const NAME = Vector2.new(74, 36)
 const COUNT = Vector2.new(36, 26)
@@ -60,26 +57,6 @@ local function strip(spec: StripSpec): Instance
 			TextWrapped = true,
 		} :: any),
 	} :: any)
-end
-
--- How much of the portion is eaten, from 0 to 1, for as long as the player eats
-local function eaten(isEating: () -> boolean): () -> number
-	const part = source(0)
-	const value = Instance.new("NumberValue")
-	value.Changed:Connect(part)
-	const tween = TweenService:Create(value, EATEN, { Value = 1 })
-	Vide.cleanup(function()
-		tween:Destroy()
-		value:Destroy()
-	end)
-	Vide.effect(function()
-		tween:Cancel()
-		value.Value = 0
-		if isEating() then
-			tween:Play()
-		end
-	end)
-	return part
 end
 
 --[[

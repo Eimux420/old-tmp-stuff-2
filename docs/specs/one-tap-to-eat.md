@@ -1,44 +1,57 @@
 # One tap to eat
 
-Branch `one-tap-to-eat`, on `day-base-25`. Piece 1 of `new-player-hints.md` (pull request 163).
+Branch `one-tap-to-eat`, on `day-base-26`. Piece 1 of `new-player-hints.md` (pull request 163).
 
-**State on 27 December, 03:45: only this plan. No code is written yet.**
+The red tape says "Eat from your bag", but in a seat there is no bag. The van is where players spend the longest time.
 
 ## What the player gets
 
-- Under 40 % hunger the button Bag turns into the food: its picture, "Eat bread" and "3 slices". One tap or B eats one
-  portion, and the yellow pen fills the tape meanwhile.
-- It is there in a seat, too, left of Stop. A seat has no bag.
-- For six seconds after a bite it stays, if the next portion still fits. So a second tap eats the next slice and doesn't
-  open the bag.
-- Without food against hunger in the bag, or with the bag open, everything is as before. Coffee doesn't count.
+- Under 40 % hunger the button Bag turns into the food: its picture, "Eat bread" and "3 slices". One tap eats one portion,
+  and the yellow pen fills the tape meanwhile.
+- It is there in every seat, too, for the driver and for a friend beside them.
+- On a PC it is the key B, on foot and in a seat. On a gamepad it is left on the cross on foot, and right in a seat,
+  because left switches the van's lights there.
+- After a bite the food stays for six seconds, as long as the next portion still fits. So a second tap eats the next slice
+  and doesn't open the bag.
+- Without food against hunger the button stays the bag's. Coffee doesn't count.
+- It is for everybody, not only for new players.
 
-## How to build it
+## Where it stands
+
+| Where | Place |
+|---|---|
+| On foot | In the place of Bag, beside View. It is wider, and the big button of things gives way to it |
+| In a seat on a phone | Left of the row with Stop and Lights |
+| In a seat on a phone, while the engine is being started | Under that row. The start helper's strips stand at its left, and the handbrake isn't there yet |
+| In a seat on a larger screen | Under that row, at the right edge |
+
+## How it is built
 
 | File | What |
 |---|---|
-| `BackpackSystem/SystemPackage/FoodButtonRules` (new, with a spec) | Picks the food: what is begun first, then the cheapest. Says when the button is food |
-| `FoodCatalog` | The short name ("bread", "pie", "bun") and what is left ("3 slices", "1 left") |
-| `_BackpackViewSetup/FoodButton` (new) | The wide tape. The yellow filling comes out of `FoodInBackpack` into a file of its own, for both |
-| `_BackpackViewSetup/init` | The screen is on in a seat as well. `KeepOff` with the wider button on foot |
-| `DrivingScreen` and `VehicleClientService` | Only tell how wide the row of buttons is now (`AbsoluteContentSize`), so the food stands beside it |
+| `BackpackSystem/SystemPackage/FoodButtonRules` | Picks the food, and says when the button is food |
+| `BackpackSystem/SystemPackage/FoodCatalog` | The short words: "bread", "3 slices", "1 left", "Eating" |
+| `_BackpackViewSetup/OneTap` | What one tap eats right now, and the six seconds after a bite |
+| `_BackpackViewSetup/FoodButton` | The strip of tape |
+| `_BackpackViewSetup/eaten` | The yellow filling, which the open bag had for itself before |
+| `DrivingScreen/RowPlace` and `VehicleClientService:GetFreePlace()` | Where a button of another system has room in a seat. The row of buttons tells its size |
+| `BackpackTest`, `_BackpackTestSetup` | Two test buttons that put a bread or a bun into the bag |
 
-- **Keys:** B everywhere. On a gamepad the D-pad's left on foot, and its right in a seat, because left is the van's lights.
-  Right opens the notes only on foot.
-- **The server stays as it is.** `BackpackServerService:Eat` works in a seat already.
+The server stays as it is: `BackpackServerService:Eat` always worked in a seat.
 
-## Worked out from the code, not looked at yet
+## Chosen while the developer slept
 
-- On a large screen the goal card ends 70 pixels from the top, and the row of the driving screen starts at 62. So the food
-  hangs 12 units below Roblox's bar there, and 4 on a phone, like the row.
-- On foot on phones 640 to 740 pixels wide the scrap N of the goal card reaches to where a wide button would start. There
-  the food is at most 110 units wide.
-- **Open:** while the engine is being started on a phone, the helper's strips stand left of the row. The food needs
-  another place then.
+| Question | Chosen | Why |
+|---|---|---|
+| Which food comes first? | What is begun, then the one whose portion costs least: a slice of bread (3 D), a bun (6 D), a pie (18 D) | The dear food stays for when somebody wants it. The button always says what it eats |
+| Can somebody who is hungry still open the bag? | Not while there is food on the button. After a slice or two it is the bag's again | One button in one place, as the designer drew it |
+| What does a second tap do? | It eats the next portion, for six seconds after a bite | Without that a child who taps twice opens the bag |
+| Where is it in a seat on a PC? | Under the row of buttons and not beside it | Beside it the goal at the top is in the way in a small window |
 
-## For the next pieces
+## Try it
 
-- `Needs.forNewPlayer` is also the empty form in `SurvivalClientService.HungerStage`, which sets its own hunger. So 75 %
-  there changes nothing on the screen by itself.
-- **The goal card on the slice of bread:** a picture of 568 x 320 from `eat-in-the-goal`, which is in `day-base-25`, still
-  shows the card over the right end of the slice, by about 12 units. It has to be mended.
+1. Press Play. Open the test panel (T, or the button Test) and press **Bag: Rye bread**, then **Hunger: Hunger 30%**.
+2. Close the panel. The button Bag is now "Eat bread", "4 slices". Press **B**, or tap it.
+3. The pen fills the tape, and the slice of bread at the left grows. Press B again: it eats the next one.
+4. Wait a few seconds. The button is Bag again.
+5. Sit down in the van, set the hunger to 30 % again, and look at the top right. Press **B** while you drive.
