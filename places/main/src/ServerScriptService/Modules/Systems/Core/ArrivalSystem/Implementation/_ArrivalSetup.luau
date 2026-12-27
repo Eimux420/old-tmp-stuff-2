@@ -7,6 +7,9 @@ const FarmArrival = require(
 )
 const ArrivalRules = require("../SystemPackage/ArrivalRules")
 const ArrivalServerService = require("../SystemPackage/ArrivalServerService")
+const BedPlaces = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/HomeSystem/Implementation/BedPlaces"
+)
 const FarmLayout = require(
 	"@game/ServerScriptService/Modules/Systems/Gameplay/FarmSystem/Implementation/FarmLayout"
 )
@@ -37,9 +40,7 @@ type Spot = ArrivalServerService.Spot
 const AT_GATE = 10
 -- From the floor to the middle of a standing body
 const STANDING = 3
--- From the middle of a bed to somebody who stands at its foot
-const FOOT_OF_BED = CFrame.new(0, 0, -5.2)
--- Studs between two players who share a bed, or who come at the gate
+-- Studs between two players who come at the gate
 const BESIDE = 2.5
 -- How many stand side by side at the gate before the next row, away from the van
 const GATE_ROW = 4
@@ -96,20 +97,9 @@ local function readFacts(player: Player, hadBody: boolean): ArrivalRules.Facts
 end
 
 local function findBed(farm: Farm, number: number): Spot?
-	local house = FarmServerService:Find(farm.Id, "House")
-	local floor = if house then house.PrimaryPart else nil
-	if floor == nil then
-		return nil
-	end
 	local bed, before = ArrivalRules.bedOf(number, #FarmLayout.Beds)
-	-- Whoever shares a bed stands one step farther into the room.
-	local foot = farm.Frame
-		* FarmLayout.House
-		* FarmLayout.Beds[bed]
-		* FOOT_OF_BED
-		* CFrame.new(0, 0, -BESIDE * before)
-	local height = floor.Position.Y + floor.Size.Y / 2 + STANDING
-	return { At = foot + (height - foot.Y) * Vector3.yAxis }
+	local place = BedPlaces.standing(farm, bed, before)
+	return if place then { At = place } else nil
 end
 
 local function findSpot(player: Player, place: ArrivalRules.Place, number: number): Spot?

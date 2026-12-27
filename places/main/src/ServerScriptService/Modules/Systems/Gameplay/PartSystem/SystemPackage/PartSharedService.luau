@@ -22,9 +22,8 @@ const Places = require("@game/ServerScriptService/Modules/Shared/Places")
 	attribute Car. Covered is true while nobody gets at its bolts, such as those
 	behind a shut door.
 
-	A player has the attributes Tool, the id of the tool in their hand, and
-	CrewNumber, which gives their colour. FitsOf reads how often they have
-	fitted a kind of part.
+	A player has the attribute Tool, the id of the tool in their hand. FitsOf
+	reads how often they have fitted a kind of part.
 ]]
 local Module = {}
 Module.__index = Module
@@ -42,14 +41,6 @@ const STOP = "stop"
 export type Advice = {
 	Where: string,
 	First: string?, -- what goes on before it
-}
-
--- One for each player of a crew. None of them is a ring's yellow or green.
-const CREW_COLOURS = {
-	Color3.fromRGB(96, 165, 255),
-	Color3.fromRGB(255, 122, 190),
-	Color3.fromRGB(64, 220, 205),
-	Color3.fromRGB(255, 160, 70),
 }
 
 -- What makes a player's hands slow: an attribute of the player, and how many times
@@ -194,15 +185,6 @@ end
 function Module:FitsOf(player: Player, partType: string): number
 	local fits = player:GetAttribute(self:FitsAttribute(partType))
 	return if typeof(fits) == "number" then fits else 0
-end
-
---[[
-	The colour a player's name and rings have for the others.
-]]
-function Module:CrewColour(player: Player): Color3
-	local number = player:GetAttribute("CrewNumber")
-	local index = if typeof(number) == "number" then number else 1
-	return CREW_COLOURS[(index - 1) % #CREW_COLOURS + 1]
 end
 
 --[[

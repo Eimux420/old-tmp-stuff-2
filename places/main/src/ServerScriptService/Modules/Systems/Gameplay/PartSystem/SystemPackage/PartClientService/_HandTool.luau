@@ -1,12 +1,17 @@
 --!strict
 
+const ContentProvider = game:GetService("ContentProvider")
+
 const Bolting = require("@game/ServerScriptService/Modules/Shared/Sim/Bolting")
+const GlovedHand = require(
+	"@game/ServerScriptService/Modules/Systems/Gameplay/ItemSystem/SystemPackage/GlovedHand"
+)
 const Models = require("@game/ServerScriptService/Modules/Shared/Models")
 
 --[[
-	The tool on a bolt that is being turned. Its handle goes round with the bolt,
-	once for all 8 steps, so it shows how far the bolt is even where a finger
-	covers the ring.
+	The tool on a bolt that is being turned, and the hand that holds it. Its handle
+	goes round with the bolt, once for all 8 steps, so it shows how far the bolt is
+	even where a finger covers the ring.
 
 	It is the finished model with the tool's id for a name, such as wrench. While
 	there is none, it is made of a few plain parts.
@@ -33,6 +38,14 @@ const ALONG = CFrame.Angles(0, 0, math.pi / 2)
 -- A wrench's handle leans away from the part, so the hand has room. Its model is
 -- straight, like the plain parts below.
 const LEAN: { [string]: CFrame? } = { wrench = CFrame.Angles(math.rad(-8), 0, 0) }
+-- Where the hand goes around the handle, from the head of the bolt
+const HANDLES: { [string]: Vector3? } = {
+	wrench = Vector3.new(0, 0.86, -0.06),
+	socket_set = Vector3.new(0, 0.74, -0.56),
+	ratchet = Vector3.new(0, 0.8, -0.35),
+}
+-- Studs of the sleeve before it fades out. A longer one hides the car.
+const SLEEVE = 0.34
 
 const WRENCH: { Piece } = {
 	{
@@ -143,8 +156,12 @@ const PIECES: { [string]: { Piece }? } = {
 export type HandTool = typeof(setmetatable(
 	{} :: {
 		ToolId: string,
+		Colour: Color3, -- of the sleeve
 		Model: Model,
-		Pivot: CFrame, -- of the model, from the head of a bolt
+		Hand: GlovedHand.GlovedHand,
+		-- Of the model and of the middle of its handle, from the head of a bolt
+		Pivot: CFrame,
+		Handle: CFrame,
 	},
 	Module
 ))
@@ -167,6 +184,12 @@ local function buildPlain(toolId: string): Model
 	return model
 end
 
+local function modelOf(toolId: string): Model
+	return Models:Get(toolId, function()
+		return buildPlain(toolId)
+	end)
+end
+
 -- Where a tool touches the bolt's head, from its model's pivot. Roblox turns a finished
 -- mesh half around, so only its attachment Mount can say it.
 local function zeroOf(model: Model): CFrame
@@ -177,10 +200,23 @@ local function zeroOf(model: Model): CFrame
 	return CFrame.identity
 end
 
-function Module.new(toolId: string): HandTool
-	local model = Models:Get(toolId, function()
-		return buildPlain(toolId)
-	end)
+--[[
+	Loads what the finished tools look like, and waits until it is there. Without that the
+	hand on the first bolt turns with nothing in it for a moment.
+]]
+function Module.load()
+	local models: { Instance } = {}
+	for toolId in PIECES do
+		table.insert(models, modelOf(toolId))
+	end
+	ContentProvider:PreloadAsync(models)
+end
+
+--[[
+	Makes a tool, with a hand on it whose sleeve has this colour.
+]]
+function Module.new(toolId: string, colour: Color3): HandTool
+	local model = modelOf(toolId)
 	model.Name = "Tool in hand"
 	for _, part in model:GetDescendants() do
 		if part:IsA("BasePart") then
@@ -191,22 +227,37 @@ function Module.new(toolId: string): HandTool
 			part.CastShadow = false
 		end
 	end
-	local pivot = (LEAN[toolId] or CFrame.identity) * zeroOf(model):Inverse()
 	model.Parent = workspace
-	return setmetatable({ ToolId = toolId, Model = model, Pivot = pivot }, Module)
+	local lean = LEAN[toolId] or CFrame.identity
+	local hand = GlovedHand.new({ Colour = colour, Sleeve = SLEEVE, Pose = "Round" })
+	hand:Show(true)
+	return setmetatable({
+		ToolId = toolId,
+		Colour = colour,
+		Model = model,
+		Hand = hand,
+		Pivot = lean * zeroOf(model):Inverse(),
+		Handle = lean * CFrame.new(HANDLES[toolId] or Vector3.zero),
+	}, Module)
 end
 
 --[[
 	Puts the tool on a bolt whose head looks turned this far, from 0 to 8. The
-	handle starts at the top and goes round like the ring's segments.
+	handle starts at the top and goes round like the ring's segments. arm is the way
+	from the hand on it to the elbow, and the thumb is on the side of the bolt.
 ]]
-function Module.Place(self: HandTool, point: Attachment, level: number)
+function Module.Place(self: HandTool, point: Attachment, level: number, arm: Vector3)
 	local turned = CFrame.Angles(0, 0, level / Bolting.StepsPerBolt * 2 * math.pi)
-	self.Model:PivotTo(point.WorldCFrame * turned * self.Pivot)
+	local bolt = point.WorldCFrame * turned
+	self.Model:PivotTo(bolt * self.Pivot)
+	local handle = bolt * self.Handle
+	local fist = CFrame.new(handle.Position) * GlovedHand.turnOf(-handle.UpVector, arm)
+	self.Hand:Place(fist, fist * self.Hand.Wrist + arm)
 end
 
 function Module.Destroy(self: HandTool)
 	self.Model:Destroy()
+	self.Hand:Destroy()
 end
 
 return Module
