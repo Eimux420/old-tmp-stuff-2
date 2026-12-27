@@ -12,7 +12,7 @@ letters, the battery and the seat count.
 - `NoteRules` finds the note of a farm and counts, such as "Wheels 2 of 4". A slot of the Kettu is a fact under its own
   id, so a wheel that comes off again counts back. A note that is done stays done.
 - Work that somebody did before its note came counts too. Then that note is passed.
-- The first wheel comes with a **lesson**: "Step 1 of 3: Take a wheel from the barn wall", then put it on the Kettu, then
+- The first wheel comes with a **lesson**: "1 of 3: Take a wheel from the barn wall", then put it on the Kettu, then
   work on its bolts. It stands where the goal stands, for each player by what they hold. The first tight wheel ends it.
   A new player reads it in two short lines (`goal-says-where.md`).
 - `StoryDrawer` keeps the note and the facts in the farm's record, so a friend sees the same goal.

@@ -5,6 +5,9 @@ const describe = JestGlobals.describe
 const expect = JestGlobals.expect
 const it = JestGlobals.it
 
+const TextService = game:GetService("TextService")
+
+const Theme = require("@game/ServerScriptService/Modules/Shared/Theme")
 const Vide = require("@game/ReplicatedStorage/Packages/vide")
 
 const GoalNote = require(
@@ -99,29 +102,53 @@ describe("goalNote", function()
 end)
 
 describe("a narrow page", function()
-	it("should have two rows that can be read for every goal", function()
+	it("should show every goal in full, also the longest ones", function()
+		const goals = {
+			"Food and battery 0 of 2",
+			"Battery and seat 0 of 2",
+			"1 of 3: Take a wheel from the barn wall",
+			"3 of 3: Work on the wheel, four bolts",
+		}
 		for _, width in { 73, 112, 150, 164, 300 } do
-			const destroy, page = Vide.root(function()
-				return GoalNote.goalNote({
-					Words = function()
-						return "Food and battery 0 of 2"
-					end,
-					More = nothing,
-					Reading = nothing,
-				}, function()
-					return width
+			for _, goal in goals do
+				const destroy, page = Vide.root(function()
+					return GoalNote.goalNote({
+						Words = function()
+							return goal
+						end,
+						More = nothing,
+						Reading = nothing,
+					}, function()
+						return width
+					end)
 				end)
-			end)
-			const place = page:FindFirstChild("Place") :: Frame
-			const scale = (place:FindFirstChildOfClass("UIScale") :: UIScale).Scale
-			const words = page:FindFirstChild("Words", true) :: TextLabel
-			const sizes =
-				words:FindFirstChildOfClass("UITextSizeConstraint") :: UITextSizeConstraint
-			const height = words.Size.Y.Scale * place.Size.Y.Offset * scale
-			expect(height).toBeGreaterThanOrEqual(2 * sizes.MinTextSize)
-			expect(sizes.MaxTextSize).toBeGreaterThanOrEqual(sizes.MinTextSize)
-			destroy()
+				const place = page:FindFirstChild("Place") :: Frame
+				const scale = (place:FindFirstChildOfClass("UIScale") :: UIScale).Scale
+				const words = page:FindFirstChild("Words", true) :: TextLabel
+				const sizes =
+					words:FindFirstChildOfClass("UITextSizeConstraint") :: UITextSizeConstraint
+				const space = Vector2.new(
+					(place.Size.X.Offset + words.Size.X.Offset) * scale,
+					words.Size.Y.Scale * place.Size.Y.Offset * scale
+				)
+				const needs = TextService:GetTextSize(
+					words.Text,
+					sizes.MinTextSize,
+					Theme.Hand,
+					Vector2.new(space.X, math.huge)
+				)
+				expect(needs.X).toBeGreaterThan(0)
+				expect(needs.X).toBeLessThanOrEqual(space.X)
+				expect(needs.Y).toBeLessThanOrEqual(space.Y)
+				expect(sizes.MaxTextSize).toBeGreaterThanOrEqual(sizes.MinTextSize)
+				destroy()
+			end
 		end
+	end)
+
+	it("should keep a count in one row", function()
+		expect(GoalNote.inRows("Food and battery 0 of 2")).toBe("Food and battery 0\u{A0}of\u{A0}2")
+		expect(GoalNote.inRows("Get out of the van")).toBe("Get out of the van")
 	end)
 
 	it("should stay as high as a whole one that can be read, and no higher", function()

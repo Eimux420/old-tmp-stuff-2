@@ -131,7 +131,7 @@ local function forOthers(story: Story, built: NoteRules.Built, look: Look): Goal
 	end
 	local step = NoteRules.lessonStep(story, built, look.Holds == Module.Wheel, look.IsWheelOnCar)
 	if step then
-		return { Words = `Step {step} of {#LESSON}: {LESSON[step]}` }
+		return { Words = `{step} of {#LESSON}: {LESSON[step]}` }
 	end
 	-- No note asks for it, and nothing else on the screen says it.
 	if look.IsReadyToLower then

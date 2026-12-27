@@ -50,7 +50,7 @@ describe("StoryServerService", function()
 
 		expect(service:GetLine("farm")).toBe("Wheels 0 of 2")
 		expect(service:GetGoal("farm", LOOK)).toEqual({
-			Words = "Step 1 of 3: Take a wheel from the barn wall",
+			Words = "1 of 3: Take a wheel from the barn wall",
 		})
 		expect(changed).toEqual({ "farm" })
 	end)

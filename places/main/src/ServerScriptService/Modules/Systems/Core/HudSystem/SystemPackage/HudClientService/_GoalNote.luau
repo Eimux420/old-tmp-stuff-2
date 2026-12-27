@@ -58,6 +58,8 @@ const WORDS_LEFT, WORDS_RIGHT, WORDS_TOP, WORDS_HEIGHT = 40, 6, 14, 38
 const WORDS_SIZE = 23
 -- In pixels, for a phone. Smaller words can't be read there.
 const LEAST_WORDS_SIZE = 14
+-- A space where no row ends
+const NO_BREAK = "\u{A0}"
 -- With a second line the words are in one row, and that line stands on the printed one.
 const FIRST_TOP, FIRST_SIZE = 12, 22
 const MORE_TOP, MORE_SIZE = 33, 17
@@ -108,6 +110,15 @@ function Module.tapSize(scale: number, finger: number): Vector2
 	const page = Vector2.new(SIZE.X, Module.heightIn(scale))
 	const all = scale * (page + Vector2.new(2 * SCRAP_RIGHT, SCRAP_HEIGHT - SCRAP_OVER))
 	return all:Max(Vector2.new(finger, finger))
+end
+
+--[[
+	The words of a goal for a page with two rows. A count such as "0 of 2" stays in one of
+	them.
+]]
+function Module.inRows(words: string): string
+	const counted = string.gsub(words, "(%d+) of (%d+)", `%1{NO_BREAK}of{NO_BREAK}%2`)
+	return counted
 end
 
 --[[
@@ -193,7 +204,9 @@ local function wholePage(words: () -> string, scale: () -> number): Instance
 		Size = UDim2.new(1, -WORDS_LEFT - WORDS_RIGHT, WORDS_HEIGHT / SIZE.Y, 0),
 		BackgroundTransparency = 1,
 		Font = Theme.Hand,
-		Text = words,
+		Text = function()
+			return Module.inRows(words())
+		end,
 		TextColor3 = Theme.PenBlue,
 		TextScaled = true,
 		TextWrapped = true,

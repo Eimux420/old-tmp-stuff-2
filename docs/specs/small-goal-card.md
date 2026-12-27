@@ -20,11 +20,15 @@ A narrow card is as high as it has to be for two rows that can be read:
 ```
 
 - It is 46 pixels high, and a whole one 56. The driver's buttons begin at 62.
-- Nothing is cut off, whatever the goal is. The words are not smaller than before.
+- Nothing is cut off, whatever the goal is. The words are not smaller than before, and a count such as "0 of 2" stays in
+  one row.
+- The longest goal had three rows, so it lost a word: "1 of 3: Take a wheel from the barn wall", without "Step" before it. A
+  new player has read it that way before.
 - A narrow card still has no second line, such as "Buy it in the village". The yellow mark shows the way.
 - A phone with room for a whole card, and a PC, look as before.
 
-It is all in `HudClientService/_GoalNote`: `heightIn` says how high the page is.
+It is all in `HudClientService/_GoalNote`: `heightIn` says how high the page is, and `inRows` keeps a count together. Only
+the word "Step" was in `GoalRules`.
 
 ## Chosen while the developer slept
 
