@@ -92,6 +92,14 @@ function Module:NameOf(partType: string): string
 end
 
 --[[
+	How much a thing weighs, in kg.
+]]
+function Module:MassOf(partType: string): number
+	local part = Parts.Types[partType]
+	return if part then part.Mass else 0
+end
+
+--[[
 	One word for a condition from 0 to 100.
 ]]
 function Module:StateOf(condition: number): State

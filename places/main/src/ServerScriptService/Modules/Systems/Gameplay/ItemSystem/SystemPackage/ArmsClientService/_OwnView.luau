@@ -3,16 +3,19 @@
 const Players = game:GetService("Players")
 const RunService = game:GetService("RunService")
 
+const Screen = require("@game/ServerScriptService/Modules/Utilities/Screen")
+
 const Arms = require("./_Arms")
 const GlovedHand = require("../GlovedHand")
 const HandPlaces = require("../HandPlaces")
+const HandSway = require("../HandSway")
 const ItemSharedService = require("../ItemSharedService")
 
 --[[
 	What a player sees of the thing they carry and of their own hands. Roblox hides the
 	whole body in first person, so two gloved hands hold the thing there. It stays at the
-	lower edge of the picture, however far up or down they look. Both are only on this
-	player's screen.
+	lower edge of the picture, however far up or down they look, and swings by its
+	weight. All that is only on this player's screen.
 ]]
 local Module = {}
 
@@ -38,6 +41,9 @@ local holding: { Holding } = {}
 local isShown = false
 -- Where the thing is now, from where the server holds it
 local way = Vector3.zero
+local sway = HandSway.new(0)
+-- How the body was turned in the last picture, in radians
+local facing = 0
 local gone: RBXScriptConnection? = nil
 -- The hands are made once and used again for the next thing.
 const made: { [string]: GlovedHand.GlovedHand? } = {}
@@ -84,6 +90,12 @@ local function show(isNowShown: boolean)
 	end
 end
 
+-- How far a body is turned to the left, in radians
+local function facingOf(body: CFrame): number
+	local ahead = body.LookVector
+	return math.atan2(-ahead.X, -ahead.Z)
+end
+
 local function stop()
 	if arms == nil then
 		return
@@ -115,15 +127,27 @@ local function follow(dt: number)
 		local raised = HandPlaces.lift(tops, nearer, height, math.asin(eyes.LookVector.Y))
 		goal = Vector3.new(0, raised, nearer)
 	end
-	if (goal - way).Magnitude > 0.001 then
-		way += (goal - way) * (1 - math.exp(-QUICKNESS * dt))
-		own:Move(way)
+	way += (goal - way) * (1 - math.exp(-QUICKNESS * dt))
+
+	local now = facingOf(body)
+	-- The short way round
+	local turned = math.atan2(math.sin(now - facing), math.cos(now - facing))
+	facing = now
+	local at, behind = way, 0
+	if not Screen.isCalm() then
+		local velocity = part.AssemblyLinearVelocity
+		sway:Update(dt, turned, Vector3.new(velocity.X, 0, velocity.Z).Magnitude)
+		local below, late = sway:At()
+		at, behind = way - Vector3.new(0, below, 0), late
 	end
+	own:Move(at, behind)
 
 	show(isInTheHead)
 	if isInTheHead then
+		-- The hands swing with the thing, and the elbows stay at the body.
+		local thing = body * CFrame.Angles(0, behind, 0) * CFrame.new(at)
 		for _, held in holding do
-			held.Hand:Place(body * CFrame.new(way) * held.Place, body * held.Elbow)
+			held.Hand:Place(thing * held.Place, body * held.Elbow)
 		end
 	end
 end
@@ -137,9 +161,12 @@ function Module:Watch(own: Arms.Arms?)
 		return
 	end
 	stop()
-	if own then
+	local part = if own then own.Weld.Part0 else nil
+	if own and part then
 		arms = own
 		way = Vector3.zero
+		sway = HandSway.new(own.Mass)
+		facing = facingOf(part.CFrame)
 		local body = own:BodyFrom()
 		tops = HandPlaces.topOf(own.Thing, body)
 		room = HandPlaces.roomBefore(own.Thing, body)
