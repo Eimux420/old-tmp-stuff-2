@@ -69,6 +69,17 @@ describe("SeasonSharedService:GetRoomLight", function()
 		expect(getRoomLight(15.1, 0, 0)).toBeNil()
 	end)
 
+	it("begins inside the walls, so nobody has it in front of the shut door", function()
+		buildRoom()
+		local part = room :: Part
+		part:SetAttribute(SeasonSharedService.RoomLightAttribute, Color3.new(1, 0.5, 0.25))
+		-- Pressed against the outside of the door, and against the wallpaper
+		expect(getRoomLight(0, 0, -9.8)).toBeNil()
+		expect(getRoomLight(0, 0, -9.2)).toEqual(Color3.new(1, 0.5, 0.25))
+		expect(getRoomLight(14.8, 0, 0)).toBeNil()
+		expect(getRoomLight(14.2, 5.9, 0)).toEqual(Color3.new(1, 0.5, 0.25))
+	end)
+
 	it("is nothing in a room that has none", function()
 		buildRoom()
 		expect(getRoomLight(0, 0, 0)).toBeNil()

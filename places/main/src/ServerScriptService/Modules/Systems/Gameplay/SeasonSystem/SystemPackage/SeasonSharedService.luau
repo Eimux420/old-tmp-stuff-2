@@ -16,6 +16,9 @@ const THINGS = "SeasonThingCount"
 const MUD = "Mud_"
 
 const NOON = 12
+-- Where the light of a room begins, in studs behind the outer face of its walls. A
+-- camera that is pressed against the shut door from outside still looks at the yard.
+const MIDDLE_OF_WALL = 0.5
 
 --[[
 	The one answer to "which season is it?" (file 06, section 12.1), and to what
@@ -114,11 +117,12 @@ function Module:GetMud(groundId: string): number
 	return (workspace:GetAttribute(MUD .. groundId) :: number?) or 0
 end
 
-local function findRoom(position: Vector3): BasePart?
+-- inset is how many studs inside the outer face of its walls a room begins.
+local function findRoom(position: Vector3, inset: number): BasePart?
 	for _, room in CollectionService:GetTagged(Module.RoomTag) do
 		if room:IsA("BasePart") then
 			local offset = room.CFrame:PointToObjectSpace(position)
-			local reach = room.Size / 2
+			local reach = room.Size / 2 - Vector3.new(inset, 0, inset)
 			if
 				math.abs(offset.X) <= reach.X
 				and math.abs(offset.Y) <= reach.Y
@@ -132,12 +136,13 @@ local function findRoom(position: Vector3): BasePart?
 end
 
 function Module:IsIndoors(position: Vector3): boolean
-	return findRoom(position) ~= nil
+	return findRoom(position, 0) ~= nil
 end
 
--- The light of the room at a place. Nil outdoors, and in a room that has none.
+-- The light of the room at a place. Nil outdoors, in the outer half of a doorway, and
+-- in a room that has none.
 function Module:GetRoomLight(position: Vector3): Color3?
-	local room = findRoom(position)
+	local room = findRoom(position, MIDDLE_OF_WALL)
 	return if room then room:GetAttribute(Module.RoomLightAttribute) :: Color3? else nil
 end
 

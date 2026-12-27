@@ -64,6 +64,11 @@ The soft light of a room's lamps, on a winter night, on what they don't shine at
 house has one. A room without one is as blue in there as the night.
 _Avoid_: ambient, glow
 
+**Light shell**:
+Plain blocks inside the walls and over the ceiling of a finished building with a room light. Nobody sees them. They
+keep the light of the sky out, which goes through a thin mesh.
+_Avoid_: shell, occluder
+
 **Inner wall**:
 A wall between two parts of the house. The house stays one room for the weather and for the warmth.
 _Avoid_: partition
