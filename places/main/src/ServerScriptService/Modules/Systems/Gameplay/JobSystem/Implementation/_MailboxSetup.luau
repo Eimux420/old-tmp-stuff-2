@@ -337,8 +337,8 @@ local function look()
 end
 
 function Module:Start()
-	-- Whoever has the letters can't take them again. While the board has none, but the
-	-- logs, it says so only without those.
+	-- Whoever has the letters can't take them again. That there are no more today, the
+	-- board says only to somebody who has no logs to bring either.
 	UseClientService:HideWhen(JobSharedService.BoardUse, function()
 		local left = JobClientService.Left()
 		return (left ~= nil and #left > 0) or LogsClientService:HasOnlyLogs()

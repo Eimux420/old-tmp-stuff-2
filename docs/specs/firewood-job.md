@@ -25,7 +25,7 @@ also when some logs are still to bring. Who also has letters sees the envelopes 
 The marks of the logs are only over their places then, and step aside for an envelope.
 
 The logs have a paper of their own on the board, and their button is on it. Who looks at the middle of the board gets the
-letters, as before.
+letters, as before. While the board has no letters and the player still has logs to bring, it has no button at all.
 
 A new player's goal card stays at Halvor's note, "Pump and gasket", and still says what the two cost.
 
@@ -85,8 +85,8 @@ The logs and the back door use two finished models that are in the game already:
 - **A new job id, `logs`.** `firewood` is Ritva's in the table of jobs, with other pay, and ids are saved.
 - **The van takes four logs and not two.** It has four places for things, and with two the job would be four trips for 80 D.
 - **10 D at once for each log**, and not 80 D at the end. The player sees the money grow with every log.
-- **While the letters are gone and the logs are there, the board only offers the logs.** Otherwise the first thing on it
-  would be letters that it doesn't have.
+- **While the letters are gone, the board says nothing about them to who has logs to take or to bring.** Otherwise the first
+  thing on it would be letters that it doesn't have. After the logs it says when new letters come, as before.
 - **The woodbox in the house stays as it is.** Nobody can burn these logs at home.
 
 ## Try it

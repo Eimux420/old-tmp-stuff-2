@@ -35,10 +35,11 @@ function Module:IsPileNeeded(): boolean
 end
 
 --[[
-	Whether the board has the logs and no letters.
+	Whether the board has no letters, but there are logs for this player: on the board, or
+	still to bring.
 ]]
 function Module:HasOnlyLogs(): boolean
-	return Module.HasLogs() and not Module.HasLetters()
+	return not Module.HasLetters() and (Module.HasLogs() or Module.Brought() ~= nil)
 end
 
 function Module:Init()
