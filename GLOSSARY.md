@@ -539,6 +539,18 @@ _Avoid_: drive screen
 The three lights that show the driver how the battery, the choke and the petrol are.
 _Avoid_: hints, start lights
 
+**Tail light**:
+The red light at the back of a car while its headlights are on.
+_Avoid_: rear light, backlight
+
+**Brake light**:
+The brighter red at the back of a car that brakes, or that stands with its driver in it.
+_Avoid_: stop light
+
+**Reversing light**:
+The white light at the back of a car that backs up.
+_Avoid_: backup light
+
 **Choke helper**:
 The driving assist that pushes the choke in by itself as a running engine warms up.
 _Avoid_: automatic choke

@@ -54,6 +54,15 @@ const CARGO_PLACES = {
 }
 -- Between the wheel arches there is no room for more.
 const CARGO_SIZE = 2.1
+-- The lamps at the back that shine, over the red and the white of the painted ones
+const REAR_LAMPS: { [string]: { Y: number, Height: number } } = {
+	RearRed = { Y = 2.64, Height = 0.56 },
+	RearWhite = { Y = 2.18, Height = 0.28 },
+}
+-- How far back they lie, just outside the glass of the finished van and the blocks
+-- of the plain one
+const FINISHED_LAMPS_BACK = 7.925
+const PLAIN_LAMPS_BACK = 8.11
 
 -- What a cold start moves and shows. Each one hangs on a Motor6D or stays beside
 -- the Body, so it is still there with the finished van.
@@ -312,11 +321,34 @@ local function dress(van: CarBuilder.CarBuilder)
 end
 
 --[[
+	The lamps at the back that can shine. The finished van has all three colours
+	painted on one mesh, so each lamp is a thin plate over the glass, and nobody
+	sees it while it is off. EngineSystem's RearLamps turns them on by these names.
+]]
+local function addRearLamps(van: CarBuilder.CarBuilder)
+	local isFinished = van.Model:FindFirstChild("TailLights", true) ~= nil
+	local back = if isFinished then FINISHED_LAMPS_BACK else PLAIN_LAMPS_BACK
+	for _, side in { -1, 1 } do
+		for name, place in REAR_LAMPS do
+			local lamp = van:Add(
+				name,
+				Vector3.new(0.21, place.Height, 0.03),
+				CFrame.new(side * 2.81, place.Y, back),
+				if name == "RearRed" then TAIL_LAMP else LAMP
+			)
+			lamp.Material = Enum.Material.Neon
+			lamp.Transparency = 1
+		end
+	end
+end
+
+--[[
 	Builds the Valko out of plain grey blocks, with its zero point on the
 	ground under its middle and its nose towards -z.
 
 	What a player sees of the van is in the model Body. The finished van takes its
-	place as soon as its files are there. Only the wheels, the dials and what a cold start moves are beside it.
+	place as soon as its files are there. Only the wheels, the dials, the lamps at
+	the back and what a cold start moves are beside it.
 	docs/specs/van-body.md and docs/specs/van-cold-start.md say what its parts have
 	to be like. The points for whatever sits on the van stay on the
 	MassBlock: cargo_1 to cargo_4, headlight_l and headlight_r, engine, exhaust, and
@@ -369,6 +401,7 @@ local function buildStandInValko(): Model
 	if FinishedBody.has("van_body", "van_inside", "van_wheel") then
 		dress(van)
 	end
+	addRearLamps(van)
 	return van.Model
 end
 
