@@ -21,14 +21,27 @@ local MESH = { Anchored = false, CanTouch = true, CastShadow = true }
 local BELONGS =
 	{ MeshPart = true, SurfaceAppearance = true, WeldConstraint = true, Attachment = true }
 
-local LISTS =
-	{ "points", "farm_points", "land_points", "road_points", "shop_points", "village_points" }
+local LISTS = {
+	"points",
+	"farm_points",
+	"land_points",
+	"road_points",
+	"shop_points",
+	"village_points",
+	"tools_points",
+	"home_points",
+}
 -- These move in their joints, so nothing holds their meshes together.
 local JOINTED = { mirja = true, moose = true }
 
 local points: any = { models = {} }
 for _, list in LISTS do
-	local found = serde.decode("json", fs.readFile(`{MODELS}upload/{list}.json`))
+	local path = `{MODELS}upload/{list}.json`
+	-- A set that is still on a branch of its own has no list here yet. Its saved files would say NO below.
+	if not fs.isFile(path) then
+		continue
+	end
+	local found = serde.decode("json", fs.readFile(path))
 	for name, about in found.models do
 		points.models[name] = about
 	end
