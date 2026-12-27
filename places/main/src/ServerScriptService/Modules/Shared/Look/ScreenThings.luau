@@ -14,6 +14,11 @@ export type Name =
 	| "Card" -- something to read beside them
 	| "UseButton" -- the one button, over its thing
 	| "Goal" -- the page with what to do next, at the top
+	| "Bag" -- the button that opens the bag, in the top right corner
+	| "View" -- the one beside it, for the view from outside
+	| "Run" -- on a touch screen, what is under the two thumbs
+	| "Jump"
+	| "Stick"
 
 -- By name
 const things: { [string]: GuiObject? } = {}
